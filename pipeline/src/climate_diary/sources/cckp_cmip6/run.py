@@ -98,9 +98,10 @@ class Offset(NamedTuple):
 
 def headline_offsets(
     stations: Mapping[str, pl.DataFrame], era5: pl.DataFrame
-) -> tuple[dict[str, Offset], dict[str, dict[str, object]]]:
+) -> tuple[dict[str, Offset], dict[str, dict[str, object]], dict[str, dict[str, object]]]:
     """Per country, the offset of the series the site shows for its mean temperature, or
-    why that series gives none. `stations` holds each station source's yearly table. The
+    why there is none; and the countries whose station series gives none, so ERA5 gives
+    it in its place, with why. `stations` holds each station source's yearly table. The
     headline station series (`climate_diary.headline`) is shown where a source has enough
     years for a country page; ERA5 everywhere else, and where it does not have the country,
     the first station source in order that does."""
@@ -115,6 +116,7 @@ def headline_offsets(
     by_source[ERA5_SOURCE] = offsets(era5)
     found: dict[str, Offset] = {}
     without: dict[str, dict[str, object]] = {}
+    era5_in_place: dict[str, dict[str, object]] = {}
     for country in sorted(shown.keys() | gridded):
         counts = shown.get(country, {})
         source = headline_source(MEASUREMENT, counts)
@@ -125,11 +127,17 @@ def headline_offsets(
                 else next(name for name in station_order(MEASUREMENT) if name in counts)
             )
         offset, why = by_source[source]
+        era5_offset = by_source[ERA5_SOURCE][0]
         if country in offset:
             found[country] = Offset(*offset[country], source)
+        elif source != ERA5_SOURCE and country in era5_offset:
+            # Too little of the station series in CCKP's baseline: ERA5 stands in (Dean,
+            # CLIMATEDIARY-77).
+            found[country] = Offset(*era5_offset[country], ERA5_SOURCE)
+            era5_in_place[country] = {"series": source, **why[country]}
         else:
             without[country] = {"series": source, **why[country]}
-    return found, without
+    return found, without, era5_in_place
 
 
 def _era5_input(data_dir: Path) -> tuple[dict[str, str], str]:
@@ -253,7 +261,7 @@ def run(
         raise RunFailed(str(error)) from error
     era5_inputs, era5_credit = _era5_input(data_dir)
     inputs |= era5_inputs
-    found, without = headline_offsets(
+    found, without, era5_in_place = headline_offsets(
         {name: pl.read_parquet(data_dir / YEARLY.format(source=name)) for name in station_sources},
         pl.read_parquet(data_dir / YEARLY.format(source=ERA5_SOURCE)),
     )
@@ -325,5 +333,9 @@ def run(
             for country in sorted(covered - found.keys())
         ],
         "countries_not_in_cckp": sorted(found.keys() - covered),
+        "era5_offset_in_place_of_station_series": [
+            {"country": country, **era5_in_place[country]}
+            for country in sorted(covered & era5_in_place.keys())
+        ],
     }
     return _write(data_dir, table, report)

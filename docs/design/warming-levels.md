@@ -182,11 +182,12 @@ downloading, resumed once from the cache. All 29 models reach +1.5, +2 and +3 °
 Georgia and Ireland have none, because the scenario table has no offset for them. That
 table was made without GHCN-Monthly, so Ireland's offset had to come from its GSOY series,
 which has only 12 shown years in 1995–2014. With GHCN-Monthly, which has all 20, Ireland
-has an offset and Albania (12 shown years in GHCN-Monthly) has none. Against the research
-note's table (CCKP's anomaly against 1995–2014) the medians for Greece, Argentina, Chad,
-Norway and India agree within 0.15 °C. The 10th and 90th percentiles mostly agree within
-0.2 °C; Norway's 90th percentile is up to 0.47 °C higher, as expected from 29 models
-instead of the research's 20, which add more spread in the Arctic.
+has an offset; Albania (12 shown years in GHCN-Monthly) takes ERA5's since
+CLIMATEDIARY-77, and a rerun from the cache on that table gives 245 countries. Against the
+research note's table (CCKP's anomaly against 1995–2014) the medians for Greece,
+Argentina, Chad, Norway and India agree within 0.15 °C. The 10th and 90th percentiles
+mostly agree within 0.2 °C; Norway's 90th percentile is up to 0.47 °C higher, as expected
+from 29 models instead of the research's 20, which add more spread in the Arctic.
 
 ## Credit
 

@@ -466,6 +466,9 @@ pipeline first runs on real GSOY data.
 - 2026-12-03, CLIMATEDIARY-64: the ERA5 "since 1971" window ends with the trends of the
   primary station source (GHCN-Monthly), and projections take their offset from each
   country's headline series.
+- 2026-12-03, CLIMATEDIARY-77: where a country's station series has fewer than 14 shown
+  years in 1995–2014, its projections take their offset from ERA5 (Albania on that day's
+  data).
 
 Later changes are added here with their date and work item.
 

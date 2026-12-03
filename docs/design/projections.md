@@ -104,14 +104,22 @@ CLIMATEDIARY-64).
 | Only GSOY has one | GSOY |
 | Neither station source has one, and ERA5 has the country | ERA5 |
 | Neither has one, and ERA5 does not have the country | The first station source in that order with rows for it, as the site shows no other |
+| The series above has too few shown years in 1995–2014, and it is a station series | ERA5, if it has the country |
 
 The ERA5 offset is from our country average over the Natural Earth shapes, the series the
 site draws.
 
-The series are never swapped: a country whose shown series has too few years in
-1995–2014 gets no projection, even though another source or ERA5 has them. A country
-without an offset gets no projection. The report lists each such country with the series
-looked at (`series`, empty where there is none) and one reason:
+A station series with too few shown years in 1995–2014 (or none) does not stop the
+projection: ERA5 gives the offset in its place, if it has the country (Dean,
+CLIMATEDIARY-77). The other station source is not used, so the only series an offset comes
+from are the one the page draws and ERA5, our average over the same country shape. The
+report lists these countries (`era5_offset_in_place_of_station_series`) with the station
+series and why it gave none, and the CLI prints their number. On the 2026-12-03 tables
+this is Albania: its GHCN-Monthly series has 12 shown years in 1995–2014 because NOAA's
+file lacks months in 2001–2005, 2009–2011 and 2016 at all its stations. ERA5's offset is
+never replaced in turn. A country without an offset gets no projection. The report lists
+each such country with the series looked at (`series`, empty where there is none) and one
+reason:
 
 | Reason | When |
 |---|---|
@@ -167,6 +175,14 @@ Korea and the US Virgin Islands) and 123 from ERA5; Albania, whose GHCN-Monthly 
 has 12 shown years in 1995–2014, gets none. In the 125 countries re-based with stations,
 ERA5's offset would differ by 0.03 °C in the median and 0.21 °C at most. The CCKP answers
 were not fetched again, so the number of projections is not restated.
+
+With ERA5 standing in (CLIMATEDIARY-77), on the same tables and CCKP answers fetched on
+2026-12-03: 245 countries have a projection (14,700 values), 121 re-based with
+GHCN-Monthly, 4 with GSOY and 120 with ERA5, Albania among them (ERA5 offset −0.12 °C).
+Kosovo has no series (above); Antarctica, Western Sahara, the Falkland Islands and South
+Georgia have an offset but no CCKP value. Of the station offsets, eight rest on 15 or 16
+years (American Samoa, Sri Lanka, Niger, Peru, Réunion, Senegal, Tuvalu, South Africa);
+none differs from ERA5's by more than 0.21 °C (US Virgin Islands, GSOY).
 
 ## Credit
 

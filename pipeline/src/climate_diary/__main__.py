@@ -210,6 +210,8 @@ def _cckp_cmip6(args: argparse.Namespace) -> int:
     print(
         f"CMIP6 projections (CCKP): {report['countries']} countries (re-based: {used}), "
         f"{report['rows']} values, "
+        f"{len(report['era5_offset_in_place_of_station_series'])} with ERA5 in place of a "
+        "station series short in 1995–2014, "
         f"{len(report['countries_without_projection'])} without a projection. "
         f"Written to {args.data_dir}."
     )

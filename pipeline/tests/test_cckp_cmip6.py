@@ -278,7 +278,7 @@ def headline_case() -> tuple[dict[str, pl.DataFrame], pl.DataFrame]:
 
 
 def test_the_offset_comes_from_the_headline_series() -> None:
-    found, without = cmip6.headline_offsets(*headline_case())
+    found, without, era5_in_place = cmip6.headline_offsets(*headline_case())
 
     assert found == {
         "AAA": cmip6.Offset(pytest.approx(-0.2), 20, "ghcnm"),  # the primary source
@@ -287,22 +287,23 @@ def test_the_offset_comes_from_the_headline_series() -> None:
         "DDD": cmip6.Offset(pytest.approx(-0.2), 20, "ghcnm"),  # nor ERA5: first with rows
         "EEE": cmip6.Offset(pytest.approx(0.4), 20, "cckp_era5"),
         "FFF": cmip6.Offset(pytest.approx(-0.1), 20, "gsoy"),
+        # The station series has too little of 1995-2014: ERA5's, not GSOY's, stands in
+        "GGG": cmip6.Offset(pytest.approx(0.4), 20, "cckp_era5"),
     }
-    # Never swapped for another series that does cover the baseline
-    assert without == {
-        "GGG": {"series": "ghcnm", "reason": cmip6.TOO_FEW, "shown_years": 13},
-        "HHH": {"series": "ghcnm", "reason": cmip6.NO_SHOWN, "shown_years": 0},
-    }
+    assert era5_in_place == {"GGG": {"series": "ghcnm", "reason": cmip6.TOO_FEW, "shown_years": 13}}
+    # Nothing stands in where ERA5 does not have the country
+    assert without == {"HHH": {"series": "ghcnm", "reason": cmip6.NO_SHOWN, "shown_years": 0}}
 
 
 def test_an_era5_series_without_a_baseline_gives_no_offset() -> None:
     gridded = yearly_rows("AAA", {2000: 0.1}, hidden=(2000,), source="cckp_era5")
 
-    found, without = cmip6.headline_offsets(
+    found, without, era5_in_place = cmip6.headline_offsets(
         {"ghcnm": pl.DataFrame(yearly_rows("AAA", {2000: 0.1}))}, pl.DataFrame(gridded)
     )
 
     assert found == {}
+    assert era5_in_place == {}
     assert without == {"AAA": {"series": "cckp_era5", "reason": cmip6.NO_SHOWN, "shown_years": 0}}
 
 
@@ -315,11 +316,12 @@ def test_the_offset_series_is_the_one_publish_shows() -> None:
         schema_overrides={"reason": pl.String},
     )
 
-    found, without = cmip6.headline_offsets(stations, gridded)
+    found, without, era5_in_place = cmip6.headline_offsets(stations, gridded)
 
     shown = site_series(series).select("country", "source").unique().iter_rows()
     looked_at = {country: offset.source for country, offset in found.items()}
     looked_at |= {country: why["series"] for country, why in without.items()}
+    looked_at |= {country: why["series"] for country, why in era5_in_place.items()}
     assert looked_at == dict(shown)
 
 
@@ -388,6 +390,7 @@ def test_writes_the_rebased_table_and_report(tmp_path: Path) -> None:
         },
     ]
     assert report["countries_not_in_cckp"] == ["FRA"]
+    assert report["era5_offset_in_place_of_station_series"] == []
     for words in ("World Bank Climate Change Knowledge Portal", "CC BY 4.0", "NEX-GDDP-CMIP6",
                   "World Climate Research Programme", "CMIP6", "1991–2020"):  # fmt: skip
         assert words in report["credit"]
@@ -425,6 +428,28 @@ def test_periods_must_cover_the_same_countries(tmp_path: Path) -> None:
 
     with pytest.raises(cmip6.RunFailed, match="TCD"):
         cmip6.run(data_dir=tmp_path, files_dir=files)
+
+
+def test_era5_stands_in_where_the_station_series_misses_the_baseline(tmp_path: Path) -> None:
+    write_tables(tmp_path)
+    # GRC keeps a country page series (37 shown years) but has 11 of 1995-2014
+    rows = [row for row in ghcnm() if row["country"] != "GRC"]
+    anomalies = {year: 9.0 for year in range(1970, 1995)} | {y: -0.5 for y in range(1995, 2016)}
+    rows += yearly_rows("GRC", anomalies, hidden=tuple(range(1995, 2004)))
+    write_station_table(tmp_path, rows, "ghcnm")
+
+    report = cmip6.run(data_dir=tmp_path, files_dir=FIXTURES)
+
+    table = pl.read_parquet(tmp_path / "cckp_cmip6-country-projections.parquet")
+    grc = table.filter(pl.col("country") == "GRC")
+    assert grc["offset_source"].unique().to_list() == ["cckp_era5"]
+    assert grc["offset"].unique().to_list() == [pytest.approx(0.2)]
+    assert grc["offset_years"].unique().to_list() == [20]
+    assert report["era5_offset_in_place_of_station_series"] == [
+        {"country": "GRC", "series": "ghcnm", "reason": cmip6.TOO_FEW, "shown_years": 11}
+    ]
+    assert report["offset_sources"] == {"cckp_era5": 2, "gsoy": 1}
+    assert "Contains modified Copernicus" in report["credit"]
 
 
 def test_fails_when_no_country_has_an_offset(tmp_path: Path) -> None:

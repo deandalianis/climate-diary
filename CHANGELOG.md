@@ -80,7 +80,7 @@ data pipeline.
 - `climate-diary cckp-cmip6` adds CMIP6 temperature [projections](docs/design/projections.md)
   per country from the World Bank Climate Change Knowledge Portal, re-based to 1991–2020
   with the country's headline station series (GHCN-Monthly, or GSOY in its place), else
-  ERA5.
+  ERA5; ERA5 also where that station series has too few years in 1995–2014.
 - `climate-diary cckp-cmip6-levels` adds each country's temperature at +1.5, +2, +3 and
   +4 °C of global warming, from CCKP's per-model CMIP6 grids
   ([warming levels](docs/design/warming-levels.md)).

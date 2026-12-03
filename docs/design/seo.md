@@ -14,8 +14,9 @@ the build is given `SITE_URL`. The site is served from the root of that address.
 
 `src/components/PageMeta.astro`, in the shell's `<head>`: title (with " · Climate
 Diary"), description, canonical URL, Open Graph (`type`, `site_name`, `locale`, `title`,
-`description`, `url`, `image`) and a `summary_large_image` Twitter card. Every page passes its own title and
-description; those that depend on the data are put together in `src/lib/seo.ts`.
+`description`, `url`, `image`) and a `summary_large_image` Twitter card. Every page passes
+its own title and description; those that depend on the data are put together in
+`src/lib/seo.ts`.
 
 | Page | Title | Description |
 |---|---|---|

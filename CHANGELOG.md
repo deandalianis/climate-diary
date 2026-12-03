@@ -10,6 +10,9 @@ data pipeline.
 
 ### Added
 
+- schema.org structured data for the site, the data version and every country page, and a
+  [preview image](docs/design/structured-data.md) of every country for shared links,
+  drawn at build time.
 - [Warming stripes](docs/design/warming-stripes.md) on every country page with a mean
   temperature anomaly series, to download as SVG or PNG and to embed, on one colour
   scale for all countries.

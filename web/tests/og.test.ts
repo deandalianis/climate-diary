@@ -48,7 +48,7 @@ describe("a country's card", () => {
     expect(card.graphic).toMatchObject({ kind: "line", first: 1959, last: 2025 });
     expect(card.headline).toBe("This data version gives no trend for this series");
     expect(card.caption).toMatch(/^Line: Mean temperature, one value per year\. Source: /);
-    expect(countryImage(bare, "GRC").alt).toContain("A line shows Mean temperature, year by year.");
+    expect(countryImage(bare, "GRC").alt).toContain("A line shows mean temperature, year by year.");
     expect(cardSvg(card, site, "x")).toMatch(/<path d="M[\d.]+ [\d.]+h0L/);
   });
 

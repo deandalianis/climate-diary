@@ -2,6 +2,7 @@
 // Words, numbers and bars are the output set's; nothing about the climate is computed here
 // beyond placing them.
 import { countryPage, type SeriesEntry } from "./country";
+import { inSentence } from "./format";
 import { sourceCommercialUse } from "./data/licences";
 import { isSample, type DataSet } from "./data/load";
 import { countryImagePath, SITE_IMAGE_PATH } from "./paths";
@@ -187,7 +188,7 @@ export function countryImage(data: DataSet, code: string): PreviewImage {
   const graphic = card.graphic
     ? card.graphic.kind === "bars"
       ? " Bars show each year against the 1991–2020 mean."
-      : ` A line shows ${card.graphic.of}, year by year.`
+      : ` A line shows ${inSentence(card.graphic.of)}, year by year.`
     : "";
   const terms = card.commercialUse ? "" : ` ${NOT_COMMERCIAL}.`;
   const sample = card.sample ? ` ${SAMPLE_MARK}.` : "";

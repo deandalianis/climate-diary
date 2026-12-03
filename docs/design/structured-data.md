@@ -56,7 +56,7 @@ A country's image holds its name, the headline trend of its mean temperature as 
 title words it, the years and the source ("ERA5 reanalysis" where it is that), and a bar
 per year of the difference from the 1991–2020 mean: warmer above the line in the charts'
 red, colder below it in their blue, no bar for a year that is not shown. A series without
-anomalies (ERA5 until CLIMATEDIARY-61) is drawn as a line of its yearly values. Where the
+anomalies (ERA5 in releases made before CLIMATEDIARY-61) is drawn as a line of its yearly values. Where the
 page names no rate, the image carries the page's sentence saying why. Without a mean
 temperature series the image holds the name, the years of its records and a line of the
 first shown series, or says that there is no series yet. Every number, bar and line is

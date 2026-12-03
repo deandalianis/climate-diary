@@ -3,6 +3,7 @@
 import type { CountryPage } from "./country";
 import { isSample, type DataSet } from "./data/load";
 import type { Manifest } from "./data/schema";
+import { inSentence } from "./format";
 import { COUNTRIES_PATH, countryPath } from "./paths";
 import { releaseAssets, assetNameOf, type ReleaseAsset } from "./release";
 import { SITE_NAME, dataChangedOn, homeMeta } from "./seo";
@@ -22,9 +23,6 @@ export function jsonLdText(value: JsonLd): string {
 }
 
 const unique = <T>(values: T[]): T[] => [...new Set(values)];
-
-/** A measurement's name inside a sentence: its first letter lower, units left as they are. */
-const inSentence = (name: string) => name.charAt(0).toLowerCase() + name.slice(1);
 
 /** One value as itself, several as a list. */
 const oneOrMany = <T>(values: T[]): T | T[] => (values.length === 1 ? values[0]! : values);

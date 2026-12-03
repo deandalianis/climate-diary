@@ -35,3 +35,6 @@ export function formatAnomaly(
     ? `${formatSigned(value, digits)} ${anomalyUnit}`
     : formatValue(value, anomalyUnit, digits);
 }
+
+/** A measurement's name inside a sentence: its first letter lower, units left as they are. */
+export const inSentence = (name: string) => name.charAt(0).toLowerCase() + name.slice(1);

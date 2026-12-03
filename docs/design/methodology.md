@@ -432,14 +432,12 @@ pipeline first runs on real GSOY data.
   ([decadal values and trends](country-trends.md)): a span of 20 calendar years, kept at
   the ends by reaching further inwards; gaps of up to 5 years bridged, no line for a stretch
   of under 10 shown years; no robustness iterations. The ERA5 series get the line too.
-
 - 2026-12-03, CLIMATEDIARY-51: GHCN-Monthly v4 adjusted passed the three-country
   comparison and is primary for mean temperature, with GSOY as the comparison line; it
   gets decades and trends like GSOY. Dean decided that where only GSOY has 30 or more
   shown years (Guatemala, Palau, North Korea and the US Virgin Islands on that day's
   data) the country shows GSOY, labelled, with the reason. Dean also decided to leave
   out its ocean weather ships and buoys ([the adapter](ghcnm.md)).
-
 - 2026-12-03, CLIMATEDIARY-51: Dean decided that the CLIMATEDIARY-52 rule for ECA&D values
   applies to GHCN-Monthly too.
 

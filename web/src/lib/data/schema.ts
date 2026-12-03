@@ -263,6 +263,60 @@ export interface Series {
        */
       reason?: Reason[];
       /**
+       * Station-derived only, where another source stands in for the measurement's primary station source
+       */
+      primary_missing?: {
+        /**
+         * The primary source
+         */
+        source: string;
+        /**
+         * Its shown years, fewer than 30
+         */
+        shown_years: number;
+        /**
+         * Why a year is not shown (docs/design/country-yearly-series.md, 'When a row is shown'); null where shown
+         */
+        reason:
+          | "threshold never reached"
+          | "no station takes part"
+          | "no station takes part this year"
+          | "station normals did not settle"
+          | "no 1991–2020 baseline"
+          | "too few stations"
+          | "too few boxes"
+          | null;
+      };
+      /**
+       * Other station sources with a series of their own, as comparison lines
+       *
+       * @minItems 1
+       */
+      comparison?: [
+        {
+          source: string;
+          /**
+           * Year of entry 0 of anomaly
+           */
+          first_year: number;
+          /**
+           * Anomaly against 1991-2020 in anomaly_unit; null where not shown
+           */
+          anomaly: (number | null)[];
+        },
+        ...{
+          source: string;
+          /**
+           * Year of entry 0 of anomaly
+           */
+          first_year: number;
+          /**
+           * Anomaly against 1991-2020 in anomaly_unit; null where not shown
+           */
+          anomaly: (number | null)[];
+        }[],
+      ];
+      /**
        * Decades (1991-2000 style) with at least 7 of 10 years shown
        */
       decades: {

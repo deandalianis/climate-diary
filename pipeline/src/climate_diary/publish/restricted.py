@@ -38,18 +38,6 @@ def _flags(source: str, where: str) -> list[str]:
     )
 
 
-def restricted_licences(source: str) -> list[str]:
-    """The licences only the restricted values of a station source carry."""
-    return sorted(
-        {
-            licence
-            for supplier in suppliers().get(source, [])
-            if supplier.get("restricted")
-            for licence in supplier["licences"]
-        }
-    )
-
-
 def _source_flags(source: str) -> list[pl.Expr]:
     """The source flags of one value: GSOY gives one per value; GHCN-Monthly one per month,
     in `attributes`, and only where all twelve agree in `source_flag`."""
@@ -63,9 +51,9 @@ def _source_flags(source: str) -> list[pl.Expr]:
     raise PublishError(f"no rule says which {source} values carry supplier terms")
 
 
-def is_restricted(source: str, columns: Iterable[str]) -> pl.Expr:
-    """True on a row of a station source's quality table whose value comes, wholly or in
-    part, from a supplier whose terms forbid commercial use. Never null."""
+def is_flagged(source: str, columns: Iterable[str]) -> pl.Expr:
+    """True on a row of a station source's quality table whose source flag (any month's, in
+    GHCN-Monthly) is that of a supplier whose terms forbid commercial use. Never null."""
     if source not in suppliers():
         raise PublishError(f"suppliers.json does not name the suppliers of {source}")
     columns = set(columns)
@@ -78,13 +66,24 @@ def is_restricted(source: str, columns: Iterable[str]) -> pl.Expr:
     flags = _source_flags(source)
     everywhere, outside_us = _flags(source, "everywhere"), _flags(source, "outside_us")
     abroad = ~pl.col("station").str.starts_with(US_STATION_PREFIX)
+
+    def among(flag: pl.Expr, listed: list[str]) -> pl.Expr:
+        return flag.is_in(pl.lit(listed, dtype=pl.List(pl.String))) if listed else pl.lit(False)
+
     return pl.any_horizontal(
-        [flag.is_in(everywhere) | (abroad & flag.is_in(outside_us)) for flag in flags]
+        [among(flag, everywhere) | (abroad & among(flag, outside_us)) for flag in flags]
     ).fill_null(False)
 
 
+def is_restricted(source: str, columns: Iterable[str]) -> pl.Expr:
+    """True on every row of a station and measurement with at least one flagged value
+    (is_flagged). A flag names only the supplier of most of the days or months behind a
+    value, so the others of the same station may hold some of that supplier's too."""
+    return is_flagged(source, columns).any().over("station", "measurement")
+
+
 def station_years(inputs: Inputs) -> pl.LazyFrame:
-    """Every row of the quality tables with a `restricted` column."""
+    """Every row of the quality tables with a `restricted` column (is_restricted)."""
     parts = []
     for source, paths in inputs.stations.items():
         scan = pl.scan_parquet(paths["quality"])

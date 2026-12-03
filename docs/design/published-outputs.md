@@ -146,27 +146,34 @@ CLIMATEDIARY-52). The code is `publish/restricted.py`.
   A supplier marked `restricted` makes a value restricted `everywhere` (ECA&D, flag `E`)
   or at stations `outside_us` (synoptic summaries: GSOY `S` and `2`, GHCN-Monthly `S`).
   A station is in the United States when its GHCN ID starts with `US` (the 50 states;
-  territories such as Puerto Rico have codes of their own and count as outside). GSOY
-  gives one flag per value, the most frequent among the days behind it
-  ([station source terms](../research/station-source-terms.md)); a GHCN-Monthly value
-  is restricted when any of its twelve months has such a flag. A value without a flag
-  is not restricted.
+  territories such as Puerto Rico have codes of their own and count as outside). A
+  GHCN-Monthly value is flagged when any of its twelve months has such a flag; a value
+  without a flag is not. GSOY gives one flag per value, the most frequent among the
+  days behind it ([station source terms](../research/station-source-terms.md)), so a
+  value flagged otherwise may still hold some ECA&D days. So **every value of a station
+  and measurement with one flagged value is restricted**, whatever its own flag.
 - **Which series.** A station-derived country series combines its source's used values
   at the stations assigned to the country, so a series with one used restricted value is
   restricted as a whole: every year of it, its decades, normals and trends. There is no
-  second series without those stations. A value the quality rules dropped restricts no
-  series, but its station-year row is restricted.
+  second series without those stations. A restricted value the quality rules dropped, or
+  at a station with no country, restricts no series, but its station-year row is
+  restricted.
 - **Tables.** Each table of values has a restricted counterpart, `<table>-restricted.parquet`,
   with the same columns: `station-years` row by row, `country-series`, `country-decadal`
   and `country-trends` series by series. The free table holds none of those rows.
   `stations.parquet` holds names, places and year ranges, no values, and is not split.
+  Every table states its terms in its Parquet key-value metadata, so a download read
+  without the manifest still says them: `climate_diary.licences`,
+  `climate_diary.commercial_use`, `climate_diary.restricted` and `climate_diary.terms`
+  (each licence's name, URL and conditions, ECA&D's citation among them).
 - **Site files.** The site reads one file per country and measurement map, so these are
   not split: a series file that shows a restricted series, a comparison line of one or
   the shown years of a missing primary series, a map with a country whose series is
   restricted, and `countries.json` (statuses and shown years) when any series it
   describes is restricted, list the sources in `restricted`. `measurements.json` holds
   no values and is never restricted. The site can tell these files apart by `restricted`
-  or by their licences; it shows them as before.
+  or by their licences; it shows them as before. The release packs them apart: the
+  restricted JSON files in `site-data-restricted.zip`, the others in `site-data.zip`.
 - **Licences.** `sources.json` gives each station source `licences`, which every file of
   it carries, and `restricted_licences` (`ecad`, `ncei-synoptic`), which only files that
   list it in `restricted` carry. A file lists the restricted licences of every station
@@ -187,7 +194,7 @@ The sources of a file:
 | `countries.json` | The sources of the series the site shows, the station sources (station counts) and `naturalearth` |
 | `measurements.json` | Every source with a country series |
 | `tables/station-years.parquet` and `-restricted` | The station sources |
-| `tables/stations.parquet`, `country-decadal.parquet`, `country-trends.parquet` and their `-restricted` | The station sources and `naturalearth` |
+| `tables/stations.parquet`, `country-decadal.parquet`, `country-trends.parquet`, and the last two's `-restricted` | The station sources and `naturalearth` |
 | `tables/country-series.parquet` and `-restricted` | Every source with a country series, and `naturalearth` |
 
 `manifest.json` itself is the list of the set and has no entry in it.
@@ -373,17 +380,18 @@ releases). It:
    source names, licence texts, credits and citations `publish/sources.json` gives, are not
    those this pipeline states now (`publish/sources.json` and `publish/licences.json`), or
    whose file licences do not follow from the files' sources;
-2. packs the JSON files (manifest included) into `site-data.zip`: entries sorted, fixed
-   timestamps, so the same set gives the same zip;
+2. packs the JSON files into two zips: `site-data.zip` (the manifest and every file that
+   holds no restricted value) and `site-data-restricted.zip` (the others), entries
+   sorted, fixed timestamps, so the same set gives the same zips;
 3. looks for the tag: if a release exists whose manifest has the same files, licences and
    sources, it says so and stops (nothing to do); if one exists with other data, it fails and asks for a new
    `--version`; any other `gh` error stops it, so a failed lookup is never taken for a
    missing release;
 4. refuses a set built from uncommitted pipeline changes (`dirty`), since the release is
    tagged at the manifest's commit, which must be on GitHub;
-5. creates the release with the assets `manifest.json`, `site-data.zip` and each Parquet
+5. creates the release with the assets `manifest.json`, the two zips and each Parquet
    table, and notes listing the sources and their versions, the licences of each asset
-   (`site-data.zip` those of all its JSON files), which assets are not for commercial use
+   (a zip those of all its JSON files), which assets are not for commercial use
    and which hold restricted values, every supplier of the station sources with its
    terms, and what each licence asks.
 
@@ -391,7 +399,7 @@ releases). It:
 assets are limited to 2 GiB each, with no stated limit on total size or bandwidth
 ([hosting](hosting.md)).
 
-The site build (CLIMATEDIARY-19) downloads `manifest.json` and `site-data.zip` of the
+The site build (CLIMATEDIARY-19) downloads `manifest.json` and both zips of the
 version in `web/data-version.txt`, checks each JSON file against the manifest and fails on
 a mismatch or an unsupported `schema_version`. Downloads link the Parquet assets of the
 release.
@@ -399,8 +407,10 @@ release.
 ## Decisions
 
 - 2026-12-03, CLIMATEDIARY-62: restricted values (ECA&D, non-US synoptic summaries) and
-  every series computed from one go to `-restricted` tables, and site files that hold
-  them say so in `restricted`; a series with one such value is restricted as a whole.
+  every series computed from one go to `-restricted` tables and `site-data-restricted.zip`,
+  and site files that hold them say so in `restricted`; a series with one such value is
+  restricted as a whole, and so is every value of a station and measurement with one
+  (flags are coarse). Tables state their terms in their own metadata.
   The new manifest fields leave `schema_version` at 1: no release is published. The
   release `data-2026.12.02` was deleted before this split, and its tag remains, so the
   next release takes another version.

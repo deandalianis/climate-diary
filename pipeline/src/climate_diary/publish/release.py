@@ -17,6 +17,7 @@ from climate_diary.publish.inputs import PublishError, sha256
 from climate_diary.publish.run import MANIFEST
 
 SITE_ZIP = "site-data.zip"
+RESTRICTED_ZIP = "site-data-restricted.zip"  # the JSON files that hold restricted values
 TAG_PREFIX = "data-"
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)  # the earliest a zip entry can hold; fixed so zips repeat
 
@@ -66,11 +67,31 @@ def check_files(folder: Path, manifest: dict) -> None:
         raise PublishError(f"files not in the manifest: {', '.join(sorted(present - listed))}")
 
 
-def site_zip(folder: Path, manifest: dict, target: Path) -> Path:
-    """The manifest and every JSON file in one zip, entries sorted, fixed timestamps."""
-    paths = sorted(
-        [MANIFEST, *(e["path"] for e in manifest["files"] if e["path"].endswith(".json"))]
-    )
+def zip_of(entry: dict) -> str:
+    """The release zip that holds a JSON file: restricted ones apart from the others."""
+    return RESTRICTED_ZIP if entry["restricted"] else SITE_ZIP
+
+
+def site_zips(folder: Path, manifest: dict, work: Path) -> list[Path]:
+    """`site-data.zip` with the manifest and every JSON file that holds no restricted value,
+    and `site-data-restricted.zip` with those that do, when there are any."""
+    json_files = [e for e in manifest["files"] if e["path"].endswith(".json")]
+    zips = [
+        site_zip(
+            folder,
+            [MANIFEST, *(e["path"] for e in json_files if not e["restricted"])],
+            work / SITE_ZIP,
+        )
+    ]
+    held = [e["path"] for e in json_files if e["restricted"]]
+    if held:
+        zips.append(site_zip(folder, held, work / RESTRICTED_ZIP))
+    return zips
+
+
+def site_zip(folder: Path, paths: list[str], target: Path) -> Path:
+    """Files of the set in one zip, entries sorted, fixed timestamps."""
+    paths = sorted(paths)
     with zipfile.ZipFile(target, "w") as archive:
         for path in paths:
             entry = zipfile.ZipInfo(path, date_time=ZIP_TIME)
@@ -80,7 +101,7 @@ def site_zip(folder: Path, manifest: dict, target: Path) -> Path:
     return target
 
 
-def assets(folder: Path, manifest: dict, zip_path: Path) -> list[Path]:
+def assets(folder: Path, manifest: dict, zips: list[Path]) -> list[Path]:
     parquet = [
         folder / PurePosixPath(e["path"])
         for e in manifest["files"]
@@ -89,7 +110,7 @@ def assets(folder: Path, manifest: dict, zip_path: Path) -> list[Path]:
     names = [p.name for p in parquet]
     if len(set(names)) != len(names):
         raise PublishError("two Parquet files share a name; release assets need unique names")
-    return [folder / MANIFEST, zip_path, *sorted(parquet)]
+    return [folder / MANIFEST, *zips, *sorted(parquet)]
 
 
 def _asset_licences(manifest: dict) -> list[str]:
@@ -98,7 +119,7 @@ def _asset_licences(manifest: dict) -> list[str]:
     holds: dict[str, list[dict]] = {}
     for entry in manifest["files"]:
         path = PurePosixPath(entry["path"])
-        asset = SITE_ZIP if path.suffix == ".json" else path.name
+        asset = zip_of(entry) if path.suffix == ".json" else path.name
         holds.setdefault(asset, []).append(entry)
     lines = []
     for asset, entries in sorted(holds.items()):
@@ -107,11 +128,10 @@ def _asset_licences(manifest: dict) -> list[str]:
         if not all(entry["commercial_use"] for entry in entries):
             line += " **Not for commercial use.**"
         held = sorted({source for entry in entries for source in entry["restricted"]})
-        if held and asset != SITE_ZIP:
+        if held:
             line += f" **Restricted:** holds restricted values of {', '.join(held)}."
-        if asset == SITE_ZIP:
-            line += " Its files differ: `manifest.json` gives the licences of each"
-            line += ", and marks those that hold restricted values (`restricted`)." if held else "."
+        if asset in (SITE_ZIP, RESTRICTED_ZIP):
+            line += " Its files differ: `manifest.json` gives the licences of each."
         lines.append(line)
     return lines
 
@@ -120,11 +140,13 @@ RESTRICTED_NOTE = (
     "Restricted values. Values from the European Climate Assessment & Dataset (ECA&D), and "
     "from synoptic summaries of stations outside the United States, may not be used "
     "commercially. They, and every series, decade and trend computed from one of them, are "
-    "only in the files marked restricted: the Parquet tables whose names end in "
-    "`-restricted`, and the JSON files `manifest.json` marks so (`restricted`). Those files "
-    "carry the licences below for these values as well; ECA&D's asks for its citation. No "
-    "other file holds such a value. A series with one restricted value is restricted as a "
-    "whole."
+    "only in the assets marked restricted: the Parquet tables whose names end in "
+    "`-restricted`, and `site-data-restricted.zip` with the JSON files `manifest.json` marks "
+    "so (`restricted`). Those files carry the licences below for these values as well; "
+    "ECA&D's asks for its citation. Each Parquet table also states its licences and terms "
+    "in its own metadata. A source flag names only the supplier of most of the days or "
+    "months behind a value, so every value of a station and measurement with one such "
+    "value counts as restricted, and so does every series computed from one, as a whole."
 )
 
 
@@ -172,8 +194,9 @@ def notes(manifest: dict) -> str:
         "",
         f"Pipeline {manifest['pipeline']['version']}" + (f", commit {commit}." if commit else "."),
         "",
-        "`manifest.json` lists every file with its SHA-256; `site-data.zip` holds the JSON "
-        "files the site reads; the Parquet tables are for downloads. Values are calculated by "
+        "`manifest.json` lists every file with its SHA-256; `site-data.zip` and "
+        "`site-data-restricted.zip` hold the JSON files the site reads; the Parquet tables "
+        "are for downloads. Values are calculated by "
         "Climate Diary and are not products of the data sources.",
     ]
     return "\n".join(lines) + "\n"
@@ -224,8 +247,7 @@ def release(
     title = f"Data {version}"
     work = Path(work_dir) if work_dir else folder.parent / f".{version}.release"
     work.mkdir(parents=True, exist_ok=True)
-    zip_path = site_zip(folder, manifest, work / SITE_ZIP)
-    files = assets(folder, manifest, zip_path)
+    files = assets(folder, manifest, site_zips(folder, manifest, work))
     text = notes(manifest)
     command = ["gh", "release", "create", tag, *map(str, files), "--title", title, "--notes", text]
     if manifest["pipeline"].get("commit"):

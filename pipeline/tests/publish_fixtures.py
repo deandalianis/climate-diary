@@ -104,8 +104,9 @@ def write_stage_outputs(out: Path, *, gsoy_last_modified: str | None = GSOY_LAST
                 rows.append(
                     _observation(station, year, "degree_days.heating", 2000.0 + year % 5, "°C days")
                 )
-    # Restricted, but dropped by the quality rules: in the restricted station years only
-    rows.append(_observation("S1", 2021, "temperature.mean", 99.0, "°C", "out_of_bounds", flag="E"))
+    rows.append(_observation("S1", 2021, "temperature.mean", 99.0, "°C", "out_of_bounds"))
+    # Restricted, at a station with no country: in the restricted station years only
+    rows.append(_observation("X1", 2001, "temperature.mean", 9.0, "°C", flag="E"))
     pl.DataFrame(rows).write_parquet(out / "gsoy-quality.parquet")
     _write_json(
         out / "gsoy-report.json",

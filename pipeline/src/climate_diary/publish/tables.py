@@ -161,5 +161,6 @@ def station_years(inputs: Inputs) -> pl.DataFrame:
     return round_by_unit(table, ["value"], "unit").sort("station", "year", "measurement", "source")
 
 
-def write_parquet(table: pl.DataFrame, path) -> None:
-    table.write_parquet(path, **PARQUET)
+def write_parquet(table: pl.DataFrame, path, metadata: dict[str, str] | None = None) -> None:
+    """Write a table; `metadata` (its terms) goes into the file's key-value metadata."""
+    table.write_parquet(path, **PARQUET, metadata=metadata or None)

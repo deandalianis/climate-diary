@@ -16,7 +16,7 @@ from climate_diary.__main__ import main
 from climate_diary.publish import licences, site
 from climate_diary.publish import run as publish_run
 from climate_diary.publish.inputs import PublishError
-from climate_diary.publish.restricted import is_restricted, listed_suppliers
+from climate_diary.publish.restricted import Keys, is_flagged, is_restricted, listed_suppliers
 from climate_diary.publish.run import MAP_LIMIT_GZIP_BYTES, run
 from climate_diary.publish.tables import round_by_unit
 from climate_diary.trends.run import run as trends_run
@@ -647,23 +647,27 @@ def test_a_series_with_one_restricted_value_is_restricted_as_a_whole(published: 
     assert set(trends["measurement"]) == {"precipitation.total", "temperature.mean"}
 
 
-def test_station_years_are_split_value_by_value(stage_outputs: Path, published: Path) -> None:
+def test_station_years_are_split_by_station_and_measurement(
+    stage_outputs: Path, published: Path
+) -> None:
+    """One flagged value makes every value of its station and measurement restricted."""
     free = pl.read_parquet(published / "tables/station-years.parquet")
     kept = pl.read_parquet(published / "tables/station-years-restricted.parquet")
     assert free.schema == kept.schema
-    rows = kept.select("source", "station", "year", "measurement", "quality").sort("source").rows()
-    assert rows == [
-        ("ghcnm", "S1", 2005, "temperature.mean", "used"),
-        ("gsoy", "B1", 1990, "precipitation.total", "used"),
-        ("gsoy", "S1", 2021, "temperature.mean", "out_of_bounds"),
+    counts = kept.group_by("source", "station", "measurement").len().sort("source", "station")
+    assert counts.rows() == [
+        ("ghcnm", "S1", "temperature.mean", 21),
+        ("gsoy", "B1", "precipitation.total", 60),
+        ("gsoy", "X1", "temperature.mean", 1),
     ]
     every = sum(
         pl.read_parquet(stage_outputs / f"{source}-quality.parquet").height
         for source in ("ghcnm", "gsoy")
     )
     assert free.height + kept.height == every
-    b1 = free.filter((pl.col("station") == "B1") & (pl.col("measurement") == "precipitation.total"))
-    assert 1990 not in set(b1["year"]) and 1991 in set(b1["year"])
+    b1 = free.filter(pl.col("station") == "B1")
+    assert "precipitation.total" not in set(b1["measurement"])
+    assert "temperature.mean" in set(b1["measurement"])  # B1's other measurements stay free
 
 
 @pytest.mark.parametrize(
@@ -692,17 +696,59 @@ def test_which_values_are_restricted(
     else:
         row = {"station": [station], "attributes": ["".join(f"  {f}" for f in flags)]}
     table = pl.DataFrame(row, schema=dict.fromkeys(row, pl.String))
-    marked = table.select(is_restricted(source, table.columns))
+    marked = table.select(is_flagged(source, table.columns))
     assert marked.to_series().to_list() == [restricted]
+
+
+def test_one_flagged_value_restricts_its_station_and_measurement() -> None:
+    table = pl.DataFrame(
+        {
+            "station": ["GM1", "GM1", "GM1", "GM2"],
+            "measurement": ["p", "p", "t", "p"],
+            "source_flag": ["E", "I", "I", None],
+        }
+    )
+    marked = table.select(is_restricted("gsoy", table.columns)).to_series().to_list()
+    assert marked == [True, True, False, False]
+
+
+def test_a_comparison_line_or_missing_primary_makes_a_series_file_restricted() -> None:
+    keys = Keys(
+        pl.DataFrame({"source": ["gsoy"], "country": ["DEU"], "measurement": ["temperature.mean"]})
+    )
+    shown = {"source": "ghcnm", "comparison": [{"source": "gsoy"}]}
+    assert keys.in_series_file({"code": "DEU", "measurements": {"temperature.mean": shown}}) == {
+        "gsoy"
+    }
+    assert (
+        keys.in_series_file({"code": "FRA", "measurements": {"temperature.mean": shown}}) == set()
+    )
+    stand_in = {"source": "ghcnm", "primary_missing": {"source": "gsoy"}}
+    document = {"code": "DEU", "measurements": {"temperature.mean": stand_in}}
+    assert keys.in_series_file(document) == {"gsoy"}
+
+
+def test_every_table_states_its_terms_in_its_metadata(published: Path) -> None:
+    files = _files(published)
+    for path in (p for p in files if p.endswith(".parquet")):
+        meta = pl.read_parquet_metadata(published / path)
+        assert meta["climate_diary.licences"] == ", ".join(files[path]["licences"]), path
+        assert meta["climate_diary.commercial_use"] == "no", path  # GHCN-Monthly in all
+        restricted = ", ".join(files[path]["restricted"]) or "none"
+        assert meta["climate_diary.restricted"] == restricted, path
+    meta = pl.read_parquet_metadata(published / "tables/country-series-restricted.parquet")
+    assert "Klein Tank" in meta["climate_diary.terms"]
+    meta = pl.read_parquet_metadata(published / "tables/country-series.parquet")
+    assert "Klein Tank" not in meta["climate_diary.terms"]
 
 
 def test_a_quality_table_without_source_flags_is_refused() -> None:
     with pytest.raises(PublishError, match="source_flag"):
-        is_restricted("gsoy", ["station", "value"])
+        is_flagged("gsoy", ["station", "value"])
     with pytest.raises(PublishError, match="attributes"):
-        is_restricted("ghcnm", ["station", "source_flag"])
+        is_flagged("ghcnm", ["station", "source_flag"])
     with pytest.raises(PublishError, match="elsewhere"):
-        is_restricted("elsewhere", ["station"])
+        is_flagged("elsewhere", ["station"])
 
 
 def test_suppliers_and_source_licences_agree() -> None:

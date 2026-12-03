@@ -236,7 +236,8 @@ The site never computes a climate number; it only displays what the pipeline wro
 
 Exact file shapes are in `pipeline/schema/`, described in
 [published outputs](published-outputs.md) (CLIMATEDIARY-18). A release holds
-`manifest.json`, the site's JSON files in `site-data.zip`, and each Parquet table.
+`manifest.json`, the site's JSON files in `site-data.zip` and `site-data-restricted.zip`,
+and each Parquet table.
 
 ## What is removed, and when
 

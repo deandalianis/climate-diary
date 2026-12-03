@@ -89,8 +89,7 @@ the terms of the sources it is made from, which `manifest.json` states file by f
 release notes asset by asset; some may not be used commercially, and some not passed on
 ([how it is worked out](docs/design/published-outputs.md#licences)). Values from ECA&D and
 synoptic summaries of stations outside the United States are only in files marked
-restricted. Credits and terms are
-in [NOTICE.md](NOTICE.md). No data release is published at the moment.
+restricted. Credits and terms are in [NOTICE.md](NOTICE.md). No data release is published at the moment.
 
 ## Contributing
 

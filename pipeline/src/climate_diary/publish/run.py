@@ -108,7 +108,7 @@ def _countries(inputs: Inputs) -> tuple[dict[str, str], dict[str, int]]:
     return names, dict(stations.iter_rows())
 
 
-Content = bytes | Path | pl.DataFrame | Callable[[Path], None]
+Content = bytes | pl.DataFrame | Callable[[Path, dict[str, str]], None]
 
 
 @dataclass(frozen=True)
@@ -126,7 +126,7 @@ def restricted_path(path: str) -> str:
 
 def build(inputs: Inputs, version: str) -> Build:
     """Every file of the set and the sources it is made from. A file is JSON as bytes, a table
-    as a frame, a copy as the path to copy, or, for the station-years tables (the largest), a
+    as a frame, or, for the station-years tables (the largest), a
     function that writes it, so they are read only when their turn comes.
 
     The rows of every table that hold or are computed from a restricted value go to a table
@@ -191,12 +191,12 @@ def build(inputs: Inputs, version: str) -> Build:
             licences.map_file_sources(document, set(station_rows["source"])),
             is_restricted.in_map_file(document),
         )
-    add(TABLES["stations"], inputs.files["inventory"], with_shapes)
+    add(TABLES["stations"], pl.read_parquet(inputs.files["inventory"]), with_shapes)
 
     station_years: dict[bool, pl.DataFrame] = {}
 
-    def write_station_years(held: bool) -> Callable[[Path], None]:
-        def write(path: Path) -> None:
+    def write_station_years(held: bool) -> Callable[[Path, dict[str, str]], None]:
+        def write(path: Path, metadata: dict[str, str]) -> None:
             if not station_years:  # read once for both tables, dropped after the second
                 table = tables.station_years(inputs)
                 station_years.update(
@@ -205,7 +205,7 @@ def build(inputs: Inputs, version: str) -> Build:
                         for part in (False, True)
                     }
                 )
-            tables.write_parquet(station_years.pop(held), path)
+            tables.write_parquet(station_years.pop(held), path, metadata)
 
         return write
 
@@ -221,6 +221,29 @@ def build(inputs: Inputs, version: str) -> Build:
     add_split(TABLES["decadal"], decadal, with_shapes)
     add_split(TABLES["trends"], trends, with_shapes)
     return Build(out, sources, restricted_in, info)
+
+
+def parquet_terms(built: Build, path: str) -> dict[str, str]:
+    """What a table says of its own terms in its Parquet metadata, so that a download read
+    without the manifest still states them: the licences that apply, whether commercial use
+    is allowed, and each licence's conditions (ECA&D's citation among them)."""
+    terms = licences.file_terms(
+        built.sources[path],
+        licences.source_licences(),
+        path,
+        restricted=built.restricted[path],
+        restricted_licences=licences.restricted_licences(),
+    )
+    known = licences.definitions()
+    return {
+        "climate_diary.licences": ", ".join(terms["licences"]),
+        "climate_diary.commercial_use": "yes" if terms["commercial_use"] else "no",
+        "climate_diary.restricted": ", ".join(terms["restricted"]) or "none",
+        "climate_diary.terms": "\n".join(
+            f"{known[i]['name']} ({known[i]['url']}): {known[i]['conditions']}"
+            for i in terms["licences"]
+        ),
+    }
 
 
 def manifest(
@@ -310,12 +333,10 @@ def _run(
             file.parent.mkdir(parents=True, exist_ok=True)
             if isinstance(content, bytes):
                 file.write_bytes(content)
-            elif isinstance(content, Path):
-                shutil.copyfile(content, file)
             elif isinstance(content, pl.DataFrame):
-                tables.write_parquet(content, file)
+                tables.write_parquet(content, file, parquet_terms(built, path))
             else:
-                content(file)
+                content(file, parquet_terms(built, path))
             written[path] = file
         document = manifest(inputs, version, built, written, now())
         (staging / MANIFEST).write_bytes(site.dumps(document, indent=2))

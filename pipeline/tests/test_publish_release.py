@@ -11,7 +11,7 @@ from publish_fixtures import write_stage_outputs
 
 from climate_diary.__main__ import main
 from climate_diary.publish.inputs import PublishError
-from climate_diary.publish.release import SITE_ZIP, notes, release
+from climate_diary.publish.release import RESTRICTED_ZIP, SITE_ZIP, notes, release
 from climate_diary.publish.run import run
 
 VERSION = "2026.11.28"
@@ -79,6 +79,7 @@ def test_creates_the_release_with_manifest_zip_and_tables(published: Path, tmp_p
     assert names == [
         "manifest.json",
         SITE_ZIP,
+        RESTRICTED_ZIP,
         "country-decadal-restricted.parquet",
         "country-decadal.parquet",
         "country-series-restricted.parquet",
@@ -101,12 +102,12 @@ def test_notes_state_the_licence_of_every_asset(published: Path, tmp_path: Path)
     lines = notes.splitlines()
     ecad = "ECA&D data policy"
     tables = ("country-decadal", "country-series", "country-trends", "station-years")
-    for asset in (SITE_ZIP, *(f"{table}-restricted.parquet" for table in tables)):
+    for asset in (RESTRICTED_ZIP, *(f"{table}-restricted.parquet" for table in tables)):
         (line,) = [line for line in lines if line.startswith(f"- `{asset}`")]
         assert ecad in line and "Not for commercial use" in line, asset
         assert "restricted values" in line, asset
     # GHCN-Monthly's unchecked collections keep the others from commercial use, not ECA&D
-    for asset in (*(f"{table}.parquet" for table in tables), "stations.parquet"):
+    for asset in (SITE_ZIP, *(f"{table}.parquet" for table in tables), "stations.parquet"):
         (line,) = [line for line in lines if line.startswith(f"- `{asset}`")]
         assert ecad not in line and "restricted values" not in line, asset
         assert "Not for commercial use" in line, asset
@@ -255,13 +256,20 @@ def test_site_zip_holds_every_json_file_and_repeats_byte_for_byte(
 ) -> None:
     release(published, runner=FakeGh(), work_dir=tmp_path / "a")
     release(published, runner=FakeGh(), work_dir=tmp_path / "b")
-    first, second = (tmp_path / d / SITE_ZIP for d in "ab")
-    assert first.read_bytes() == second.read_bytes()
-    with zipfile.ZipFile(first) as archive:
+    for name in (SITE_ZIP, RESTRICTED_ZIP):
+        first, second = (tmp_path / d / name for d in "ab")
+        assert first.read_bytes() == second.read_bytes()
+    files = json.loads((published / "manifest.json").read_text("utf-8"))["files"]
+    restricted = {e["path"] for e in files if e["restricted"] and e["path"].endswith(".json")}
+    free = {e["path"] for e in files if not e["restricted"] and e["path"].endswith(".json")}
+    with zipfile.ZipFile(tmp_path / "a" / SITE_ZIP) as archive:
         names = archive.namelist()
         assert names == sorted(names)
-        assert "manifest.json" in names and "series/BIG.json" in names
-        assert not any(name.endswith(".parquet") for name in names)
+        assert set(names) == free | {"manifest.json"}
+        assert "series/NON.json" in names
+    with zipfile.ZipFile(tmp_path / "a" / RESTRICTED_ZIP) as archive:
+        names = archive.namelist()
+        assert set(names) == restricted and "series/BIG.json" in names
         assert archive.read("countries.json") == (published / "countries.json").read_bytes()
 
 

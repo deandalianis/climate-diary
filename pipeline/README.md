@@ -151,9 +151,10 @@ the reason). It is run on demand. It exits with code 1 and writes nothing if an 
 empty, incomplete or implausible. `--source` names another station source;
 `--files <folder>` reads saved answers; `--offline`, `--data-dir` and `--cache-dir` work as
 above. The rules are in [../docs/design/projections.md](../docs/design/projections.md).
+
 The `publish` command reads the outputs of the stages above in `data/out/` (each checked
 against its run report, and against the reports of the stages before it), including the
-decadal values and trends, and writes `data/publish/<version>/`: `manifest.json` (data
+GSOY decadal values and trends, and writes `data/publish/<version>/`: `manifest.json` (data
 version, sources with their versions and licences, measurements, every file's size and
 SHA-256), `measurements.json`, `countries.json`, `series/<CODE>.json`,
 `map/<measurement>.json` and the Parquet tables in `tables/`. The version is the date of the

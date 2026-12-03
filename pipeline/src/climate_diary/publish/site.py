@@ -170,6 +170,7 @@ def _summaries(
         status, shown = _status(rows, _derived(rows))
         shown_years = rows.filter(pl.col("shown"))["year"]
         summaries[code, measurement] = {
+            "source": rows["source"][0],
             "status": status,
             "shown_years": shown,
             "first_year": int(shown_years.min()) if shown else None,
@@ -244,8 +245,10 @@ def series_documents(
     data_version: str,
 ) -> dict[str, dict[str, object]]:
     """One document per code with rows."""
-    decades = {key: rows for key, rows in decadal.group_by("country", "measurement")}
-    trend_rows = {key: rows for key, rows in trends.group_by("country", "measurement")}
+    # Decades and trends of the shown series' own source only: never a mix of two series
+    keys = ("country", "measurement", "source")
+    decades = {key: rows for key, rows in decadal.group_by(*keys)}
+    trend_rows = {key: rows for key, rows in trends.group_by(*keys)}
     documents: dict[str, dict[str, object]] = {}
     for (code, measurement), rows in series.group_by("country", "measurement", maintain_order=True):
         m = info[measurement]
@@ -278,11 +281,12 @@ def series_documents(
             entry["reason"] = _counts(by_year, years, "reason")
         else:
             entry["uncertainty"] = _column(shown, years, "uncertainty", m.decimals)
-        periods = decades.get((code, measurement)) if visible else None
+        source = rows["source"][0]
+        periods = decades.get((code, measurement, source)) if visible else None
         entry["decades"] = _periods(periods, "decade", m)
         entry["normals"] = _periods(periods, "normal", m)
         trend_decimals = m.trend_decimals
-        trend_list = trend_rows.get((code, measurement))
+        trend_list = trend_rows.get((code, measurement, source))
         entry["trends"] = (
             [
                 {
@@ -321,8 +325,9 @@ def map_documents(
     countries_doc: dict[str, dict],
     data_version: str,
 ) -> dict[str, dict[str, object]]:
-    """One document per measurement with station-derived country series, holding the
-    series the site shows for every country whose status is `shown`."""
+    """One document per measurement with station-derived country series: the series the
+    site shows for every country whose status is `shown` and whose series has anomalies
+    (a source's own series without them, ERA5 until CLIMATEDIARY-61, is left out)."""
     documents = {}
     for measurement, m in info.items():
         if not m.map:
@@ -336,6 +341,7 @@ def map_documents(
         rows = series.filter(
             (pl.col("measurement") == measurement)
             & pl.col("shown")
+            & pl.col("anomaly_unit").is_not_null()
             & pl.col("country").is_in(codes)
         )
         document: dict[str, object] = {

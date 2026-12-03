@@ -144,8 +144,9 @@ no anomalies, and the site draws its values instead.
 
 An object keyed by code. Each entry has `name`, `kind` (`country` or `region`), `stations`
 (stations assigned to it, all sources; 0 for regions) and `measurements`: for each
-measurement with rows, `status`, `shown_years`, and `first_year` and `last_year` of the shown
-years (`null` when none).
+measurement with rows, `source` (of the series the site shows, as in the series file),
+`status`, `shown_years`, and `first_year` and `last_year` of the shown years (`null` when
+none), all of the series the site shows.
 
 `status` says what the site does with a series:
 
@@ -165,7 +166,9 @@ One file per code with at least one series row. `code`, `name`, `kind`, `data_ve
 (methodology, "Which series the site shows"): the station-derived series where its status
 is `shown`; otherwise a source's own series where there is one (ERA5 mean temperature, the
 headline where the station series has too little data or none); otherwise the
-station-derived series, whose page says why it is not shown. Two sources besides the
+station-derived series, whose page says why it is not shown. Where ERA5 is the headline,
+the station series' years (and why they are not shown) are in `country-series.parquet`
+only for now; the site JSON gets them with CLIMATEDIARY-61. Two sources besides the
 station series for one code and measurement stop the run. Every series of every source
 stays in `country-series.parquet`. The trends stage writes ERA5's anomalies, decades and
 trends (`cckp_era5-country-yearly`, `-decadal`, `-trends`); this set does not read them
@@ -192,18 +195,20 @@ optional fields, so `schema_version` stays 1. Each entry:
 Arrays cover the years from the first to the last row of the series. For a series whose
 status is not `shown` the value arrays are all `null` (the downloads keep the numbers);
 `stations`, `boxes` and `reason` stay, so the page can say why. Decades, normals and
-trends come from CLIMATEDIARY-17 ([decadal values and trends](country-trends.md)); only
-station-derived series have them.
+trends come from CLIMATEDIARY-17 ([decadal values and trends](country-trends.md)), always
+of the entry's own `source`, never of another series; only station-derived series have
+them in this set.
 
 ### `map/<measurement>.json`
 
 One per measurement that has station-derived country series. `measurement`, `unit`,
 `anomaly_unit`, `data_version`, `first_year`, `last_year`, and `countries`: for every
-country whose status is `shown`, the series the site shows for it (as in its series file):
-`source`, and `anomaly` and `value` arrays from `first_year` to `last_year` of the file
-(`null` where not shown; `anomaly` all `null` for a source's own series without
-anomalies). Countries without a shown series and the
-reserved codes are left out; the map colours them "not enough data" from `countries.json`.
+country whose status is `shown` and whose shown series has anomalies, that series (as in
+its series file): `source`, and `anomaly` and `value` arrays from `first_year` to
+`last_year` of the file (`null` where not shown). A shown series without anomalies (ERA5
+until CLIMATEDIARY-61) is not on the map, since absolute values of two kinds of series are
+not mixed; the map colours such a country "no map value" from its `source` in
+`countries.json`. Countries without a shown series and the reserved codes are left out; the map colours them "not enough data" from `countries.json`.
 
 ### Parquet tables
 

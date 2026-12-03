@@ -133,6 +133,7 @@ def test_countries_lists_every_country_and_region_with_a_status(published: Path)
     assert countries["WLD"]["kind"] == "region" and countries["WLD"]["name"] == "World"
     big = countries["BIG"]["measurements"]
     assert big["temperature.mean"] == {
+        "source": "gsoy",
         "status": "shown",
         "shown_years": 60,
         "first_year": 1961,
@@ -189,9 +190,10 @@ def test_values_are_rounded_by_unit(published: Path) -> None:
 
 def test_map_holds_only_countries_with_a_shown_series(published: Path) -> None:
     temperature = read(published, "map/temperature.mean.json")
-    assert set(temperature["countries"]) == {"BIG", "NON", "SML"}
-    assert temperature["first_year"] == 1950 and temperature["last_year"] == 2025
-    assert len(temperature["countries"]["BIG"]["anomaly"]) == 76
+    assert set(temperature["countries"]) == {"BIG", "SML"}  # NON's ERA5 has no anomalies
+    assert temperature["first_year"] == 1961 and temperature["last_year"] == 2020
+    assert len(temperature["countries"]["BIG"]["anomaly"]) == 60
+    assert temperature["countries"]["BIG"]["source"] == "gsoy"
     assert read(published, "map/degree_days.heating.json")["countries"] == {}
     assert not (published / "map/co2.concentration.mauna_loa.json").exists()
 
@@ -398,9 +400,8 @@ def test_the_site_shows_the_station_series_and_another_source_only_where_there_i
         "cckp_era5",
         "gsoy",
     ]
-    countries = read(published, "map/temperature.mean.json")["countries"]
-    assert countries["NON"]["source"] == "cckp_era5" and countries["BIG"]["source"] == "gsoy"
-    assert set(countries["NON"]["anomaly"]) == {None} and countries["NON"]["value"][0] == 26.0
+    summary = read(published, "countries.json")["NON"]["measurements"]["temperature.mean"]
+    assert summary["source"] == "cckp_era5" and summary["status"] == "shown"
     table = pl.read_parquet(published / "tables/country-series.parquet")
     both = table.filter(
         (pl.col("country") == "BIG") & (pl.col("measurement") == "temperature.mean")
@@ -417,6 +418,22 @@ def test_another_source_is_the_headline_where_the_station_series_has_too_little_
     chosen = site.site_series(table).filter(pl.col("measurement") == "temperature.mean")
     by_country = dict(chosen.select("country", "source").unique().iter_rows())
     assert by_country == {"BIG": "cckp_era5", "NON": "cckp_era5", "SML": "gsoy"}
+    names = {"BIG": "Big", "NON": "Non", "SML": "Small"}
+    chosen_all = site.site_series(table)
+    info = site.measurement_info(table)
+    countries = site.countries_document(chosen_all, info, names, {})
+    documents = site.series_documents(
+        chosen_all,
+        pl.read_parquet(published / "tables/country-decadal.parquet"),
+        pl.read_parquet(published / "tables/country-trends.parquet"),
+        info,
+        countries,
+        "2026.11.28",
+    )
+    big = documents["BIG"]["measurements"]["temperature.mean"]
+    assert big["source"] == "cckp_era5" and big["status"] == "shown"
+    assert big["decades"] == big["normals"] == big["trends"] == []  # never the station series'
+    assert countries["BIG"]["measurements"]["temperature.mean"]["source"] == "cckp_era5"
     heating = site.site_series(table).filter(
         (pl.col("country") == "BIG") & (pl.col("measurement") == "degree_days.heating")
     )

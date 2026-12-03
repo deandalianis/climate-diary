@@ -36,8 +36,13 @@
         "additionalProperties": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["status", "shown_years", "first_year", "last_year"],
+          "required": ["source", "status", "shown_years", "first_year", "last_year"],
           "properties": {
+            "source": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Source ID of the series the site shows, as in the series file"
+            },
             "status": {
               "enum": ["shown", "not_enough_data", "not_applicable"],
               "description": "shown: at least 30 shown years (every source series); not_enough_data: fewer; not_applicable: the threshold of a day count is never reached"

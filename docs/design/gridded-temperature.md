@@ -160,7 +160,7 @@ Argentina's 74 give 0.95 and 0.14 °C; Chad has no shown years. Berkeley Earth's
 and +0.24 ± 0.06 (Chad); over its slightly longer window ERA5 is within the sum of the two
 intervals of each.
 
-Over all 224 countries with both series (220 compared with GHCN-Monthly; Guatemala, Palau,
+Over all 224 countries where both have at least 10 years in common (220 compared with GHCN-Monthly; Guatemala, Palau,
 North Korea and the US Virgin Islands with GSOY, which stands in for them) the median
 correlation is 0.91 and the median RMS difference 0.24 °C; over the 126 with at least 10
 shown years, 0.95 and 0.21 °C. 109 countries have a station trend since 1971, and ERA5

@@ -476,6 +476,18 @@ def test_compare_run_writes_the_reference_countries_first(tmp_path: Path) -> Non
     assert stand_in["station_source"] == "gsoy"
     assert stand_in["all_years"]["mean_offset"] == pytest.approx(2.0)
     assert stand_in["all_years"]["last_year"] == 2025
+    # Its trends too are GSOY's, and ERA5's is over GSOY's window, which ends a year later.
+    published = pl.read_parquet(tmp_path / "gsoy-country-trends.parquet").filter(
+        (pl.col("country") == "ZZZ") & (pl.col("period") == "since_1971")
+    )
+    assert stand_in["trend_since_1971"]["station"]["per_decade"] == round(published["rate"][0], 3)
+    series = pl.read_parquet(tmp_path / "cckp_era5-country-series.parquet").filter(
+        pl.col("country") == "ZZZ"
+    )
+    gridded = list(series.sort("year").select("year", "value").iter_rows())
+    era5 = stand_in["trend_since_1971"]["era5"]
+    assert era5 == gridded_trend(gridded, 2025, load_method())
+    assert era5 != gridded_trend(gridded, 2024, load_method())
     assert written["countries_by_source"] == {"ghcnm": 2, "gsoy": 1}
     trends = greece["trend_since_1971"]
     assert trends["station"]["per_decade"] == pytest.approx(trends["era5"]["per_decade"], abs=0.02)

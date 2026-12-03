@@ -316,12 +316,12 @@ as in "Decades and trends":
 
 ERA5 follows the stations closely where they are many (Greece, Argentina), and gives Chad a
 trend its stations cannot; over its window to 2025, each ERA5 trend is within the two
-intervals of Berkeley Earth's for 1971–2020 (above). Over all 224 countries that have both
-series (GSOY standing in for four), the median correlation is 0.91 and the median RMS
-difference 0.24 °C (0.95 and 0.21 °C over the shown years of the 126 countries with at
-least 10). The pipeline writes these numbers for every country
-(`cckp_era5-comparison.json`), and the Methodology page shows the table for the reference
-countries.
+intervals of Berkeley Earth's for 1971–2020 (above). Over all 224 countries where both have
+at least 10 years in common (GSOY standing in for four), the median correlation is 0.91 and
+the median RMS difference 0.24 °C (0.95 and 0.21 °C over the shown years of the 126
+countries with at least 10 of them). The pipeline writes these numbers for every such
+country (`cckp_era5-comparison.json`), and the Methodology page shows the table for the
+reference countries.
 
 ## What we do not do, and say so
 

@@ -1,6 +1,6 @@
 # Decadal values and trends of the country series
 
-Design for CLIMATEDIARY-17, the stage after the [country yearly series](country-yearly-series.md).
+Design for CLIMATEDIARY-17, extended to the ERA5 series by CLIMATEDIARY-57. The stage runs after the [country yearly series](country-yearly-series.md).
 It applies "Decades and trends" of [the methodology](methodology.md), so the site only draws
 what the pipeline computed: in 2023, Grafana's Flux queries worked out decades and trend
 lines on every page load.
@@ -18,7 +18,8 @@ flowchart LR
 ```
 
 `uv run climate-diary trends --data-dir <dir>` runs it after `aggregate`; `--source` picks
-another station source than `gsoy` (its `<source>-country-yearly.parquet`). It checks the
+another station source than `gsoy` (its `<source>-country-yearly.parquet`), or
+[the ERA5 series](#the-era5-series). It checks the
 yearly table against the SHA-256 in `<source>-country-yearly-report.json` and stops if it differs
 or is missing. The code is in `pipeline/src/climate_diary/trends/`; every number below is in
 its `method.json`.
@@ -27,8 +28,61 @@ Only shown years count (the methodology's coverage and baseline rules decided wh
 are the anomalies against 1991–2020, in the measurement's unit or, for precipitation, in
 percent of normal, so a precipitation trend is in percentage points per decade.
 
-Only the station-based GSOY series get decades and trends. The CO2 and sea ice series of the
-common country-series table do not (Dean, 2026-12-03).
+The station-based series and the [ERA5 series](#the-era5-series) get decades and trends.
+The CO2 and sea ice series of the common country-series table do not (Dean, 2026-12-03).
+
+## The ERA5 series
+
+`uv run climate-diary trends --source cckp_era5 --data-dir <dir>` does the same for
+[ERA5 mean temperature](gridded-temperature.md). The site shows it as the headline series for
+countries without a station series and as a comparison line elsewhere
+([methodology](methodology.md#mean-temperature-from-era5)), so it needs anomalies, decades
+and trends from the pipeline too (CLIMATEDIARY-57).
+
+```mermaid
+flowchart LR
+  s["cckp_era5-country-series.parquet<br/>absolute °C"] --> y["Anomalies against<br/>1991–2020"]
+  y --> oy["cckp_era5-country-yearly.parquet"]
+  y --> c["Decades, 30-year means<br/>and trends (as above)"]
+  g["gsoy-country-trends<br/>run: end of the window"] --> c
+  c --> o["cckp_era5-country-decadal.parquet<br/>cckp_era5-country-trends.parquet<br/>cckp_era5-country-trends-report.json"]
+```
+
+The country-series table holds only values, so the stage first makes the yearly table:
+
+- **Anomaly** = value − the country's mean over 1991–2020, the country's `normal`. The base
+  period and the least number of its years, 21 of 30, are the station series' own
+  (`aggregate/method.json`). The CCKP grid has every year, so every country has all 30.
+- **Shown**: ERA5 has no coverage rule; a year is shown whenever its series has a baseline.
+  A series without one keeps its values, with no anomaly, `shown = false` and the reason
+  `no 1991–2020 baseline`, as a station series does.
+- A year the series does not have stays absent; nothing is filled.
+
+Decades, normal periods and trends then follow the rules below unchanged. The `since_1971`
+window ends in the **same year as the station trends** of the measurement (the last year
+shown in any country by GSOY), so the two lines of a country, and station and ERA5
+countries on one map, compare like with like. A row's `last_year` is the end of that window,
+which can be later than the series' last year of data. The run therefore needs the station
+`trends` run first. `compare-era5` computes its ERA5 trend with the same code and gets the same
+numbers.
+
+`cckp_era5-country-yearly.parquet`, sorted by country, measurement and year:
+
+| Column | Type | Meaning |
+|---|---|---|
+| `source`, `country`, `measurement` | string | `cckp_era5`, ISO alpha-3, `temperature.mean` |
+| `year` | int16 | |
+| `value` | float64 | As in the series table, in `unit` (absolute; not comparable with station values) |
+| `unit` | string | `°C` |
+| `anomaly` | float64, null | Against the series' own 1991–2020 mean, in `anomaly_unit` |
+| `anomaly_unit` | string | `°C` |
+| `normal` | float64, null | That mean, in `unit` |
+| `shown` | bool | Whether the series has a baseline |
+| `reason` | string, null | `no 1991–2020 baseline` |
+
+The decadal and trends tables have the layout below, with `source` = `cckp_era5`. The
+report's `inputs` hold the SHA-256 of the series table and of the station trends table the
+window came from, its `baseline` the base period, and its `outputs` all three tables.
 
 ## Decadal values
 

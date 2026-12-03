@@ -260,7 +260,8 @@ so it does not take the place of the station series where that series stands up.
 - A trend, a decade mean or a "change between two normals" is taken from one series,
   never from a mix of the two.
 - The ERA5 anomalies, decades and trends the site shows come from the pipeline, like every
-  other number; publishing them as tables is CLIMATEDIARY-57.
+  other number, by the same method and window as the station series
+  ([decadal values and trends](country-trends.md#the-era5-series)).
 - Both series are anomalies against their own 1991–2020 mean. Absolute values are not
   mixed: ERA5 is the mean over the whole country's area, the stations are where people
   measure, usually lower and nearer the coast.
@@ -390,12 +391,16 @@ pipeline first runs on real GSOY data.
   ([decadal values and trends](country-trends.md)). The "since 1971" window ends in the same
   year for every country, the last year shown anywhere for the measurement. The lag-1
   autocorrelation pairs only years exactly one apart, not years either side of a gap. Only the
-  GSOY country series get decades and trends. The LOWESS line is left to CLIMATEDIARY-53.
+  GSOY country series get decades and trends (the ERA5 series too since CLIMATEDIARY-57; the
+  CO2 and sea ice series still do not). The LOWESS line is left to CLIMATEDIARY-53.
 - 2026-12-03, CLIMATEDIARY-42: mean temperature from ERA5 added
   ([gridded temperature](gridded-temperature.md)), from the World Bank's public copy of
   the ERA5 grid (Dean's choice; no account needed), with the rules for when the site
   shows it and how it is labelled ("Mean temperature from ERA5"). Decades and trends of the
   ERA5 series, beyond the comparison, are CLIMATEDIARY-57.
+- 2026-12-03, CLIMATEDIARY-57: the ERA5 series get 1991–2020 anomalies, decades, normals and
+  trends by the station series' method; their "since 1971" window ends in the same year as
+  the station trends.
 
 Later changes are added here with their date and work item.
 

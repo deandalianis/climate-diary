@@ -480,18 +480,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="compute decadal values and trends of every country series",
         description="From the country yearly series, write decadal and 30-year means of the "
         "shown years and trends per decade (since 1971 and over the whole record, OLS with a "
-        "95 %% interval widened for persistence, and Theil-Sen), with a report.",
+        "95 %% interval widened for persistence, and Theil-Sen), with a report. For the ERA5 "
+        "series (--source cckp_era5) first write its yearly anomalies against 1991-2020; its "
+        "window since 1971 ends where the station trends end, so run those first.",
     )
     trend.add_argument(
         "--data-dir",
         type=Path,
         default=Path("data/out"),
-        help="folder with the aggregate outputs, written to as well (default: data/out)",
+        help="folder with the aggregate (or cckp-era5 and trends) outputs, written to as well "
+        "(default: data/out)",
     )
     trend.add_argument(
         "--source",
         default="gsoy",
-        help="station source whose country series to read (default: gsoy)",
+        help="source whose country series to read: a station source or cckp_era5 (default: gsoy)",
     )
     trend.set_defaults(handler=_trends)
 

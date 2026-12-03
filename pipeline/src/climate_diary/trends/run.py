@@ -1,4 +1,8 @@
-"""Read the country yearly series, compute decadal values and trends and write them."""
+"""Read the country yearly series, compute decadal values and trends and write them.
+
+A station source's yearly series come from the aggregate stage. A gridded source (ERA5)
+has only the country-series table, so its yearly table is made and written here first.
+"""
 
 import dataclasses
 import hashlib
@@ -6,16 +10,20 @@ import json
 import os
 import time
 from collections import Counter
+from collections.abc import Mapping
 from pathlib import Path
 
 import polars as pl
 
 from climate_diary.sources.gsoy import SOURCE
+from climate_diary.trends.gridded import GRIDDED_SOURCES, anomalies, baseline
 from climate_diary.trends.method import Method, TrendsError, load_method
 from climate_diary.trends.series import DECADE_SCHEMA, RECORD, SINCE, TREND_SCHEMA, decades, trends
 
 YEARLY = "{source}-country-yearly.parquet"
 YEARLY_REPORT = "{source}-country-yearly-report.json"
+SERIES = "{source}-country-series.parquet"
+SERIES_REPORT = "{source}-report.json"
 DECADAL = "{source}-country-decadal.parquet"
 TRENDS = "{source}-country-trends.parquet"
 REPORT = "{source}-country-trends-report.json"
@@ -51,25 +59,58 @@ def _sha256(path: Path) -> str:
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
-def check_input(data_dir: Path, source: str) -> dict[str, str]:
-    """The country yearly table, checked against the SHA-256 its run report gives."""
-    table = data_dir / YEARLY.format(source=source)
-    report_path = data_dir / YEARLY_REPORT.format(source=source)
-    hint = "run `climate-diary aggregate`"
+def _checked(data_dir: Path, name: str, report_name: str, command: str) -> tuple[str, dict]:
+    """The SHA-256 of the table `name`, checked against the one its run report gives, and
+    that report."""
+    table = data_dir / name
+    report_path = data_dir / report_name
+    hint = f"run `climate-diary {command}`"
     try:
-        expected = json.loads(report_path.read_text("utf-8"))["outputs"][table.name]
+        report = json.loads(report_path.read_text("utf-8"))
+        expected = report["outputs"][name]
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise TrendsError(f"{report_path} is missing or cannot be read; {hint}") from error
     if not table.is_file() or _sha256(table) != expected:
         raise TrendsError(f"{table} is missing or does not match {report_path}; {hint}")
-    return {table.name: str(expected)}
+    return str(expected), report
+
+
+def check_input(data_dir: Path, source: str) -> dict[str, str]:
+    """The country yearly table, checked against the SHA-256 its run report gives."""
+    table = YEARLY.format(source=source)
+    checksum, _ = _checked(data_dir, table, YEARLY_REPORT.format(source=source), "aggregate")
+    return {table: checksum}
+
+
+def gridded_input(data_dir: Path, source: str) -> tuple[dict[str, str], pl.DataFrame, dict]:
+    """A gridded source's yearly table, made from its country-series table, the end of the
+    `since` window per measurement (that of the station trends), and the SHA-256 of both
+    inputs."""
+    series = SERIES.format(source=source)
+    station = TRENDS.format(source=SOURCE)
+    station_report = REPORT.format(source=SOURCE)
+    series_sha, _ = _checked(
+        data_dir, series, SERIES_REPORT.format(source=source), source.replace("_", "-")
+    )
+    station_sha, report = _checked(data_dir, station, station_report, "trends")
+    yearly = anomalies(pl.read_parquet(data_dir / series))
+    end_years: dict[str, int] = {}
+    for measurement in yearly["measurement"].unique().sort():
+        try:
+            end_years[measurement] = int(report["measurements"][measurement]["end_year"])
+        except (KeyError, TypeError, ValueError) as error:
+            raise TrendsError(
+                f"{data_dir / station_report} has no end year for {measurement}"
+            ) from error
+    return {series: series_sha, station: station_sha}, yearly, end_years
 
 
 def compute(
-    yearly: pl.DataFrame, method: Method
+    yearly: pl.DataFrame, method: Method, end_years: Mapping[str, int] | None = None
 ) -> tuple[pl.DataFrame, pl.DataFrame, dict[str, dict[str, object]]]:
     """Decadal values and trends of every country and measurement in the yearly table,
-    and counts for the report."""
+    and counts for the report. The `since` window of a measurement ends at its year in
+    `end_years`, or without them at the last year shown in any country of the table."""
     since = SINCE.format(year=method.since)
     decadal_parts: list[pl.DataFrame] = []
     trend_parts: list[pl.DataFrame] = []
@@ -77,8 +118,11 @@ def compute(
     for (measurement,), part in yearly.sort("measurement").group_by(
         "measurement", maintain_order=True
     ):
-        shown_years = part.filter(pl.col("shown") & pl.col("anomaly").is_not_null())["year"]
-        end_year = int(shown_years.max()) if shown_years.len() else None
+        if end_years is None:
+            shown_years = part.filter(pl.col("shown") & pl.col("anomaly").is_not_null())["year"]
+            end_year = int(shown_years.max()) if shown_years.len() else None
+        else:
+            end_year = end_years[measurement]
         given: Counter[str] = Counter()
         not_given: Counter[str] = Counter()
         disagree: list[str] = []
@@ -140,7 +184,8 @@ def compute(
 
 def run(data_dir: Path, *, source: str = SOURCE) -> dict[str, object]:
     """Write `<source>-country-decadal.parquet`, `<source>-country-trends.parquet` and
-    their report into `data_dir`.
+    their report into `data_dir`; for a gridded source, `<source>-country-yearly.parquet`
+    (its anomalies) too.
 
     Raises TrendsError or OSError; the outputs are then unchanged. The report is removed
     first and written last, with the tables' SHA-256.
@@ -148,11 +193,19 @@ def run(data_dir: Path, *, source: str = SOURCE) -> dict[str, object]:
     started = time.monotonic()
     data_dir = Path(data_dir)
     method = load_method()
-    inputs = check_input(data_dir, source)
-    yearly = pl.read_parquet(data_dir / YEARLY.format(source=source))
-    decadal, trend_table, summary = compute(yearly, method)
+    tables: dict[str, pl.DataFrame] = {}
+    extra: dict[str, object] = {}
+    if source in GRIDDED_SOURCES:
+        inputs, yearly, end_years = gridded_input(data_dir, source)
+        tables[YEARLY.format(source=source)] = yearly
+        extra = {"baseline": baseline(), "window_end_from": SOURCE, "yearly_rows": yearly.height}
+    else:
+        inputs, end_years = check_input(data_dir, source), None
+        yearly = pl.read_parquet(data_dir / YEARLY.format(source=source))
+    decadal, trend_table, summary = compute(yearly, method, end_years)
 
-    tables = {DECADAL.format(source=source): decadal, TRENDS.format(source=source): trend_table}
+    tables[DECADAL.format(source=source)] = decadal
+    tables[TRENDS.format(source=source)] = trend_table
     report_path = data_dir / REPORT.format(source=source)
     staged = {name: data_dir / f".{name}.part" for name in tables}
     staged_report = data_dir / f".{report_path.name}.part"
@@ -166,6 +219,7 @@ def run(data_dir: Path, *, source: str = SOURCE) -> dict[str, object]:
                 key: [list(item) for item in value] if key == "normals" else value
                 for key, value in dataclasses.asdict(method).items()
             },
+            **extra,
             "decadal_rows": decadal.height,
             "trend_rows": trend_table.height,
             "measurements": summary,

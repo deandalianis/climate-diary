@@ -15,6 +15,7 @@ import numpy as np
 import polars as pl
 
 from climate_diary.sources.cckp_era5 import SOURCE
+from climate_diary.trends.gridded import anomalies
 from climate_diary.trends.method import Method, load_method
 from climate_diary.trends.series import SINCE, trends
 
@@ -28,7 +29,6 @@ GRIDDED_REPORT = f"{SOURCE}-report.json"
 OUTPUT = f"{SOURCE}-comparison.json"
 MEASUREMENT = "temperature.mean"
 REFERENCE_COUNTRIES = ("GRC", "ARG", "TCD")  # methodology.md, "How the test came out"
-NORMAL = (1991, 2020)  # the base period both series are re-zeroed to
 MIN_YEARS_COMPARED = 10
 
 
@@ -94,21 +94,20 @@ def _trend(row: dict[str, object] | None) -> dict[str, object] | None:
 def gridded_trend(
     gridded: list[tuple[int, float]], end_year: int | None, method: Method
 ) -> dict[str, object] | None:
-    """The ERA5 trend since 1971 by the trends stage's method, every year counting as
-    shown, over the same window as the station trends."""
-    values = dict(gridded)
-    base = [values[y] for y in range(NORMAL[0], NORMAL[1] + 1) if y in values]
-    if end_year is None or len(base) < NORMAL[1] - NORMAL[0] + 1:
+    """The ERA5 trend since 1971 as `trends --source cckp_era5` computes it: the same
+    anomalies and method, over the same window as the station trends."""
+    if end_year is None or not gridded:
         return None
-    normal = sum(base) / len(base)
-    rows = pl.DataFrame(
-        {
-            "year": [y for y, _ in gridded],
-            "value": [v for _, v in gridded],
-            "anomaly": [v - normal for _, v in gridded],
-            "shown": [True] * len(gridded),
-        },
-        schema={"year": pl.Int16, "value": pl.Float64, "anomaly": pl.Float64, "shown": pl.Boolean},
+    rows = anomalies(
+        pl.DataFrame(
+            {"year": [y for y, _ in gridded], "value": [v for _, v in gridded]},
+            schema={"year": pl.Int16, "value": pl.Float64},
+        ).with_columns(
+            source=pl.lit(SOURCE),
+            country=pl.lit(""),
+            measurement=pl.lit(MEASUREMENT),
+            unit=pl.lit("°C"),
+        )
     )
     since = SINCE.format(year=method.since)
     fitted = trends(rows, end_year, method).filter(pl.col("period") == since)

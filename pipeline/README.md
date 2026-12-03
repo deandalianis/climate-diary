@@ -27,6 +27,7 @@ uv run climate-diary assign     # a country for every station: the station inven
 uv run climate-diary aggregate  # each country's yearly series from its stations
 uv run climate-diary trends     # decadal values and trends of those series
 uv run climate-diary cckp-era5  # ERA5 yearly temperature averaged over each country
+uv run climate-diary trends --source cckp_era5  # ERA5 anomalies, decades and trends
 uv run climate-diary compare-era5  # compare the station and ERA5 temperature series
 ```
 
@@ -110,7 +111,8 @@ years with the number of years behind each, and `gsoy-country-trends.parquet`, e
 trend per decade since 1971 and over its whole shown record with a 95 % interval and the
 Theil–Sen slope, or the reason it has none. `gsoy-country-trends-report.json` has the input,
 the method's numbers (`src/climate_diary/trends/method.json`) and counts per measurement.
-`--data-dir` changes the folder and `--source` the station source (default `gsoy`); it
+`--data-dir` changes the folder and `--source` the source (default `gsoy`; for `cckp_era5`
+see below); it
 exits with code 1 and writes nothing if the input is
 missing or does not match its report. The method is in
 [../docs/design/country-trends.md](../docs/design/country-trends.md).
@@ -123,9 +125,17 @@ country. It writes `cckp_era5-country-series.parquet` (measurement `temperature.
 °C) and `cckp_era5-report.json` (file version, licence, credit, citation). It exits with
 code 1 and writes nothing if the file cannot be read or the boundary file does not
 match its report. `--file <file>` reads a local copy; `--offline`, `--data-dir` and
-`--cache-dir` work as above. The `compare-era5` command then compares it with
+`--cache-dir` work as above.
+
+`trends --source cckp_era5` then writes that series' anomalies against 1991–2020
+(`cckp_era5-country-yearly.parquet`) and its decades and trends
+(`cckp_era5-country-decadal.parquet`, `cckp_era5-country-trends.parquet` and their report),
+by the same method as for the stations, with the window since 1971 ending where the station
+trends end, so `trends` must have run first. The `compare-era5` command compares the ERA5
+series with
 `gsoy-country-yearly.parquet` and `gsoy-country-trends.parquet` (each checked against its
-report) for every country that has both and writes `cckp_era5-comparison.json`. Both are described in
+report) for every country that has both and writes `cckp_era5-comparison.json`. The grid and
+the comparison are described in
 [../docs/design/gridded-temperature.md](../docs/design/gridded-temperature.md).
 
 The JSON, YAML and Markdown files here (not test fixtures) are formatted by Prettier:

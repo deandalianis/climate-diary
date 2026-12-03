@@ -115,6 +115,9 @@ own country averages from its API in every year 1950–2025; for Greece ours are
 islands, weighted by area inside, against CCKP's own shapes and weighting). The
 year-to-year changes, which are what the site shows, agree.
 
+Anomalies, decades and trends of this series are written by `trends --source cckp_era5`
+([decadal values and trends](country-trends.md#the-era5-series)).
+
 ## Comparison with the station series
 
 `compare-era5` runs after `aggregate`, `trends` and `cckp-era5`, and checks each input
@@ -130,8 +133,9 @@ temperature series and an ERA5 series it writes:
 - **Both trends since 1971**, by the trends stage's method and window
   ([decadal values and trends](country-trends.md)): least squares per decade with a 95 %
   interval widened for persistence, from 1971 to the last year shown anywhere. The station
-  trend is the one `trends` published; the ERA5 trend is computed the same way on its
-  1991–2020 anomalies, every year counting as shown. The two **differ** when they are
+  trend is the one `trends` published; the ERA5 trend is computed by the same code as the
+  one `trends --source cckp_era5` publishes
+  ([the ERA5 series](country-trends.md#the-era5-series)). The two **differ** when they are
   further apart than the sum of their half-intervals.
 
 The three reference countries come first. On the first real run (the GSOY archive of
@@ -166,8 +170,6 @@ Argentina and Chad a trend their stations cannot.
 - **Maximum and minimum temperature, precipitation.** CCKP has ERA5 grids for these as
   well (`tasmax`, `tasmin`, `pr` folders); they fit the same adapter once the methodology
   wants them.
-- **Anomalies, decades and trends of the ERA5 series** as published tables, which the
-  site needs where ERA5 is the headline: CLIMATEDIARY-57.
 - **CRU-CY cross-check.** The datasets research suggests it; its ODbL licence keeps it out
   of our outputs, and ERA5 against the stations and Berkeley Earth's trends was enough
   here.

@@ -42,8 +42,12 @@ export const NAVIGATION: readonly { href: string; label: string }[] = [
   { href: "/data/", label: "Data" },
 ];
 
-/** Whether the navigation entry `href` is the current page or a page under it. */
-export function isCurrent(href: string, pathname: string): boolean {
+/**
+ * The `aria-current` of a navigation entry: `page` on its own page, `true` on a page under
+ * it (a country under Countries), else nothing.
+ */
+export function currentOf(href: string, pathname: string): "page" | "true" | undefined {
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
-  return href === "/" ? path === "/" : path.startsWith(href);
+  if (path === href) return "page";
+  return href !== "/" && path.startsWith(href) ? "true" : undefined;
 }

@@ -29,7 +29,7 @@ export function defaultState(measurement: string, span: YearSpan): MapState {
 }
 
 function spanOf(measurement: string, options: MapStateOptions): YearSpan {
-  const span = options.spans[measurement];
+  const span = Object.hasOwn(options.spans, measurement) ? options.spans[measurement] : undefined;
   if (!span) throw new Error(`No map years for ${measurement}`);
   return span;
 }
@@ -42,7 +42,8 @@ function spanOf(measurement: string, options: MapStateOptions): YearSpan {
 export function readMapState(search: string | URLSearchParams, options: MapStateOptions): MapState {
   const params = typeof search === "string" ? new URLSearchParams(search) : search;
   const asked = params.get("m");
-  const measurement = asked !== null && asked in options.spans ? asked : options.defaultMeasurement;
+  const measurement =
+    asked !== null && Object.hasOwn(options.spans, asked) ? asked : options.defaultMeasurement;
   const span = spanOf(measurement, options);
 
   const yearIn = (key: string, fallback: number): number => {

@@ -3,13 +3,7 @@
 // The stored choice is applied before the first paint by the inline script in Base.astro.
 ---
 
-<button
-  type="button"
-  class="theme-toggle"
-  data-theme-toggle
-  aria-label="Switch to dark theme"
-  hidden
->
+<button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark theme">
   <svg class="sun" viewBox="0 0 24 24" aria-hidden="true" width="20" height="20">
     <circle cx="12" cy="12" r="4.5" fill="currentColor"></circle>
     <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -45,7 +39,6 @@
   }
 
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]")) {
-    button.hidden = false;
     render(button);
     button.addEventListener("click", () => {
       const next: Theme = effectiveTheme(stored(), dark.matches) === "dark" ? "light" : "dark";
@@ -78,7 +71,8 @@
     border-color: var(--muted);
   }
 
-  .theme-toggle[hidden] {
+  /* Without scripts the button could not work: Base.astro marks <html> with .js first. */
+  :global(html:not(.js)) .theme-toggle {
     display: none;
   }
 

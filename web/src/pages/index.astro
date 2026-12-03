@@ -69,7 +69,7 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
       </fieldset>
     </form>
     <div class="map-placeholder">
-      <p class="state" data-map-summary aria-live="polite"></p>
+      <p class="state" data-map-summary></p>
       <p class="muted">
         The world map comes next. The address bar already keeps this view, so a link reproduces it.
       </p>
@@ -129,7 +129,8 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
         options,
       );
 
-    show(readMapState(location.search, options));
+    // Normalise the address too, so a link with unknown or out-of-range values is cleaned up.
+    write(readMapState(location.search, options));
     // A new measurement starts on its own years.
     select.addEventListener("change", () =>
       write(readMapState(new URLSearchParams({ m: select.value }), options)),

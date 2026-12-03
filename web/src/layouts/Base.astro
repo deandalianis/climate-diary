@@ -3,7 +3,7 @@
 import "../styles/global.css";
 import ThemeToggle from "../components/ThemeToggle.astro";
 import { dataSet, isSample } from "../lib/data/load";
-import { NAVIGATION, REPOSITORY, isCurrent, releaseUrl } from "../lib/paths";
+import { NAVIGATION, REPOSITORY, currentOf, releaseUrl } from "../lib/paths";
 import { utcDay } from "../lib/years";
 
 interface Props {
@@ -33,7 +33,9 @@ const pathname = Astro.url.pathname;
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="color-scheme" content="light dark" />
     <script is:inline>
-      // Apply a stored theme before the first paint (key as in src/lib/theme.ts).
+      // Apply a stored theme before the first paint (key as in src/lib/theme.ts), and say
+      // that scripts run, so the theme button keeps its place from the start.
+      document.documentElement.classList.add("js");
       try {
         const theme = localStorage.getItem("theme");
         if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
@@ -56,7 +58,7 @@ const pathname = Astro.url.pathname;
           <ul>
             {NAVIGATION.map(({ href, label }) => (
               <li>
-                <a href={href} aria-current={isCurrent(href, pathname) ? "page" : undefined}>
+                <a href={href} aria-current={currentOf(href, pathname)}>
                   {label}
                 </a>
               </li>
@@ -89,8 +91,9 @@ const pathname = Astro.url.pathname;
                 {manifest.data_version}
               </a>
             )}
-            , built <time datetime={manifest.generated_at}>{utcDay(manifest.generated_at)}</time>{" "}
-            (UTC). <a href="/data/">Sources, licences and downloads</a>.
+            , published{" "}
+            <time datetime={manifest.generated_at}>{utcDay(manifest.generated_at)}</time> (UTC).{" "}
+            <a href="/data/">Sources, licences and downloads</a>.
           </p>
         </section>
         <section aria-labelledby="footer-credits">
@@ -197,7 +200,7 @@ const pathname = Astro.url.pathname;
     background: var(--surface-2);
   }
 
-  nav a[aria-current="page"] {
+  nav a[aria-current] {
     background: var(--text);
     color: var(--bg);
   }

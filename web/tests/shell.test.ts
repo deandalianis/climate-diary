@@ -5,7 +5,7 @@ import {
   codeFromSlug,
   countryPath,
   countrySlug,
-  isCurrent,
+  currentOf,
   mapFilePath,
 } from "../src/lib/paths";
 import { effectiveTheme, isTheme } from "../src/lib/theme";
@@ -34,10 +34,11 @@ describe("URLs", () => {
   });
 
   it("mark the current navigation entry", () => {
-    expect(isCurrent("/", "/")).toBe(true);
-    expect(isCurrent("/", "/about/")).toBe(false);
-    expect(isCurrent("/country/", "/country/grc/")).toBe(true);
-    expect(isCurrent("/data/", "/data")).toBe(true);
+    expect(currentOf("/", "/")).toBe("page");
+    expect(currentOf("/", "/about/")).toBeUndefined();
+    expect(currentOf("/country/", "/country/")).toBe("page");
+    expect(currentOf("/country/", "/country/grc/")).toBe("true");
+    expect(currentOf("/data/", "/data")).toBe("page");
   });
 });
 

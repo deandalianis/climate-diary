@@ -29,7 +29,15 @@ const rows = Object.entries(country.measurements)
   <h1>{country.name}</h1>
   {country.kind === "country" ? (
     <p class="lead">
-      <span class="num">{country.stations}</span> weather stations are in {country.name}.
+      {country.stations === 0 ? (
+        <>No weather station is in {country.name}.</>
+      ) : (
+        <>
+          <span class="num">{country.stations}</span>{" "}
+          {country.stations === 1 ? "weather station is" : "weather stations are"} in {country.name}
+          .
+        </>
+      )}
     </p>
   ) : (
     <p class="lead">A region with series of its own.</p>

@@ -35,6 +35,9 @@ describe("readMapState", () => {
 
   it("falls back to the default measurement for an unknown one", () => {
     expect(readMapState("?m=nonsense", options).measurement).toBe("temperature.mean");
+    for (const key of ["constructor", "__proto__", "toString"]) {
+      expect(readMapState(`?m=${key}`, options)).toEqual(readMapState("", options));
+    }
   });
 
   it("keeps years within the measurement's map years", () => {

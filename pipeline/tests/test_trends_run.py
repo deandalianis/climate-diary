@@ -76,19 +76,19 @@ def test_writes_decadal_values_trends_and_report(data: Path) -> None:
     aaa = trends.filter(
         (pl.col("country") == "AAA") & (pl.col("measurement") == "temperature.mean")
     )
-    since = aaa.filter(pl.col("period") == "since 1971").row(0, named=True)
+    since = aaa.filter(pl.col("period") == "since_1971").row(0, named=True)
     assert since["given"] and since["last_year"] == 2025
     assert since["rate"] == pytest.approx(0.2)
-    assert since["unit"] == "°C"
+    assert since["anomaly_unit"] == "°C"
 
     bbb = trends.filter(pl.col("country") == "BBB").sort("period")
-    assert bbb["period"].to_list() == ["record", "since 1971"]
+    assert bbb["period"].to_list() == ["record", "since_1971"]
     assert bbb["given"].to_list() == [True, False]
     assert bbb["reason"][1] == "no shown year in the last decade"
     assert bbb["rate"][0] == pytest.approx(0.1)
 
     rain = trends.filter(pl.col("measurement") == "precipitation.total")
-    assert rain["unit"].unique().to_list() == ["% of normal"]
+    assert rain["anomaly_unit"].unique().to_list() == ["% of normal"]
     assert rain["rate"].to_list() == pytest.approx([0.0, 0.0])
 
     decade = decadal.filter(
@@ -117,7 +117,7 @@ def test_writes_decadal_values_trends_and_report(data: Path) -> None:
     mean = report["measurements"]["temperature.mean"]
     assert mean["end_year"] == 2025
     assert mean["series"] == 2
-    assert mean["trends_given"] == {"record": 2, "since 1971": 1}
+    assert mean["trends_given"] == {"record": 2, "since_1971": 1}
     assert mean["trends_not_given"] == {"no shown year in the last decade": 1}
     saved = json.loads((data / "gsoy-country-trends-report.json").read_text("utf-8"))
     assert saved == report
@@ -170,3 +170,20 @@ def test_command_line(data: Path, capsys: pytest.CaptureFixture[str]) -> None:
 def test_command_line_failure(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["trends", "--data-dir", str(tmp_path)]) == 1
     assert "FAILED" in capsys.readouterr().err
+
+
+def test_command_line_reads_another_source(data: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    for name in ("gsoy-country-yearly.parquet", "gsoy-country-yearly-report.json"):
+        (data / name).rename(data / name.replace("gsoy", "ghcnm"))
+    table = pl.read_parquet(data / "ghcnm-country-yearly.parquet")
+    table.with_columns(source=pl.lit("ghcnm")).write_parquet(data / "ghcnm-country-yearly.parquet")
+    report = {
+        "outputs": {"ghcnm-country-yearly.parquet": _sha256(data / "ghcnm-country-yearly.parquet")}
+    }
+    (data / "ghcnm-country-yearly-report.json").write_text(json.dumps(report), encoding="utf-8")
+
+    assert main(["trends", "--data-dir", str(data), "--source", "ghcnm"]) == 0
+    trends = pl.read_parquet(data / "ghcnm-country-trends.parquet")
+    assert trends["source"].unique().to_list() == ["ghcnm"]
+    assert (data / "ghcnm-country-decadal.parquet").is_file()
+    assert not (data / "gsoy-country-trends.parquet").exists()

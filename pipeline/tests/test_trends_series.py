@@ -104,7 +104,7 @@ def test_known_slope_after_a_break_point() -> None:
     noise = np.concatenate([blocks(30, 0.05), blocks(64, 0.05)])
     table = trends(yearly(years.tolist(), (signal + noise).tolist()), end_year=2034)
 
-    since = by_period(table, "since 1971")
+    since = by_period(table, "since_1971")
     assert since["given"]
     assert (since["first_year"], since["last_year"], since["years"]) == (1971, 2034, 64)
     assert since["rate"] == pytest.approx(0.3)
@@ -127,7 +127,7 @@ def test_flat_noisy_series_has_an_interval_that_includes_zero() -> None:
     noise = np.random.default_rng(17).normal(0.0, 0.5, len(years))
     table = trends(yearly(years, noise.tolist()), end_year=2025)
 
-    for period in ("since 1971", "record"):
+    for period in ("since_1971", "record"):
         row = by_period(table, period)
         assert row["given"]
         assert row["rate_low"] < 0 < row["rate_high"]
@@ -139,7 +139,7 @@ def test_rate_is_per_decade_of_the_anomaly() -> None:
         yearly(years, [0.01 * (y - 1971) for y in years], values=[99.0] * 55), end_year=2025
     )
 
-    assert by_period(table, "since 1971")["rate"] == pytest.approx(0.1)
+    assert by_period(table, "since_1971")["rate"] == pytest.approx(0.1)
 
 
 @pytest.mark.parametrize(
@@ -156,7 +156,7 @@ def test_rate_is_per_decade_of_the_anomaly() -> None:
 def test_since_1971_coverage_rule(shown_years, reason: str) -> None:
     years = list(range(1950, 2026))
     shown = [year in set(shown_years) for year in years]
-    row = by_period(trends(yearly(years, [0.0] * len(years), shown), end_year=2025), "since 1971")
+    row = by_period(trends(yearly(years, [0.0] * len(years), shown), end_year=2025), "since_1971")
 
     assert not row["given"]
     assert row["reason"] == reason
@@ -173,7 +173,7 @@ def test_too_few_shown_years() -> None:
     assert not record["given"]
     assert record["reason"] == "fewer than 30 shown years"
     assert record["years"] == 29
-    assert by_period(table, "since 1971")["reason"] == "no shown year in the first decade"
+    assert by_period(table, "since_1971")["reason"] == "no shown year in the first decade"
 
 
 def test_record_window_is_first_to_last_shown_year() -> None:
@@ -191,21 +191,21 @@ def test_series_never_shown() -> None:
     record = by_period(table, "record")
     assert record["reason"] == "no shown years"
     assert record["first_year"] is None and record["years"] == 0
-    assert by_period(table, "since 1971")["reason"] == "no shown years"
+    assert by_period(table, "since_1971")["reason"] == "no shown years"
 
 
 def test_window_end_is_the_same_for_every_country() -> None:
-    # Dean, 2026-12-03: "since 1971" ends at the last year shown in any country, so a
+    # Dean, 2026-12-03: "since_1971" ends at the last year shown in any country, so a
     # country whose series stops earlier fails the last-decade rule.
     years = list(range(1971, 2011))
-    row = by_period(trends(yearly(years, [0.0] * 40), end_year=2025), "since 1971")
+    row = by_period(trends(yearly(years, [0.0] * 40), end_year=2025), "since_1971")
 
     assert row["last_year"] == 2025
     assert row["reason"] == "no shown year in the last decade"
 
 
 def test_no_end_year_when_nothing_is_shown_anywhere() -> None:
-    row = by_period(trends(yearly(range(1971, 2026), [0.0] * 55), end_year=None), "since 1971")
+    row = by_period(trends(yearly(range(1971, 2026), [0.0] * 55), end_year=None), "since_1971")
 
     assert row["last_year"] is None
     assert row["reason"] == "no shown years"
@@ -214,7 +214,7 @@ def test_no_end_year_when_nothing_is_shown_anywhere() -> None:
 def test_too_much_persistence_for_an_interval() -> None:
     years = np.arange(1971, 2026)
     wave = np.sin((years - 1971) / 55 * 2 * np.pi * 3)
-    row = by_period(trends(yearly(years.tolist(), wave.tolist()), end_year=2025), "since 1971")
+    row = by_period(trends(yearly(years.tolist(), wave.tolist()), end_year=2025), "since_1971")
 
     assert not row["given"]
     assert row["reason"] == "too much year-to-year persistence for an interval"

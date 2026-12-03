@@ -108,7 +108,8 @@ years with the number of years behind each, and `gsoy-country-trends.parquet`, e
 trend per decade since 1971 and over its whole shown record with a 95 % interval and the
 Theil–Sen slope, or the reason it has none. `gsoy-country-trends-report.json` has the input,
 the method's numbers (`src/climate_diary/trends/method.json`) and counts per measurement.
-`--data-dir` changes the folder; it exits with code 1 and writes nothing if the input is
+`--data-dir` changes the folder and `--source` the station source (default `gsoy`); it
+exits with code 1 and writes nothing if the input is
 missing or does not match its report. The method is in
 [../docs/design/country-trends.md](../docs/design/country-trends.md).
 

@@ -36,7 +36,7 @@ TRENDS_SCHEMA = pl.Schema(
     {
         **KEY_SCHEMA,
         **{name: TREND_SCHEMA[name] for name in ("period", "first_year", "last_year", "years")},
-        "unit": pl.String,
+        "anomaly_unit": pl.String,
         **{
             name: TREND_SCHEMA[name]
             for name in TREND_SCHEMA.names()
@@ -103,7 +103,7 @@ def compute(
             trend_parts.append(
                 fitted.with_columns(
                     **{name: pl.lit(value) for name, value in keys.items()},
-                    unit=pl.lit(anomaly_unit),
+                    anomaly_unit=pl.lit(anomaly_unit),
                 ).select(TRENDS_SCHEMA.names())
             )
             for trend in fitted.iter_rows(named=True):

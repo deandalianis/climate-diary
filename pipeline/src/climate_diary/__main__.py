@@ -217,7 +217,7 @@ def _trends(args: argparse.Namespace) -> int:
     from climate_diary.trends.run import run
 
     try:
-        report = run(args.data_dir)
+        report = run(args.data_dir, source=args.source)
     except (TrendsError, OSError) as error:
         print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
         return EXIT_FAILED
@@ -230,7 +230,8 @@ def _trends(args: argparse.Namespace) -> int:
         given = counts["trends_given"]
         since = next(period for period in given if period.startswith("since"))
         print(
-            f"  {measurement}: {counts['series']} series, trends {since} for {given[since]}, "
+            f"  {measurement}: {counts['series']} series, trends {since.replace('_', ' ')} "
+            f"for {given[since]}, "
             f"over the record for {given['record']}"
         )
     return 0
@@ -380,6 +381,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         type=Path,
         default=Path("data/out"),
         help="folder with the aggregate outputs, written to as well (default: data/out)",
+    )
+    trend.add_argument(
+        "--source",
+        default="gsoy",
+        help="station source whose country series to read (default: gsoy)",
     )
     trend.set_defaults(handler=_trends)
 

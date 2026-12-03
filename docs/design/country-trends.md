@@ -17,7 +17,8 @@ flowchart LR
   t --> r
 ```
 
-`uv run climate-diary trends --data-dir <dir>` runs it after `aggregate`. It checks the
+`uv run climate-diary trends --data-dir <dir>` runs it after `aggregate`; `--source` picks
+another station source than `gsoy` (its `<source>-country-yearly.parquet`). It checks the
 yearly table against the SHA-256 in `gsoy-country-yearly-report.json` and stops if it differs
 or is missing. The code is in `pipeline/src/climate_diary/trends/`; every number below is in
 its `method.json`.
@@ -47,7 +48,7 @@ For each series, two windows:
 
 | `period` | Window |
 |---|---|
-| `since 1971` | 1971 to the last year shown in any country for the measurement (2025 in the first run). The same for every country, so the map compares like with like; a country whose series stops earlier fails the last-decade rule (Dean, 2026-12-03). |
+| `since_1971` | 1971 to the last year shown in any country for the measurement (2025 in the first run). The same for every country, so the map compares like with like; a country whose series stops earlier fails the last-decade rule (Dean, 2026-12-03). |
 | `record` | The series' first to last shown year. |
 
 A trend is given only when the window passes every rule below; otherwise `reason` gives the
@@ -108,10 +109,10 @@ the charts draw is CLIMATEDIARY-53.
 | Column | Type | Meaning |
 |---|---|---|
 | `source`, `country`, `measurement` | string | As in the yearly table |
-| `period` | string | `since 1971` or `record` |
+| `period` | string | `since_1971` or `record` |
 | `first_year`, `last_year` | int16, null | The window (empty when nothing is shown) |
 | `years` | int16 | Shown years in the window |
-| `unit` | string | The anomaly unit; rates are this unit per decade |
+| `anomaly_unit` | string | As in the yearly table; rates are this unit per decade |
 | `rate`, `rate_low`, `rate_high` | float64, null | OLS rate per decade and its 95 % interval |
 | `theil_sen` | float64, null | Theil–Sen rate per decade |
 | `r1`, `n_eff` | float64, null | Lag-1 autocorrelation of the residuals and the effective sample size |

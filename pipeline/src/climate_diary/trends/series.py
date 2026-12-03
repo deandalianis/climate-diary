@@ -39,7 +39,7 @@ TREND_SCHEMA = pl.Schema(
         "reason": pl.String,
     }
 )
-SINCE = "since {year}"
+SINCE = "since_{year}"
 RECORD = "record"
 PER_DECADE = 10
 

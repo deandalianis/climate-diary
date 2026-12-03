@@ -1,9 +1,11 @@
 ---
+import "../../styles/content.css";
 import Base from "../../layouts/Base.astro";
 import { dataSet } from "../../lib/data/load";
 import { sortedCountries } from "../../lib/data/site";
-import { countryPath } from "../../lib/paths";
+import { countryPath, countrySlug, stripesPath } from "../../lib/paths";
 import { countriesMeta } from "../../lib/seo";
+import { stripesPaths } from "../../lib/stripes/paths";
 import type { CountryEntry } from "../../lib/data/site";
 
 const all = sortedCountries(dataSet().countries());
@@ -11,6 +13,11 @@ const regions = all.filter((c) => c.kind === "region");
 const countries = all.filter((c) => c.kind === "country");
 const hasData = (entry: CountryEntry) =>
   Object.values(entry.measurements).some((m) => m.status === "shown" && m.shown_years > 0);
+
+// The countries and regions whose warming stripes are published as files.
+const striped = new Set(stripesPaths().map(({ params }) => params.slug));
+const thumbnail = (code: string) =>
+  striped.has(countrySlug(code)) ? stripesPath(code, "svg") : null;
 
 // Group countries by the first letter of their name, without accents (Åland under A).
 const groups = new Map<string, typeof countries>();
@@ -35,8 +42,13 @@ for (const country of countries) {
     <ul class="tiles">
       {regions.map((r) => (
         <li data-name={r.name} data-code={r.code}>
-          <a href={countryPath(r.code)}>{r.name}</a>
-          <span class="muted num">{r.code}</span>
+          <span class="name">
+            <a href={countryPath(r.code)}>{r.name}</a>
+          </span>
+          {thumbnail(r.code) && (
+            <img src={thumbnail(r.code)} width="64" height="24" alt="" loading="lazy" />
+          )}
+          <span class="muted num code">{r.code}</span>
         </li>
       ))}
     </ul>
@@ -54,11 +66,14 @@ for (const country of countries) {
       <ul class="tiles">
         {list.map((c) => (
           <li data-name={c.name} data-code={c.code}>
-            <span>
+            <span class="name">
               <a href={countryPath(c.code)}>{c.name}</a>
               {!hasData(c) && <small class="muted"> no data yet</small>}
             </span>
-            <span class="muted num">{c.code}</span>
+            {thumbnail(c.code) && (
+              <img src={thumbnail(c.code)} width="64" height="24" alt="" loading="lazy" />
+            )}
+            <span class="muted num code">{c.code}</span>
           </li>
         ))}
       </ul>
@@ -142,7 +157,7 @@ for (const country of countries) {
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 0.6rem 0.85rem;
+    padding: var(--step-3) var(--step-4);
   }
 
   .search p {
@@ -156,7 +171,7 @@ for (const country of countries) {
   }
 
   .tiles small {
-    font-size: 0.75rem;
+    font-size: var(--type-label);
   }
 
   .tiles {
@@ -164,20 +179,35 @@ for (const country of countries) {
     padding: 0;
     margin: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-    gap: 0.25rem 1.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: 0 var(--step-5);
   }
 
   .tiles li {
     display: flex;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.35rem 0;
+    align-items: center;
+    gap: var(--step-3);
+    min-height: 2.75rem;
+    padding: var(--step-2) 0;
     border-bottom: 1px solid var(--border);
   }
 
-  .tiles .num {
-    font-size: 0.8rem;
+  .tiles .name {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* The country's warming stripes; the file stretches to any box. */
+  .tiles img {
+    flex: none;
+    border-radius: 4px;
+  }
+
+  .tiles .code {
+    flex: none;
+    min-width: 2.25rem;
+    text-align: right;
+    font-size: var(--type-small);
   }
 
   .letters {
@@ -192,7 +222,7 @@ for (const country of countries) {
     place-items: center;
     min-width: 2rem;
     height: 2rem;
-    border-radius: 6px;
+    border-radius: var(--radius);
     background: var(--surface);
     border: 1px solid var(--border);
     text-decoration: none;

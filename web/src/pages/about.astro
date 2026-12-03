@@ -1,4 +1,5 @@
 ---
+import "../styles/content.css";
 import Base from "../layouts/Base.astro";
 import {
   SOURCE_CREDITS,
@@ -63,7 +64,7 @@ const file = (path: string) => `${REPOSITORY}/blob/main/${path}`;
       values may not be used commercially or passed on. Check the terms before you reuse anything.
     </p>
     {SOURCE_CREDITS.map((source) => (
-      <section class="credit">
+      <section class="credit card">
         <h3 id={source.id}>{source.name}</h3>
         <p>{source.use}</p>
         <p>{source.credit}</p>
@@ -97,7 +98,7 @@ const file = (path: string) => `${REPOSITORY}/blob/main/${path}`;
       <a href={file("docs/research/ghcnm-source-terms.md")}>GHCN-Monthly's</a>.
     </p>
     {SUPPLIER_CREDITS.map((supplier) => (
-      <section class="credit">
+      <section class="credit card">
         <h3>{supplier.name}</h3>
         <p>{supplier.terms}</p>
         <ul class="links">
@@ -150,18 +151,12 @@ const file = (path: string) => `${REPOSITORY}/blob/main/${path}`;
 
 <style>
   .credit {
-    border-top: 1px solid var(--border);
-    margin-top: 1.25rem;
+    margin-top: var(--step-4);
     overflow-wrap: anywhere;
   }
 
-  .credit h3 {
-    font-size: 1.05rem;
-    margin: 1rem 0 0.5rem;
-  }
-
   .credit p {
-    margin: 0.4rem 0;
+    margin: var(--step-2) 0;
   }
 
   .links {
@@ -174,7 +169,7 @@ const file = (path: string) => `${REPOSITORY}/blob/main/${path}`;
   }
 
   .library pre {
-    font-size: 0.75rem;
+    font-size: var(--type-label);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }

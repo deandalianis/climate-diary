@@ -1,0 +1,18 @@
+/* What the Countries, Data, About, Methodology and Privacy pages add to the shell's type
+   (docs/design/visual-design.md, "Header, footer and the other pages"). Only those pages
+   import it. */
+
+/* These pages are mostly words. Inter's tabular figures also widen hyphens ("non - commercial"),
+   so only the values marked .num keep them. */
+main {
+  font-variant-numeric: normal;
+}
+
+main h3 {
+  font-size: 1.125rem;
+  margin: var(--step-6) 0 var(--step-2);
+}
+
+main .card h3 {
+  margin: 0 0 var(--step-2);
+}

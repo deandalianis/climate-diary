@@ -3,6 +3,7 @@
 // terms and URLs, the columns of every table, and how to cite the data.
 import { statSync } from "node:fs";
 import { join } from "node:path";
+import "../../styles/content.css";
 import Base from "../../layouts/Base.astro";
 import { anyRestricted, fileTerms } from "../../lib/data/licences";
 import { dataSet, isSample } from "../../lib/data/load";
@@ -448,30 +449,38 @@ const citation = `Climate Diary (${year}). Climate Diary data, version ${version
 </Base>
 
 <style>
+  /* Prose keeps its width; the tables and source cards use the whole page. */
+  p,
+  .facts,
+  .citation,
+  .json {
+    max-width: var(--prose);
+  }
+
   .facts {
     display: flex;
     flex-wrap: wrap;
-    gap: 1rem 3rem;
+    gap: var(--step-4) var(--step-7);
     margin: 0;
   }
 
   .facts dt,
   .source dt {
-    font-size: 0.8rem;
+    font-size: var(--type-label);
     font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
     color: var(--muted);
   }
 
   .facts dd {
-    margin: 0.2rem 0 0;
-    font-size: 1.1rem;
+    margin: var(--step-1) 0 0;
+    font-size: 1.125rem;
+    font-weight: 600;
   }
 
   .citation {
-    margin: 0 0 1rem;
-    max-width: 46rem;
+    margin: 0 0 var(--step-4);
     overflow-wrap: anywhere;
   }
 
@@ -483,7 +492,7 @@ const citation = `Climate Diary (${year}). Climate Diary data, version ${version
     caption-side: top;
     padding: 0 0 0.5rem;
     text-align: left;
-    font-size: 0.9rem;
+    font-size: var(--type-small);
     color: var(--muted);
   }
 
@@ -496,7 +505,7 @@ const citation = `Climate Diary (${year}). Climate Diary data, version ${version
   }
 
   .terms-list {
-    font-size: 0.85rem;
+    font-size: var(--type-small);
   }
 
   .table-doc h3 {
@@ -511,7 +520,7 @@ const citation = `Climate Diary (${year}). Climate Diary data, version ${version
   }
 
   .note {
-    font-size: 0.9rem;
+    font-size: var(--type-small);
   }
 
   .json {
@@ -524,14 +533,9 @@ const citation = `Climate Diary (${year}). Climate Diary data, version ${version
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
   }
 
-  .source h3 {
-    margin: 0 0 0.75rem;
-    font-size: 1.05rem;
-  }
-
   .source dl {
     margin: 0;
-    font-size: 0.92rem;
+    font-size: 0.9375rem;
   }
 
   .source dd {
@@ -541,7 +545,7 @@ const citation = `Climate Diary (${year}). Climate Diary data, version ${version
 
   .terms {
     margin: 0;
-    font-size: 0.92rem;
+    font-size: 0.9375rem;
   }
 
   .restricted {
@@ -557,6 +561,6 @@ const citation = `Climate Diary (${year}). Climate Diary data, version ${version
   .licences {
     margin: 0.25rem 0 0;
     padding-left: 1.1rem;
-    font-size: 0.85rem;
+    font-size: var(--type-small);
   }
 </style>

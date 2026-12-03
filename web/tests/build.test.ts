@@ -285,6 +285,24 @@ describe("the built site", () => {
     expect(html("countries")).toContain('href="/country/grc/"');
   });
 
+  it("shows the stripes beside the countries that have them, as decoration", () => {
+    const rows = [...html("countries").matchAll(/<li data-name[\s\S]*?<\/li>/g)].map(([row]) => ({
+      code: /data-code="([A-Z]+)"/.exec(row)![1]!,
+      images: row.match(/<img[^>]*>/g) ?? [],
+    }));
+    const striped = (code: string) => existsSync(join(out, "stripes", `${code.toLowerCase()}.svg`));
+    expect(rows.some((r) => striped(r.code))).toBe(true);
+    expect(rows.some((r) => !striped(r.code))).toBe(true);
+    for (const { code, images } of rows) {
+      expect(images, code).toHaveLength(striped(code) ? 1 : 0);
+      for (const image of images) {
+        expect(image).toContain(`src="/stripes/${code.toLowerCase()}.svg"`);
+        expect(image).toContain('loading="lazy"');
+        expect(image).toMatch(/\salt(=""|\s|>)/);
+      }
+    }
+  });
+
   it("offers every measurement of the manifest on the map page, grouped", () => {
     const page = html("");
     for (const group of ["Temperature", "Precipitation", "Other"])

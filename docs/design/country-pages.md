@@ -37,7 +37,7 @@ In this order, all rendered at build time:
 3. **Latest values:** for every shown measurement, the last year with a value, that value
    with its unit, the anomaly against 1991–2020 where the series has one, the stations
    behind that year and the source.
-4. **Charts:** an empty section, `#charts`, for CLIMATEDIARY-23.
+4. **Charts:** every shown series, in groups ([country charts](country-charts.md)).
 5. **Not shown:** the measurements without a series, each with its status, and either its
    number of shown years or, where the series has no 1991–2020 baseline (which leaves every
    year unshown), that.
@@ -79,7 +79,6 @@ shown measurement whose map does), within the map's years.
   one; the other would have to come from the pipeline.
 - **Station lists** for countries without enough data (methodology, "When a country-year is
   shown"): the set's JSON has only the count; the list is in `stations.parquet`.
-- **Charts, decades and comparison lines:** CLIMATEDIARY-23.
 - **Whether the station and ERA5 trends differ:** in the set only with CLIMATEDIARY-61.
 
 ## Tests

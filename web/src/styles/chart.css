@@ -1,0 +1,268 @@
+/* The country charts (docs/design/country-charts.md). Chart colours live here, in one
+   place: each group takes the colour of its end of the map's scales (CLIMATEDIARY-20), so a
+   warmer year reads in the same red on the map and the chart. CLIMATEDIARY-21 may move
+   them next to the map's. */
+
+:root {
+  --chart-temperature: light-dark(#b2182b, #e0644f);
+  --chart-precipitation: light-dark(#01665e, #35a89c);
+  --chart-snow: light-dark(#2166ac, #4393c3);
+  --chart-other: light-dark(#8c2d04, #ffb27a);
+  --chart-era5: light-dark(#5e3c99, #b9a3e3);
+  --chart-compare: light-dark(#5a6470, #9aa5b1);
+  --chart-decade: light-dark(#1b2129, #e6e9ed);
+  --chart-trend: light-dark(#1b2129, #e6e9ed);
+  --chart-grid: light-dark(#e6e1d6, #26303a);
+  --chart-axis: var(--muted);
+}
+
+.chart--temperature {
+  --chart-series: var(--chart-temperature);
+}
+
+.chart--precipitation {
+  --chart-series: var(--chart-precipitation);
+}
+
+.chart--snow {
+  --chart-series: var(--chart-snow);
+}
+
+.chart--other {
+  --chart-series: var(--chart-other);
+}
+
+.chart {
+  margin: 0 0 2rem;
+  padding: 1.25rem 1.5rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+@media (max-width: 40rem) {
+  .chart {
+    padding: 1rem 0.75rem 0.75rem;
+  }
+}
+
+.chart figcaption h4 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.chart-axis {
+  margin: 0.15rem 0 0;
+  font-size: 0.9rem;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.75rem 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.key {
+  display: inline-block;
+  width: 1.4rem;
+  height: 0;
+  border-top: 2px solid var(--chart-series);
+}
+
+.key-band {
+  height: 0.7rem;
+  border: 0;
+  background: var(--chart-series);
+  opacity: 0.2;
+}
+
+.key-decade {
+  border-top: 3px solid var(--chart-decade);
+}
+
+.key-trend {
+  height: 0.7rem;
+  border: 0;
+  border-top: 1.5px solid var(--chart-trend);
+  background: color-mix(in srgb, var(--chart-trend) 10%, transparent);
+}
+
+.key-era5 {
+  border-top: 2px dashed var(--chart-era5);
+}
+
+.key-compare {
+  border-top: 2px dotted var(--chart-compare);
+}
+
+/* The drawings: the wide one, or the narrow one where the chart is narrow. */
+.chart-plot {
+  container-type: inline-size;
+  border-radius: 4px;
+}
+
+.chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  color: var(--chart-axis);
+  font-family: var(--font);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-svg text {
+  white-space: pre;
+}
+
+.chart-narrow {
+  display: none;
+}
+
+@container (max-width: 34rem) {
+  .chart-wide {
+    display: none;
+  }
+
+  .chart-narrow {
+    display: block;
+    font-size: 12px;
+  }
+}
+
+.chart-svg [aria-label="y-grid"] {
+  stroke: var(--chart-grid);
+  stroke-opacity: 1;
+}
+
+.chart-svg [aria-label="x-axis tick"],
+.chart-svg [aria-label="y-axis tick"] {
+  stroke: var(--chart-grid);
+}
+
+.chart-svg .c-base {
+  stroke: var(--chart-axis);
+}
+
+.chart-svg .c-band {
+  fill: var(--chart-series);
+  fill-opacity: 0.18;
+}
+
+.chart-svg .c-line {
+  stroke: var(--chart-series);
+  stroke-width: 1.5;
+}
+
+.chart-svg .c-dot {
+  fill: var(--chart-series);
+}
+
+.chart-svg .c-decade {
+  stroke: var(--chart-decade);
+  stroke-width: 3;
+  stroke-linecap: butt;
+}
+
+.chart-svg .c-trend {
+  stroke: var(--chart-trend);
+  stroke-width: 1.5;
+}
+
+.chart-svg .c-trend-range {
+  fill: var(--chart-trend);
+  fill-opacity: 0.1;
+}
+
+.chart-svg .c-compare {
+  stroke: var(--chart-compare);
+  stroke-width: 1.5;
+  stroke-dasharray: 1 3;
+}
+
+.chart-svg .c-era5 {
+  stroke: var(--chart-era5);
+  stroke-dasharray: 5 3;
+}
+
+.chart-svg .c-cursor {
+  stroke: var(--text);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  pointer-events: none;
+}
+
+.chart-readout {
+  min-height: 1.6em;
+  font-variant-numeric: tabular-nums;
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+}
+
+.chart-summary {
+  max-width: 46rem;
+  margin-top: 0.75rem;
+}
+
+.chart-summary p {
+  margin: 0 0 0.4rem;
+}
+
+.chart-table {
+  margin-top: 0.5rem;
+}
+
+.chart-table summary {
+  cursor: pointer;
+  color: var(--link);
+  font-weight: 600;
+  width: fit-content;
+}
+
+.chart-table table {
+  margin-top: 0.75rem;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-table td,
+.chart-table tbody th {
+  white-space: nowrap;
+}
+
+.chart-table tbody th {
+  color: var(--text);
+  font-size: inherit;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.chart-table td.muted {
+  font-family: var(--font);
+  white-space: normal;
+}
+
+.chart-table caption {
+  caption-side: top;
+  text-align: left;
+  font-weight: 600;
+  padding: 0.75rem 0 0.25rem;
+}
+
+.chart-table .table-wrap {
+  max-height: 28rem;
+  overflow: auto;
+}

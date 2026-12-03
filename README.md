@@ -28,7 +28,7 @@ flowchart LR
 | Folder | What it holds |
 |---|---|
 | [`pipeline/`](pipeline/README.md) | The data pipeline (Python, uv, Polars) and the JSON Schema of its outputs |
-| [`web/`](web/README.md) | The static site (Astro, TypeScript): a [world map](docs/design/world-map.md) on the home page, and a [page for every country](docs/design/country-pages.md) with a searchable list |
+| [`web/`](web/README.md) | The static site (Astro, TypeScript): a [world map](docs/design/world-map.md) on the home page, and a [page for every country](docs/design/country-pages.md) with [charts of its series](docs/design/country-charts.md) and a searchable list |
 | [`docs/design/`](docs/design/architecture.md) | How things are built and why; [the methodology](docs/design/methodology.md) says how the numbers are made |
 | [`docs/research/`](docs/research/2026-12-03-codebase-review.md) | Findings, among them the review of the 2023 code |
 | `tools/` | The test runner |

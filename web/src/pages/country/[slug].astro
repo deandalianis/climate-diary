@@ -1,7 +1,10 @@
 ---
-// A country or region (docs/design/country-pages.md). CLIMATEDIARY-23 fills in #charts.
+// A country or region (docs/design/country-pages.md), with its charts
+// (docs/design/country-charts.md).
 import type { GetStaticPaths } from "astro";
+import CountryChart from "../../components/CountryChart.astro";
 import Base from "../../layouts/Base.astro";
+import { countryCharts } from "../../lib/charts/page";
 import { countryPage } from "../../lib/country";
 import { dataSet } from "../../lib/data/load";
 import { STATUS_LABELS } from "../../lib/data/site";
@@ -16,6 +19,7 @@ export const getStaticPaths = (() =>
 const { code } = Astro.props;
 const page = countryPage(dataSet(), code);
 const { name, stations, years, temperature, latest, notShown } = page;
+const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
 const description = temperature
   ? `${name}, ${temperature.source}: ${temperature.sentence}`
   : `Yearly climate records for ${name}.`;
@@ -137,7 +141,21 @@ const description = temperature
 
       <section id="charts" aria-labelledby="charts-heading">
         <h2 id="charts-heading">Charts</h2>
-        <p class="placeholder">Charts of every measurement, with decades and trends, come next.</p>
+        {chartGroups.length > 1 && (
+          <nav class="chart-groups" aria-label="Chart groups">
+            {chartGroups.map((g) => (
+              <a href={`#charts-${g.id}`}>{g.name}</a>
+            ))}
+          </nav>
+        )}
+        {chartGroups.map((g) => (
+          <section aria-labelledby={`charts-${g.id}`}>
+            <h3 id={`charts-${g.id}`}>{g.name}</h3>
+            {g.charts.map((model) => (
+              <CountryChart model={model} />
+            ))}
+          </section>
+        ))}
       </section>
     </>
   )}
@@ -257,6 +275,19 @@ const description = temperature
 
   .from {
     font-size: 0.85rem;
+  }
+
+  .chart-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    margin: 0 0 1rem;
+    font-weight: 600;
+  }
+
+  #charts h3 {
+    margin: 2rem 0 0.75rem;
+    font-size: 1.2rem;
   }
 
   .not-shown {

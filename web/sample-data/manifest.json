@@ -8,31 +8,31 @@
         "mit"
       ],
       "path": "countries.json",
-      "sha256": "0fb17a89c70346ef3d67d6693f2d5adfe3122aca57e3dfd24594dc5fec8950f9",
+      "sha256": "ff2001e8c95f2810a355809d0d670271a2cc29c4724f8d77fdea55f62d1933b0",
       "sources": [
         "sample"
       ]
     },
     {
-      "bytes": 2023,
+      "bytes": 2017,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "map/precipitation.total.json",
-      "sha256": "a8a16ffbfe58bfa55361be199c2a6ac34a71e0aac43bb62e87a2eaec5f2a1937",
+      "sha256": "be59e2c8c818de738f9a77106799d660d3d1e522057edb0a69e8104b01be73db",
       "sources": [
         "sample"
       ]
     },
     {
-      "bytes": 2768,
+      "bytes": 2763,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "map/temperature.mean.json",
-      "sha256": "c41d1737a5f09f29c0e26d9a360b4a1003f4abac295fae0d322d05423aa43679",
+      "sha256": "69bbfa157033b18d3adcee9fc7a0a9a7f9a6b8a479b56980b24f018c5551da84",
       "sources": [
         "sample"
       ]
@@ -50,37 +50,38 @@
       ]
     },
     {
-      "bytes": 6622,
+      "bytes": 8235,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/GRC.json",
-      "sha256": "3599e51e22f39ca07b34b651aaa1a22dafcce9356a8998f6fe333d387939a0f6",
+      "sha256": "bbad6bd5f7556710f206086450af9d19e2d4da8425e1d4b6bd9248ab8a2ca3ee",
       "sources": [
-        "sample"
+        "sample",
+        "sample_gridded"
       ]
     },
     {
-      "bytes": 6143,
+      "bytes": 7416,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/ISL.json",
-      "sha256": "a1a8117158d304605636fef70b61cb4effa6004dc1c66845e38491de0ed0b011",
+      "sha256": "2e926c2d9b1681fd197c00e5b3dce8d3d53d59a812b4a03e6c1fbd8ac9e91648",
       "sources": [
         "sample"
       ]
     },
     {
-      "bytes": 7703,
+      "bytes": 8066,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/KEN.json",
-      "sha256": "e590310be0fd661df101b4213d705ac1f905cb4554c06b3589e335a0887fc947",
+      "sha256": "6e74029855c21489141d45065c564271e79fe155201caff2df76b6473836e79a",
       "sources": [
         "sample"
       ]
@@ -155,6 +156,18 @@
         "mit"
       ],
       "name": "Sample data, made up for development and tests"
+    },
+    {
+      "citation": null,
+      "credit": "Sample data made up by a formula; these are not climate records",
+      "date": null,
+      "files": [],
+      "id": "sample_gridded",
+      "licence": "MIT, as the rest of the repository",
+      "licences": [
+        "mit"
+      ],
+      "name": "Sample gridded data, made up for development and tests"
     }
   ]
 }

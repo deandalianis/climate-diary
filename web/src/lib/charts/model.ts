@@ -1,0 +1,346 @@
+// What one chart of a country page draws and says (docs/design/country-charts.md). Every
+// number is the pipeline's, picked from a series entry and formatted; the one thing
+// worked out here is where the trend line sits (`trendLine`), which is drawn but never
+// shown as a number.
+import { sourceLabel, trendText, type SeriesEntry } from "../country";
+import type { Manifest, Measurements } from "../data/schema";
+import { formatAnomaly, formatNumber, formatSigned, formatValue } from "../format";
+import { yearAt } from "../years";
+import { groupOf, isTemperature, type ChartGroupId } from "./groups";
+
+type Measurement = Measurements[string];
+type Trend = SeriesEntry["trends"][number];
+
+const ERA5 = "cckp_era5";
+export const BASE_PERIOD = "1991–2020";
+
+/** One year of the series the chart draws: `y` is the anomaly, or the value without one. */
+export interface ChartPoint {
+  year: number;
+  y: number | null;
+  low: number | null;
+  high: number | null;
+}
+
+/** A comparison line: another source's anomalies, re-zeroed to 1991–2020 by the pipeline. */
+export interface ComparisonLine {
+  source: string;
+  label: string;
+  /** ERA5 is dashed and in its own colour (methodology, "How visitors can tell"). */
+  era5: boolean;
+  points: { year: number; y: number | null }[];
+}
+
+export interface DecadeMark {
+  first: number;
+  last: number;
+  y: number;
+}
+
+/** A point of the trend line and of the edges of its interval. */
+export interface TrendPoint {
+  year: number;
+  y: number;
+  low: number;
+  high: number;
+}
+
+export interface TrendLine {
+  label: string;
+  /** The line at its first year, its anchor and its last year. */
+  points: [TrendPoint, TrendPoint, TrendPoint];
+}
+
+export interface TableRow {
+  year: number;
+  value: string;
+  anomaly: string;
+  band: string;
+  stations: string;
+  comparisons: string[];
+  /** Why the year is not shown, for a year without a value. */
+  note: string | null;
+}
+
+export interface DecadeRow {
+  period: string;
+  years: number;
+  value: string;
+  anomaly: string;
+  change: string;
+}
+
+export interface ChartModel {
+  id: string;
+  group: ChartGroupId;
+  /** The chart's title: the measurement, and the source where ERA5 is the headline. */
+  title: string;
+  source: string;
+  /** What the y axis shows, in words with its unit. */
+  axis: string;
+  /** The line the anomalies are measured from (0, or 100 % of normal); `null` for values. */
+  baseline: number | null;
+  /** Whether y-axis ticks carry a sign. */
+  signed: boolean;
+  first: number;
+  last: number;
+  points: ChartPoint[];
+  hasBand: boolean;
+  comparisons: ComparisonLine[];
+  decades: DecadeMark[];
+  trend: TrendLine | null;
+  /**
+   * The smoothed (LOWESS) line, once the set holds it (CLIMATEDIARY-63); until then
+   * always `null`, and the chart draws none.
+   */
+  smooth: null;
+  summary: string[];
+  table: {
+    columns: { value: string; anomaly: string | null; band: boolean; stations: boolean };
+    comparisons: string[];
+    rows: TableRow[];
+  };
+  decadeRows: DecadeRow[];
+}
+
+function at<T>(values: readonly (T | null)[] | undefined, index: number): T | null {
+  return values?.[index] ?? null;
+}
+
+/** First and last year with a value in an array starting at `first`, or `null`. */
+function span(values: readonly (number | null)[], first: number): [number, number] | null {
+  const shown = values.flatMap((v, i) => (v === null ? [] : [yearAt(first, i)]));
+  const a = shown[0];
+  const b = shown.at(-1);
+  return a === undefined || b === undefined ? null : [a, b];
+}
+
+/**
+ * The trend line: the pipeline's rate through the mean year and mean anomaly of the shown
+ * years of its window, which is where least squares puts it (Dean, 2026-12-03). The
+ * edges of the interval turn about the same point. Drawn only, never shown as a number.
+ */
+export function trendLine(
+  trend: Trend,
+  points: readonly ChartPoint[],
+  label: string,
+): TrendLine | null {
+  const { rate, rate_low: rateLow, rate_high: rateHigh } = trend;
+  if (rate === null || rateLow === null || rateHigh === null) return null;
+  if (trend.first_year === null || trend.last_year === null) return null;
+  const from = trend.first_year;
+  const to = trend.last_year;
+  const shown = points.filter(
+    (p): p is ChartPoint & { y: number } => p.y !== null && p.year >= from && p.year <= to,
+  );
+  const first = shown[0];
+  const last = shown.at(-1);
+  if (!first || !last) return null;
+  const meanYear = shown.reduce((s, p) => s + p.year, 0) / shown.length;
+  const meanY = shown.reduce((s, p) => s + p.y, 0) / shown.length;
+  const point = (year: number): TrendPoint => {
+    const d = (year - meanYear) / 10;
+    return {
+      year,
+      y: meanY + rate * d,
+      low: meanY + rateLow * d,
+      high: meanY + rateHigh * d,
+    };
+  };
+  return { label, points: [point(first.year), point(meanYear), point(last.year)] };
+}
+
+/** The trend the chart draws: since 1971 where given, else the whole record. */
+function drawnTrend(entry: SeriesEntry): { trend: Trend; label: string } | null {
+  const given = (t: Trend | undefined): t is Trend => t !== undefined && t.rate !== null;
+  const since = entry.trends.find((t) => t.period === "since_1971");
+  if (given(since)) return { trend: since, label: `Trend since ${since.first_year}` };
+  const record = entry.trends.find((t) => t.period === "record");
+  if (given(record)) {
+    return { trend: record, label: `Trend ${record.first_year}–${record.last_year}` };
+  }
+  return null;
+}
+
+/** The chart of measurement `id` of a country, from its series entry. */
+export function chartModel(
+  id: string,
+  entry: SeriesEntry,
+  measurement: Measurement,
+  sources: Manifest["sources"],
+): ChartModel | null {
+  const anomalyUnit = entry.anomaly_unit;
+  const hasAnomaly = anomalyUnit !== null;
+  const digits = measurement.decimals;
+  const anomalyDigits = measurement.anomaly_decimals ?? digits;
+  const ratio = hasAnomaly && anomalyUnit !== entry.unit;
+  const source = sourceLabel(entry.source, sources);
+  const era5 = entry.source === ERA5;
+
+  const ys = hasAnomaly ? entry.anomaly : entry.value;
+  const points: ChartPoint[] = entry.value.map((value, i) => ({
+    year: yearAt(entry.first_year, i),
+    y: value === null ? null : at(ys, i),
+    low: value === null || !hasAnomaly ? null : at(entry.anomaly_low, i),
+    high: value === null || !hasAnomaly ? null : at(entry.anomaly_high, i),
+  }));
+
+  const comparisons: ComparisonLine[] = hasAnomaly
+    ? (entry.comparison ?? []).map((c) => ({
+        source: c.source,
+        label: sourceLabel(c.source, sources),
+        era5: c.source === ERA5,
+        points: c.anomaly.map((y, i) => ({ year: yearAt(c.first_year, i), y })),
+      }))
+    : [];
+
+  const spans = [
+    span(ys, entry.first_year),
+    ...(entry.comparison && hasAnomaly
+      ? entry.comparison.map((c) => span(c.anomaly, c.first_year))
+      : []),
+  ].filter((s): s is [number, number] => s !== null);
+  const main = span(ys, entry.first_year);
+  if (!main || spans.length === 0) return null;
+  const first = Math.min(...spans.map((s) => s[0]));
+  const last = Math.max(...spans.map((s) => s[1]));
+
+  const decades: DecadeMark[] = entry.decades.flatMap((d) => {
+    const y = hasAnomaly ? d.anomaly : d.value;
+    return y === null ? [] : [{ first: d.first_year, last: d.last_year, y }];
+  });
+
+  const drawn = drawnTrend(entry);
+  const trend = drawn ? trendLine(drawn.trend, points, drawn.label) : null;
+
+  const value = (v: number | null) => formatValue(v, entry.unit, digits);
+  const anomaly = (v: number | null) =>
+    anomalyUnit === null ? null : formatAnomaly(v, anomalyUnit, entry.unit, anomalyDigits);
+  // The ends of a range: signed like the anomaly, without the unit.
+  const end = (v: number | null) =>
+    v === null ? "–" : ratio ? formatNumber(v, anomalyDigits) : formatSigned(v, anomalyDigits);
+  // A change between two periods always carries its sign, also as a share of the normal.
+  const change = (v: number | null) =>
+    v === null || anomalyUnit === null ? "–" : `${formatSigned(v, anomalyDigits)} ${anomalyUnit}`;
+  const shownY = (v: number | null) => (hasAnomaly ? (anomaly(v) ?? "–") : value(v));
+
+  // The table, which the readout reads too: every year from the first to the last drawn.
+  const rows: TableRow[] = [];
+  for (let year = first; year <= last; year++) {
+    const i = year - entry.first_year;
+    const v = i >= 0 ? at(entry.value, i) : null;
+    const a = v === null || i < 0 ? null : at(entry.anomaly, i);
+    const low = v === null || i < 0 ? null : at(entry.anomaly_low, i);
+    const high = v === null || i < 0 ? null : at(entry.anomaly_high, i);
+    const stations = v === null || i < 0 ? null : at(entry.stations, i);
+    const reason = v === null && i >= 0 ? at(entry.reason, i) : null;
+    const others = comparisons.map((c) => {
+      const y = c.points.find((p) => p.year === year)?.y ?? null;
+      return anomaly(y) ?? "–";
+    });
+    const band = low !== null && high !== null ? `${end(low)} to ${end(high)}` : "–";
+    const note = v === null ? (reason ? `Not shown: ${reason}` : "Not shown") : null;
+    rows.push({
+      year,
+      value: value(v),
+      anomaly: anomaly(a) ?? "–",
+      band,
+      stations: stations === null ? "–" : String(stations),
+      comparisons: others,
+      note,
+    });
+  }
+
+  const decadeRows: DecadeRow[] = entry.decades.map((d) => ({
+    period: `${d.first_year}–${d.last_year}`,
+    years: d.years,
+    value: value(d.value),
+    anomaly: anomaly(d.anomaly) ?? "–",
+    change: change(d.change),
+  }));
+
+  // The text summary: the same numbers, picked.
+  const shown = points.filter((p): p is ChartPoint & { y: number } => p.y !== null);
+  const what = hasAnomaly
+    ? ratio
+      ? `Yearly values as a share of the ${BASE_PERIOD} normal (${anomalyUnit})`
+      : `Yearly anomalies against the ${BASE_PERIOD} mean, in ${anomalyUnit}`
+    : `Yearly values, in ${entry.unit}`;
+  const summary = [
+    `${what}, from ${main[0]} to ${main[1]}: ${shown.length} ${
+      shown.length === 1 ? "year" : "years"
+    } shown${
+      main[1] - main[0] + 1 > shown.length
+        ? `, ${main[1] - main[0] + 1 - shown.length} not shown`
+        : ""
+    }. Source: ${source}.`,
+  ];
+  const highest = shown.reduce<(typeof shown)[number] | null>(
+    (best, p) => (best === null || p.y > best.y ? p : best),
+    null,
+  );
+  const lowest = shown.reduce<(typeof shown)[number] | null>(
+    (best, p) => (best === null || p.y < best.y ? p : best),
+    null,
+  );
+  if (highest && lowest && shown.length > 1) {
+    summary.push(
+      `Highest: ${shownY(highest.y)} in ${highest.year}. Lowest: ${shownY(lowest.y)} in ` +
+        `${lowest.year}.`,
+    );
+  }
+  const lastDecade = entry.decades
+    .filter((d) => (hasAnomaly ? d.anomaly : d.value) !== null)
+    .at(-1);
+  if (lastDecade) {
+    const y = hasAnomaly ? lastDecade.anomaly : lastDecade.value;
+    const since =
+      lastDecade.change === null ? "" : `, ${change(lastDecade.change)} against the decade before`;
+    summary.push(
+      `Mean of the latest decade with enough years, ${lastDecade.first_year}–` +
+        `${lastDecade.last_year}: ${shownY(y)}${since}.`,
+    );
+  }
+  if (hasAnomaly) {
+    summary.push(
+      trendText(entry, measurement, isTemperature(id) ? ["warmed", "cooled"] : ["rose", "fell"]),
+    );
+  }
+  for (const c of comparisons) {
+    summary.push(`The ${c.era5 ? "dashed" : "dotted"} line is ${c.label}, for comparison.`);
+  }
+
+  return {
+    id,
+    group: groupOf(id),
+    title: era5 ? `${measurement.name}, ERA5 reanalysis` : measurement.name,
+    source,
+    axis: hasAnomaly
+      ? ratio
+        ? `${anomalyUnit} (${BASE_PERIOD} = 100)`
+        : `${anomalyUnit} against ${BASE_PERIOD}`
+      : entry.unit,
+    baseline: hasAnomaly ? (ratio ? 100 : 0) : null,
+    signed: hasAnomaly && !ratio,
+    first,
+    last,
+    points,
+    hasBand: points.some((p) => p.low !== null && p.high !== null),
+    comparisons,
+    decades,
+    trend,
+    smooth: null,
+    summary,
+    table: {
+      columns: {
+        value: "Value",
+        anomaly: hasAnomaly ? `Against ${BASE_PERIOD}` : null,
+        band: points.some((p) => p.low !== null),
+        stations: entry.stations !== undefined,
+      },
+      comparisons: comparisons.map((c) => c.label),
+      rows,
+    },
+    decadeRows,
+  };
+}

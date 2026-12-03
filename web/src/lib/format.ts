@@ -18,3 +18,20 @@ export function formatValue(value: number | null, unit: string, digits = 1): str
   }
   return `${formatNumber(value, digits)} ${unit}`;
 }
+
+/**
+ * An anomaly with its unit, or `null` for a missing one. A difference has the
+ * measurement's own unit and carries a sign ("+0.52 °C"); a share of the normal does not
+ * ("104.2 % of normal").
+ */
+export function formatAnomaly(
+  value: number | null,
+  anomalyUnit: string,
+  unit: string,
+  digits: number,
+): string | null {
+  if (value === null || !Number.isFinite(value)) return null;
+  return anomalyUnit === unit
+    ? `${formatSigned(value, digits)} ${anomalyUnit}`
+    : formatValue(value, anomalyUnit, digits);
+}

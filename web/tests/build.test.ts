@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync }
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SAMPLE_DIR } from "../scripts/sample-set.mjs";
 
@@ -58,6 +59,31 @@ describe("the built site", () => {
     expect(page).toMatch(/Total precipitation 2025 \d+\.\d mm \d+\.\d % of normal/);
     expect(html("country/grc")).toContain('href="/?country=grc"');
     expect(html("country/grc")).toContain('id="charts"');
+  });
+
+  it("draws the charts of a country in groups, each with a summary and a table", () => {
+    const page = text("country/grc");
+    const markup = html("country/grc");
+    expect(page).toMatch(/Charts Temperature Precipitation Temperature Mean temperature/);
+    expect(markup.match(/<figure class="chart chart--/g)).toHaveLength(2);
+    expect(markup.match(/<svg[^>]*class="chart-svg chart-wide"/g)).toHaveLength(2);
+    expect(markup.match(/<svg[^>]*class="chart-svg chart-narrow"/g)).toHaveLength(2);
+    expect(page).toContain("Yearly anomalies against the 1991–2020 mean, in °C, from 1959 to 2025");
+    expect(page).toMatch(/1984 Not shown: too few stations/);
+    expect(page.match(/Show as table/g)).toHaveLength(2);
+    // The CSP allows no inline styles (docs/design/deploy.md).
+    expect(markup).not.toMatch(/\sstyle="/);
+    expect(markup).not.toMatch(/<svg[^>]*>[^]*?<style/);
+  });
+
+  it("adds less than 80 KB of compressed script to a country page", () => {
+    const markup = html("country/grc");
+    const inline = [...markup.matchAll(/<script[^>]*>([^]*?)<\/script>/g)].map((m) => m[1] ?? "");
+    const files = [...markup.matchAll(/<script[^>]*src="(\/_astro\/[^"]+)"/g)].map((m) =>
+      readFileSync(join(out, ...m[1]!.split("/").filter(Boolean)), "utf8"),
+    );
+    const bytes = gzipSync([...inline, ...files].join("\n")).length;
+    expect(bytes).toBeLessThan(80 * 1024);
   });
 
   it("says when a country has not enough data", () => {

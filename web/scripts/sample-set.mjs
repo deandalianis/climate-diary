@@ -11,6 +11,8 @@ import { fileURLToPath } from "node:url";
 export const SAMPLE_DIR = fileURLToPath(new URL("../sample-data/", import.meta.url));
 export const SAMPLE_SOURCE = "sample";
 export const SAMPLE_LICENCE = "mit";
+// A second made-up source, for a comparison line.
+const SAMPLE_COMPARISON = "sample_gridded";
 const VERSION = "2000.01.01";
 const FIRST = 1950;
 const LAST = 2025;
@@ -71,7 +73,15 @@ const MEASUREMENTS = {
 
 // Made-up places: real codes so the map and pages can be tried, values from a formula.
 const COUNTRIES = {
-  GRC: { name: "Greece", stations: 32, temperature: 17, precipitation: 600, from: 1959 },
+  // Greece has a gap of three years, and a comparison line for its temperature.
+  GRC: {
+    name: "Greece",
+    stations: 32,
+    temperature: 17,
+    precipitation: 600,
+    from: 1959,
+    gap: [1983, 1985],
+  },
   ISL: { name: "Iceland", stations: 20, temperature: 4, precipitation: 1100, from: 1950 },
   KEN: { name: "Kenya", stations: 14, temperature: 24, precipitation: null, from: 1975 },
   ATA: { name: "Antarctica", stations: 31, temperature: null, precipitation: null, from: null },
@@ -79,11 +89,12 @@ const COUNTRIES = {
 
 const wave = (year, phase) => Math.sin(year * 0.9 + phase) * 0.6 + Math.sin(year * 0.37) * 0.3;
 
-function stationSeries(measurement, base, from, phase) {
+function stationSeries(measurement, base, from, phase, gap = null) {
   const m = MEASUREMENTS[measurement];
   const ratio = m.kind === "ratio";
+  const hidden = (y) => gap !== null && y >= gap[0] && y <= gap[1];
   const values = years.map((y) =>
-    y < from
+    y < from || hidden(y)
       ? null
       : round(
           ratio ? base * (1 + 0.08 * wave(y, phase)) : base + 0.02 * (y - 1990) + wave(y, phase),
@@ -108,13 +119,41 @@ function stationSeries(measurement, base, from, phase) {
     anomaly_high: anomaly.map((a) => (a === null ? null : round(a + band, m.anomaly_decimals))),
     stations: years.map((y) => (y < from ? 0 : 5 + ((y * 7) % 11))),
     boxes: years.map((y) => (y < from ? 0 : 3 + ((y * 3) % 5))),
-    reason: years.map((y) => (y < from ? "no station takes part this year" : null)),
-    decades: [],
+    reason: years.map((y) =>
+      y < from ? "no station takes part this year" : hidden(y) ? "too few stations" : null,
+    ),
+    decades: madeUpDecades(values, anomaly, m),
     normals: measurement === "temperature.mean" ? madeUpNormals(base) : [],
     trends: ["since_1971", "record"].map((period) =>
       madeUpTrend(period, from, measurement === "temperature.mean" ? 0.1 + (phase % 5) / 20 : null),
     ),
   };
+}
+
+/** Decades with at least 7 of their 10 years shown, from the made-up values. */
+function madeUpDecades(values, anomaly, m) {
+  const decades = [];
+  for (let first = Math.floor((FIRST - 1) / 10) * 10 + 1; first <= LAST; first += 10) {
+    const shown = years
+      .map((y, i) => ({ y, v: values[i], a: anomaly[i] }))
+      .filter((p) => p.y >= first && p.y <= first + 9 && p.v !== null);
+    if (shown.length < 7) continue;
+    const mean = (xs) => xs.reduce((s, x) => s + x, 0) / xs.length;
+    const a = round(mean(shown.map((p) => p.a)), m.anomaly_decimals);
+    const before = decades.at(-1);
+    decades.push({
+      first_year: first,
+      last_year: first + 9,
+      years: shown.length,
+      value: round(mean(shown.map((p) => p.v)), m.decimals),
+      anomaly: a,
+      change:
+        before && before.first_year === first - 10
+          ? round(a - before.anomaly, m.anomaly_decimals)
+          : null,
+    });
+  }
+  return decades;
 }
 
 /** A trend made up by a formula; `rate` null where the sample gives none. */
@@ -192,7 +231,20 @@ export function sampleFiles() {
         c.temperature,
         c.from,
         code.charCodeAt(0),
+        c.gap,
       );
+      if (c.gap) {
+        const own = measurements["temperature.mean"].anomaly;
+        measurements["temperature.mean"].comparison = [
+          {
+            source: SAMPLE_COMPARISON,
+            first_year: FIRST,
+            anomaly: years.map((y, i) =>
+              y < 1960 ? null : round((own[i] ?? 0) * 0.8 + 0.1 * Math.cos(y), 2),
+            ),
+          },
+        ];
+      }
     }
     if (c.precipitation !== null) {
       measurements["precipitation.total"] = stationSeries(
@@ -200,6 +252,7 @@ export function sampleFiles() {
         c.precipitation,
         c.from,
         code.charCodeAt(1),
+        c.gap,
       );
     } else if (c.from !== null) {
       measurements["precipitation.total"] = notEnoughData("precipitation.total");
@@ -312,6 +365,16 @@ export function manifestOf(bytes, schemaVersion = 1) {
         date: null,
         files: [],
       },
+      {
+        id: SAMPLE_COMPARISON,
+        name: "Sample gridded data, made up for development and tests",
+        licence: "MIT, as the rest of the repository",
+        licences: [SAMPLE_LICENCE],
+        credit: "Sample data made up by a formula; these are not climate records",
+        citation: null,
+        date: null,
+        files: [],
+      },
     ],
     measurements: Object.entries(MEASUREMENTS).map(([id, m]) => ({
       id,
@@ -327,7 +390,10 @@ export function manifestOf(bytes, schemaVersion = 1) {
         path,
         bytes: b.length,
         sha256: createHash("sha256").update(b).digest("hex"),
-        sources: [SAMPLE_SOURCE],
+        // A file with a comparison line holds the comparison source's values too.
+        sources: b.toString("utf8").includes(`"source":"${SAMPLE_COMPARISON}"`)
+          ? [SAMPLE_SOURCE, SAMPLE_COMPARISON]
+          : [SAMPLE_SOURCE],
         licences: [SAMPLE_LICENCE],
         commercial_use: true,
       }))

@@ -1,0 +1,123 @@
+# Charts on the country pages
+
+Design for CLIMATEDIARY-23. The 2023 site showed each country's measurements in Grafana
+iframes: two to eight whole Grafana apps per tab, fixed at 790 × 400 pixels, some panels in
+the wrong tab (review F19, F23). The [country pages](country-pages.md) now draw every
+shown series themselves, from the country's series file
+([published outputs](published-outputs.md)). As everywhere on the site, every number is
+the pipeline's; the site picks and formats it. The one exception is where the trend line
+sits ("The trend line" below), and that line is drawn, never shown as a number.
+
+## How a chart is made
+
+```mermaid
+flowchart LR
+  series["series/&lt;code&gt;.json"] --> model["Chart model<br/>lib/charts/model.ts"]
+  model --> plot["Observable Plot<br/>build time, two sizes"]
+  plot --> svg["SVG in the page<br/>no style element"]
+  model --> text["Summary and table<br/>in the page"]
+  svg --> island["Readout island<br/>reads the table"]
+  text --> island
+```
+
+- **Observable Plot at build time** ([architecture](architecture.md), decision 5). Each
+  chart is drawn to SVG during `astro build`, with [linkedom](https://github.com/WebReflection/linkedom)
+  as the document. Plot and d3 never reach the browser, so the chart library adds nothing to
+  a page. The only chart script is the readout, under 2 KB compressed. A build test fails
+  if a country page's script passes 80 KB compressed.
+- **Two sizes.** Every chart is drawn 760 × 300 and 380 × 260. The page shows the wide
+  one, or the narrow one when the chart is narrower than 34rem (a container query), so the
+  labels stay readable on a phone. Both scale to the width of the page.
+- **No inline styles.** Plot puts a `<style>` element in each SVG, which the CSP of
+  [deploy](deploy.md) would block. The build removes it, and `src/styles/chart.css` holds
+  the same rules. Marks get a class (`c-line`, `c-band`, `c-decade`, …) instead of colours,
+  and the stylesheet colours them.
+- **Attribute numbers are rounded** to a tenth of a pixel, which keeps a page with twelve
+  charts at about 55 KB compressed.
+
+## What a chart shows
+
+| Part | Drawn as | From |
+|---|---|---|
+| Yearly series | Line with a dot per year, in the group's colour | `anomaly`, or `value` for a series without anomalies (CO2, sea ice) |
+| Years not shown | A gap: the line stops and starts again | `value` is null; the table gives `reason` |
+| 95 % range of a year | Light band in the group's colour | `anomaly_low`, `anomaly_high` |
+| Baseline | Thin rule at 0, or at 100 for a share of the normal | `anomaly_unit` |
+| Decades | Thick horizontal segment over the decade's years | `decades` (at least 7 of 10 years) |
+| Trend | Thin line over its window, with its 95 % interval as a light fan | `trends`: since 1971 where given, else the whole record |
+| Comparison line | ERA5 dashed in its own colour; another station source dotted | `comparison` |
+| Smoothed line | Not yet: the chart model keeps a `smooth` slot | CLIMATEDIARY-63 publishes it |
+
+The legend names each line by its source, as the methodology asks ("How visitors can
+tell which they see"). Where ERA5 is the headline series, the title says "ERA5
+reanalysis".
+
+### The trend line
+
+The trends give a rate per decade and its interval, but not where the line sits. Least
+squares puts the line through the mean year and the mean anomaly of the shown years in its
+window, so the chart draws it there, and turns the edges of the interval about the same
+point (Dean, 2026-12-03). That point is never written on the page. Once the pipeline
+publishes it, the site will take it from there.
+
+## Groups
+
+Charts are grouped Temperature, Precipitation, Snow and Other, by measurement ID
+(`lib/charts/groups.ts`):
+
+| Group | Measurements |
+|---|---|
+| Temperature | `temperature.*` (mean, maximum, minimum first), `days.max_*`, `days.min_*`, `degree_days.*` |
+| Precipitation | `precipitation.*`, `days.precipitation_*` |
+| Snow | `snowfall.*`, `snow_depth.*`, `days.snow*` |
+| Other | everything else: fog, thunder and evaporation once published, CO2, sea ice |
+
+A group appears only when the country has a shown series in it (Dean, 2026-12-03). Today's
+sets hold no snow series (the methodology keeps snowfall to station pages) and no fog,
+thunder or evaporation measurements, so most pages show Temperature and Precipitation.
+
+## Colours and theme
+
+The chart colours are CSS custom properties in `src/styles/chart.css`, in one place for
+the colour scales (CLIMATEDIARY-21) to share. Each group takes the colour of its end of
+the map's scales: the warm red of "warmer" for temperature, the blue-green of "wetter" for
+precipitation, blue for snow and the dark orange of the sequential scale for other
+measurements. Every colour is a `light-dark()` pair, so the charts follow the theme
+without a script. The units are the map's: the series file's `anomaly_unit`.
+
+## Reading a chart without seeing it
+
+- **Text summary** under every chart: the years shown and not shown, the source, the
+  highest and lowest year, the latest decade with its change from the decade before, the
+  trend in words (the [trend sentence](country-pages.md#the-trend-sentence), with "rose"
+  and "fell" outside temperature) and which line is the comparison.
+- **"Show as table"**: a `<details>` with every year from the first to the last drawn
+  (value, anomaly, 95 % range, stations, comparison lines, and why a year is not shown), and
+  the decades. It needs no script.
+- **Readout.** Pointing at a chart, or focusing it and pressing the arrow keys (Shift for
+  ten years, Home and End), shows the year's row of the table as one line, read out by
+  screen readers (`aria-live`). The readout reads the table, so the two never differ. The
+  SVG itself is hidden from screen readers, which get the summary and the table instead.
+  Without a script there is no readout; everything else stays.
+
+## Tests
+
+Unit tests (`tests/charts.test.ts`) cover the groups and their order, the chart model
+(gaps, the table and its notes, decades, comparison lines, ERA5, shares of the normal,
+series without anomalies), the trend line against a least-squares fit, the SVG (no style
+element or attribute, a class on every part, a line broken at gaps) and the readout. The
+build test checks that a sample page has its charts, summaries and tables, no inline
+styles, and under 80 KB of compressed script. The sample set has a three-year gap, decades
+and a comparison line for Greece so CI draws them.
+
+## Not here
+
+- The smoothed line (CLIMATEDIARY-63).
+- The trend line's anchor from the pipeline (follow-up item).
+- Range selection and zooming: a later island can add them on top of the SVG.
+
+## Decisions
+
+- 2026-12-03, CLIMATEDIARY-23: charts drawn at build time with Observable Plot, at two
+  sizes; the trend line is anchored by the site until the pipeline publishes the anchor;
+  groups by measurement ID, shown only when they hold a chart.

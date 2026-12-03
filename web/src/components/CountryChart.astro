@@ -1,0 +1,158 @@
+---
+// One chart of a country page (docs/design/country-charts.md): the drawing at two sizes,
+// a legend, a readout for hover and keyboard, a text summary and the same numbers as a
+// table.
+import { drawChart } from "../lib/charts/render";
+import type { ChartModel } from "../lib/charts/model";
+import "../styles/chart.css";
+
+interface Props {
+  model: ChartModel;
+}
+
+const { model } = Astro.props;
+const wide = drawChart(model, "wide");
+const narrow = drawChart(model, "narrow");
+const key = `chart-${model.id.replaceAll(/[^a-z0-9]+/gi, "-")}`;
+const { columns, comparisons, rows } = model.table;
+---
+
+<figure class={`chart chart--${model.group}`} aria-labelledby={`${key}-title`}>
+  <figcaption>
+    <h4 id={`${key}-title`}>{model.title}</h4>
+    <p class="chart-axis muted">{model.axis}</p>
+  </figcaption>
+
+  <ul class="chart-legend" aria-label="Legend">
+    <li>
+      <span class="key key-line"></span>
+      {model.source}
+    </li>
+    {model.hasBand && (
+      <li>
+        <span class="key key-band"></span>95 % range
+      </li>
+    )}
+    {model.decades.length > 0 && (
+      <li>
+        <span class="key key-decade"></span>Decade mean
+      </li>
+    )}
+    {model.trend && (
+      <li>
+        <span class="key key-trend"></span>
+        {model.trend.label}, with its 95 % interval
+      </li>
+    )}
+    {model.comparisons.map((c) => (
+      <li>
+        <span class={c.era5 ? "key key-era5" : "key key-compare"}></span>
+        {c.label}
+      </li>
+    ))}
+  </ul>
+
+  <div
+    class="chart-plot"
+    data-chart
+    data-first={model.first}
+    data-last={model.last}
+    data-wide-x={wide.x.join(",")}
+    data-wide-y={wide.y.join(",")}
+    data-narrow-x={narrow.x.join(",")}
+    data-narrow-y={narrow.y.join(",")}
+  >
+    <Fragment set:html={wide.svg} />
+    <Fragment set:html={narrow.svg} />
+  </div>
+  <p class="chart-readout" id={`${key}-readout`} aria-live="polite" hidden></p>
+
+  <div class="chart-summary">
+    {model.summary.map((line) => (
+      <p>{line}</p>
+    ))}
+  </div>
+
+  <details class="chart-table">
+    <summary>Show as table</summary>
+    <div class="table-wrap">
+      <table>
+        <caption class="visually-hidden">{model.title}, year by year</caption>
+        <thead>
+          <tr>
+            <th scope="col">Year</th>
+            <th scope="col">{columns.value}</th>
+            {columns.anomaly && <th scope="col">{columns.anomaly}</th>}
+            {columns.band && <th scope="col">95 % range</th>}
+            {columns.stations && <th scope="col">Stations</th>}
+            {comparisons.map((label) => (
+              <th scope="col">{label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr data-year={row.year}>
+              <th scope="row">{row.year}</th>
+              {row.note ? (
+                <td
+                  class="muted"
+                  colspan={
+                    1 +
+                    Number(columns.anomaly !== null) +
+                    Number(columns.band) +
+                    Number(columns.stations)
+                  }
+                >
+                  {row.note}
+                </td>
+              ) : (
+                <>
+                  <td>{row.value}</td>
+                  {columns.anomaly && <td>{row.anomaly}</td>}
+                  {columns.band && <td>{row.band}</td>}
+                  {columns.stations && <td>{row.stations}</td>}
+                </>
+              )}
+              {row.comparisons.map((value) => (
+                <td>{value}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    {model.decadeRows.length > 0 && (
+      <div class="table-wrap">
+        <table>
+          <caption>Decades with at least 7 of their 10 years shown</caption>
+          <thead>
+            <tr>
+              <th scope="col">Decade</th>
+              <th scope="col">Years shown</th>
+              <th scope="col">{columns.value}</th>
+              {columns.anomaly && <th scope="col">{columns.anomaly}</th>}
+              {columns.anomaly && <th scope="col">Against the decade before</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {model.decadeRows.map((row) => (
+              <tr>
+                <th scope="row">{row.period}</th>
+                <td>{row.years}</td>
+                <td>{row.value}</td>
+                {columns.anomaly && <td>{row.anomaly}</td>}
+                {columns.anomaly && <td>{row.change}</td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </details>
+</figure>
+
+<script>
+  import { initChartReadouts } from "../islands/chart-readout";
+  initChartReadouts();
+</script>

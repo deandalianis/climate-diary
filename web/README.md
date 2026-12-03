@@ -60,3 +60,9 @@ caching and the rest) are in `deploy/_headers`; the CSP is built by
 `contentSecurityPolicy()` in `scripts/security-headers.mjs`. The build writes both to
 `dist/_headers`, with the hashes of the inline scripts, and stops if a page has an inline
 style or event handler the CSP would block. See [../docs/design/deploy.md](../docs/design/deploy.md).
+
+## Charts
+
+The country charts are drawn to SVG at build time with Observable Plot, so no chart
+library reaches the browser; [../docs/design/country-charts.md](../docs/design/country-charts.md)
+says how. Their colours are in `src/styles/chart.css`.

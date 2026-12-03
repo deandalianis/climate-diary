@@ -1,7 +1,7 @@
 // What a country page shows (docs/design/country-pages.md), picked from an output set and
 // formatted. No climate number is computed here: values, rates and bounds are the
 // pipeline's.
-import { formatNumber, formatSigned, formatValue } from "./format";
+import { formatAnomaly, formatNumber, formatValue } from "./format";
 import { writeMapState } from "./map-state";
 import { DEFAULT_MEASUREMENT, mapStateOptions } from "./data/site";
 import type { DataSet } from "./data/load";
@@ -26,8 +26,15 @@ export function sourceLabel(id: string, sources: Manifest["sources"]): string {
   return SOURCE_LABELS[id] ?? sources.find((s) => s.id === id)?.name ?? id;
 }
 
-/** The headline trend of a series in words (docs/design/country-pages.md). */
-export function trendText(entry: SeriesEntry, measurement: Measurement): string {
+/**
+ * The headline trend of a series in words (docs/design/country-pages.md). `verbs` say
+ * how a rise and a fall read: "warmed" and "cooled" for a temperature.
+ */
+export function trendText(
+  entry: SeriesEntry,
+  measurement: Measurement,
+  verbs: readonly [rise: string, fall: string] = ["warmed", "cooled"],
+): string {
   const since = entry.trends.find((t) => t.period === "since_1971");
   const record = entry.trends.find((t) => t.period === "record");
   if (!since && !record) return "This data version gives no trend for this series.";
@@ -50,7 +57,7 @@ export function trendText(entry: SeriesEntry, measurement: Measurement): string 
     const rose = low > 0;
     const [from, to] = rose ? [low, high] : [-high, -low];
     return (
-      `${name} ${rose ? "warmed" : "cooled"} by about ` +
+      `${name} ${rose ? verbs[0] : verbs[1]} by about ` +
       `${formatNumber(Math.abs(rate), digits)} ${unit} per decade ${when} (95 % interval ` +
       `${formatNumber(from, digits)} to ${formatNumber(to, digits)}).`
     );
@@ -245,12 +252,7 @@ export function countryPage(data: DataSet, code: string): CountryPage {
       value: formatValue(last.value, entry.unit, measurement.decimals),
       // A difference has the measurement's own unit and carries a sign; a share of the
       // normal does not.
-      anomaly:
-        anomaly === null || unit === null
-          ? null
-          : unit === entry.unit
-            ? `${formatSigned(anomaly, digits)} ${unit}`
-            : formatValue(anomaly, unit, digits),
+      anomaly: unit === null ? null : formatAnomaly(anomaly, unit, entry.unit, digits),
       stations: entry.stations ? valueIn(entry.stations, entry.first_year, last.year) : null,
       source,
     });

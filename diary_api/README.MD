@@ -228,5 +228,5 @@ The API supports querying the following measurements as created by `gsom_fetcher
 
 ## Running and Deployment
 
-Please refer to the [README](../README.MD) file in the root directory of the project for instructions on how to run the
+Please refer to the [README](../README.md) file in the root directory of the project for instructions on how to run the
 API and the accompanying services.

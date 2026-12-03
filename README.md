@@ -73,11 +73,25 @@ This allows us to easily query the database and generate data trends in the visu
 
 ## Overview
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="flow_chart/diagram_dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="flow_chart/diagram_light.svg">
-  <img src="flow_chart/diagram_light.svg" alt="Fallback Image">
-</picture>
+```mermaid
+flowchart LR
+  user(["User"])
+  subgraph docker["Docker network"]
+    nginx["Nginx"]
+    react["React.js frontend"]
+    flask["Flask app"]
+    grafana["Grafana"]
+    importer["Climate data importer"]
+    influx[("InfluxDB")]
+  end
+  nginx -->|Serves| user
+  nginx -->|Serves| react
+  nginx -->|Serves| flask
+  react -->|Uses API| nginx
+  importer -->|Writes data| influx
+  flask -->|Fetches data| influx
+  grafana -->|Fetches data| influx
+```
 
 The project consists of a multi-component web application aimed at fetching and providing access to climate data
 visualization. The architecture is as follows:

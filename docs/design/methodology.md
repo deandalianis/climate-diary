@@ -1,7 +1,6 @@
 # Methodology: from station years to country series
 
-Status: **proposed**, waiting for Dean's decision (CLIMATEDIARY-7). Nothing in the
-pipeline computes country values until this note is accepted.
+Status: **accepted** on 2026-12-03 (CLIMATEDIARY-7); see "Decision" at the end.
 
 This note fixes how Climate Diary turns station-year values into the yearly,
 decadal and trend values it shows per country, and what the site says about them. It
@@ -183,11 +182,20 @@ data" and the country page lists its stations instead.
 
 ## When two sources give the same measurement
 
-The architecture (decision 8) allows several sources per measurement. The rule:
+The architecture (decision 8) allows several sources per measurement. The rule
+puts accuracy first:
 
-- **The station-based series computed here is the primary value** wherever it meets
-  the coverage rule: it is the one whose every step this note documents and the
-  pipeline can trace to station records.
+- **For mean temperature, a homogenised station source is primary once the pipeline
+  has it.** NOAA's GHCN-Monthly version 4, adjusted (stations corrected for moves,
+  instrument and observing-time changes by NOAA's pairwise algorithm; public domain),
+  goes through exactly the same steps as GSOY (normals, anomalies, boxes, coverage,
+  trends). It replaces the GSOY mean temperature only after it has passed the
+  three-country comparison in this note's research. The test showed that unadjusted
+  station changes, not the averaging, cause the largest errors (Argentina).
+- **For every other measurement**, and for mean temperature until that source
+  exists, the GSOY series computed here is primary wherever it meets the coverage
+  rule. No homogenised source exists for maximum and minimum temperature, extremes,
+  day counts or precipitation at this scale.
 - **A second source is shown as a comparison line** on the same chart, re-zeroed to
   1991–2020, labelled with its name and method (for example "Berkeley Earth, gridded
   and homogenised"). It never replaces our value silently.
@@ -210,9 +218,9 @@ The architecture (decision 8) allows several sources per measurement. The rule:
   Proper adjustment (NOAA's pairwise algorithm, Berkeley Earth's scalpel and
   weighting) needs monthly or daily data and many neighbours; with annual values it
   is not feasible here. The gap-split rule, the coverage rule, the comparison with a
-  homogenised reference and the published station counts are the mitigations. A
-  homogenised temperature source (GHCNm v4 adjusted, or Berkeley Earth) can be added
-  later as an adapter without changing this method.
+  homogenised reference and the published station counts are the mitigations. For
+  mean temperature, the adjusted GHCN-Monthly source (above) removes most of the
+  problem without changing this method.
 - **No filling of empty areas or years.** A missing year is a gap.
 - **No urban-heat adjustment.**
 
@@ -243,11 +251,20 @@ pipeline first runs on real GSOY data.
 | Coverage | Half the boxes and 3 stations | Fixed station minimum only | Station counts alone let a cluster in one corner stand for a whole country. |
 | Trend | OLS, AR(1)-adjusted 95 % interval, since 1971 and full record, AR6 coverage rule | Theil–Sen as the headline; IPCC's 90 % interval; break points by AIC/BIC | Theil–Sen is harder to explain and gives the same answer on these series; 90 % is fine but 95 % is what readers expect; automatic breaks are unstable (above). |
 | Precipitation | Percent of normal | Anomaly in mm | mm anomalies let wet regions dominate the average. |
+| Primary source for mean temperature | GHCN-Monthly v4 adjusted, once added and tested; GSOY until then | GSOY (unadjusted) always; Berkeley Earth country series | Unadjusted data was the largest error in the test; Berkeley Earth is CC BY-NC and is not computed by our pipeline, so it stays a comparison line. |
 
 ## Decision
 
-*To be filled in when Dean decides: the date, what was accepted or changed, and the
-work item.*
+- 2026-12-03, CLIMATEDIARY-7: Dean asked for the choices that give the most
+  accurate result. Accepted as recommended in every row of "Options considered"
+  (fitted station normals, 2.5° boxes with area weights, the coverage rule, percent
+  of normal for precipitation, OLS trends with a 95 % interval adjusted for
+  persistence, no automatic break points). Changed from the proposal, for accuracy:
+  a homogenised source (GHCN-Monthly v4 adjusted) becomes primary for mean
+  temperature once it is added and has passed the three-country comparison; until
+  then GSOY is primary and Berkeley Earth is a comparison line.
+
+Later changes are added here with their date and work item.
 
 ## Sources
 

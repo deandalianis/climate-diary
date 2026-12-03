@@ -28,7 +28,7 @@ the test.
 
 ```mermaid
 flowchart TD
-  A["GSOY station-years<br/>(value + attributes)"] --> B["Quality rules<br/>drop flagged or incomplete<br/>station-years"]
+  A["GSOY station-years<br/>(value + attributes)"] --> B["Quality rules<br/>drop implausible values<br/>and some sources<br/>(GSOY already drops<br/>incomplete years)"]
   B --> C["Station normal<br/>least-squares offset,<br/>reported against 1991–2020"]
   C --> D["Station anomaly<br/>value − normal<br/>(precipitation: value ÷ normal)"]
   D --> E["2.5° grid boxes<br/>mean of the anomalies<br/>of stations in the box"]
@@ -47,18 +47,30 @@ flowchart TD
   5 days, or more than 3 days in a row, are missing or flagged, and sets the annual
   value missing when any month is missing (GSOY readme; GSOM documentation). So an
   annual value that exists is already complete for means and extremes.
-- **Attributes that remove a value.** A station-year is dropped when its GSOY
-  attributes carry a GHCN-Daily quality flag (the `Q` field is not empty).
-- **Days missing.** GSOY's monthly rule lets up to 5 days per month be missing, so an
-  annual count or degree-day total can rest on up to 60 missing days. Where GSOY gives
-  the days-missing count (the `a` attribute: degree days and some counts), a
-  station-year with more than 15 missing days is dropped (the ETCCDI default for
-  annual indices), and the remaining counts are scaled to a full year
-  (count × days in year ÷ days observed), as WMO does for normals of count variables.
-  Annual precipitation totals carry no days-missing count in GSOY, and a monthly
-  total may include missing days; this low bias cannot be corrected and the
-  Methodology page says so. *(The exact attributes per element are recorded by
-  CLIMATEDIARY-5.)*
+- **No quality flags or day counts to filter on.** GSOY's yearly attributes hold only
+  the GHCN-Daily source code, a trace flag and the date of an extreme; they carry no
+  quality flag and no days-missing count, although the GSOY readme describes one
+  ([the GSOY archive research](../research/gsoy-archive.md), measured on all 86,215
+  station files). Daily values that fail GHCN-Daily quality control are removed by
+  NCEI before the monthly values are computed, so flagged data never reach a yearly
+  value.
+- **Days missing are accepted, not corrected.** GSOY's monthly rule lets up to 5 days
+  per month be missing, so an annual day count, degree-day total or precipitation
+  total can rest on up to 60 missing days, and GSOY does not say how many. These
+  totals are used as published, not scaled to a full year, and can be low where a
+  station has gaps; the Methodology page says so. Means are less affected: a mean of
+  the days observed is not pushed one way by the days missing, though an extreme can
+  fall on a missing day. A stricter rule (drop a station-year with more than 15 missing days, the
+  ETCCDI default for annual indices, and scale counts to a full year, as WMO does for
+  normals of count variables) needs the monthly days-missing counts of GSOM, NOAA's
+  monthly product. NCEI documents those counts but they have not been checked yet;
+  adding GSOM is a later step, not part of the first release.
+- **Implausible values are dropped**, by bounds per measurement kept in a data file
+  (CLIMATEDIARY-15). One case GSOY does contain: a yearly precipitation total of
+  0.0 with the trace flag at a station whose normal is well above zero (for example
+  a Texas airport in 2021).
+- **The current year is not used** for counts that have no completeness rule (days
+  with thunder or fog), because GSOY publishes partial-year values for them.
 - **Source code `S`** (values derived from synoptic reports, which the GSOY readme
   tells users to treat with caution, especially for precipitation): kept for
   temperature, dropped for precipitation totals and precipitation day counts.
@@ -134,7 +146,7 @@ data" and the country page lists its stations instead.
 | Precipitation total (PRCP) | Percent of normal as the headline; absolute (mm) = country normal × ratio, on the country page and in downloads | value ÷ station normal (normal fitted on ratios) | grid boxes, area weights | Ratios rather than differences, so that a wet and a dry station weigh the same. Rain varies over much shorter distances than temperature, so the box rule matters more here. |
 | Snowfall (SNOW) | Station pages only | — | not combined | Recorded at too few stations outside North America to stand for a country. |
 | Wettest day (EMXP) | Percent of normal, like PRCP | value ÷ station normal | grid boxes | |
-| Day counts (DX90, DX32, DT32, DT00, DP01, DP10) | Days per year: anomaly in days as the headline, absolute days in downloads | count − station normal, after scaling to a full year | grid boxes, area weights | US thresholds (90 °F, 32 °F, 0 °F, 0.01 in, 0.1 in) shown in both units. They are not the international ETCCDI indices; the page says so. A country where a threshold is never reached (DT00 in the tropics) shows "not applicable" rather than a flat zero line. |
+| Day counts (DX90, DX32, DT32, DT00, DP01, DP10) | Days per year: anomaly in days as the headline, absolute days in downloads | count − station normal (not scaled; see "Days missing") | grid boxes, area weights | US thresholds (90 °F, 32 °F, 0 °F, 0.01 in, 0.1 in) shown in both units. They are not the international ETCCDI indices; the page says so. A country where a threshold is never reached (DT00 in the tropics) shows "not applicable" rather than a flat zero line. |
 | Heating and cooling degree days (HTDD, CLDD) | Absolute (degree days, base 18.3 °C) and anomaly | count − station normal | grid boxes | GSOY sums heating degree days July–June in the northern hemisphere; the site labels the year accordingly. |
 
 ## Decades and trends
@@ -276,6 +288,16 @@ pipeline first runs on real GSOY data.
   [the datasets research](../research/datasets.md) found), so it is used only for
   the pipeline's checks. The comparison line on the site comes from ERA5 once
   CLIMATEDIARY-42 adds it.
+
+- 2026-12-03, CLIMATEDIARY-5: the station-year rules were corrected after the GSOY
+  archive was measured. GSOY's yearly files have no quality flags and no days-missing
+  counts, so the rules that relied on them (drop on a `Q` flag; drop above 15 missing
+  days and scale counts) were removed. Day counts, degree days and precipitation
+  totals are used as published, with the possible low bias stated, and implausible
+  values and partial current-year counts are dropped. Adding GSOM to apply the
+  stricter rule was considered and deferred: the headline measures (mean temperature
+  and precipitation) do not need it, it would add a second large download and parser,
+  and its days-missing counts could not be checked while NCEI's servers were down.
 
 Later changes are added here with their date and work item.
 

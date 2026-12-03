@@ -74,8 +74,8 @@ sequenceDiagram
 
 ## Using it
 
-- **Hover** shows the country's name, value and anomaly for the year in a tooltip, which
-  follows the year while the mouse rests.
+- **Hover** shows a tooltip about the country in the year ([map controls](map-controls.md),
+  "Tooltip"), which follows the year while the mouse rests.
 - **A linked country.** A country page links to the map with `country=<code>` in the URL
   (CLIMATEDIARY-22); the map outlines that country, and the controls keep it in the URL.
 - **Click** opens the country's page (`/country/<code>/`), from the `iso3` of the

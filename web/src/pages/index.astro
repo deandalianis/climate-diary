@@ -165,7 +165,7 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
       <div class="map" data-map-canvas></div>
       <div class="map-placeholder" data-map-placeholder>
         <p class="state" data-map-summary></p>
-        <p class="muted" role="status" data-map-status>
+        <p class="muted" role="status" tabindex="-1" data-map-status>
           Loading the map…
         </p>
         <button type="button" class="retry" data-map-retry hidden>
@@ -173,13 +173,14 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
         </button>
       </div>
       <div class="tooltip" data-map-tooltip hidden></div>
-      <div class="map-error" data-map-error hidden>
-        <p role="status" data-error-text></p>
+      <div class="map-error" tabindex="-1" data-map-error hidden>
+        <p data-error-text></p>
         <button type="button" class="retry" data-error-retry hidden>
           Retry
         </button>
       </div>
       <p class="visually-hidden" aria-live="polite" data-map-live></p>
+      <p class="visually-hidden" role="status" data-map-announce></p>
     </div>
     <div class="legend" data-legend>
       <p class="legend-title" data-legend-title>
@@ -278,6 +279,7 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
     const errorBox = document.querySelector<HTMLElement>("[data-map-error]");
     const errorText = document.querySelector<HTMLElement>("[data-error-text]");
     const errorRetry = document.querySelector<HTMLButtonElement>("[data-error-retry]");
+    const announce = document.querySelector<HTMLElement>("[data-map-announce]");
     const legendTitle = document.querySelector<HTMLElement>("[data-legend-title]");
     const legendBar = document.querySelector<HTMLElement>("[data-legend-bar]");
     const legendTicks = document.querySelectorAll<HTMLElement>("[data-legend-tick]");
@@ -319,40 +321,55 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
     };
 
     // Another measurement loading, or failing to: the message covers the map, so its old
-    // colours are never read under the new legend.
+    // colours are never read under the new legend, and the covered map takes no keys.
+    const frame = document.querySelector<HTMLElement>("[data-map-frame]");
+    const canvasBox = frame?.querySelector<HTMLElement>("[data-map-canvas]");
+    const tooltipBox = frame?.querySelector<HTMLElement>("[data-map-tooltip]");
+    const focusMap = (): void => canvasBox?.querySelector("canvas")?.focus();
     let slow: ReturnType<typeof setTimeout> | undefined;
-    let drawAgain: (() => void) | null = null;
-    const message = (text: string, again: (() => void) | null): void => {
+    const settled = (): void => {
+      clearTimeout(slow);
+      slow = undefined;
+    };
+    const message = (text: string, retriable: boolean): void => {
       if (!errorBox || !errorText || !errorRetry) return;
       errorText.textContent = text;
-      drawAgain = again;
-      errorRetry.hidden = again === null;
+      // Said by a live region that is always there; one filled while hidden may be missed.
+      if (announce) announce.textContent = text;
+      errorRetry.hidden = !retriable;
       errorBox.hidden = false;
+      if (canvasBox) canvasBox.inert = true;
+      if (tooltipBox) tooltipBox.hidden = true;
     };
     const drawing: LoadingView = {
       loading() {
-        clearTimeout(slow);
-        const name = nameOf(state.measurement);
         // A drawn year or a kept file is there at once; only a wait is worth a message.
-        slow = setTimeout(() => message(`Loading ${name}…`, null), 300);
+        // The wait counts from its start, however often the controls change meanwhile.
+        slow ??= setTimeout(() => {
+          slow = undefined;
+          message(`Loading ${nameOf(state.measurement)}…`, false);
+        }, 300);
       },
       done() {
-        clearTimeout(slow);
-        if (errorBox) errorBox.hidden = true;
+        settled();
+        if (!errorBox || errorBox.hidden) return;
+        // A visitor who pressed Retry is taken back to the map.
+        const waiting = document.activeElement === errorBox;
+        errorBox.hidden = true;
+        if (canvasBox) canvasBox.inert = false;
+        if (announce) announce.textContent = "";
+        if (waiting) focusMap();
       },
-      failed(error, again) {
+      failed(error) {
         console.error(error);
-        clearTimeout(slow);
+        settled();
         stop();
-        message(`${nameOf(state.measurement)} could not be loaded.`, again);
+        const waiting = document.activeElement === errorBox;
+        message(`${nameOf(state.measurement)} could not be loaded.`, true);
+        if (waiting) errorRetry?.focus();
       },
     };
     const redraw = attempts(drawing);
-    errorRetry?.addEventListener("click", () => {
-      const again = drawAgain;
-      message(`Loading ${nameOf(state.measurement)}…`, null);
-      again?.();
-    });
     const draw = (): void => {
       const mounted = map;
       const shown = state;
@@ -362,6 +379,13 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
           () => {},
         );
     };
+    // Draws what the controls say now, not what failed. Focus stays on the message while
+    // the button is gone.
+    errorRetry?.addEventListener("click", () => {
+      errorBox?.focus();
+      message(`Loading ${nameOf(state.measurement)}…`, false);
+      draw();
+    });
 
     // The two lists of the range offer only years that keep "from" before "to".
     const offer = (list: HTMLSelectElement, years: number[], chosen: number): void => {
@@ -487,7 +511,6 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
     form.addEventListener("submit", (event) => event.preventDefault());
 
     // The map loads after the first paint, in chunks of its own, with its files in parallel.
-    const frame = document.querySelector<HTMLElement>("[data-map-frame]");
     // Whether the last start failed on a data file, which can be fetched again in place.
     let dataFailed = false;
     const data = <T,>(file: Promise<T>): Promise<T> =>
@@ -547,10 +570,16 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
               writeUrl();
               location.reload();
             };
-        if (retry) retry.hidden = false;
+        if (!retry) return;
+        const waiting = document.activeElement === status;
+        retry.hidden = false;
+        if (waiting) retry.focus();
       },
     };
-    retry?.addEventListener("click", () => startAgain?.());
+    retry?.addEventListener("click", () => {
+      status?.focus();
+      startAgain?.();
+    });
     const loadMap = (): void => {
       if (!hasWebGl()) {
         explain(
@@ -562,7 +591,9 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
         // From here every change of state reaches the map; one made while it was loading
         // is drawn now.
         map = mounted;
+        const waiting = document.activeElement === status;
         if (frame) frame.dataset["ready"] = "";
+        if (waiting) focusMap();
         draw();
       });
     };

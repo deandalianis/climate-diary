@@ -39,6 +39,10 @@ The site is static files built by Astro, deployed from GitHub Actions
 
 ### Limits to design around
 
+- Build minutes: the site is built in GitHub Actions, where standard runners are free
+  for public repositories [GH7]. The pages read do not say whether a direct upload
+  counts against Cloudflare's 500 builds a month; a weekly refresh and pull requests
+  are expected to stay well below it.
 - 20,000 files and 25 MiB per file: country and measurement pages are far below this;
   the CLIMATEDIARY-28 deploy should still fail early if either is passed.
 - Large downloads (Parquet, CSV) stay on GitHub releases: under 2 GiB per file, no
@@ -137,6 +141,7 @@ Later changes are added here with their date and work item.
 - [GH4] <https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https>
 - [GH5] <https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages>
 - [GH6] <https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases>
+- [GH7] <https://docs.github.com/en/billing/concepts/product-billing/github-actions>
 - [N1] <https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/>
 - [N2] <https://docs.netlify.com/api-and-cli-guides/cli-guides/get-started-with-cli/>
 - [N3] <https://docs.netlify.com/manage/domains/secure-domains-with-https/https-ssl/>

@@ -1,9 +1,70 @@
 """Command line entry point: `climate-diary` or `python -m climate_diary`."""
 
 import argparse
+import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from climate_diary import __version__
+
+MAX_ERRORS_SHOWN = 20
+
+
+def _share(text: str) -> float:
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError("must be a number between 0 and 1") from None
+    if not 0 <= value <= 1:
+        raise argparse.ArgumentTypeError("must be a number between 0 and 1")
+    return value
+
+
+def _print_errors(errors: list[dict[str, object]]) -> None:
+    for error in errors[:MAX_ERRORS_SHOWN]:
+        where = f"{error['entry']}, line {error['line']}" if error["line"] else str(error["entry"])
+        print(f"  rejected {where}: {error['message']}", file=sys.stderr)
+    if len(errors) > MAX_ERRORS_SHOWN:
+        print(f"  ... and {len(errors) - MAX_ERRORS_SHOWN} more", file=sys.stderr)
+
+
+def _gsoy(args: argparse.Namespace) -> int:
+    # Imported here so `--version` and `--help` do not load Polars.
+    from climate_diary.sources.gsoy import ARCHIVE_URL
+    from climate_diary.sources.gsoy.download import DownloadError
+    from climate_diary.sources.gsoy.run import RunFailed, run
+
+    try:
+        report = run(
+            out_dir=args.out,
+            archive=args.archive,
+            cache_dir=args.cache_dir,
+            url=args.url or ARCHIVE_URL,
+            offline=args.offline,
+            max_failed_share=args.max_failed_share,
+        )
+    except DownloadError as error:
+        print(f"FAILED: download: {error}", file=sys.stderr)
+        return 1
+    except RunFailed as error:
+        print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
+        _print_errors(error.errors)
+        return 1
+
+    files = report["files"]
+    years = report["years"]
+    print(
+        f"GSOY: read {files['read']} station files, {report['station_years']} station-years, "
+        f"{report['observations']} observations, {years['first']} to {years['last']}, "
+        f"in {report['seconds']} s. Written to {args.out}."
+    )
+    if report["status"] != "complete":
+        print(
+            f"PARTIAL: {files['rejected']} of {files['entries']} archive entries were rejected "
+            f"(limit {report['max_failed_share']:.3%}); see {args.out / 'gsoy-report.json'}."
+        )
+        _print_errors(report["errors"])
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -12,9 +73,41 @@ def main(argv: Sequence[str] | None = None) -> int:
         description="Build the Climate Diary data files.",
     )
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    parser.parse_args(argv)
-    parser.print_help()
-    return 0
+    commands = parser.add_subparsers(dest="command", title="commands")
+
+    gsoy = commands.add_parser(
+        "gsoy",
+        help="download NOAA GSOY if it changed and write the station tables",
+        description="Download the NOAA GSOY archive if it changed, and write one row per "
+        "station, year and measurement, a station table and a run report.",
+    )
+    gsoy.add_argument(
+        "--out", type=Path, default=Path("data/out"), help="output folder (default: data/out)"
+    )
+    gsoy.add_argument(
+        "--cache-dir",
+        type=Path,
+        default=Path("data/cache"),
+        help="download cache (default: data/cache)",
+    )
+    gsoy.add_argument("--archive", type=Path, help="read this local .tar.gz instead of downloading")
+    gsoy.add_argument("--url", help="archive URL (default: NCEI's gsoy-latest.tar.gz)")
+    gsoy.add_argument(
+        "--offline", action="store_true", help="use the cached archive without asking NCEI"
+    )
+    gsoy.add_argument(
+        "--max-failed-share",
+        type=_share,
+        default=0.001,
+        help="fail if more than this share of archive entries is rejected (default: 0.001)",
+    )
+    gsoy.set_defaults(handler=_gsoy)
+
+    args = parser.parse_args(argv)
+    if args.command is None:
+        parser.print_help()
+        return 0
+    return args.handler(args)
 
 
 if __name__ == "__main__":

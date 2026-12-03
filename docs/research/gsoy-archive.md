@@ -146,7 +146,9 @@ What this means:
 ## Station IDs and the station list
 
 The file name is the station's GHCN ID plus `.csv`, and the `STATION` column repeats it on
-every row. An ID has 11 characters:
+every row. An ID has 11 characters: two capital letters, then letters, digits, `-` or `_`.
+1,968 IDs use lower case, `-` or `_` (`BR00A6-0010`, `US10box_001`; found by
+CLIMATEDIARY-13's parser). Most look like this:
 
 ```mermaid
 flowchart LR
@@ -258,6 +260,7 @@ monthly files. What the yearly attributes actually contain, measured over all 86
 | `PRCP`, `SNOW` | `M,S` | `M` = `T` for a trace total (otherwise blank); `S` = source | `" ,W"`, `"T,W"` |
 | `EMXT`, `EMNT` | `S,MMDD,d` | source; month and day of the extreme (the last day if it happened more than once); `d` = `+` if more than once, else blank | `"W,0813,+"` |
 | `EMXP`, `EMSN`, `EMSD` | `M,S,MMDD,d` | as above with a measurement flag first | `" ,W,0626, "` |
+| `EMXT`, `EMNT`, mostly Australian (`a`) | `S,MM99,d` | **undocumented**: day `99`, month given; read as "day not known" (148 rows, found by CLIMATEDIARY-13) | `"a,0899,+"` |
 | `EMXP` from CoCoRaHS stations | `M,S,MM␠␠,n` | **undocumented**: month only, day blank, last part a digit (2, 3 and 4 seen) or `+` | `" ,N,10  ,2"` |
 | `FZF0` to `FZF9` | `S,MMDD` | source; date of the freeze | `"0,1003"` |
 | Soil temperature | `S,y,z` | source; ground cover code; depth code | `"7,3,2"` |

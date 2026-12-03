@@ -1,0 +1,212 @@
+"""Download the GSOY archive into a cache, only when NCEI has changed it.
+
+The cache folder holds the archive and a JSON file with where and when it came from. A
+new archive replaces the cached one only after it arrived completely (exactly
+`Content-Length` bytes), so a failed or cut-off download leaves the last good archive.
+"""
+
+import hashlib
+import http.client
+import json
+import os
+import tempfile
+import urllib.error
+import urllib.request
+from dataclasses import asdict, dataclass
+from datetime import UTC, datetime
+from email.message import Message
+from pathlib import Path
+from typing import IO
+from urllib.parse import urlsplit
+
+ARCHIVE_NAME = "gsoy-latest.tar.gz"
+METADATA_NAME = "gsoy-latest.json"
+MAX_DOWNLOAD_BYTES = 2 * 1024**3  # the archive is 142 MB
+CHUNK_BYTES = 1024 * 1024
+
+
+class DownloadError(Exception):
+    """The archive could not be downloaded; the cache is unchanged."""
+
+
+@dataclass(frozen=True)
+class ArchiveInfo:
+    """A cached archive and the version of it NCEI served."""
+
+    path: Path
+    url: str
+    etag: str | None
+    last_modified: str | None
+    size: int
+    sha256: str
+    downloaded_at: str
+    changed: bool = False
+
+    def metadata(self) -> dict[str, object]:
+        data = asdict(self)
+        del data["path"], data["changed"]
+        return data
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with open(path, "rb") as file:
+        while chunk := file.read(CHUNK_BYTES):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _read_metadata(cache_dir: Path) -> ArchiveInfo | None:
+    metadata_path = cache_dir / METADATA_NAME
+    archive_path = cache_dir / ARCHIVE_NAME
+    if not metadata_path.is_file() or not archive_path.is_file():
+        return None
+    try:
+        data = json.loads(metadata_path.read_text("utf-8"))
+        return ArchiveInfo(path=archive_path, **data)
+    except ValueError, TypeError:
+        return None
+
+
+def _matches(info: ArchiveInfo) -> bool:
+    return info.path.stat().st_size == info.size and _sha256(info.path) == info.sha256
+
+
+def cached_archive(cache_dir: Path) -> ArchiveInfo:
+    """The archive already in the cache, checked against its recorded SHA-256."""
+    info = _read_metadata(Path(cache_dir))
+    if info is None:
+        raise DownloadError(f"no cached archive in {cache_dir}")
+    if not _matches(info):
+        raise DownloadError(
+            f"the cached archive no longer matches its recorded SHA-256 ({info.path})"
+        )
+    return info
+
+
+def _check_scheme(url: str, allowed_schemes: tuple[str, ...]) -> None:
+    scheme = urlsplit(url).scheme.lower()
+    if scheme not in allowed_schemes:
+        allowed = ", ".join(allowed_schemes)
+        raise DownloadError(
+            f"refusing {scheme or 'a relative'} URL {url!r}: only {allowed} is allowed"
+        )
+
+
+def _opener(allowed_schemes: tuple[str, ...]) -> urllib.request.OpenerDirector:
+    class RedirectHandler(urllib.request.HTTPRedirectHandler):
+        def redirect_request(
+            self,
+            req: urllib.request.Request,
+            fp: IO[bytes],
+            code: int,
+            msg: str,
+            headers: Message,
+            newurl: str,
+        ) -> urllib.request.Request | None:
+            _check_scheme(newurl, allowed_schemes)
+            return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+    return urllib.request.build_opener(RedirectHandler)
+
+
+def fetch_archive(
+    url: str,
+    cache_dir: Path,
+    *,
+    timeout: float = 60,
+    allowed_schemes: tuple[str, ...] = ("https",),
+    max_bytes: int = MAX_DOWNLOAD_BYTES,
+) -> ArchiveInfo:
+    """Make sure the cache holds the current archive at `url` and return it.
+
+    Sends `If-None-Match`/`If-Modified-Since` from the cached copy; on `304` the cached
+    copy is returned (`changed=False`) after checking its SHA-256.
+    """
+    _check_scheme(url, allowed_schemes)
+    cache_dir = Path(cache_dir)
+    cache_dir.mkdir(parents=True, exist_ok=True)
+
+    cached = _read_metadata(cache_dir)
+    if cached is not None and (cached.url != url or not _matches(cached)):
+        cached = None
+
+    request = urllib.request.Request(url, headers={"Accept-Encoding": "identity"})
+    if cached is not None:
+        if cached.etag:
+            request.add_header("If-None-Match", cached.etag)
+        if cached.last_modified:
+            request.add_header("If-Modified-Since", cached.last_modified)
+
+    try:
+        with _opener(allowed_schemes).open(request, timeout=timeout) as response:
+            return _store(response, url, cache_dir, max_bytes)
+    except urllib.error.HTTPError as error:
+        if error.code == 304 and cached is not None:
+            return cached
+        raise DownloadError(f"{url}: HTTP {error.code} {error.reason}") from None
+    except (urllib.error.URLError, OSError, http.client.HTTPException) as error:
+        raise DownloadError(f"{url}: {error}") from None
+
+
+def _store(
+    response: http.client.HTTPResponse, url: str, cache_dir: Path, max_bytes: int
+) -> ArchiveInfo:
+    headers = response.headers
+    encoding = headers.get("Content-Encoding", "identity").strip().lower()
+    if encoding != "identity":
+        raise DownloadError(f"{url}: the server sent Content-Encoding {encoding!r}")
+    length_header = headers.get("Content-Length")
+    if length_header is None or not length_header.strip().isdigit():
+        raise DownloadError(f"{url}: no Content-Length, so a complete download cannot be checked")
+    expected = int(length_header)
+    if expected > max_bytes:
+        raise DownloadError(f"{url}: {expected:,} bytes is larger than the limit of {max_bytes:,}")
+
+    digest = hashlib.sha256()
+    received = 0
+    temporary_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=cache_dir, prefix=".gsoy-", suffix=".part", delete=False
+        ) as temporary:
+            temporary_path = Path(temporary.name)
+            try:
+                while chunk := response.read(CHUNK_BYTES):
+                    received += len(chunk)
+                    if received > expected:
+                        break
+                    digest.update(chunk)
+                    temporary.write(chunk)
+            except (OSError, http.client.HTTPException) as error:
+                raise DownloadError(
+                    f"{url}: download broke off after {received:,} bytes: {error}"
+                ) from None
+        if received != expected:
+            raise DownloadError(
+                f"{url}: received {received:,} bytes, Content-Length says {expected:,} bytes"
+            )
+        info = ArchiveInfo(
+            path=cache_dir / ARCHIVE_NAME,
+            url=url,
+            etag=headers.get("ETag"),
+            last_modified=headers.get("Last-Modified"),
+            size=received,
+            sha256=digest.hexdigest(),
+            downloaded_at=datetime.now(UTC).isoformat(timespec="seconds"),
+            changed=True,
+        )
+        # Archive first: if this stops between the two, the old metadata no longer matches
+        # the new archive's checksum, and the next run downloads again.
+        os.replace(temporary_path, info.path)
+        _write_json(cache_dir / METADATA_NAME, info.metadata())
+        return info
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)
+
+
+def _write_json(path: Path, data: dict[str, object]) -> None:
+    temporary = path.with_name(f".{path.name}.part")
+    temporary.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    os.replace(temporary, path)

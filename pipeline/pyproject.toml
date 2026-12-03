@@ -5,7 +5,9 @@ description = "Turns climate records into the per-country data files the Climate
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.15"
-dependencies = []
+dependencies = [
+    "polars>=2.2.0",
+]
 
 [project.scripts]
 climate-diary = "climate_diary.__main__:main"

@@ -1,0 +1,39 @@
+{
+  "temperature.mean": { "name": "Mean temperature", "unit": "°C" },
+  "temperature.max": { "name": "Mean daily maximum temperature", "unit": "°C" },
+  "temperature.min": { "name": "Mean daily minimum temperature", "unit": "°C" },
+  "temperature.highest": { "name": "Highest temperature of the year", "unit": "°C" },
+  "temperature.lowest": { "name": "Lowest temperature of the year", "unit": "°C" },
+  "precipitation.total": { "name": "Total precipitation", "unit": "mm" },
+  "precipitation.wettest_day": { "name": "Precipitation on the wettest day", "unit": "mm" },
+  "snowfall.total": { "name": "Total snowfall", "unit": "mm" },
+  "snowfall.largest_day": { "name": "Snowfall on the snowiest day", "unit": "mm" },
+  "snow_depth.max": { "name": "Greatest snow depth", "unit": "mm" },
+  "days.max_at_least_32.2c": { "name": "Days with a maximum of 32.2 °C or more", "unit": "days" },
+  "days.max_at_least_21.1c": { "name": "Days with a maximum of 21.1 °C or more", "unit": "days" },
+  "days.max_at_most_0c": { "name": "Days with a maximum of 0 °C or less", "unit": "days" },
+  "days.min_at_most_0c": { "name": "Days with a minimum of 0 °C or less", "unit": "days" },
+  "days.min_at_most_-17.8c": { "name": "Days with a minimum of -17.8 °C or less", "unit": "days" },
+  "days.precipitation_at_least_0.25mm": {
+    "name": "Days with 0.25 mm of precipitation or more",
+    "unit": "days"
+  },
+  "days.precipitation_at_least_2.5mm": {
+    "name": "Days with 2.5 mm of precipitation or more",
+    "unit": "days"
+  },
+  "days.precipitation_at_least_25.4mm": {
+    "name": "Days with 25.4 mm of precipitation or more",
+    "unit": "days"
+  },
+  "days.snowfall_at_least_25.4mm": {
+    "name": "Days with 25.4 mm of snowfall or more",
+    "unit": "days"
+  },
+  "days.snow_depth_at_least_25.4mm": {
+    "name": "Days with a snow depth of 25.4 mm or more",
+    "unit": "days"
+  },
+  "degree_days.heating": { "name": "Heating degree days (base 18.3 °C)", "unit": "°C days" },
+  "degree_days.cooling": { "name": "Cooling degree days (base 18.3 °C)", "unit": "°C days" }
+}

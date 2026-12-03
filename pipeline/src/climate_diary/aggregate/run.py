@@ -132,6 +132,7 @@ def aggregate(
     counts: dict[str, Counter[str]] = {m: Counter() for m in method.measurements}
     left_out: dict[str, Counter[str]] = {m: Counter() for m in method.measurements}
     rounds: dict[str, int] = dict.fromkeys(method.measurements, 0)
+    not_settled: dict[str, list[str]] = {m: [] for m in method.measurements}
     for (country,), in_country in values.sort("country_iso3").group_by(
         "country_iso3", maintain_order=True
     ):
@@ -157,6 +158,7 @@ def aggregate(
                 box_weights=boxes.weights,
                 small=small,
                 method=method,
+                never_below_zero=measurement in method.never_below_zero,
             )
             unit = units[measurement].unit
             tables.append(
@@ -177,6 +179,8 @@ def aggregate(
                 **{"countries_with_30_shown_years": int(shown >= SHOWN_YEARS_FOR_A_PAGE)},
             )
             left_out[measurement].update(info["left_out"])
+            if info.get("not_settled"):
+                not_settled[measurement].append(country)
             rounds[measurement] = max(rounds[measurement], int(info["rounds"]))
     table = (
         pl.concat(tables).cast(TABLE_SCHEMA).sort("country", "measurement", "year")
@@ -192,6 +196,7 @@ def aggregate(
             "records": counts[measurement]["records"],
             "records_left_out": dict(sorted(left_out[measurement].items())),
             "most_fitting_rounds": rounds[measurement],
+            "normals_not_settled": not_settled[measurement],
         }
         for measurement in method.measurements
     }
@@ -225,7 +230,10 @@ def run(data_dir: Path, *, source: str = SOURCE) -> dict[str, object]:
         report: dict[str, object] = {
             "source": source,
             "inputs": inputs,
-            "method": dataclasses.asdict(method),
+            "method": {
+                key: list(value) if isinstance(value, tuple) else value
+                for key, value in dataclasses.asdict(method).items()
+            },
             "rows": table.height,
             "shown": int(table["shown"].sum()),
             "countries": table["country"].n_unique(),

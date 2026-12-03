@@ -61,3 +61,13 @@ def test_station_outside_its_country_goes_to_the_nearest_box() -> None:
     placed = place_stations(np.array([1.0, 1.0]), np.array([1.0, 5.3]), boxes, GRID)
 
     assert placed.tolist() == [36 * 144 + 72, 36 * 144 + 73]
+
+
+def test_station_across_the_antimeridian_finds_the_near_box() -> None:
+    # The country spans 170 to 180 °E; the station is at 179.9 °W, in a box with none of
+    # it. Flat in degrees the 170 °E box would look nearest; across the line it is 180 °E.
+    country = shapely.box(170.0, 0.0, 180.0, 2.5)
+    boxes = country_boxes(country, GRID)
+    placed = place_stations(np.array([1.0]), np.array([-179.9]), boxes, GRID)
+
+    assert placed.tolist() == [36 * 144 + 143]

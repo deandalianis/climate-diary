@@ -82,6 +82,13 @@ def place_stations(
     placed = grid.box_of(latitude, longitude)
     for i, box in enumerate(placed):
         if int(box) not in boxes.weights:
-            point = Point(float(longitude[i]), float(latitude[i]))
-            placed[i] = min(boxes.pieces, key=lambda other: boxes.pieces[other].distance(point))
+            # The point and its copies a full turn east and west, so a station near 180°
+            # finds its country's boxes across the line.
+            points = [
+                Point(float(longitude[i]) + turn, float(latitude[i])) for turn in (0, 360, -360)
+            ]
+            placed[i] = min(
+                boxes.pieces,
+                key=lambda other: min(boxes.pieces[other].distance(point) for point in points),
+            )
     return placed

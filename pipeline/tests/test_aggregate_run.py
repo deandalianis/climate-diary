@@ -150,3 +150,16 @@ def test_command(data: Path, capsys: pytest.CaptureFixture[str]) -> None:
     (data / "gsoy-quality.parquet").unlink()
     assert main(["aggregate", "--data-dir", str(data)]) == 1
     assert "FAILED" in capsys.readouterr().err
+
+
+def test_failed_run_leaves_the_previous_outputs(data: Path) -> None:
+    run(data)
+    table = (data / "gsoy-country-yearly.parquet").read_bytes()
+    report = (data / "gsoy-country-yearly-report.json").read_bytes()
+    with (data / "gsoy-quality.parquet").open("ab") as file:
+        file.write(b"changed")
+
+    with pytest.raises(AggregateError):
+        run(data)
+    assert (data / "gsoy-country-yearly.parquet").read_bytes() == table
+    assert (data / "gsoy-country-yearly-report.json").read_bytes() == report

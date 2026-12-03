@@ -1,7 +1,9 @@
 """Hand-computed cases for one country's yearly series (docs/design/country-yearly-series.md)."""
 
+import dataclasses
 from collections.abc import Iterable
 
+import numpy as np
 import polars as pl
 import pytest
 
@@ -159,6 +161,8 @@ def test_country_with_a_single_station() -> None:
     assert year_row(small, 2010)["anomaly"] == pytest.approx(1.5 - 1.5 / 30)
     assert year_row(small, 2010)["value"] == pytest.approx(19.5)  # the station's own value
     assert year_row(small, 2010)["stations"] == 1
+    # One station leaves nothing to resample: no band rather than a zero-width one.
+    assert small["anomaly_low"].null_count() == small["anomaly_high"].null_count() == 30
 
     large, _ = country_series(
         values, kind="difference", box_weights={7: 1.0}, small=False, method=METHOD
@@ -361,3 +365,120 @@ def test_bootstrap_band_stays_around_the_estimate() -> None:
     peak = year_row(rows, 2000)
     assert peak["anomaly"] == pytest.approx(3 * (3 - 0.1) / 4)
     assert peak["anomaly_low"] < peak["anomaly"] < peak["anomaly_high"]
+
+
+def test_counts_and_totals_never_go_below_zero() -> None:
+    # A has 2 hot days a year, B 40; in 1990 only B reports, with none. B's anomaly is
+    # -40 days, the country normal 21: 21 - 40 would be -19 days.
+    values = table(
+        station("A", 1, flat(BASE, 2.0)),
+        station("B", 1, {1990: 0.0, **flat(BASE, 40.0)}),
+    )
+    raw, _ = country_series(values, kind="count", box_weights={1: 1.0}, small=True, method=METHOD)
+    assert year_row(raw, 1990)["value"] == pytest.approx(-19.0)
+
+    rows, _ = country_series(
+        values,
+        kind="count",
+        box_weights={1: 1.0},
+        small=True,
+        method=METHOD,
+        never_below_zero=True,
+    )
+    cold = year_row(rows, 1990)
+    assert cold["value"] == 0.0
+    assert cold["anomaly"] == pytest.approx(-21.0)  # the normal, below it is impossible
+    assert cold["shown"]
+    assert year_row(rows, 2000)["value"] == pytest.approx(21.0)
+
+
+def test_series_without_1991_2020_values_keeps_its_values() -> None:
+    values = table(station("A", 1, flat(range(1950, 1978), 25.0, y1960=1.0)))
+    rows, _ = country_series(
+        values, kind="difference", box_weights={1: 1.0}, small=True, method=METHOD
+    )
+
+    early = year_row(rows, 1960)
+    assert early["value"] == pytest.approx(26.0)
+    assert early["anomaly"] is None and early["normal"] is None
+    assert early["reason"] == "no 1991–2020 baseline"
+
+
+def test_never_reached_comes_before_no_station() -> None:
+    values = table(station("A", 1, flat(range(2011, 2020), 0.0)))  # 9 years, all zero
+    rows, _ = country_series(values, kind="count", box_weights={1: 1.0}, small=True, method=METHOD)
+
+    assert set(rows["reason"]) == {"threshold never reached"}
+
+
+def test_gap_of_exactly_ten_years_splits() -> None:
+    a = {**flat(range(1951, 1971), 10.0), **flat(range(1981, 2021), 12.0)}  # 1971-1980 missing
+    values = table(station("A", 1, a), station("B", 1, flat(range(1951, 2021), 20.0)))
+    rows, info = country_series(
+        values, kind="difference", box_weights={1: 1.0}, small=True, method=METHOD
+    )
+
+    assert info["records"] == 3
+    assert rows["anomaly"].abs().max() == pytest.approx(0.0, abs=1e-5)
+
+
+def test_ratio_with_a_dry_year_everywhere() -> None:
+    wet, dry = flat(BASE, 1000.0), flat(BASE, 100.0)
+    wet[1995] = dry[1995] = 0.0
+    rows, _ = country_series(
+        table(station("W", 1, wet), station("D", 2, dry)),
+        kind="ratio",
+        box_weights={1: 1.0, 2: 1.0},
+        small=True,
+        method=METHOD,
+        never_below_zero=True,
+    )
+
+    assert year_row(rows, 1995)["anomaly"] == 0.0
+    assert year_row(rows, 1995)["value"] == 0.0
+    assert year_row(rows, 2000)["anomaly"] == pytest.approx(100 * 30 / 29)
+
+
+def chain(records: int) -> pl.DataFrame:
+    """Records that each share one year with the next, all in one box."""
+    rng = np.random.default_rng(1)
+    stations = []
+    for i in range(records):
+        years = range(1900 + 9 * i, 1910 + 9 * i)  # ten years, the last shared with the next
+        stations.append(station(f"S{i:03}", 1, {year: float(i + rng.normal()) for year in years}))
+    return table(*stations)
+
+
+def test_fit_reaches_the_least_squares_solution_on_a_chain() -> None:
+    # Single shared years make alternating means close in slowly; the fit must still end
+    # at the least-squares normals, not merely where its steps became small.
+    values = chain(20)
+    rows, info = country_series(
+        values, kind="difference", box_weights={1: 1.0}, small=True, method=METHOD
+    )
+
+    stations = sorted(set(values["station"]))
+    years = sorted(set(values["year"]))
+    design = np.zeros((values.height, len(stations) + len(years) - 1))
+    for i, (name, year) in enumerate(values.select("station", "year").iter_rows()):
+        design[i, stations.index(name)] = 1
+        if years.index(year):
+            design[i, len(stations) + years.index(year) - 1] = 1
+    solution = np.linalg.lstsq(design, values["value"].to_numpy(), rcond=None)[0]
+    effects = np.concatenate([[0.0], solution[len(stations) :]])
+    # One station per year, so the country anomaly is the year effect, re-zeroed.
+    exact = effects - effects[: len(years)].mean()
+    ours = rows["anomaly"].to_numpy()
+    assert info["rounds"] > 100
+    assert np.abs((ours - ours.mean()) - (exact - exact.mean())).max() < 1e-5
+
+
+def test_normals_that_do_not_settle_mark_only_that_series() -> None:
+    impatient = dataclasses.replace(METHOD, fit_max_rounds=5)
+    rows, info = country_series(
+        chain(20), kind="difference", box_weights={1: 1.0}, small=True, method=impatient
+    )
+
+    assert info["not_settled"]
+    assert set(rows["reason"]) == {"station normals did not settle"}
+    assert rows["value"].null_count() == rows.height

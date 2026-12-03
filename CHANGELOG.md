@@ -35,6 +35,11 @@ data pipeline.
 - `climate-diary assign` gives every station a country by its coordinates and Natural
   Earth's country boundaries, and writes the [station inventory](docs/design/station-inventory.md)
   with each station's years and ISO codes.
+- `climate-diary aggregate` computes each country's
+  [yearly series](docs/design/country-yearly-series.md) per measurement from its stations
+  (fitted station normals, 2.5° grid boxes, coverage rules, 1991–2020 anomalies and an
+  uncertainty band), keeping years that are not shown with the reason. Its test sample
+  of real station values is not under the MIT licence (see [NOTICE.md](NOTICE.md)).
 
 ### Removed
 

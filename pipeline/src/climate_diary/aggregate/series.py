@@ -8,11 +8,12 @@ import warnings
 import numpy as np
 import polars as pl
 
-from climate_diary.aggregate.method import AggregateError, Kind, Method
+from climate_diary.aggregate.method import Kind, Method
 
 NOT_APPLICABLE = "threshold never reached"
 NO_STATION = "no station takes part"
 NO_STATION_THIS_YEAR = "no station takes part this year"
+NOT_SETTLED = "station normals did not settle"
 NO_BASELINE = "no 1991–2020 baseline"
 TOO_FEW_STATIONS = "too few stations"
 TOO_FEW_BOXES = "too few boxes"
@@ -96,8 +97,14 @@ def fit_normals(
     values: np.ndarray,
     kind: Kind,
     method: Method,
-) -> tuple[np.ndarray, int]:
-    """Step 4: each record's normal by alternating means, and the rounds it took."""
+) -> tuple[np.ndarray | None, int]:
+    """Step 4: each record's normal by alternating means, and the rounds it took; None if
+    they did not settle within the method's rounds.
+
+    Alternating means close in on the solution geometrically, so a small step can still
+    leave a large error when the steps shrink slowly (records chained by single shared
+    years). The fit stops when the error left, estimated from how fast the steps shrink,
+    is within the tolerance."""
     records = int(record_index.max()) + 1
     years = int(year_index.max()) + 1
     per_record = np.bincount(record_index, minlength=records)
@@ -106,6 +113,7 @@ def fit_normals(
     effect = np.ones(years) if ratio else np.zeros(years)
     normal = np.zeros(records)
     record_totals = np.bincount(record_index, weights=values, minlength=records)
+    previous = 0.0
     for rounds in range(1, method.fit_max_rounds + 1):
         if ratio:
             new_normal = record_totals / np.bincount(
@@ -124,9 +132,11 @@ def fit_normals(
             ) / np.maximum(per_year, 1)
         change = max(np.abs(new_normal - normal).max(), np.abs(new_effect - effect).max())
         normal, effect = new_normal, new_effect
-        if change <= method.fit_tolerance:
+        shrink = change / previous if previous else np.inf  # no rate before round 2
+        previous = change
+        if change == 0 or (shrink < 1 and change * shrink / (1 - shrink) <= method.fit_tolerance):
             return normal, rounds
-    raise AggregateError(f"the station normals did not settle in {method.fit_max_rounds} rounds")
+    return None, method.fit_max_rounds
 
 
 def _country_means(
@@ -166,12 +176,15 @@ def country_series(
     box_weights: dict[int, float],
     small: bool,
     method: Method,
+    never_below_zero: bool = False,
 ) -> tuple[pl.DataFrame, dict[str, object]]:
     """One row per year with a value in `values` (columns station, year, value, box).
 
     `box_weights` gives each box's area in the country, `small` whether the country is
-    small enough for the one-station rule. Returns the rows (`ROW_SCHEMA`) and what the
-    report needs: records taking part, records left out by reason, fitting rounds.
+    small enough for the one-station rule, `never_below_zero` whether the measurement is a
+    count or total (its value, anomaly and band are then floored at zero). Returns the
+    rows (`ROW_SCHEMA`) and what the report needs: records taking part, records left out
+    by reason, fitting rounds.
     """
     station_names, station_all = np.unique(values["station"].to_numpy(), return_inverse=True)
     year_all = values["year"].to_numpy().astype(np.int64)
@@ -188,7 +201,9 @@ def country_series(
     record_ids, record_index = np.unique(record_all[taking_part], return_inverse=True)
     info: dict[str, object] = {"records": len(record_ids), "left_out": left_out, "rounds": 0}
     nulls = [None] * n_years
-    if not taking_part.any():
+    not_applicable = kind == "count" and not (value_all != 0).any()
+
+    def without_series(reason: str) -> pl.DataFrame:
         return _rows(
             {
                 "year": all_years,
@@ -197,15 +212,21 @@ def country_series(
                 **{column: [0] * n_years for column in ("stations", "boxes", "boxes_ever")},
                 "coverage": [0.0] * n_years,
                 "shown": [False] * n_years,
-                "reason": [NO_STATION] * n_years,
+                "reason": [NOT_APPLICABLE if not_applicable else reason] * n_years,
             }
-        ), info
+        )
+
+    if not taking_part.any():
+        return without_series(NO_STATION), info
 
     # Step 4 and 5: normals and station anomalies.
     year_index = np.searchsorted(all_years, year_all[taking_part])
     raw = value_all[taking_part]
     record_box_of_value = box_all[taking_part]
     normals, info["rounds"] = fit_normals(record_index, year_index, raw, kind, method)
+    if normals is None:
+        info["not_settled"] = True
+        return without_series(NOT_SETTLED), info
     record_normal = normals[record_index]
     station_anomaly = raw / record_normal if kind == "ratio" else raw - record_normal
 
@@ -234,7 +255,7 @@ def country_series(
     enough_stations = reporting >= min_stations
     covered = enough_boxes & enough_stations
 
-    # Step 9: the 1991-2020 baseline.
+    # Step 9: the 1991-2020 baseline. Without any 1991-2020 value there is no anomaly.
     in_base = (all_years >= method.base_first) & (all_years <= method.base_last)
     has_baseline = int((in_base & covered).sum()) >= method.baseline_min_years
     base_years = in_base & covered if has_baseline else in_base & ~np.isnan(country)
@@ -261,24 +282,31 @@ def country_series(
         centre = np.nanmean(resampled, axis=0)
         low = country + np.nanpercentile(resampled, tail, axis=0) - centre
         high = country + np.nanpercentile(resampled, 100 - tail, axis=0) - centre
+    one_station = reporting < 2  # nothing to resample: no band rather than a zero-width one
+    low[one_station] = np.nan
+    high[one_station] = np.nan
 
     def scaled(series: np.ndarray) -> np.ndarray:
         if base is None:
             return np.full(n_years, np.nan)
         return series / base * 100 if kind == "ratio" else series - base
 
+    # Step 10: the value does not depend on the baseline; the normal and anomalies do.
     anomaly, anomaly_low, anomaly_high = scaled(country), scaled(low), scaled(high)
-    if base is None:
-        normal = None
-        value = np.full(n_years, np.nan)
-    elif kind == "ratio":
-        normal = mean_normal * base
-        value = normal * anomaly / 100
-    else:
-        normal = mean_normal + base
-        value = normal + anomaly
+    value = mean_normal * country if kind == "ratio" else mean_normal + country
+    normal = (
+        None if base is None else (mean_normal * base if kind == "ratio" else mean_normal + base)
+    )
+    if never_below_zero:
+        # A country value of a count or total cannot be negative, though normal + anomaly
+        # can be when only some stations report (Dean, 2026-12-03).
+        value = np.maximum(value, 0.0)
+        if normal is not None:
+            floor = 0.0 if kind == "ratio" else -normal
+            anomaly, anomaly_low, anomaly_high = (
+                np.maximum(series, floor) for series in (anomaly, anomaly_low, anomaly_high)
+            )
 
-    not_applicable = kind == "count" and not (value_all != 0).any()
     reasons: list[str | None] = []
     for i in range(n_years):
         if not_applicable:

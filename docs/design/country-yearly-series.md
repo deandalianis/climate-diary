@@ -51,14 +51,17 @@ and depths) are not combined; they stay station values.
    out. The remaining records are joined into groups that share at least one year,
    directly or through other records; only the group with the most values takes part, so
    every normal is tied to the others. A country with one record takes part with it.
-4. **Normals.** By alternating means until no normal or year effect changes by more than
-   10⁻⁶ (at most 100,000 rounds; the run fails if they do not settle):
+4. **Normals.** By alternating means until the error left is within 10⁻⁶, estimated
+   from how fast the steps shrink (a small step alone is not enough: records chained by
+   single shared years close in slowly). A series whose normals do not settle within
+   100,000 rounds is marked, not the whole run failed:
    - difference: value = normal + year effect; the normal is the mean of (value − year
      effect) over the record's years, the year effect the mean of (value − normal) over
      the records of that year;
    - ratio: value = normal × year factor; the normal is the record's sum of values divided
      by the sum of the year factors of its years (so a year with all stations at zero
-     does not divide by zero), the year factor the mean of value ÷ normal.
+     does not divide by zero), the year factor the mean of value ÷ normal. This is
+     alternating means of ratios, not least squares.
 5. **Station anomaly**: value − normal, or value ÷ normal.
 6. **Grid boxes.** 2.5° × 2.5° boxes from −180° and −90°. A box's weight for a country is
    the geodesic area of the part of the box inside the country (WGS84), which is the
@@ -75,11 +78,17 @@ and depths) are not combined; they stay station values.
 9. **Baseline.** If at least 21 of the years 1991–2020 meet the coverage rule, the
    anomalies are shifted (difference) or scaled (ratio) so the mean of those years is
    zero, or 100 % for a ratio. Otherwise the series is not shown; its anomalies are still
-   shifted to the 1991–2020 years that have a value, so the downloads keep them.
+   shifted to the 1991–2020 years that have a value, so the downloads keep them. A series
+   with no value in 1991–2020 at all has no anomaly, band or normal, only its values
+   (Dean, 2026-12-03).
 10. **Country normal and value.** The country normal is the weighted mean, over the
     `boxes_ever`, of the mean normal of the records in each box, referred to 1991–2020.
     `value` is normal + anomaly (difference) or normal × anomaly ÷ 100 (ratio), in the
-    measurement's unit.
+    measurement's unit; it does not depend on the baseline. When only some stations
+    report, normal + anomaly can fall below zero for a count or total (a single station
+    far under its own normal). For the measurements `method.json` lists under
+    `never_below_zero` (precipitation, day counts, degree days) the value and the band are
+    floored at zero and the anomaly at −normal, or 0 % of normal (Dean, 2026-12-03).
 11. **Uncertainty band.** 200 resamples of the taking-part stations, drawn with
     replacement (fixed seed, so runs repeat), with the normals and the baseline held
     fixed. Resamples with no station in a year are left out for that year. A resample often
@@ -87,7 +96,8 @@ and depths) are not combined; they stay station values.
     observed boxes; so the band is the spread of the resamples around their own mean (its
     2.5th and 97.5th percentile minus that mean), put around the estimate (Dean,
     2026-12-03). Plain percentiles missed the estimate in 265 of the 63,226 shown rows of
-    the first run, all in Canada, the United States, Russia and Australia.
+    the first run, all in Canada, the United States, Russia and Australia. A year with
+    one station reporting has no band: there is nothing to resample.
 
 ## When a row is shown
 
@@ -99,6 +109,7 @@ baseline. Otherwise `reason` says why, the first that applies:
 |---|---|
 | `threshold never reached` | A day count whose values in the country are all zero (DT00 in the tropics) |
 | `no station takes part` | No record of the country passed step 3; `value` and `anomaly` are empty |
+| `station normals did not settle` | Step 4 did not settle; `value` and `anomaly` are empty |
 | `no station takes part this year` | Records take part, but none reports this year |
 | `too few stations` | Fewer than 3 stations (1 for a small country) |
 | `too few boxes` | Coverage under one half |
@@ -129,8 +140,10 @@ baseline. Otherwise `reason` says why, the first that applies:
 `gsoy-country-yearly-report.json` has the inputs and their SHA-256, the method numbers,
 and per measurement: countries with rows, country-years, country-years shown, countries
 with at least 30 shown years (the methodology's minimum for a country page series), and
-records left out by step 3 and why. Its `outputs` holds the table's SHA-256; as in the
-other stages it is removed first and written last.
+records left out by step 3 and why, and the countries whose normals did not settle. Its
+`outputs` holds the table's SHA-256. As in the other stages, the new table and report are
+written to temporary files first; the old report is then removed, and the new one moved in
+last.
 
 ## Run time
 

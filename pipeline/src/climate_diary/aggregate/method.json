@@ -26,5 +26,17 @@
     "days.precipitation_at_least_2.5mm": "count",
     "degree_days.heating": "difference",
     "degree_days.cooling": "difference"
-  }
+  },
+  "never_below_zero": [
+    "precipitation.total",
+    "precipitation.wettest_day",
+    "days.max_at_least_32.2c",
+    "days.max_at_most_0c",
+    "days.min_at_most_0c",
+    "days.min_at_most_-17.8c",
+    "days.precipitation_at_least_0.25mm",
+    "days.precipitation_at_least_2.5mm",
+    "degree_days.heating",
+    "degree_days.cooling"
+  ]
 }

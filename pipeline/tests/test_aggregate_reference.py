@@ -84,6 +84,8 @@ def test_greece_agrees_with_berkeley_earth() -> None:
 
     assert rows.height == 50
     assert abs(ours - theirs) <= our_half + their_half
+    # Pinned to the first run: a plain mean of raw values (+0.30) would pass the check above.
+    assert ours == pytest.approx(0.348, abs=0.005)
 
 
 @pytest.mark.parametrize("country", ["ARG", "TCD"])

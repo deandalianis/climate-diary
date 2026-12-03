@@ -313,7 +313,10 @@ pipeline first runs on real GSOY data.
   countries of at most 150,000 km². A series is re-zeroed to 1991–2020 only when at least
   21 of those 30 years meet the coverage rule; otherwise it is not shown. Every
   country-year gets the bootstrap band (stations resampled, normals held fixed), as the
-  spread of the resamples put around the estimate. The three
+  spread of the resamples put around the estimate (none from a single station). Values of
+  counts and totals are floored at zero. A series with no 1991–2020 value keeps its
+  values but has no anomaly. For precipitation the station normals are fitted by
+  alternating means of ratios, not least squares. The three
   reference countries are checked on a saved GSOY sample against the Berkeley Earth trends
   above, within the sum of the two intervals. On the first real GSOY run Greece gives
   +0.35 ± 0.07 °C per decade for 1971–2020 against Berkeley Earth's +0.36 ± 0.07; GSOY has

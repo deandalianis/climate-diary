@@ -34,6 +34,7 @@ class Method:
     seed: int
     interval: float
     measurements: dict[str, Kind]
+    never_below_zero: tuple[str, ...]
 
 
 @cache
@@ -43,6 +44,9 @@ def load_method() -> Method:
     for measurement, kind in raw["measurements"].items():
         if measurement not in known or kind not in KINDS:
             raise AggregateError(f"method.json: unknown measurement or kind: {measurement} {kind}")
+    never_below_zero = tuple(raw["never_below_zero"])
+    if not set(never_below_zero) <= set(raw["measurements"]):
+        raise AggregateError("method.json: never_below_zero names a measurement not combined")
     return Method(
         base_first=raw["base_period"]["first"],
         base_last=raw["base_period"]["last"],
@@ -60,4 +64,5 @@ def load_method() -> Method:
         seed=raw["bootstrap"]["seed"],
         interval=raw["bootstrap"]["interval"],
         measurements=dict(raw["measurements"]),
+        never_below_zero=never_below_zero,
     )

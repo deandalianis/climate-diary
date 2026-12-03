@@ -14,5 +14,11 @@ data pipeline.
   [architecture](docs/design/architecture.md) for the rebuild.
 - The new `pipeline/` (Python) and `web/` (Astro) projects, with one command that
   runs every test suite.
+- Tests, lint and builds run in GitHub Actions.
+- Cloudflare Pages chosen to [host](docs/design/hosting.md) the new site.
 - Contributing guide, code of conduct, security policy, data and licence notices,
   and issue and pull request templates.
+
+### Removed
+
+- Leftover folders of the 2023 project that nothing used.

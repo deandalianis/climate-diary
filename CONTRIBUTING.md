@@ -38,7 +38,8 @@ READMEs.
 
 ## Tests and checks
 
-From the repository root, this runs every test suite (run `npm ci` in `web/` first):
+From the repository root, this runs every test suite (it needs Python 3, uv and
+Node.js; run `npm ci` in `web/` first):
 
 ```sh
 python tools/run_tests.py

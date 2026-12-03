@@ -26,8 +26,9 @@ Country shapes come from [Natural Earth](https://www.naturalearthdata.com/), whi
 in the [public domain](https://www.naturalearthdata.com/about/terms-of-use/). Made
 with Natural Earth.
 
-This covers the copies in `diary/src/utils/geoData.js` and
-`geoDataCleaner/geoData.json`.
+The map data of the 2023 site, `diary/src/utils/geoData.js`, is derived from Natural
+Earth Admin 0 countries with changes, described in
+[this note](docs/research/2026-12-03-geodata-cleaner.md).
 
 ## Services used by the 2023 site
 
@@ -39,3 +40,4 @@ in this repository:
 - Reverse geocoding: [Nominatim](https://nominatim.org/), with OpenStreetMap data
   under the [ODbL](https://opendatacommons.org/licenses/odbl/).
 - Country details and flags: [REST Countries](https://restcountries.com/).
+- An embedded video on the About page: [YouTube](https://www.youtube.com/).

@@ -69,6 +69,14 @@ As in [station-observations.md](station-observations.md), with `source` `ghcnm`,
 
 The stations table has every station of the list, including those with no complete year.
 
+## Ships and buoys
+
+The list holds 13 ocean weather ships and buoys (prefix `XX`, "Unknown"; values from 1946
+to 1987), 410 to 1,789 km from the nearest country. The station rule would count their sea
+air temperatures for that country (Greenland, Canada or Portugal, for example), so their
+values are not written (Dean, 2026-12-03). Their IDs are in
+`sources/ghcnm/excluded_stations.json`; the report counts them and their station-years.
+
 ## Failing
 
 The archive is two files, not tens of thousands, so there is no partial run: any of these
@@ -86,7 +94,9 @@ The archive is read as a stream and never extracted, as the GSOY archive is.
 ## Countries
 
 The first two characters of a station ID are a FIPS 10-4 country code, as in GSOY, so
-`assign` reads them with the same table for its coordinate sign check and review list. The
+`assign` reads them with the same table for its coordinate sign check and review list. Two
+prefixes name no single country, `NT` (the former Netherlands Antilles) and `XX`
+("Unknown": a few islands, besides the ships and buoys); those stations get no check. The
 country itself comes from the coordinates.
 
 ## Licence and citation

@@ -39,6 +39,11 @@ def load_ghcnm_measurements() -> dict[str, str]:
     return json.loads(files(__package__).joinpath("measurements.json").read_text("utf-8"))
 
 
+def load_excluded_stations() -> dict[str, str]:
+    """Stations whose values are not written, with what each is (docs/design/ghcnm.md)."""
+    return json.loads(files(__package__).joinpath("excluded_stations.json").read_text("utf-8"))
+
+
 def _lines(data: bytes, what: str, pattern: str) -> pl.DataFrame:
     """The lines of a file as a one-column table, each checked against `pattern`."""
     if not data:

@@ -11,7 +11,13 @@ import climate_diary.assign.run as assign_run
 from climate_diary.__main__ import main
 from climate_diary.assign.boundaries import Country
 from climate_diary.sources.ghcnm.archive import ArchiveError, read_archive
-from climate_diary.sources.ghcnm.parse import FileError, parse_data, parse_inventory
+from climate_diary.sources.ghcnm.countries import source_countries
+from climate_diary.sources.ghcnm.parse import (
+    FileError,
+    load_excluded_stations,
+    parse_data,
+    parse_inventory,
+)
 from climate_diary.sources.ghcnm.run import RunFailed, run
 from climate_diary.sources.gsoy.countries import _extra
 from climate_diary.sources.gsoy.run import OBSERVATIONS_SCHEMA as GSOY_OBSERVATIONS
@@ -180,6 +186,40 @@ def test_a_damaged_data_file_fails(data: bytes) -> None:
 def test_a_damaged_station_list_fails(inventory: bytes) -> None:
     with pytest.raises(FileError):
         parse_inventory(inventory)
+
+
+def test_ships_give_no_values(make_ghcnm: MakeArchive, tmp_path: Path) -> None:
+    ship = "XXXLT207184"
+    ship_line = line("USC00011069", 1958).replace(b"USC00011069", ship.encode())
+    listed = INVENTORY.splitlines(keepends=True)[0].replace(b"USC00011069", ship.encode())
+
+    report = run(
+        out_dir=tmp_path / "out",
+        archive=make_ghcnm(data=DATA + ship_line, inventory=INVENTORY + listed),
+    )
+
+    observations = pl.read_parquet(tmp_path / "out" / "ghcnm-observations.parquet")
+    assert ship not in observations["station"]
+    assert observations.height == report["station_years"] == 68
+    assert report["excluded"] == {"stations": [ship], "station_years": 1}
+    assert report["incomplete_station_years"] == 107 - 68
+    assert len(load_excluded_stations()) == 13
+
+
+def test_prefixes_that_name_no_country() -> None:
+    countries = [
+        Country("USA", "US", "United States", "US", box(-170, 25, -80, 75)),
+        *[
+            Country(iso3, iso3[:2], iso3, None, box(100 + i, 0, 100.5 + i, 0.5))
+            for i, iso3 in enumerate(sorted(set(_extra().values()) - {"USA"}))
+        ],
+    ]
+
+    assert source_countries(["XXXLT584589", "USC00011069", "NTM00078988"], countries) == [
+        ("XX", None),
+        ("US", "USA"),
+        ("NT", None),
+    ]
 
 
 def test_data_for_an_unlisted_station_fails(make_ghcnm: MakeArchive, tmp_path: Path) -> None:

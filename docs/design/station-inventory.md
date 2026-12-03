@@ -101,7 +101,8 @@ code. The ISO view's `FIPS_10` field maps 187 of the archive's 198 prefixes to a
 such as Israel (`IS`), Svalbard (`SV`) and the US Pacific islands, are listed in
 `sources/gsoy/fips.json`. A code Natural Earth gives to two countries (`NT`, the former
 Netherlands Antilles) is not guessed. A prefix that is in neither fails the run instead
-of skipping the check. Antarctica is `AY`. Other sources name no country, so the sign
+of skipping the check, except GHCN-Monthly's `NT` and `XX`, which name no single country
+([ghcnm.md](ghcnm.md)). Antarctica is `AY`. Other sources name no country, so the sign
 check and the review list do not apply to them.
 
 ## The inventory

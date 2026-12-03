@@ -8,10 +8,17 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+import polars as pl
+
 from climate_diary.sources.ghcnm import ARCHIVE_URL, CITATION, LICENCE, SOURCE
 from climate_diary.sources.ghcnm.archive import ArchiveError, read_archive
 from climate_diary.sources.ghcnm.download import cached_archive, fetch_archive
-from climate_diary.sources.ghcnm.parse import FileError, parse_data, parse_inventory
+from climate_diary.sources.ghcnm.parse import (
+    FileError,
+    load_excluded_stations,
+    parse_data,
+    parse_inventory,
+)
 from climate_diary.station_tables import file_sha256, write_station_tables
 
 
@@ -62,6 +69,9 @@ def run(
             f"{len(unlisted)} stations of the data file are not in the station list "
             f"(first: {unlisted[0]})"
         )
+    incomplete = counts["station_years"] - observations.height
+    excluded = observations.filter(pl.col("station").is_in(list(load_excluded_stations())))
+    observations = observations.filter(~pl.col("station").is_in(list(load_excluded_stations())))
     if observations.is_empty():
         raise RunFailed("no station-year has all twelve months")
 
@@ -78,7 +88,11 @@ def run(
         "stations": stations.height,
         "stations_without_a_year": stations.height - observations["station"].n_unique(),
         "station_years": observations.height,
-        "incomplete_station_years": counts["station_years"] - observations.height,
+        "incomplete_station_years": incomplete,
+        "excluded": {
+            "stations": excluded["station"].unique().sort().to_list(),
+            "station_years": excluded.height,
+        },
         "observations": observations.height,
         "years": {"first": observations["year"].min(), "last": observations["year"].max()},
         "months": counts["months"],

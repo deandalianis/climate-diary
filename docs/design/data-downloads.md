@@ -36,7 +36,8 @@ Parquet only: `station-years.parquet` is 70 MB compressed and would pass a gigab
 and its readers are those who can read Parquet. So do the CMIP6 projection tables
 (`cckp_cmip6-country-projections`, `cckp_cmip6-warming-levels`, CLIMATEDIARY-59): they are
 not among the country tables this item puts in CSV, and the warming levels' `models`
-column is a list, which CSV has no form for.
+column is a list, which CSV has no form for, so both stay with the format that holds them
+whole.
 
 - **Format**: RFC 4180, except for `\n` line endings: a header row, UTF-8 without a byte
   order mark, comma separated, fields quoted only where they must be. An empty field is a

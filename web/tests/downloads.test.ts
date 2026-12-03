@@ -117,6 +117,7 @@ const manifest = {
     file("tables/country-series.parquet", 1000),
     file("tables/country-series-restricted.csv", 9000, ["gsoy"]),
     file("tables/cckp_era5-country-trends.csv", 40),
+    file("tables/cckp_cmip6-warming-levels.parquet", 40),
   ],
 } as unknown as Manifest; // only the fields release assets are made from
 
@@ -143,6 +144,10 @@ describe("the downloads of a release", () => {
       "Country series (restricted rows)",
     );
     expect(contentsOf(assets.get("cckp_era5-country-trends.csv")!)).toBe("Trends of cckp_era5");
+    expect(contentsOf(assets.get("cckp_cmip6-warming-levels.parquet")!)).toBe(
+      "Projections at global warming levels of cckp_cmip6",
+    );
+    expect(contentsOf(assets.get("country-series.csv")!)).toBe("Country series");
     expect(contentsOf(assets.get("site-data.zip")!)).toBe(
       "1 JSON file the site reads, without restricted values",
     );

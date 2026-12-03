@@ -92,8 +92,9 @@ export function contentsOf(asset: ReleaseAsset): string {
   if (!table) return "";
   const name = stem(asset.name);
   const parts = [table.title];
-  const source = name.split("-country-")[0];
-  if (source !== name && !name.startsWith("country-")) parts.push(`of ${source}`);
+  // A table of one gridded source is named after it: cckp_era5-…, cckp_cmip6-…
+  const source = name.split("-")[0]!;
+  if (source.includes("_")) parts.push(`of ${source}`);
   if (name.endsWith(RESTRICTED)) parts.push("(restricted rows)");
   return parts.join(" ");
 }

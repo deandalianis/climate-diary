@@ -697,7 +697,7 @@
           "name": "cckp_anomaly",
           "type": "number",
           "unit": "unit",
-          "description": "CCKP's anomaly against the models' own 1995–2014."
+          "description": "The change against the models' own 1995–2014, computed by Climate Diary from CCKP's per-model grids."
         },
         {
           "name": "offset",

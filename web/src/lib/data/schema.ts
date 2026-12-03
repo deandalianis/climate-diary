@@ -101,7 +101,7 @@ export interface Manifest {
        */
       date: string | null;
       /**
-       * Only on a source whose files carry no Last-Modified (cckp_cmip6): the earliest day they were fetched, null where they were read from local files
+       * Only on a source whose files carry no Last-Modified (cckp_cmip6): the earliest day any of them was fetched, null where all were read from local files
        */
       fetched?: string | null;
       files: {
@@ -148,7 +148,7 @@ export interface Manifest {
        */
       date: string | null;
       /**
-       * Only on a source whose files carry no Last-Modified (cckp_cmip6): the earliest day they were fetched, null where they were read from local files
+       * Only on a source whose files carry no Last-Modified (cckp_cmip6): the earliest day any of them was fetched, null where all were read from local files
        */
       fetched?: string | null;
       files: {

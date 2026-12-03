@@ -1,0 +1,140 @@
+// What the end-to-end tests share: a test that fails on script errors, and the map, found
+// by the data attributes its own script uses.
+import { test as base, expect, type Locator, type Page } from "@playwright/test";
+
+export { expect };
+
+export const test = base.extend<{ allowedErrors: RegExp[]; noErrors: void }>({
+  /** Console errors a test expects. */
+  allowedErrors: [[], { option: true }],
+  noErrors: [
+    async ({ context, allowedErrors }, use) => {
+      const errors: string[] = [];
+      context.on("weberror", (error) => errors.push(error.error().message));
+      context.on("console", (message) => {
+        const text = message.text();
+        if (message.type() === "error" && !allowedErrors.some((e) => e.test(text)))
+          errors.push(text);
+      });
+      await use();
+      expect(errors, "errors in the browser").toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+/** Places well inside a country, as longitude and latitude. */
+export const KENYA = { lon: 37.9, lat: 0.5 };
+export const ICELAND = { lon: -18.5, lat: 64.9 };
+/** Brazil is not in the sample set. */
+export const BRAZIL = { lon: -53, lat: -10 };
+
+export const mapFrame = (page: Page): Locator => page.locator("[data-map-frame]");
+export const mapCanvas = (page: Page): Locator => page.locator("[data-map-canvas]");
+export const tooltip = (page: Page): Locator => page.locator("[data-map-tooltip]");
+
+export async function mapReady(page: Page): Promise<void> {
+  await expect(mapFrame(page)).toHaveAttribute("data-ready", "", { timeout: 30_000 });
+}
+
+export async function openMap(page: Page, path = "/"): Promise<void> {
+  await page.goto(path);
+  await mapReady(page);
+}
+
+/** Web Mercator's northing of a latitude. */
+const northing = (lat: number): number => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+
+/**
+ * Where a place is on the map before it is moved: the world from 58° S to 84° N fills the
+ * map's element (docs/design/world-map.md).
+ */
+async function position(page: Page, place: { lon: number; lat: number }) {
+  const box = await mapCanvas(page).boundingBox();
+  if (!box) throw new Error("The map has no box");
+  const top = northing(84);
+  return {
+    x: ((place.lon + 180) / 360) * box.width,
+    y: ((top - northing(place.lat)) / (top - northing(-58))) * box.height,
+  };
+}
+
+/** Hovers over a place with the mouse, or taps it on a touch screen. */
+export async function pointAt(
+  page: Page,
+  place: { lon: number; lat: number },
+  hasTouch: boolean,
+): Promise<void> {
+  const at = await position(page, place);
+  if (hasTouch) await mapCanvas(page).tap({ position: at });
+  else await mapCanvas(page).hover({ position: at });
+}
+
+/**
+ * Opens a country's page from the map: a click, or on a touch screen a tap, and a second
+ * one where the first only names the country.
+ */
+export async function openFromMap(
+  page: Page,
+  place: { lon: number; lat: number },
+  path: string,
+  hasTouch: boolean,
+): Promise<void> {
+  const opened = (url: URL) => url.pathname === path;
+  const at = await position(page, place);
+  if (!hasTouch) {
+    await mapCanvas(page).click({ position: at });
+  } else {
+    await mapCanvas(page).tap({ position: at });
+    const atOnce = await page.waitForURL(opened, { timeout: 3_000 }).then(
+      () => true,
+      () => false,
+    );
+    if (!atOnce) await mapCanvas(page).tap({ position: at });
+  }
+  await expect(page).toHaveURL(opened);
+}
+
+/**
+ * How colourful the map is at a place: the spread of its red, green and blue, averaged
+ * over a few pixels. The grey hatch of "no data" has next to none.
+ */
+export async function chroma(page: Page, place: { lon: number; lat: number }): Promise<number> {
+  const at = await position(page, place);
+  const image = await mapCanvas(page).screenshot({ scale: "css" });
+  return page.evaluate(
+    async ({ base64, x, y }) => {
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+      const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+      const context = canvas.getContext("2d")!;
+      context.drawImage(bitmap, 0, 0);
+      const { data } = context.getImageData(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
+      let sum = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const rgb = [data[i]!, data[i + 1]!, data[i + 2]!];
+        sum += Math.max(...rgb) - Math.min(...rgb);
+      }
+      return sum / (data.length / 4);
+    },
+    { base64: image.toString("base64"), x: at.x, y: at.y },
+  );
+}
+
+/** Below this a place is grey (the hatch of "no data"), above it coloured. */
+export const COLOURED = 30;
+export const GREY = 15;
+
+/** The view as the controls and the legend show it. */
+export async function view(page: Page) {
+  const form = page.locator("[data-map-controls]");
+  return {
+    measurement: await form.locator("[name=m]").inputValue(),
+    view: await form.locator("[name=view]:checked").inputValue(),
+    year: await form.locator("[name=year]").inputValue(),
+    from: await form.locator("[name=from]").inputValue(),
+    to: await form.locator("[name=to]").inputValue(),
+    legend: await page.locator("[data-legend-title]").innerText(),
+    ticks: await page.locator("[data-legend-tick]").allInnerTexts(),
+  };
+}

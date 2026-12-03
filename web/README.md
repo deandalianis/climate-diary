@@ -12,6 +12,7 @@ Needs the Node.js version in `.nvmrc` (with nvm: `nvm install` then `nvm use`).
 npm ci            # install the exact versions in package-lock.json
 npm run dev       # local server with live reload
 npm test          # unit tests (Vitest)
+npm run test:e2e  # browser tests of the main journeys (Playwright)
 npm run format    # format web/ and pipeline/ with Prettier
 npm run format:check  # fail on unformatted files, as CI does
 npm run lint      # lint with ESLint
@@ -22,6 +23,12 @@ npm run data      # download the newest data release (or DATA_VERSION) into .dat
 npm run boundaries  # regenerate the map's boundary file from a local pipeline run
 npm run logo      # regenerate the lockups, favicons, web manifest and icon addresses from the mark
 ```
+
+## End-to-end tests
+
+[../docs/design/end-to-end-tests.md](../docs/design/end-to-end-tests.md) says what they
+cover. They need Chromium once per Playwright version:
+`npx playwright install --only-shell chromium`.
 
 ## Data
 

@@ -1,0 +1,45 @@
+# End-to-end tests
+
+Browser tests of the journeys a visitor takes, which unit tests cannot show: the map, the
+address and the country pages working together (CLIMATEDIARY-34).
+
+## What runs
+
+[Playwright](https://playwright.dev), in `web/tests/e2e/`, run by `npm run test:e2e` in
+`web/`. `tools/run_tests.py` lists it as a suite of its own for every folder whose
+`package.json` has a `test:e2e` script, so CI runs it with the other tests.
+
+The configuration (`web/playwright.config.ts`) builds the site from the committed sample
+set (`web/sample-data/`) whatever the developer's `DATA_DIR` or `.data/` names, into
+`node_modules/.cache/e2e-site`, so `dist/` is left alone, and serves it with
+`astro preview`. Nothing goes online and no data release is needed.
+
+Every test runs twice in Chromium: on a desktop and on a phone-sized viewport with touch.
+The map's WebGL is drawn in software (SwiftShader), the same everywhere.
+
+The journeys: the home page's coloured map; changing the measurement and the year and the
+address following; a shared address opening the same view; from the map to a country page
+and back; a country with no data, on the map and on its page; the 404 page. A test also
+fails on any script or console error in the browser.
+
+## Writing them
+
+- Elements are found by role and name, or by the `data-map-*` attributes and form field
+  names the map's own script uses, not by classes or layout.
+- A place on the map is found from its longitude and latitude, as the map's first view
+  fits a fixed box ([world-map.md](world-map.md)). "Coloured" and "no data" are read from
+  the pixels there: the hatch is grey.
+- Expected values come from the sample set; a change to `scripts/sample-set.mjs` may need
+  one here.
+
+The whole run must stay under two minutes; the configuration stops it at 110 seconds.
+
+## Setup
+
+The browser is installed once per Playwright version, in `web/`:
+
+```sh
+npx playwright install --only-shell chromium
+```
+
+CI installs it with `--with-deps`. A failed test leaves its trace in `web/test-results/`.

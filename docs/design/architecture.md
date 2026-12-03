@@ -81,7 +81,7 @@ flowchart LR
   map, the time slider, chart tooltips) are small TypeScript islands written as plain
   scripts or custom elements, without React or another UI framework. npm is the
   package manager, Prettier formats, ESLint lints, Vitest runs unit tests, Playwright runs
-  end-to-end tests (CLIMATEDIARY-34).
+  end-to-end tests ([end-to-end-tests.md](end-to-end-tests.md)).
 - **Why.** Pre-rendered pages are what search engines and link previews read
   (review F27, F28), and they load fast on phones. Astro ships no JavaScript to a page
   unless an island needs it. The map and chart libraries below are framework-free, so
@@ -219,7 +219,8 @@ tools/               repository tooling (run_tests.py)
 .github/workflows/   CI, refresh and deploy
 ```
 
-`tools/run_tests.py` already finds `pipeline/tests` and `web`'s `npm test` on its own.
+`tools/run_tests.py` already finds `pipeline/tests`, and `web`'s `npm test` and
+`npm run test:e2e`, on its own.
 
 ## How the site reads the outputs
 

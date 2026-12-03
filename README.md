@@ -107,7 +107,7 @@ always leads to that release asset of the version the site shows
 
 ## Contributing
 
-`python tools/run_tests.py` runs every test suite (`--list` shows which; run `npm ci` in
-`web/` first). See [CONTRIBUTING.md](CONTRIBUTING.md), the
+`python tools/run_tests.py` runs every test suite (`--list` shows which; run `npm ci` and
+`npx playwright install --only-shell chromium` in `web/` first). See [CONTRIBUTING.md](CONTRIBUTING.md), the
 [code of conduct](CODE_OF_CONDUCT.md), the [security policy](SECURITY.md) and the
 [changelog](CHANGELOG.md).

@@ -11,6 +11,9 @@ Suites are found on their own:
     else `python -m pytest`.
   - Node: a top-level folder whose `package.json` has a `test` script. Run with
     `npm test`; `node_modules` must exist (run `npm ci` once in a new worktree).
+  - End-to-end: a top-level folder whose `package.json` has a `test:e2e` script. Run
+    with `npm run test:e2e`; it also needs Playwright's browser (run
+    `npx playwright install --only-shell chromium` there once).
 
 Usage: python tools/run_tests.py [--list]
 """
@@ -42,6 +45,8 @@ def find_suites():
                 scripts = {}
             if "test" in scripts:
                 suites.append(("node", folder))
+            if "test:e2e" in scripts:
+                suites.append(("e2e", folder))
     return suites
 
 
@@ -62,7 +67,7 @@ def run_python(folder):
     return {0: PASSED, 1: FAILED, 5: NONE_RAN}.get(code, BROKEN)
 
 
-def run_node(folder):
+def run_node(folder, script="test"):
     npm = shutil.which("npm")
     if not npm:
         print(f"{folder.name}: npm not found")
@@ -72,7 +77,7 @@ def run_node(folder):
         return BROKEN
     env = dict(os.environ, CI="1")
     try:
-        code = subprocess.call([npm, "test"], cwd=folder, env=env)
+        code = subprocess.call([npm, "run", script], cwd=folder, env=env)
     except OSError as error:
         print(f"{folder.name}: {error}")
         return BROKEN
@@ -92,7 +97,12 @@ def main():
     results = []
     for kind, folder in suites:
         print(f"\n=== {kind}: {folder.name}", flush=True)
-        results.append((folder.name, run_python(folder) if kind == "python" else run_node(folder)))
+        if kind == "python":
+            results.append((folder.name, run_python(folder)))
+        elif kind == "node":
+            results.append((folder.name, run_node(folder)))
+        else:
+            results.append((f"{folder.name} end-to-end", run_node(folder, "test:e2e")))
 
     print("\n=== Summary")
     for name, result in results:

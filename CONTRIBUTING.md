@@ -39,7 +39,8 @@ READMEs.
 ## Tests and checks
 
 From the repository root, this runs every test suite (it needs Python 3, uv and
-Node.js; run `npm ci` in `web/` first):
+Node.js; run `npm ci` in `web/` first, and `npx playwright install --only-shell chromium`
+there for the [end-to-end tests](docs/design/end-to-end-tests.md)):
 
 ```sh
 python tools/run_tests.py

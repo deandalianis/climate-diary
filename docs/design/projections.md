@@ -98,9 +98,11 @@ the line drawn beside it (Dean, CLIMATEDIARY-60):
 | Has none, and ERA5 has the country | ERA5 |
 | Has none, and ERA5 does not have the country | The station series, as the site shows no other |
 
-The station series is that of the primary mean-temperature source, today GSOY
-([methodology](methodology.md), "When two sources give the same measurement");
-`--source` names another station source. The ERA5 offset is from our country average over
+The station series is meant to be the one the site shows: that of the primary
+mean-temperature source, GHCN-Monthly, or GSOY where it stands in
+([methodology](methodology.md), "When two sources give the same measurement"). The stage
+still takes GSOY unless `--source` names another station source; until CLIMATEDIARY-64
+moves it to each country's headline series, its offsets do not all match the shown line. The ERA5 offset is from our country average over
 the Natural Earth shapes, the series the site draws.
 
 The two are never swapped: a country that shows a station series with too few years in

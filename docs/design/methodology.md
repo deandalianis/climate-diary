@@ -258,6 +258,9 @@ terms are in [the station source research](../research/station-source-terms.md).
 | Sources whose open terms were read, and United States government data | Yes, with the supplier's credit |
 | Sources with no terms found | Yes, on NOAA's statement that GHCN-Daily has no restrictions; the supplier is named and the site says its own terms were not found |
 
+GHCN-Monthly's values follow the same rules by their own source flags: those flagged `E`
+(ECA&D) are published in the separate files too (CLIMATEDIARY-62 does the separating).
+
 ### Mean temperature from ERA5
 
 ERA5, the Copernicus reanalysis, is averaged over each country's shape (every 0.25° cell
@@ -436,6 +439,9 @@ pipeline first runs on real GSOY data.
   shown years (Guatemala, Palau, North Korea and the US Virgin Islands on that day's
   data) the country shows GSOY, labelled, with the reason. Dean also decided to leave
   out its ocean weather ships and buoys ([the adapter](ghcnm.md)).
+
+- 2026-12-03, CLIMATEDIARY-51: Dean decided that the CLIMATEDIARY-52 rule for ECA&D values
+  applies to GHCN-Monthly too.
 
 Later changes are added here with their date and work item.
 

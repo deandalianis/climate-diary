@@ -118,6 +118,7 @@ names a restriction on use. The citation it asks for:
 
 The method paper is Menne et al. (2018), doi:10.1175/JCLI-D-18-0094.1. Much of the data
 comes through GHCN-Daily, whose source flags include the European Climate Assessment &
-Dataset (`E`), with non-commercial terms. That question is the same as for GSOY and is
-CLIMATEDIARY-52's. The licence and citation are written into `ghcnm-report.json` for the
-manifest's source list.
+Dataset (`E`), with non-commercial terms. GHCN-Monthly's `E` values follow the same rule as
+GSOY's ([methodology](methodology.md), "Station sources and their terms"; Dean,
+2026-12-03); CLIMATEDIARY-62 publishes them in separate files. The licence and citation are
+written into `ghcnm-report.json` for the manifest's source list.

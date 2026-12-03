@@ -95,7 +95,7 @@ The `assign` command reads the station tables of every station source in `data/o
 boundaries from Natural Earth 5.1.1 (three files pinned by SHA-256, downloaded once into
 `data/cache/naturalearth/`) and writes:
 
-- `stations.parquet`: the station inventory, one row per station, with its first and last
+- `stations.parquet`: the station inventory, one row per source and station, with its first and last
   year, its country (ISO alpha-3, alpha-2 and name) and how it was assigned (distance,
   `offshore`, corrected coordinates);
 - `boundaries.geojson`: the 249 countries, unsimplified;

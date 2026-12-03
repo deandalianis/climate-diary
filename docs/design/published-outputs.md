@@ -228,7 +228,7 @@ above.
 
 | File | Rows | Columns |
 |---|---|---|
-| `stations.parquet` | One per station | The station inventory as `assign` writes it ([station inventory](station-inventory.md)) |
+| `stations.parquet` | One per source and station (join on both: the station sources share many IDs) | The station inventory as `assign` writes it ([station inventory](station-inventory.md)) |
 | `station-years.parquet` | One per source, station, year and measurement | The source's value with its attributes and the `quality` status: `used`, or the rule that dropped it ([quality rules](quality-rules.md)) |
 | `country-series.parquet` | One per source, code, measurement and year | `source`, `country`, `measurement`, `year`, `value`, `unit`, `uncertainty`, `anomaly`, `anomaly_unit`, `anomaly_low`, `anomaly_high`, `normal`, `stations`, `boxes`, `boxes_ever`, `coverage`, `shown`, `reason`. Station-derived rows as in [country yearly series](country-yearly-series.md); source series have `shown` true and the station columns empty |
 | `country-decadal.parquet` | One per station source, code, measurement and period (decade or 30-year normal), given or not | As the trends stage writes it ([decadal values and trends](country-trends.md)): `kind`, `first_year`, `last_year`, `years`, `value`, `anomaly`, `change`, `given`, `reason` |

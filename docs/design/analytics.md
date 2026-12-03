@@ -94,7 +94,7 @@ Steps only the owner can do, in this order:
    the tag's `content` value as `PUBLIC_GOOGLE_SITE_VERIFICATION`, rebuild, verify.
 4. In Bing Webmaster Tools, import the property from Search Console, or set
    `PUBLIC_BING_SITE_VERIFICATION` from its meta tag the same way.
-5. Submit the sitemap in both once the site has one.
+5. Submit the sitemap, `/sitemap.xml` ([page metadata](seo.md)), in both.
 
 A fork that switches analytics on must first make the privacy page its own: it names
 this site's owner and host and states this property's settings.
@@ -111,7 +111,7 @@ retention, how to change the choice and whom to contact.
 Google Search Console verifies the `https://climate-diary.pages.dev/` URL-prefix property
 by the meta tag above (its Analytics method would need the tag before consent) [G1]. Bing
 Webmaster Tools can import the verified property from Search Console, or use its own meta
-tag. The sitemap comes from CLIMATEDIARY-24.
+tag. The sitemap is described in [page metadata](seo.md).
 
 ## Tests
 

@@ -14,6 +14,12 @@ and in charts, and it lets people download the numbers. The source, NOAA's Globa
 Summary of the Year (GSOY), changes at most a few times a month. Nothing a visitor does
 changes any data.
 
+It must cost nothing to run. Every service below is chosen from free tiers that a
+public open-source repository gets: GitHub Actions on standard GitHub-hosted runners
+(free for public repositories; larger runners are paid and not used), GitHub releases
+for data files, and a static host's free plan. A choice that needs a paid plan is a
+new decision.
+
 So the whole system is a batch job that turns the GSOY archive into files, and a site
 built from those files. There is no database, no API server and no process that has
 to stay alive between refreshes.
@@ -127,23 +133,60 @@ NOAA GSOY archive ──► pipeline/ ──► published outputs ──► web/
 
 ### 7. Data refresh: scheduled GitHub Actions
 
-- **Choice.** A scheduled GitHub Actions workflow (weekly; CLIMATEDIARY-27) checks the
-  GSOY archive's `Last-Modified`/ETag. If the archive changed, it runs the pipeline,
+- **Choice.** A scheduled GitHub Actions workflow (weekly; CLIMATEDIARY-27) checks each
+  source's `Last-Modified`/ETag (GSOY's archive first). If any source changed, it runs the pipeline,
   validates the outputs against the schema and sanity checks (country count, year
   range, no large unexplained jumps from the last version), publishes a new release,
   rebuilds the site and deploys it. A failed check stops the deploy and the live site
   keeps the last good data. Pull requests run the pipeline on fixtures only.
+  Each run fits a standard runner (6-hour job limit), and the download cache uses the
+  free Actions cache.
+- **Staying alive.** GitHub disables scheduled workflows in a public repository after
+  60 days without repository activity. The refresh workflow re-enables itself through
+  the Actions API on every run (no commits), and the data-freshness check in
+  CLIMATEDIARY-46 alerts when the published data is older than expected, so a stopped
+  schedule cannot go unnoticed.
 - **Why.** The refresh is visible (every run has a log), reproducible (pinned
   dependencies, recorded source checksum) and needs no machine of our own. It replaces
   the cron container whose script no longer exists (F3).
 - **Main alternative.** A cron job on a server or a cloud function. Either brings back
   a machine or a cloud account to maintain, for a job that runs a few times a month.
 
+### 8. Data sources: one adapter per source, one common model
+
+- **Choice.** NOAA GSOY is the first source, not a fixed part of the design. Each
+  source is an adapter in `pipeline/src/climate_diary/sources/<source>/` that
+  downloads its data, records the source version and checksum, and writes it into
+  one of two common tables:
+  - **station observations**: source, station, location, year, measurement, value,
+    unit, and the quality attributes the source has (days missing, flags);
+  - **country series**: source, country, year, measurement, value, unit, for sources
+    that already come per country or as grids aggregated to countries (CO2 emissions
+    in CLIMATEDIARY-41, gridded temperature in CLIMATEDIARY-42).
+
+  Everything after the adapters (quality rules, station-to-country assignment,
+  aggregation, trends, publishing) works on the common tables only and never on a
+  source's own format. Measurements have source-independent IDs (for example
+  `temperature.mean`) defined in `measurements.json`, with each source mapping its own
+  codes (GSOY's `TAVG`) to them. Every published value carries its source, the
+  manifest lists every source with its version and licence, and the site credits
+  sources from that list.
+- **What this covers.** Adding a source is a new adapter plus its measurement mapping;
+  the site needs no change unless the source brings a new kind of chart. Replacing
+  NOAA is a new adapter and switching off the old one; output schemas and the site
+  stay the same. When two sources give the same measurement for the same country,
+  `methodology.md` says which one the site shows (CLIMATEDIARY-7); the other stays in
+  the downloads.
+- **Main alternative.** Write the pipeline directly against GSOY and generalise when
+  a second source arrives. Less code now, but GSOY's column names and station-ID
+  rules would spread through every step and the output files, and the first new
+  source would mean rewriting the pipeline and the site's data loading.
+
 ## Folder layout
 
 ```
 pipeline/            Python package (uv)
-  src/climate_diary/   download, parse, quality, assign, aggregate, publish
+  src/climate_diary/   sources/<source>/ adapters, then quality, assign, aggregate, publish
   schema/              JSON Schema for every output file
   tests/               pytest, with fixture archives in tests/fixtures/
 web/                 Astro site (npm)

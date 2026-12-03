@@ -156,7 +156,9 @@ describe("the downloads of a release", () => {
     for (const table of TABLES) {
       expect(table.columns.length).toBeGreaterThan(0);
       for (const column of table.columns) {
-        expect(["string", "integer", "number", "boolean"]).toContain(column.type);
+        expect(["string", "integer", "number", "boolean", "list of strings"]).toContain(
+          column.type,
+        );
         expect(column.description).not.toBe("");
       }
     }

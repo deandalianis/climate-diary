@@ -1,5 +1,5 @@
 {
-  "$comment": "The columns of every downloadable table of an output set (docs/design/data-downloads.md, \"Column documentation\"). The pipeline's tests keep it equal to the tables the publish stage writes; the site's Data page shows it. Types: string, integer, number, boolean. An empty cell (null) is a missing value.",
+  "$comment": "The columns of every downloadable table of an output set (docs/design/data-downloads.md, \"Column documentation\"). The pipeline's tests keep it equal to the tables the publish stage writes; the site's Data page shows it. Types: string, integer, number, boolean, list of strings. An empty cell (null) is a missing value.",
   "tables": [
     {
       "name": "country-series",
@@ -540,6 +540,194 @@
           "type": "string",
           "unit": null,
           "description": "used, or the rule that dropped the value: out_of_bounds, synoptic_source, partial_year or implausible_zero."
+        }
+      ]
+    },
+    {
+      "name": "projections",
+      "title": "Projections by scenario",
+      "files": ["cckp_cmip6-country-projections", "cckp_cmip6-country-projections-restricted"],
+      "formats": ["parquet"],
+      "rows": "One per country, scenario, 20-year period and percentile across models. Only in a set where the projections were made; restricted where the offset comes from a restricted series.",
+      "key": ["country", "scenario", "first_year", "percentile"],
+      "columns": [
+        {
+          "name": "source",
+          "type": "string",
+          "unit": null,
+          "description": "cckp_cmip6: CMIP6 projections of the World Bank Climate Change Knowledge Portal."
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "unit": null,
+          "description": "ISO 3166-1 alpha-3 code (XKX for Kosovo)."
+        },
+        {
+          "name": "measurement",
+          "type": "string",
+          "unit": null,
+          "description": "Measurement ID: temperature.mean."
+        },
+        {
+          "name": "scenario",
+          "type": "string",
+          "unit": null,
+          "description": "SSP scenario: ssp119, ssp126, ssp245, ssp370 or ssp585."
+        },
+        {
+          "name": "period",
+          "type": "string",
+          "unit": null,
+          "description": "The 20-year period, such as 2020-2039."
+        },
+        {
+          "name": "first_year",
+          "type": "integer",
+          "unit": "year",
+          "description": "First year of the period."
+        },
+        {
+          "name": "last_year",
+          "type": "integer",
+          "unit": "year",
+          "description": "Last year of the period."
+        },
+        {
+          "name": "percentile",
+          "type": "string",
+          "unit": null,
+          "description": "median, p10 or p90 across models."
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "unit": "unit",
+          "description": "Projected anomaly against 1991–2020: cckp_anomaly plus offset."
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "unit": null,
+          "description": "Unit of value, cckp_anomaly and offset: °C."
+        },
+        {
+          "name": "cckp_anomaly",
+          "type": "number",
+          "unit": "unit",
+          "description": "CCKP's anomaly against the models' own 1995–2014."
+        },
+        {
+          "name": "offset",
+          "type": "number",
+          "unit": "unit",
+          "description": "Mean anomaly of 1995–2014 against 1991–2020 in the series the country page shows, added to cckp_anomaly."
+        },
+        {
+          "name": "offset_source",
+          "type": "string",
+          "unit": null,
+          "description": "Source ID of the series that gave the offset: ghcnm, gsoy or cckp_era5."
+        },
+        {
+          "name": "offset_years",
+          "type": "integer",
+          "unit": "years",
+          "description": "Shown years of 1995–2014 behind the offset."
+        },
+        {
+          "name": "cckp_path",
+          "type": "string",
+          "unit": null,
+          "description": "The CCKP dataset path the value came from."
+        }
+      ]
+    },
+    {
+      "name": "warming-levels",
+      "title": "Projections at global warming levels",
+      "files": ["cckp_cmip6-warming-levels", "cckp_cmip6-warming-levels-restricted"],
+      "formats": ["parquet"],
+      "rows": "One per country, global warming level and percentile across models. Only in a set where the warming levels were made; restricted where the offset comes from a restricted series.",
+      "key": ["country", "level", "percentile"],
+      "columns": [
+        {
+          "name": "source",
+          "type": "string",
+          "unit": null,
+          "description": "cckp_cmip6: CMIP6 projections of the World Bank Climate Change Knowledge Portal."
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "unit": null,
+          "description": "ISO 3166-1 alpha-3 code (XKX for Kosovo)."
+        },
+        {
+          "name": "measurement",
+          "type": "string",
+          "unit": null,
+          "description": "Measurement ID: temperature.mean."
+        },
+        {
+          "name": "level",
+          "type": "number",
+          "unit": "°C",
+          "description": "Global warming above 1850–1900: 1.5, 2, 3 or 4."
+        },
+        {
+          "name": "percentile",
+          "type": "string",
+          "unit": null,
+          "description": "median, p10 or p90 across models."
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "unit": "unit",
+          "description": "Projected anomaly against 1991–2020: cckp_anomaly plus offset."
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "unit": null,
+          "description": "Unit of value, cckp_anomaly and offset: °C."
+        },
+        {
+          "name": "cckp_anomaly",
+          "type": "number",
+          "unit": "unit",
+          "description": "CCKP's anomaly against the models' own 1995–2014."
+        },
+        {
+          "name": "offset",
+          "type": "number",
+          "unit": "unit",
+          "description": "Mean anomaly of 1995–2014 against 1991–2020 in the series the country page shows, added to cckp_anomaly."
+        },
+        {
+          "name": "offset_source",
+          "type": "string",
+          "unit": null,
+          "description": "Source ID of the series that gave the offset: ghcnm, gsoy or cckp_era5."
+        },
+        {
+          "name": "offset_years",
+          "type": "integer",
+          "unit": "years",
+          "description": "Shown years of 1995–2014 behind the offset."
+        },
+        {
+          "name": "model_count",
+          "type": "integer",
+          "unit": null,
+          "description": "Models behind the value."
+        },
+        {
+          "name": "models",
+          "type": "list of strings",
+          "unit": null,
+          "description": "Those models, as <model>-<variant>."
         }
       ]
     }

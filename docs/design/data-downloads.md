@@ -33,7 +33,10 @@ rows, so the two hold the same numbers: `country-series`, `country-decadal`,
 `country-trends`, their `-restricted` partners and the ERA5 tables
 (`cckp_era5-country-decadal`, `cckp_era5-country-trends`). The station tables stay
 Parquet only: `station-years.parquet` is 70 MB compressed and would pass a gigabyte as CSV,
-and its readers are those who can read Parquet.
+and its readers are those who can read Parquet. So do the CMIP6 projection tables
+(`cckp_cmip6-country-projections`, `cckp_cmip6-warming-levels`, CLIMATEDIARY-59): they are
+not among the country tables this item puts in CSV, and the warming levels' `models`
+column is a list, which CSV has no form for.
 
 - **Format**: RFC 4180, except for `\n` line endings: a header row, UTF-8 without a byte
   order mark, comma separated, fields quoted only where they must be. An empty field is a

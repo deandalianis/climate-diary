@@ -6,12 +6,14 @@ from pathlib import Path
 
 import polars as pl
 import pytest
-from publish_fixtures import write_stage_outputs
+from publish_fixtures import write_projections, write_stage_outputs
 
 from climate_diary.assign.run import INVENTORY_COLUMNS
 from climate_diary.publish import licences
 from climate_diary.publish.run import run
 from climate_diary.publish.tables import COUNTRY_SERIES_SCHEMA, csv_bytes
+from climate_diary.sources.cckp_cmip6.levels.run import SCHEMA as LEVELS_SCHEMA
+from climate_diary.sources.cckp_cmip6.run import SCHEMA as SCENARIO_SCHEMA
 from climate_diary.station_tables import OBSERVATIONS_SCHEMA
 from climate_diary.trends.run import DECADAL_SCHEMA, TRENDS_SCHEMA
 
@@ -25,13 +27,18 @@ WRITTEN = {
     "country-trends": list(TRENDS_SCHEMA),
     "stations": list(INVENTORY_COLUMNS),
     "station-years": [*OBSERVATIONS_SCHEMA, "quality"],
+    "projections": list(SCENARIO_SCHEMA),
+    "warming-levels": list(LEVELS_SCHEMA),
 }
-TYPES = {"string": pl.String, "boolean": pl.Boolean}
+# The tables the fixtures write with every column, in order
+WHOLE = CSV_TABLES | {"projections", "warming-levels"}
+TYPES = {"string": pl.String, "boolean": pl.Boolean, "list of strings": pl.List(pl.String)}
 
 
 @pytest.fixture(scope="module")
 def published(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    stages = write_stage_outputs(tmp_path_factory.mktemp("stages") / "out")
+    work = tmp_path_factory.mktemp("stages")
+    stages = write_projections(write_stage_outputs(work / "out"), work, levels=True)
     out = tmp_path_factory.mktemp("publish")
     run(stages, out, now=lambda: MOMENT)
     return out / "2026.11.28"
@@ -110,7 +117,7 @@ def test_documented_columns_are_those_the_stages_write(published: Path, doc: lis
         assert set(entry["key"]) <= set(names)
         for stem in entry["files"]:
             columns = pl.read_parquet_schema(published / "tables" / f"{stem}.parquet")
-            if entry["name"] in CSV_TABLES:
+            if entry["name"] in WHOLE:
                 assert list(columns) == names, stem
             else:  # the fixtures' station tables hold only some columns, in their own order
                 assert set(columns) <= set(names), stem

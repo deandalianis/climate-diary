@@ -14,6 +14,11 @@ export default defineConfig({
     // The data loader finds data-version.txt and .data/ from here, whatever the working
     // folder of the command that runs Astro.
     define: { __WEB_ROOT__: JSON.stringify(fileURLToPath(new URL(".", import.meta.url))) },
-    build: { assetsInlineLimit: 0 },
+    build: {
+      assetsInlineLimit: 0,
+      // The map's chunk is MapLibre, about 1.1 MB, loaded after the first paint
+      // (docs/design/world-map.md); a page script near this size would be a regression.
+      chunkSizeWarningLimit: 1200,
+    },
   },
 });

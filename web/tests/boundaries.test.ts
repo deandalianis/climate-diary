@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { BOUNDARIES_URL } from "../src/lib/map/boundaries";
+import { BOUNDARIES_CREDIT, BOUNDARIES_URL } from "../src/lib/map/boundaries";
 
 const web = fileURLToPath(new URL("..", import.meta.url));
 const dir = join(web, "public/boundaries");
@@ -32,6 +32,10 @@ describe("boundary file", () => {
       expect(feature.properties["iso3"]).toMatch(/^[A-Z]{3}$/);
       expect(["Polygon", "MultiPolygon"]).toContain(feature.geometry.type);
     }
+  });
+
+  it("carries Natural Earth's credit", () => {
+    expect(BOUNDARIES_CREDIT).toBe("Made with Natural Earth");
   });
 
   it("stays small enough to load after the first paint", () => {

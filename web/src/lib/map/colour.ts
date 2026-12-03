@@ -17,14 +17,36 @@ export const PALETTES: Readonly<
   Record<PaletteName, { light: readonly string[]; dark: readonly string[] }>
 > = {
   // More means warmer: blue below the normal, red above (ColorBrewer RdBu).
-  warmer: { light: ["#2166ac", "#f4f1ea", "#b2182b"], dark: ["#4393c3", "#3b424b", "#e0644f"] },
+  warmer: { light: ["#2166ac", "#f7f7f7", "#b2182b"], dark: ["#4393c3", "#5a626c", "#e0644f"] },
   // More means colder (frost days, heating degree days): red below, blue above.
-  colder: { light: ["#b2182b", "#f4f1ea", "#2166ac"], dark: ["#e0644f", "#3b424b", "#4393c3"] },
+  colder: { light: ["#b2182b", "#f7f7f7", "#2166ac"], dark: ["#e0644f", "#5a626c", "#4393c3"] },
   // Precipitation: brown below the normal, blue-green above (ColorBrewer BrBG).
-  wetter: { light: ["#8c510a", "#f4f1ea", "#01665e"], dark: ["#c98a3b", "#3b424b", "#35a89c"] },
+  wetter: { light: ["#8c510a", "#f7f7f7", "#01665e"], dark: ["#c98a3b", "#5a626c", "#35a89c"] },
   // Values without anomalies: light to dark.
   sequential: { light: ["#fbe3cf", "#e98c4f", "#8c2d04"], dark: ["#4a3426", "#c7693a", "#ffb27a"] },
 };
+
+/**
+ * The map's other colours. "No data" is a grey hatch whose average tone sits between the
+ * sea and the palettes' near-normal middle, and whose stripes no scale has; the sea is a
+ * cool tint, so neither is taken for a value.
+ */
+export const MAP_COLOURS = {
+  light: {
+    sea: "#d6e0e8",
+    border: "#ffffff",
+    outline: "#1b2129",
+    hatchBase: "#e4e4e2",
+    hatchLine: "#8a8f94",
+  },
+  dark: {
+    sea: "#0b1016",
+    border: "#0b1016",
+    outline: "#e6e9ed",
+    hatchBase: "#1b2128",
+    hatchLine: "#6b7682",
+  },
+} as const;
 
 /** The palette of a measurement with anomalies, by what "more" means for it. */
 export function paletteFor(measurement: string): Exclude<PaletteName, "sequential"> {

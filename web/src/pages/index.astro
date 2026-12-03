@@ -30,17 +30,15 @@ const mapData = {
         : [];
     }),
   ),
-  names: Object.fromEntries(
+  countryNames: Object.fromEntries(
     Object.entries(data.countries()).map(([code, entry]) => [code, entry.name]),
   ),
-  attribution: data.manifest.sources.find((source) => source.id === "naturalearth")?.credit ?? null,
   boundaries: BOUNDARIES_URL,
 };
 const ids = Object.keys(options.spans).sort((a, b) =>
   (measurements[a]?.name ?? a).localeCompare(measurements[b]?.name ?? b, "en"),
 );
 const defaultSpan = options.spans[options.defaultMeasurement];
-const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? id]));
 ---
 
 <Base>
@@ -60,14 +58,13 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
       class="controls"
       data-map-controls
       data-options={JSON.stringify(options)}
-      data-names={JSON.stringify(names)}
       data-map={JSON.stringify(mapData)}
     >
       <label>
         <span>Measurement</span>
         <select name="m">
           {ids.map((id) => (
-            <option value={id}>{names[id]}</option>
+            <option value={id}>{measurements[id]?.name ?? id}</option>
           ))}
         </select>
       </label>
@@ -84,7 +81,7 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
               <path d="M3 3h2v10H3zM13 3v10L6 8z" />
             </svg>
           </button>
-          <button type="button" name="play" class="icon" aria-label="Play" aria-pressed="false">
+          <button type="button" name="play" class="icon" aria-label="Play">
             <svg class="when-paused" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M4 2.5v11L13.5 8z"></path>
             </svg>
@@ -129,11 +126,12 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
         </p>
       </div>
       <div class="tooltip" data-map-tooltip hidden></div>
+      <p class="map-error" role="status" data-map-error hidden></p>
       <p class="visually-hidden" aria-live="polite" data-map-live></p>
     </div>
     <p class="map-note muted">
-      Hatched countries have no value for the year. Select a country to open its page, or browse the{" "}
-      <a href="/country/">list of countries</a>.
+      Hatched countries have no value to compare for the year. Select a country to open its page, or
+      browse the <a href="/country/">list of countries</a>.
     </p>
   </section>
 </Base>
@@ -154,15 +152,13 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
   interface MapData {
     dataVersion: string;
     measurements: Record<string, MeasurementInfo>;
-    names: Record<string, string>;
-    attribution: string | null;
+    countryNames: Record<string, string>;
     boundaries: string;
   }
 
   const form = document.querySelector<HTMLFormElement>("[data-map-controls]");
   if (form) {
     const options = JSON.parse(form.dataset["options"] ?? "{}") as MapStateOptions;
-    const names = JSON.parse(form.dataset["names"] ?? "{}") as Record<string, string>;
     const mapData = JSON.parse(form.dataset["map"] ?? "{}") as MapData;
     const field = <T extends Element>(name: string) => form.elements.namedItem(name) as T;
     const select = field<HTMLSelectElement>("m");
@@ -175,10 +171,36 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
     const forward = field<HTMLButtonElement>("forward");
     const summary = document.querySelector<HTMLElement>("[data-map-summary]");
     const status = document.querySelector<HTMLElement>("[data-map-status]");
+    const mapError = document.querySelector<HTMLElement>("[data-map-error]");
+    const nameOf = (id: string): string => mapData.measurements[id]?.name ?? id;
 
     let state: MapState = readMapState(location.search, options);
     let map: WorldMap | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
+    let urlTimer: ReturnType<typeof setTimeout> | null = null;
+
+    // Buttons are marked aria-disabled rather than disabled, so keyboard focus stays on
+    // them at the end of the range.
+    const enable = (button: HTMLButtonElement, enabled: boolean): void =>
+      button.setAttribute("aria-disabled", String(!enabled));
+    const enabled = (button: HTMLButtonElement): boolean =>
+      button.getAttribute("aria-disabled") !== "true";
+
+    // Draws the state on the map, saying so when its file cannot be loaded.
+    const draw = (): void => {
+      const shown = state;
+      map
+        ?.show(shown)
+        .then(() => {
+          if (mapError && shown === state) mapError.hidden = true;
+        })
+        .catch((error: unknown) => {
+          console.error(error);
+          if (!mapError || shown !== state) return;
+          mapError.textContent = `${nameOf(shown.measurement)} could not be loaded; the map still shows what it showed before. Pick it again to retry.`;
+          mapError.hidden = false;
+        });
+    };
 
     const show = (): void => {
       const span = options.spans[state.measurement];
@@ -193,21 +215,32 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
       year.max = String(state.to);
       year.value = String(state.year);
       yearOut.value = String(state.year);
-      back.disabled = state.year <= state.from;
-      forward.disabled = state.year >= state.to;
-      if (summary)
-        summary.textContent = `${names[state.measurement] ?? state.measurement}, ${state.year}`;
-      void map?.show(state);
+      enable(back, state.year > state.from);
+      enable(forward, state.year < state.to);
+      enable(play, state.from < state.to);
+      if (summary) summary.textContent = `${nameOf(state.measurement)}, ${state.year}`;
+      draw();
     };
 
+    // Browsers limit how often the address may change (Safari throws after 100 changes in
+    // a few seconds), so a dragged slider writes it once it rests.
+    const writeUrl = (): void => {
+      urlTimer = null;
+      try {
+        history.replaceState(
+          null,
+          "",
+          `${location.pathname}${writeMapState(state, options)}${location.hash}`,
+        );
+      } catch (error) {
+        console.error(error);
+      }
+    };
     const write = (next: MapState): void => {
       state = next;
       show();
-      history.replaceState(
-        null,
-        "",
-        `${location.pathname}${writeMapState(state, options)}${location.hash}`,
-      );
+      if (urlTimer !== null) clearTimeout(urlTimer);
+      urlTimer = setTimeout(writeUrl, 250);
     };
 
     const fromForm = (): MapState =>
@@ -220,12 +253,13 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
     const stop = (): void => {
       if (timer !== null) clearInterval(timer);
       timer = null;
-      play.setAttribute("aria-pressed", "false");
+      delete play.dataset["playing"];
       play.setAttribute("aria-label", "Play");
     };
     const start = (): void => {
+      if (state.from >= state.to) return;
       write(playStart(state));
-      play.setAttribute("aria-pressed", "true");
+      play.dataset["playing"] = "";
       play.setAttribute("aria-label", "Pause");
       timer = setInterval(() => {
         const next = nextPlayState(state);
@@ -236,6 +270,7 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
 
     // Normalise the address too, so a link with unknown or out-of-range values is cleaned up.
     write(state);
+    writeUrl();
     // A new measurement starts on its own years.
     select.addEventListener("change", () => {
       stop();
@@ -244,9 +279,16 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
     year.addEventListener("input", () => write(fromForm()));
     from.addEventListener("change", () => write(fromForm()));
     to.addEventListener("change", () => write(fromForm()));
-    back.addEventListener("click", () => write(stepYear(state, -1)));
-    forward.addEventListener("click", () => write(stepYear(state, 1)));
-    play.addEventListener("click", () => (timer === null ? start() : stop()));
+    back.addEventListener("click", () => {
+      if (enabled(back)) write(stepYear(state, -1));
+    });
+    forward.addEventListener("click", () => {
+      if (enabled(forward)) write(stepYear(state, 1));
+    });
+    play.addEventListener("click", () => {
+      if (timer !== null) stop();
+      else if (enabled(play)) start();
+    });
     form.addEventListener("submit", (event) => event.preventDefault());
 
     // The map loads after the first paint, in chunks of its own, with its files in parallel.
@@ -267,21 +309,27 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
         boundaries,
         dataVersion: mapData.dataVersion,
         measurements: mapData.measurements,
-        names: mapData.names,
-        attribution: mapData.attribution,
+        countryNames: mapData.countryNames,
         tooltip,
         live,
       });
-      // From here every change of state reaches the map; its latest call wins.
-      map = mounted;
       await mounted.show(state);
+      // From here every change of state reaches the map; one made while it was loading is
+      // drawn now.
+      map = mounted;
       frame.dataset["ready"] = "";
+      draw();
+    };
+    const hasWebGl = (): boolean => {
+      const canvas = document.createElement("canvas");
+      return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
     };
     const failed = (error: unknown): void => {
       console.error(error);
       if (status) {
-        status.textContent =
-          "The map could not be drawn here (it needs WebGL). Every country is on the ";
+        status.textContent = hasWebGl()
+          ? "The map could not be loaded; reloading the page may help. Every country is on the "
+          : "The map cannot be drawn in this browser, as it needs WebGL. Every country is on the ";
         const link = document.createElement("a");
         link.href = "/country/";
         link.textContent = "Countries page";
@@ -403,11 +451,11 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
     cursor: pointer;
   }
 
-  .icon:hover:not(:disabled) {
+  .icon:hover:not([aria-disabled="true"]) {
     border-color: var(--muted);
   }
 
-  .icon:disabled {
+  .icon[aria-disabled="true"] {
     opacity: 0.4;
     cursor: default;
   }
@@ -418,18 +466,18 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
     fill: currentColor;
   }
 
-  .icon[aria-pressed="true"] {
+  .icon[data-playing] {
     color: var(--accent-text);
     background: var(--accent);
     border-color: var(--accent);
   }
 
   .icon .when-playing,
-  .icon[aria-pressed="true"] .when-paused {
+  .icon[data-playing] .when-paused {
     display: none;
   }
 
-  .icon[aria-pressed="true"] .when-playing {
+  .icon[data-playing] .when-playing {
     display: block;
   }
 
@@ -499,6 +547,21 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
     box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
     pointer-events: none;
     z-index: 2;
+  }
+
+  .map-error {
+    position: absolute;
+    left: 0.75rem;
+    right: 0.75rem;
+    top: 0.75rem;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    z-index: 3;
   }
 
   .map-note {

@@ -26,18 +26,19 @@ describe("describeValue", () => {
   const entry = { value: [10.5, null, 12], anomaly: [0.5, null, null] };
 
   it("gives the value and the anomaly of the year", () => {
-    expect(describeValue(entry, 2000, 2000, temperature)).toBe(
+    expect(describeValue(entry, 2000, 2000, temperature, "anomaly")).toBe(
       "10.50 °C, +0.50 °C against 1991–2020",
     );
   });
 
-  it("leaves out an anomaly the file does not give", () => {
-    expect(describeValue(entry, 2000, 2002, temperature)).toBe("12.00 °C");
+  it("agrees with the hatching: no anomaly is no data when the map colours anomalies", () => {
+    expect(describeValue(entry, 2000, 2002, temperature, "anomaly")).toBe("No data");
+    expect(describeValue(entry, 2000, 2002, temperature, "value")).toBe("12.00 °C");
   });
 
   it("says no data for a missing year, year outside the file or country", () => {
-    expect(describeValue(entry, 2000, 2001, temperature)).toBe("No data");
-    expect(describeValue(entry, 2000, 1999, temperature)).toBe("No data");
-    expect(describeValue(undefined, 2000, 2000, temperature)).toBe("No data");
+    expect(describeValue(entry, 2000, 2001, temperature, "value")).toBe("No data");
+    expect(describeValue(entry, 2000, 1999, temperature, "anomaly")).toBe("No data");
+    expect(describeValue(undefined, 2000, 2000, temperature, "anomaly")).toBe("No data");
   });
 });

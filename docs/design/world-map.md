@@ -16,12 +16,12 @@ sequenceDiagram
   participant I as Map island (own chunk)
   participant S as Site files
   P->>P: first paint: controls, URL state, placeholder
-  P->>I: import() after the first paint
-  par
-    I->>S: maplibre-gl (its own chunk and worker)
-    I->>S: /boundaries/countries.<hash>.geojson
-    I->>S: /files/<version>/map/<measurement>.json
+  par after the first paint
+    P->>I: import() the island and MapLibre
+    P->>S: /boundaries/countries.<hash>.geojson
+    P->>S: /files/<version>/map/<measurement>.json
   end
+  I->>S: MapLibre's stylesheet and worker
   I->>P: map drawn in the placeholder
   P->>I: slider, play, measurement: show(state)
 ```
@@ -41,7 +41,9 @@ sequenceDiagram
   SHA-256) lets the host cache it for good. `npm run boundaries` regenerates it from a
   local pipeline run (`../pipeline/data/out/boundaries.geojson` unless a path is given)
   and writes `src/lib/map/boundaries.ts` with its URL. mapshaper runs through a pinned
-  `npm exec`, not as a dependency, since it pulls in native modules for one step run by hand. A
+  `npm exec`, not as a dependency, since it pulls in native modules for one step run by hand;
+  that needs the network and leaves mapshaper's own dependencies unlocked, which is
+  acceptable because the output is committed and its test shows any change. A
   unit test checks the file: 249 distinct ISO codes, nothing but `iso3`, the name matching
   its content.
 - **Names** come from `countries.json` of the set, not from the boundary file, so the map
@@ -52,7 +54,7 @@ sequenceDiagram
 
 ## Drawing
 
-- **Layers.** A plain background (the page's colour), a "no data" layer, a value layer
+- **Layers.** A plain background (the sea), a "no data" layer, a value layer
   and the borders. The source is GeoJSON with `promoteId: "iso3"`, so each country's
   value is a feature state: a new year sets 249 numbers and the GPU recolours, with no
   re-parse or new source.
@@ -68,28 +70,43 @@ sequenceDiagram
   warmer (temperatures, hot days, cooling degree days), red to blue where more means
   colder (frost days, heating degree days), brown to blue-green for precipitation. The
   legend and the picker come with CLIMATEDIARY-21, which may replace these.
-- **No data.** A country without a shown value for the year is drawn with a diagonal
-  hatch in a neutral grey, which no point of any scale matches. The three ownerless
-  areas of the boundary rule are not in the file and show the background.
-- **Theme.** Colours are read from the page's CSS custom properties and re-read when the
-  theme changes (the toggle or the system setting), without reloading the map.
+- **No data.** A country without a shown value for the year in the array the map colours
+  by (the anomaly, or the value without anomalies) is drawn with a grey diagonal hatch.
+  Its stripes are in no scale, and its average tone sits between the sea's cool tint and
+  the palettes' near-white (light theme) or mid-grey (dark theme) middle, so even a small
+  country without data does not pass for a normal year or for sea. The tooltip says "No
+  data" for exactly the hatched countries. The three ownerless areas of the boundary rule
+  are not in the file and show the sea.
+- **Theme.** The map's own colours (sea, borders, outline, hatch) are a light and a dark
+  set in `colour.ts`; the map switches sets when the page's theme changes (the toggle or
+  the system setting), without reloading.
 
 ## Using it
 
-- **Hover** shows the country's name, value and anomaly for the year in a tooltip.
+- **Hover** shows the country's name, value and anomaly for the year in a tooltip, which
+  follows the year while the mouse rests.
 - **Click** opens the country's page (`/country/<code>/`), from the `iso3` of the
   feature; no reverse-geocoding service is called (F13). Only codes the set lists get a
   link and a pointer cursor.
 - **Keyboard.** The map is one tab stop. `+`/`-` zoom and arrow keys pan (MapLibre's
-  own keys; at the whole-world view only up and down move); the country under the centre of the map is selected, outlined and named
-  with its value in a live region, and Enter opens its page. A crosshair marks the
+  own keys; at the whole-world view only up and down move); the country under the centre
+  of the map is selected, outlined and named with its value in a live region, and Enter
+  opens its page. Enter only opens a country already named: after a mouse click on the
+  map, the first Enter selects. A crosshair marks the
   centre while the map has keyboard focus. The Countries page lists every country for
   anyone who prefers a list.
 - **Slider.** Beside the year slider: step back, play/pause and step forward buttons.
   Playing starts from the first year of the range when it is at the last, advances one
   year every 700 ms on a fixed timer whatever the drawing takes, and stops at the last
-  year of the range. Changing the measurement stops it. Every step writes the URL with
-  `history.replaceState` as in the site shell, so the address always names the year shown.
+  year of the range. Changing the measurement stops it; a one-year range cannot play. The
+  button's label says Play or Pause. At the ends of the range the step buttons are marked
+  `aria-disabled`, not disabled, so keyboard focus stays on them. The URL is written with
+  `history.replaceState` as in the site shell, 250 ms after the last change, as browsers
+  refuse many address changes in a short time (Safari throws after 100); so a dragged
+  slider writes it once it rests, and playing writes every year.
+- **Errors.** A measurement whose map file fails to load leaves the map on what it showed,
+  with a message over it until a later state draws. If the map cannot start, the
+  placeholder says why: no WebGL, or a failed load, with a link to the Countries page.
 - **Resizing** is MapLibre's own: it watches its container and redraws at the new size.
   Nothing is fetched or rebuilt. Until the visitor has moved the map, the world is fitted
   to the new size again.
@@ -103,9 +120,10 @@ sequenceDiagram
 
 ## Credits
 
-There is no basemap, so no tile credit. The boundary source's credit ("Made with Natural
-Earth", from the manifest's `naturalearth` source) is shown in the map's attribution
-control as well as the footer; Natural Earth's terms do not require it.
+There is no basemap, so no tile credit. The boundary file's credit, "Made with Natural
+Earth", is a constant beside its URL (`src/lib/map/boundaries.ts`), since the file ships
+with every build whatever the data set; it is shown in the map's attribution control, and
+the footer credits the manifest's sources. Natural Earth's terms do not require it.
 
 ## For later items
 

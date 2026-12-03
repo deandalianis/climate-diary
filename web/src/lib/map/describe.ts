@@ -29,18 +29,20 @@ export function formatAnomaly(anomaly: number, unit: string, digits: number): st
 
 /**
  * The value and anomaly of a country in a year (`8.1 °C, +1.4 °C against 1991–2020`), or
- * `No data` when the file has no shown value for it.
+ * `No data` when the array the map colours by (`field`) has nothing for it, so the text
+ * and the hatching agree.
  */
 export function describeValue(
   entry: MapEntry | undefined,
   firstYear: number,
   year: number,
   info: MeasurementInfo,
+  field: "anomaly" | "value",
 ): string {
   const value = entry ? valueIn(entry.value, firstYear, year) : null;
-  if (value === null) return "No data";
-  const parts = [formatValue(value, info.unit, info.decimals)];
   const anomaly = entry ? valueIn(entry.anomaly, firstYear, year) : null;
+  if ((field === "anomaly" ? anomaly : value) === null) return "No data";
+  const parts = value === null ? [] : [formatValue(value, info.unit, info.decimals)];
   if (anomaly !== null && info.anomaly_unit !== null)
     parts.push(
       `${formatAnomaly(anomaly, info.anomaly_unit, info.anomaly_decimals ?? info.decimals)} against 1991–2020`,

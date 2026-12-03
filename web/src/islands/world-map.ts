@@ -2,6 +2,7 @@
 // paint, so MapLibre and this file are chunks of their own, outside the page's script.
 import {
   AttributionControl,
+  type ErrorEvent,
   Map as MapLibreMap,
   setWorkerUrl,
   type ExpressionSpecification,
@@ -14,8 +15,9 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { FeatureCollection } from "geojson";
 import type { MapFile } from "../lib/data/schema";
 import type { MapState } from "../lib/map-state";
-import { colourStops, scaleFor, type ColourScale } from "../lib/map/colour";
+import { colourStops, MAP_COLOURS, scaleFor, type ColourScale } from "../lib/map/colour";
 import { describeValue, type MeasurementInfo } from "../lib/map/describe";
+import { BOUNDARIES_CREDIT } from "../lib/map/boundaries";
 import { loadMapFile } from "../lib/map/files";
 import { countryPath } from "../lib/paths";
 import { valueIn } from "../lib/years";
@@ -38,9 +40,7 @@ export interface WorldMapOptions {
   dataVersion: string;
   measurements: Readonly<Record<string, MeasurementInfo>>;
   /** Name of every code that has a page, from countries.json. */
-  names: Readonly<Record<string, string>>;
-  /** The boundary source's credit from the manifest, shown in the attribution control. */
-  attribution: string | null;
+  countryNames: Readonly<Record<string, string>>;
   /** Text shown on hover. */
   tooltip: HTMLElement;
   /** Polite live region naming the country selected with the keyboard. */
@@ -52,22 +52,15 @@ export interface WorldMap {
   show(state: MapState): Promise<void>;
 }
 
-/** A CSS colour of the page, such as `--bg`, as the browser resolved it. */
-function cssColour(container: HTMLElement, property: string): string {
+/** Whether the page is in its dark theme, from the lightness of its resolved background. */
+function isDark(container: HTMLElement): boolean {
   const probe = document.createElement("span");
-  probe.style.color = `var(${property})`;
+  probe.style.color = "var(--bg)";
   probe.hidden = true;
   container.append(probe);
   const colour = getComputedStyle(probe).color;
   probe.remove();
-  return colour;
-}
-
-/** Whether the page is in its dark theme, from the lightness of its background. */
-function isDark(container: HTMLElement): boolean {
-  const [r = 255, g = 255, b = 255] = (cssColour(container, "--bg").match(/[\d.]+/g) ?? []).map(
-    Number,
-  );
+  const [r = 255, g = 255, b = 255] = (colour.match(/[\d.]+/g) ?? []).map(Number);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128;
 }
 
@@ -81,7 +74,7 @@ function hatch(background: string, line: string): ImageData {
   context.fillStyle = background;
   context.fillRect(0, 0, size, size);
   context.strokeStyle = line;
-  context.lineWidth = 1;
+  context.lineWidth = 1.5;
   context.beginPath();
   // One diagonal and its two wrapped halves, so tiles join seamlessly.
   for (const offset of [-size, 0, size]) {
@@ -125,14 +118,10 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   const { container, tooltip, live } = options;
   await loadStyles();
   let dark = isDark(container);
-  const theme = () => ({
-    background: cssColour(container, "--surface-2"),
-    border: cssColour(container, "--bg"),
-    outline: cssColour(container, "--text"),
-    hatchBackground: cssColour(container, "--surface"),
-    hatchLine: cssColour(container, "--border"),
-  });
-  let colours = theme();
+  let colours = MAP_COLOURS[dark ? "dark" : "light"];
+  // The frame around the map's 3:2 box is the sea too.
+  const frame = container.parentElement;
+  if (frame) frame.style.background = colours.sea;
 
   const map = new MapLibreMap({
     container,
@@ -150,11 +139,11 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
           type: "geojson",
           data: options.boundaries,
           promoteId: "iso3",
-          ...(options.attribution ? { attribution: options.attribution } : {}),
+          attribution: BOUNDARIES_CREDIT,
         },
       },
       layers: [
-        { id: "background", type: "background", paint: { "background-color": colours.background } },
+        { id: "background", type: "background", paint: { "background-color": colours.sea } },
         // Every country, hatched; the value layer covers the ones with a value.
         { id: "no-data", type: "fill", source: SOURCE, paint: { "fill-pattern": HATCH } },
         {
@@ -194,12 +183,18 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
   map.addControl(new AttributionControl({ compact: true }), "bottom-right");
-  map.addImage(HATCH, hatch(colours.hatchBackground, colours.hatchLine));
+  map.addImage(HATCH, hatch(colours.hatchBase, colours.hatchLine));
 
   await new Promise<void>((resolve, reject) => {
-    map.once("load", () => resolve());
-    map.once("error", (event) => reject(event.error));
+    const failed = (event: ErrorEvent) => reject(event.error);
+    map.on("error", failed);
+    map.once("load", () => {
+      map.off("error", failed);
+      resolve();
+    });
   });
+  // With a listener, MapLibre no longer logs errors itself.
+  map.on("error", (event) => console.error(event.error));
   // The whole world fits the frame, and zooming out further would only show empty space.
   // Until the visitor moves the map, a new frame size (the window, or the map's styles
   // arriving after it was created) fits the world again; MapLibre itself only redraws.
@@ -227,10 +222,17 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     state ? options.measurements[state.measurement] : undefined;
 
   const describe = (code: string): string => {
-    const name = options.names[code] ?? code;
+    const name = options.countryNames[code] ?? code;
     const measurement = info();
-    if (!state || !file || file.first_year === null || !measurement) return name;
-    return `${name}, ${state.year}: ${describeValue(file.countries[code], file.first_year, state.year, measurement)}`;
+    if (!state || !file || !scale || file.first_year === null || !measurement) return name;
+    const text = describeValue(
+      file.countries[code],
+      file.first_year,
+      state.year,
+      measurement,
+      scale.field,
+    );
+    return `${name}, ${state.year}: ${text}`;
   };
 
   const setState = (code: string, values: Record<string, unknown>) =>
@@ -245,6 +247,8 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     for (const [code, entry] of Object.entries(file.countries))
       setState(code, { v: valueIn(entry[scale.field], file.first_year, state.year) });
     if (selected) live.textContent = describe(selected);
+    // A tooltip still over the map follows the year, even when the mouse rests.
+    if (hovered && !tooltip.hidden) tooltip.textContent = describe(hovered);
   };
 
   // Hover and click.
@@ -271,12 +275,12 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     const y = event.point.y + box.top - frame.top;
     const flip = event.point.x > container.clientWidth / 2;
     tooltip.style.transform = `translate(${flip ? `calc(${x - 12}px - 100%)` : `${x + 12}px`}, ${y + 12}px)`;
-    map.getCanvas().style.cursor = Object.hasOwn(options.names, code) ? "pointer" : "";
+    map.getCanvas().style.cursor = Object.hasOwn(options.countryNames, code) ? "pointer" : "";
   });
   map.on("mouseleave", "no-data", hideTooltip);
   map.on("click", "no-data", (event: MapLayerMouseEvent) => {
     const code = event.features?.[0]?.id;
-    if (typeof code === "string" && Object.hasOwn(options.names, code))
+    if (typeof code === "string" && Object.hasOwn(options.countryNames, code))
       location.assign(countryPath(code));
   });
 
@@ -309,18 +313,21 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   });
   canvas.addEventListener("keydown", (event) => {
     if (event.key !== "Enter") return;
-    if (!selected) select();
-    if (selected && Object.hasOwn(options.names, selected)) location.assign(countryPath(selected));
+    // Opens only a country already named to the visitor; after a mouse click on the map
+    // nothing is selected yet, so the first Enter selects and names it.
+    if (!selected) return select();
+    if (Object.hasOwn(options.countryNames, selected)) location.assign(countryPath(selected));
   });
 
-  // Theme: re-read the page's colours when the toggle or the system setting changes.
+  // Theme: switch colour sets when the toggle or the system setting changes.
   const retheme = () => {
     dark = isDark(container);
-    colours = theme();
-    map.setPaintProperty("background", "background-color", colours.background);
+    colours = MAP_COLOURS[dark ? "dark" : "light"];
+    if (frame) frame.style.background = colours.sea;
+    map.setPaintProperty("background", "background-color", colours.sea);
     map.setPaintProperty("borders", "line-color", colours.border);
     map.setPaintProperty("highlight", "line-color", colours.outline);
-    map.updateImage(HATCH, hatch(colours.hatchBackground, colours.hatchLine));
+    map.updateImage(HATCH, hatch(colours.hatchBase, colours.hatchLine));
     paint();
   };
   new MutationObserver(retheme).observe(document.documentElement, {
@@ -334,11 +341,13 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       const ticket = ++request;
       const changed = next.measurement !== state?.measurement;
       if (changed) {
+        // A failed load throws to the caller and leaves the map on what it showed.
         const loaded = await loadMapFile(options.dataVersion, next.measurement);
         // A later call has already moved on; it draws its own state.
         if (ticket !== request) return;
         map.removeFeatureState({ source: SOURCE });
         hovered = selected = null;
+        tooltip.hidden = true;
         file = loaded;
         scale = scaleFor(loaded);
         paint();

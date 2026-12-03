@@ -4,7 +4,9 @@
 // its URL. Run by hand after the pipeline's boundaries change:
 //   npm run boundaries [-- <path to boundaries.geojson>]
 // mapshaper runs through a pinned `npm exec`, as it pulls in native modules this site does
-// not need.
+// not need. It needs the network, and only mapshaper itself is pinned (its dependencies
+// are not locked); the output is committed and checked by tests/boundaries.test.ts, so a
+// different result shows as a diff.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
@@ -57,7 +59,9 @@ try {
     join(web, "src/lib/map/boundaries.ts"),
     `// Written by scripts/boundaries.mjs (npm run boundaries); do not edit.\n` +
       `/** The map's boundary file in public/, named by the first 12 hex digits of its SHA-256. */\n` +
-      `export const BOUNDARIES_URL = "/boundaries/${name}";\n`,
+      `export const BOUNDARIES_URL = "/boundaries/${name}";\n` +
+      `/** The boundary source's credit; the file ships with every build, whatever the data set. */\n` +
+      `export const BOUNDARIES_CREDIT = "Made with Natural Earth";\n`,
   );
   console.log(`Wrote public/boundaries/${name} (${bytes.length} bytes)`);
 } finally {

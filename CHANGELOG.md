@@ -1,0 +1,18 @@
+# Changelog
+
+Notable changes to Climate Diary are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+The revamp: the 2023 stack is being replaced by a static site fed by a reproducible
+data pipeline.
+
+### Added
+
+- A review of the 2023 codebase and an accepted
+  [architecture](docs/design/architecture.md) for the rebuild.
+- The new `pipeline/` (Python) and `web/` (Astro) projects, with one command that
+  runs every test suite.
+- Contributing guide, code of conduct, security policy, data and licence notices,
+  and issue and pull request templates.

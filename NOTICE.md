@@ -1,0 +1,41 @@
+# Licences and attributions
+
+## Code
+
+The code in this repository is released under the [MIT licence](LICENSE),
+Copyright (c) 2023 Dean Dalianis. Dependencies installed by the package managers keep
+their own licences. The MIT licence does not apply to the third-party material below.
+
+## Climate data
+
+Climate Diary uses the Global Summary of the Year from the NOAA National Centers for
+Environmental Information (NCEI):
+
+> Lawrimore, Jay; Ray, Ron; Applequist, Scott; Korzeniewski, Bryant; Menne,
+> Matthew J. (2016). Global Summary of the Year (GSOY), Version 1. NOAA National
+> Centers for Environmental Information.
+> [doi:10.7289/jwpf-y430](https://doi.org/10.7289/jwpf-y430)
+
+Anyone showing or sharing this data should credit NOAA NCEI as the source and must
+not suggest that NOAA endorses or is affiliated with their work. Charts, country
+values and trends are calculated by Climate Diary and are not NOAA products.
+
+## Country boundaries
+
+Country shapes come from [Natural Earth](https://www.naturalearthdata.com/), which is
+in the [public domain](https://www.naturalearthdata.com/about/terms-of-use/). Made
+with Natural Earth.
+
+This covers the copies in `diary/src/utils/geoData.js` and
+`geoDataCleaner/geoData.json`.
+
+## Services used by the 2023 site
+
+The 2023 frontend in `diary/` loads these at run time; none of their data is stored
+in this repository:
+
+- Map tiles: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors,
+  © [CARTO](https://carto.com/attributions).
+- Reverse geocoding: [Nominatim](https://nominatim.org/), with OpenStreetMap data
+  under the [ODbL](https://opendatacommons.org/licenses/odbl/).
+- Country details and flags: [REST Countries](https://restcountries.com/).

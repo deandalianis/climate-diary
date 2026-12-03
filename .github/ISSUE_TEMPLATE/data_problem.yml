@@ -1,0 +1,34 @@
+name: Data problem
+description: A climate value, trend, country or boundary looks wrong or is missing.
+labels: [bug]
+body:
+  - type: input
+    id: country
+    attributes:
+      label: Country or station
+    validations:
+      required: true
+  - type: input
+    id: measurement
+    attributes:
+      label: Measurement and years
+      placeholder: Average temperature, 1990-2000
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What looks wrong
+      description: The value shown and why you think it is wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source for comparison
+      description: A link to the NOAA record or another source, if you have one.
+  - type: input
+    id: where
+    attributes:
+      label: Where you saw it
+      description: Page address or downloaded file, and the data version if shown.

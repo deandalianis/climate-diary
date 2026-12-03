@@ -1,0 +1,20 @@
+name: Feature request
+description: Suggest something new or an improvement.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do
+      description: The question you are trying to answer or the task that is hard today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Suggested solution
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and data sources
+      description: Other ways to solve it, and any data source it would need with its licence.

@@ -20,7 +20,7 @@ npm run types     # regenerate src/lib/data/schema.ts after a change in ../pipel
 npm run sample    # regenerate the made-up sample set in sample-data/
 npm run data      # download the newest data release (or DATA_VERSION) into .data/release/
 npm run boundaries  # regenerate the map's boundary file from a local pipeline run
-npm run logo      # regenerate the lockups, favicons and web manifest from the logo's mark
+npm run logo      # regenerate the lockups, favicons, web manifest and icon addresses from the mark
 ```
 
 ## Data

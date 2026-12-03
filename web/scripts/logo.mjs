@@ -186,8 +186,7 @@ export function logoFiles() {
     [`${LOGO_DIR}/logo.svg`]: Buffer.from(lockup("light", false)),
     [`${LOGO_DIR}/logo-dark.svg`]: Buffer.from(lockup("dark", false)),
     [`${LOGO_DIR}/logo-mono.svg`]: Buffer.from(lockup("light", true)),
-    [`${LOGO_DIR}/icon-addresses.json`]: Buffer.from(`${JSON.stringify(addresses, null, 2)}
-`),
+    [`${LOGO_DIR}/icon-addresses.json`]: Buffer.from(`${JSON.stringify(addresses, null, 2)}\n`),
     ...Object.fromEntries(Object.entries(icons).map(([name, bytes]) => [`public/${name}`, bytes])),
     "public/site.webmanifest": Buffer.from(manifest),
   };

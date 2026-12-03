@@ -169,6 +169,12 @@ def trends(paths: list[Path]) -> pl.DataFrame:
     return round_fixed(table).sort("country", "measurement", "source", "period")
 
 
+def smoothed(paths: list[Path]) -> pl.DataFrame:
+    """The smoothed lines of the trends stage at `paths`, as one table."""
+    table = round_by_unit(_joined(paths), ["anomaly_smooth"], "anomaly_unit")
+    return table.sort("country", "measurement", "source", "year")
+
+
 def station_years(inputs: Inputs) -> pl.DataFrame:
     """Every value of the station sources, with `restricted` (restricted.is_restricted)."""
     table = restricted.station_years(inputs).collect()

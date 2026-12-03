@@ -86,11 +86,14 @@ def test_folder_has_the_layout_of_the_contract(published: Path) -> None:
         "series/SML.json",
         "series/WLD.json",
         "tables/cckp_era5-country-decadal.parquet",
+        "tables/cckp_era5-country-smoothed.parquet",
         "tables/cckp_era5-country-trends.parquet",
         "tables/country-decadal-restricted.parquet",
         "tables/country-decadal.parquet",
         "tables/country-series-restricted.parquet",
         "tables/country-series.parquet",
+        "tables/country-smoothed-restricted.parquet",
+        "tables/country-smoothed.parquet",
         "tables/country-trends-restricted.parquet",
         "tables/country-trends.parquet",
         "tables/station-years-restricted.parquet",
@@ -345,7 +348,11 @@ def test_fixture_trend_tables_have_the_trends_stage_layout(
     copy = Path(shutil.copytree(stage_outputs, tmp_path / "out"))
     trends_run(copy)
     write_era5_stages(copy)  # the comparison reads the new station trends
-    for name in ("gsoy-country-decadal.parquet", "gsoy-country-trends.parquet"):
+    for name in (
+        "gsoy-country-decadal.parquet",
+        "gsoy-country-trends.parquet",
+        "gsoy-country-smoothed.parquet",
+    ):
         real = pl.read_parquet_schema(copy / name)
         assert pl.read_parquet_schema(stage_outputs / name) == real, name
     run(copy, tmp_path / "publish", now=lambda: MOMENT)
@@ -453,6 +460,7 @@ def test_another_source_is_the_headline_where_the_station_series_has_too_little_
         countries,
         "2026.11.28",
         all_series=table,
+        smoothed=pl.read_parquet(published / "tables/country-smoothed.parquet"),
     )
     big = documents["BIG"]["measurements"]["temperature.mean"]
     assert big["source"] == "cckp_era5" and big["status"] == "shown"
@@ -536,6 +544,7 @@ def test_why_the_primary_source_is_missing(
         site.countries_document(chosen, info, {"BIG": "Big"}, {}),
         "2026.11.28",
         all_series=table,
+        smoothed=pl.read_parquet(published / "tables/country-smoothed.parquet"),
     )
     entry = documents["BIG"]["measurements"]["temperature.mean"]
     assert entry["source"] == "gsoy"
@@ -596,6 +605,8 @@ def test_each_file_names_the_sources_it_is_made_from(published: Path) -> None:
         assert sources[f"tables/station-years{suffix}.parquet"] == ["ghcnm", "gsoy"]
         assert sources[f"tables/country-decadal{suffix}.parquet"] == stations
         assert sources[f"tables/country-trends{suffix}.parquet"] == stations
+        assert sources[f"tables/country-smoothed{suffix}.parquet"] == stations
+    assert sources["tables/cckp_era5-country-smoothed.parquet"] == ["cckp_era5", "naturalearth"]
 
 
 def test_files_holding_station_values_are_not_free_for_commercial_use(published: Path) -> None:
@@ -643,6 +654,7 @@ def test_restricted_values_are_only_in_files_marked_restricted(published: Path) 
         "series/SML.json": ["ghcnm"],  # why GSOY stands in: GHCN-Monthly's shown years
         "tables/country-decadal-restricted.parquet": ["ghcnm", "gsoy"],
         "tables/country-series-restricted.parquet": ["ghcnm", "gsoy"],
+        "tables/country-smoothed-restricted.parquet": ["ghcnm", "gsoy"],
         "tables/country-trends-restricted.parquet": ["ghcnm", "gsoy"],
         "tables/station-years-restricted.parquet": ["ghcnm", "gsoy"],
     }
@@ -650,7 +662,7 @@ def test_restricted_values_are_only_in_files_marked_restricted(published: Path) 
 
 def test_a_series_with_one_restricted_value_is_restricted_as_a_whole(published: Path) -> None:
     key = ["source", "country", "measurement"]
-    for name in ("country-series", "country-decadal", "country-trends"):
+    for name in ("country-series", "country-decadal", "country-trends", "country-smoothed"):
         free = pl.read_parquet(published / f"tables/{name}.parquet")
         kept = pl.read_parquet(published / f"tables/{name}-restricted.parquet")
         assert free.join(kept.select(key).unique(), on=key, how="semi").is_empty(), name
@@ -977,4 +989,92 @@ def test_a_comparison_of_other_inputs_is_refused(tmp_path: Path, name: str) -> N
         run(stages, tmp_path / "publish")
     path.unlink()
     with pytest.raises(PublishError, match="climate-diary compare-era5"):
+        run(stages, tmp_path / "publish")
+
+
+def _smoothed_by_year(stages: Path, source: str, code: str, measurement: str) -> dict:
+    """The smoothed value and line of each year, as the trends stage wrote them."""
+    table = pl.read_parquet(stages / f"{source}-country-smoothed.parquet").filter(
+        (pl.col("country") == code) & (pl.col("measurement") == measurement)
+    )
+    return {row["year"]: (row["anomaly_smooth"], row["line"]) for row in table.to_dicts()}
+
+
+@pytest.mark.parametrize(
+    ("code", "measurement", "source", "decimals"),
+    [
+        ("BIG", "temperature.mean", "ghcnm", 2),
+        ("SML", "temperature.mean", "gsoy", 2),
+        ("BIG", "precipitation.total", "gsoy", 1),
+        ("NON", "temperature.mean", "cckp_era5", 2),
+    ],
+)
+def test_a_shown_series_carries_the_smoothed_line_of_its_own_source(
+    stage_outputs: Path, published: Path, code: str, measurement: str, source: str, decimals: int
+) -> None:
+    entry = read(published, f"series/{code}.json")["measurements"][measurement]
+    assert entry["source"] == source and entry["status"] == "shown"
+    expected = _smoothed_by_year(stage_outputs, source, code, measurement)
+    years = range(entry["first_year"], entry["first_year"] + len(entry["anomaly"]))
+    assert expected and set(expected) <= set(years)
+    assert len(entry["anomaly_smooth"]) == len(entry["smooth_line"]) == len(years)
+    for year, value, line in zip(years, entry["anomaly_smooth"], entry["smooth_line"], strict=True):
+        smooth, number = expected.get(year, (None, None))
+        assert line == number, year
+        assert value == (None if smooth is None else pytest.approx(smooth, abs=0.5 / 10**decimals))
+        assert value is None or value == round(value, decimals), year
+
+
+def test_only_series_with_a_trends_stage_have_the_smoothed_fields(published: Path) -> None:
+    heating = read(published, "series/BIG.json")["measurements"]["degree_days.heating"]
+    assert heating["status"] == "not_enough_data"
+    assert set(heating["anomaly_smooth"]) == set(heating["smooth_line"]) == {None}
+    assert len(heating["smooth_line"]) == len(heating["anomaly"])
+    co2 = read(published, "series/WLD.json")["measurements"]["co2.concentration.mauna_loa"]
+    assert "anomaly_smooth" not in co2 and "smooth_line" not in co2
+
+
+def test_the_series_schema_wants_both_smoothed_fields(published: Path) -> None:
+    document = read(published, "series/BIG.json")
+    del document["measurements"]["temperature.mean"]["smooth_line"]
+    assert list(Draft202012Validator(SCHEMAS["series"]).iter_errors(document))
+
+
+def test_smoothed_tables_are_rounded_split_and_complete(
+    stage_outputs: Path, published: Path
+) -> None:
+    free = pl.read_parquet(published / "tables/country-smoothed.parquet")
+    kept = pl.read_parquet(published / "tables/country-smoothed-restricted.parquet")
+    era5 = pl.read_parquet(published / "tables/cckp_era5-country-smoothed.parquet")
+    for source, table in (("stations", pl.concat([free, kept])), ("cckp_era5", era5)):
+        names = ("gsoy", "ghcnm") if source == "stations" else ("cckp_era5",)
+        written = pl.concat(
+            [pl.read_parquet(stage_outputs / f"{name}-country-smoothed.parquet") for name in names]
+        )
+        assert table.height == written.height and table.schema == written.schema
+    celsius = era5["anomaly_smooth"]
+    assert celsius.len() and (celsius == celsius.round(2)).all()
+    share = kept.filter(pl.col("anomaly_unit") == "% of normal")["anomaly_smooth"]
+    assert share.len() and (share == share.round(1)).all()
+    key = ["country", "measurement", "source", "year"]
+    assert free.equals(free.sort(key))
+
+
+@pytest.mark.parametrize("source", ["gsoy", "cckp_era5"])
+def test_a_changed_smoothed_table_stops_the_run(tmp_path: Path, source: str) -> None:
+    stages = write_stage_outputs(tmp_path / "out")
+    path = stages / f"{source}-country-smoothed.parquet"
+    pl.read_parquet(path).with_columns(anomaly_smooth=pl.lit(9.0)).write_parquet(path)
+    with pytest.raises(PublishError, match=f"does not match {source}-country-trends-report.json"):
+        run(stages, tmp_path / "publish")
+    assert not (tmp_path / "publish").exists()
+
+
+def test_a_trends_run_without_smoothed_lines_is_refused(tmp_path: Path) -> None:
+    stages = write_stage_outputs(tmp_path / "out")
+    report_path = stages / "gsoy-country-trends-report.json"
+    report = json.loads(report_path.read_text("utf-8"))
+    del report["outputs"]["gsoy-country-smoothed.parquet"]
+    report_path.write_text(json.dumps(report), encoding="utf-8")
+    with pytest.raises(PublishError, match="run `climate-diary trends`"):
         run(stages, tmp_path / "publish")

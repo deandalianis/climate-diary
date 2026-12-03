@@ -378,6 +378,14 @@ export interface Series {
        */
       anomaly_high: (number | null)[];
       /**
+       * Station-derived and ERA5 series: the smoothed (LOWESS) line of this series' anomalies in anomaly_unit, a guide for the eye; null where not shown or in no line
+       */
+      anomaly_smooth?: (number | null)[];
+      /**
+       * The number of the line each year of anomaly_smooth belongs to; join the points of one number only
+       */
+      smooth_line?: (number | null)[];
+      /**
        * Source series only: the source's own uncertainty, in unit
        */
       uncertainty?: (number | null)[];

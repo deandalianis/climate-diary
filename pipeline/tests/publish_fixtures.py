@@ -16,6 +16,8 @@ from climate_diary.sources.cckp_cmip6.levels.run import run as cckp_levels
 from climate_diary.sources.cckp_cmip6.parse import PERCENTILES, PERIODS, SCENARIOS
 from climate_diary.sources.cckp_cmip6.run import run as cckp_cmip6
 from climate_diary.sources.cckp_era5.compare import run as compare_era5
+from climate_diary.trends.method import load_method
+from climate_diary.trends.run import compute
 from climate_diary.trends.run import run as trends_run
 
 COUNTRIES = [
@@ -339,8 +341,11 @@ def write_era5_stages(out: Path) -> None:
 
 
 def write_trends(out: Path, source: str = "gsoy", *, since_given: bool = False) -> None:
-    """Decadal and trend tables in the layout CLIMATEDIARY-17 writes, from the yearly table."""
-    yearly = pl.read_parquet(out / f"{source}-country-yearly.parquet").filter(pl.col("shown"))
+    """Decadal and trend tables in the layout CLIMATEDIARY-17 writes, from the yearly table,
+    and the smoothed lines as the trends stage computes them."""
+    every_year = pl.read_parquet(out / f"{source}-country-yearly.parquet")
+    compute(every_year, load_method())[2].write_parquet(out / f"{source}-country-smoothed.parquet")
+    yearly = every_year.filter(pl.col("shown"))
     keys = ["source", "country", "measurement", "unit", "anomaly_unit"]
     decades = (
         yearly.with_columns(
@@ -459,6 +464,7 @@ def write_trends(out: Path, source: str = "gsoy", *, since_given: bool = False) 
                 for name in (
                     f"{source}-country-decadal.parquet",
                     f"{source}-country-trends.parquet",
+                    f"{source}-country-smoothed.parquet",
                 )
             },
         },

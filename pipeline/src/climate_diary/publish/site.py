@@ -22,6 +22,7 @@ from climate_diary.measurements import load_measurements
 from climate_diary.publish.inputs import PublishError
 from climate_diary.publish.tables import load_precision
 from climate_diary.sources.cckp_era5 import SOURCE as ERA5
+from climate_diary.trends.gridded import GRIDDED_SOURCES
 
 SCHEMA_VERSION = 1
 PAGE_MIN_SHOWN_YEARS = SHOWN_YEARS_FOR_A_PAGE  # fewer shown years: no country page series
@@ -374,17 +375,20 @@ def series_documents(
     data_version: str,
     *,
     all_series: pl.DataFrame,
+    smoothed: pl.DataFrame,
     trends_differ: Mapping[tuple[str, str, str], bool | None] | None = None,
 ) -> dict[str, dict[str, object]]:
     """One document per code with rows: `series` is what `site_series` chose of
     `all_series`, which also gives the comparison lines and the station series another
-    source stands in for."""
+    source stands in for. `smoothed` holds the smoothed lines of every series the trends
+    stage ran on."""
     station_series = _station_series(all_series)
     beside = _own_lines(all_series)
     # Decades and trends of the shown series' own source only: never a mix of two series
     keys = ("country", "measurement", "source")
     decades = {key: rows for key, rows in decadal.group_by(*keys)}
     trend_rows = {key: rows for key, rows in trends.group_by(*keys)}
+    smooth_rows = {key: rows for key, rows in smoothed.group_by(*keys)}
     documents: dict[str, dict[str, object]] = {}
     for (code, measurement), rows in series.group_by("country", "measurement", maintain_order=True):
         m = info[measurement]
@@ -451,6 +455,12 @@ def series_documents(
                     measurement, station_series[code, measurement]
                 )
         source = rows["source"][0]
+        # Series the trends stage runs on have a smoothed line; the CO2 and sea ice have none
+        if derived or source in GRIDDED_SOURCES:
+            line = smooth_rows.get((code, measurement, source)) if visible else None
+            of_year = {} if line is None else {row["year"]: row for row in line.to_dicts()}
+            entry["anomaly_smooth"] = _column(of_year, years, "anomaly_smooth", anomaly_decimals)
+            entry["smooth_line"] = _counts(of_year, years, "line")
         periods = decades.get((code, measurement, source)) if visible else None
         entry["decades"] = _periods(periods, "decade", m)
         entry["normals"] = _periods(periods, "normal", m)

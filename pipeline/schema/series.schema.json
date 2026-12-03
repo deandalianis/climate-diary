@@ -108,6 +108,21 @@
             },
             "description": "Upper end of the 95 % band"
           },
+          "anomaly_smooth": {
+            "type": "array",
+            "items": {
+              "type": ["number", "null"]
+            },
+            "description": "Station-derived and ERA5 series: the smoothed (LOWESS) line of this series' anomalies in anomaly_unit, a guide for the eye; null where not shown or in no line"
+          },
+          "smooth_line": {
+            "type": "array",
+            "items": {
+              "type": ["integer", "null"],
+              "minimum": 1
+            },
+            "description": "The number of the line each year of anomaly_smooth belongs to; join the points of one number only"
+          },
           "uncertainty": {
             "type": "array",
             "items": {
@@ -302,6 +317,10 @@
               }
             }
           }
+        },
+        "dependentRequired": {
+          "anomaly_smooth": ["smooth_line"],
+          "smooth_line": ["anomaly_smooth"]
         },
         "oneOf": [
           {

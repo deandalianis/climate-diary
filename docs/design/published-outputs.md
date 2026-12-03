@@ -17,11 +17,11 @@ versions and the release.
 ```mermaid
 flowchart LR
   yearly["&lt;station source&gt;-country-yearly.parquet<br/>(gsoy, ghcnm)"] --> pub
-  dec["&lt;station source&gt;-country-decadal.parquet<br/>and -trends.parquet"] --> pub
+  dec["&lt;station source&gt;-country-decadal.parquet,<br/>-trends and -smoothed.parquet"] --> pub
   quality["&lt;station source&gt;-quality.parquet"] --> pub
   inv["stations.parquet<br/>boundaries.geojson"] --> pub
   other["&lt;source&gt;-country-series.parquet<br/>(NOAA GML, NSIDC, ERA5)"] --> pub
-  era5["cckp_era5-country-yearly.parquet,<br/>-decadal and -trends,<br/>cckp_era5-comparison.json"] --> pub
+  era5["cckp_era5-country-yearly.parquet,<br/>-decadal, -trends and -smoothed,<br/>cckp_era5-comparison.json"] --> pub
   proj["cckp_cmip6-country-projections.parquet<br/>and -warming-levels.parquet<br/>(if made)"] --> pub
   pub["climate-diary publish<br/>check, round, shape"] --> set["data/publish/&lt;version&gt;/<br/>manifest, JSON, Parquet"]
   set --> rel["climate-diary release<br/>GitHub release data-&lt;version&gt;"]
@@ -35,8 +35,9 @@ into place last, so a folder named after a version is always complete. The code 
 `pipeline/src/climate_diary/publish/`.
 
 Where there is an ERA5 country series, the run also needs `trends --source cckp_era5` and
-`compare-era5` (CLIMATEDIARY-61). The ERA5 yearly, decadal and trend tables are checked
-against that trends report, and the report must name this series table and the station
+`compare-era5` (CLIMATEDIARY-61). The ERA5 yearly, decadal, trend and smoothed tables are
+checked against that trends report (as the station sources' decadal, trend and smoothed
+tables are against theirs), and the report must name this series table and the station
 trends table its window since 1971 ends with. `cckp_era5-comparison.json` has no report of
 its own: the SHA-256 of its `inputs` must be those of the series, yearly and trends tables
 this run reads.
@@ -177,9 +178,10 @@ CLIMATEDIARY-52). The code is `publish/restricted.py`.
   scenario values and warming levels: they are computed from it. An offset from ERA5 never
   restricts them.
 - **Tables.** Each table of values has a restricted counterpart, `<table>-restricted.parquet`,
-  with the same columns: `station-years` row by row, `country-series`, `country-decadal`
-  and `country-trends` series by series, the two projection tables country by country (by
-  the series that gave the offset). The free table holds none of those rows.
+  with the same columns: `station-years` row by row; `country-series`, `country-decadal`,
+  `country-trends` and `country-smoothed` series by series; the two projection tables
+  country by country (by the series that gave the offset). The free table holds none of
+  those rows.
   `stations.parquet` holds names, places and year ranges, no values, and is not split.
   Every table states its terms in its Parquet key-value metadata, so a download read
   without the manifest still says them: `climate_diary.licences`,
@@ -214,8 +216,8 @@ The sources of a file:
 | `countries.json` | The sources of the series the site shows, the station sources (station counts), `cckp_era5` where a country has `trends_differ`, and `naturalearth` |
 | `measurements.json` | Every source with a country series |
 | `tables/station-years.parquet` and `-restricted` | The station sources |
-| `tables/stations.parquet`, `country-decadal.parquet`, `country-trends.parquet`, and the last two's `-restricted` | The station sources and `naturalearth` |
-| `tables/cckp_era5-country-decadal.parquet`, `cckp_era5-country-trends.parquet` | `cckp_era5` and `naturalearth` |
+| `tables/stations.parquet`, `country-decadal.parquet`, `country-trends.parquet`, `country-smoothed.parquet`, and the last three's `-restricted` | The station sources and `naturalearth` |
+| `tables/cckp_era5-country-decadal.parquet`, `cckp_era5-country-trends.parquet`, `cckp_era5-country-smoothed.parquet` | `cckp_era5` and `naturalearth` |
 | `tables/country-series.parquet` and `-restricted` | Every source with a country series, and `naturalearth` |
 | `projections/<CODE>.json` | `cckp_cmip6`, the source that gave the country's offset, and `naturalearth` |
 | `tables/cckp_cmip6-country-projections.parquet`, `cckp_cmip6-warming-levels.parquet` and their `-restricted` | `cckp_cmip6`, every source that gave an offset in the table, and `naturalearth` |
@@ -245,8 +247,11 @@ data/publish/2026.11.28/
   tables/country-decadal-restricted.parquet
   tables/country-trends.parquet
   tables/country-trends-restricted.parquet
+  tables/country-smoothed.parquet
+  tables/country-smoothed-restricted.parquet
   tables/cckp_era5-country-decadal.parquet
   tables/cckp_era5-country-trends.parquet
+  tables/cckp_era5-country-smoothed.parquet
   projections/<CODE>.json   one per country with projections; only when they were made
   tables/cckp_cmip6-country-projections.parquet
   tables/cckp_cmip6-country-projections-restricted.parquet
@@ -356,6 +361,7 @@ Each entry:
 | `first_year` | Year of the first array entry |
 | `value` | Country value in `unit`; `null` where the year is not shown |
 | `anomaly`, `anomaly_low`, `anomaly_high` | Anomaly against 1991–2020 and its 95 % band, in `anomaly_unit`; `null` where not shown or not available |
+| `anomaly_smooth`, `smooth_line` | Station-derived and ERA5 series: the [smoothed line](country-trends.md#the-smoothed-line) the trends stage wrote for the entry's own `source`, in `anomaly_unit` and rounded as anomalies are, and the number of the line each year belongs to; a chart joins the points of one number only. Both `null` where the year is not shown or is in no line (a stretch too short for one), and throughout for a series whose status is not `shown`. The CO2 and sea ice series do not have the two fields, and comparison lines carry none |
 | `uncertainty` | Source series only: the source's own uncertainty (NOAA GML), or `null` |
 | `stations`, `boxes` | Station-derived only: stations and grid boxes behind each year, also where not shown (the bar under the chart) |
 | `reason` | Station-derived only: why a year is not shown, one of the reasons in [country yearly series](country-yearly-series.md) (the schema lists them, and a test keeps the list equal to the aggregate stage's), `null` where shown |
@@ -411,7 +417,8 @@ above. The rows that hold or are computed from restricted values are in the
 | `country-series.parquet` | One per source, code, measurement and year | `source`, `country`, `measurement`, `year`, `value`, `unit`, `uncertainty`, `anomaly`, `anomaly_unit`, `anomaly_low`, `anomaly_high`, `normal`, `stations`, `boxes`, `boxes_ever`, `coverage`, `shown`, `reason`. Station-derived rows as in [country yearly series](country-yearly-series.md); source series have the station columns empty and `shown` true, except an ERA5 series without a baseline; ERA5's anomalies and normal are those of `cckp_era5-country-yearly.parquet`, the CO2 and sea ice series have none |
 | `country-decadal.parquet` | One per station source, code, measurement and period (decade or 30-year normal), given or not | As the trends stage writes it ([decadal values and trends](country-trends.md)): `kind`, `first_year`, `last_year`, `years`, `value`, `anomaly`, `change`, `given`, `reason` |
 | `country-trends.parquet` | One per station source, code, measurement and period (`since_1971`, `record`) | As the trends stage writes it: the OLS `rate` per decade with its 95 % interval, `theil_sen`, `r1`, `n_eff`, `given`, `reason` |
-| `cckp_era5-country-decadal.parquet`, `cckp_era5-country-trends.parquet` | As the two above, for ERA5 | The same columns. In tables of their own, so that ERA5's CC BY 4.0, commercial use included, applies to them and not the terms of the station sources |
+| `country-smoothed.parquet` | One per station source, code, measurement and shown year with an anomaly | As the trends stage writes it ([the smoothed line](country-trends.md#the-tables)): `year`, `anomaly_smooth` (rounded as anomalies are), `anomaly_unit`, `line`, both values empty where the year is in no line |
+| `cckp_era5-country-decadal.parquet`, `cckp_era5-country-trends.parquet`, `cckp_era5-country-smoothed.parquet` | As the three above, for ERA5 | The same columns. In tables of their own, so that ERA5's CC BY 4.0, commercial use included, applies to them and not the terms of the station sources |
 
 ## Projections
 
@@ -518,6 +525,10 @@ release.
 
 ## Decisions
 
+- 2026-12-03, CLIMATEDIARY-63: the smoothed lines of the trends stage are published, in
+  the series files and in tables of their own, split and licensed as the decades and trends
+  are. A series file carries the line of its shown series only, not of comparison lines.
+  The new fields are optional and `schema_version` stays 1.
 - 2026-12-03, CLIMATEDIARY-59: the CMIP6 scenario values and warming levels are published
   in files of their own, only when they were made; a country whose offset comes from a
   restricted series has its projections in the restricted files. The new files and the

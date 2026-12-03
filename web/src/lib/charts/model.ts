@@ -96,8 +96,8 @@ export interface ChartModel {
   decades: DecadeMark[];
   trend: TrendLine | null;
   /**
-   * The smoothed (LOWESS) line, once the set holds it (CLIMATEDIARY-63); until then
-   * always `null`, and the chart draws none.
+   * The smoothed (LOWESS) line, which the series files carry and the chart does not draw
+   * yet (CLIMATEDIARY-81): always `null`.
    */
   smooth: null;
   summary: string[];

@@ -154,6 +154,7 @@ polynomial degrees, for the reasons in its "Decades and trends" section and in
 ## The smoothed line
 
 Charts draw it over the yearly anomalies as a guide for the eye; no number is read from it.
+The [published outputs](published-outputs.md#seriescodejson) carry it.
 It is LOWESS (W. S. Cleveland, "Robust locally weighted regression and smoothing
 scatterplots", *JASA* 74, 1979): at each shown year, a straight line fitted by least squares
 to the shown anomalies around it, with tricube weights (1 − (d / h)³)³ for a year d years

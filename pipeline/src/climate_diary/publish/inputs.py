@@ -30,6 +30,7 @@ YEARLY_REPORT = "{source}-country-yearly-report.json"
 DECADAL = "{source}-country-decadal.parquet"
 TRENDS = "{source}-country-trends.parquet"
 TRENDS_REPORT = "{source}-country-trends-report.json"
+SMOOTHED = "{source}-country-smoothed.parquet"
 QUALITY = "{source}-quality.parquet"
 QUALITY_REPORT = "{source}-quality-report.json"
 SOURCE_REPORT = "{source}-report.json"
@@ -76,7 +77,7 @@ class Inputs:
     files: dict[str, Path] = field(default_factory=dict)  # role -> path
     stations: dict[str, dict[str, Path]] = field(default_factory=dict)  # source -> role -> path
     series: dict[str, Path] = field(default_factory=dict)  # source -> country-series table
-    # gridded source -> role (yearly, decadal, trends) -> path
+    # gridded source -> role (yearly, decadal, trends, smoothed) -> path
     gridded: dict[str, dict[str, Path]] = field(default_factory=dict)
     # (country, measurement, station source) -> whether that station series' trend since
     # 1971 differs from ERA5's (compare-era5); None where one of the two has no trend
@@ -167,6 +168,7 @@ def _station_source(inputs: Inputs, source: str) -> None:
             ("quality", QUALITY),
             ("decadal", DECADAL),
             ("trends", TRENDS),
+            ("smoothed", SMOOTHED),
         )
     }
     yearly_name, quality_name, trends_name, source_name = (
@@ -185,6 +187,7 @@ def _station_source(inputs: Inputs, source: str) -> None:
         "quality": _checked(data_dir, names["quality"], quality_report, quality_name, quality),
         "decadal": _checked(data_dir, names["decadal"], trends_report, trends_name, trends),
         "trends": _checked(data_dir, names["trends"], trends_report, trends_name, trends),
+        "smoothed": _checked(data_dir, names["smoothed"], trends_report, trends_name, trends),
     }
     try:
         aggregated = yearly_report["inputs"]["files"]
@@ -208,8 +211,8 @@ def _station_source(inputs: Inputs, source: str) -> None:
         )
     if not _mentions(trends_report.get("inputs"), sha256(files["yearly"])):
         raise PublishError(
-            f"{names['decadal']} and {names['trends']} were not computed from this "
-            f"{names['yearly']}; run `{trends}`"
+            f"{names['decadal']}, {names['trends']} and {names['smoothed']} were not computed "
+            f"from this {names['yearly']}; run `{trends}`"
         )
     if "partial" in statuses:
         raise PublishError(
@@ -222,16 +225,21 @@ def _station_source(inputs: Inputs, source: str) -> None:
 
 
 def _gridded_source(inputs: Inputs, source: str) -> None:
-    """The anomalies, decades and trends the trends stage computed from a gridded source's
-    country series, checked to come from this series and these station trends (the end of
-    the window since 1971 is theirs)."""
+    """The anomalies, decades, trends and smoothed lines the trends stage computed from a
+    gridded source's country series, checked to come from this series and these station
+    trends (the end of the window since 1971 is theirs)."""
     data_dir = inputs.data_dir
     report_name = TRENDS_REPORT.format(source=source)
     command = f"climate-diary trends --source {source}"
     report = _report(data_dir, report_name, command)
     files = {
         role: _checked(data_dir, template.format(source=source), report, report_name, command)
-        for role, template in (("yearly", YEARLY), ("decadal", DECADAL), ("trends", TRENDS))
+        for role, template in (
+            ("yearly", YEARLY),
+            ("decadal", DECADAL),
+            ("trends", TRENDS),
+            ("smoothed", SMOOTHED),
+        )
     }
     series = inputs.series[source]
     try:

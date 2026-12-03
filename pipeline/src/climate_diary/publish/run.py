@@ -25,10 +25,12 @@ TABLES = {
     "country_series": "tables/country-series.parquet",
     "decadal": "tables/country-decadal.parquet",
     "trends": "tables/country-trends.parquet",
+    "smoothed": "tables/country-smoothed.parquet",
 }
 GRIDDED_TABLES = {
     "decadal": "tables/{source}-country-decadal.parquet",
     "trends": "tables/{source}-country-trends.parquet",
+    "smoothed": "tables/{source}-country-smoothed.parquet",
 }
 RESTRICTED_SUFFIX = licences.RESTRICTED_TABLE
 
@@ -141,12 +143,22 @@ def build(inputs: Inputs, version: str) -> Build:
     series = site.site_series(all_series)
     decadal = tables.decadal([files["decadal"] for files in inputs.stations.values()])
     trends = tables.trends([files["trends"] for files in inputs.stations.values()])
+    smoothed = tables.smoothed([files["smoothed"] for files in inputs.stations.values()])
     gridded = {
-        source: (tables.decadal([files["decadal"]]), tables.trends([files["trends"]]))
+        source: {
+            "decadal": tables.decadal([files["decadal"]]),
+            "trends": tables.trends([files["trends"]]),
+            "smoothed": tables.smoothed([files["smoothed"]]),
+        }
         for source, files in sorted(inputs.gridded.items())
     }
-    every_decadal = pl.concat([decadal, *(d for d, _ in gridded.values())], how="diagonal_relaxed")
-    every_trend = pl.concat([trends, *(t for _, t in gridded.values())], how="diagonal_relaxed")
+
+    def every(role: str, stations: pl.DataFrame) -> pl.DataFrame:
+        """A table of the station sources with that of every gridded source."""
+        return pl.concat([stations, *(g[role] for g in gridded.values())], how="diagonal_relaxed")
+
+    every_decadal, every_trend = every("decadal", decadal), every("trends", trends)
+    every_smoothed = every("smoothed", smoothed)
     info = site.measurement_info(all_series)
     names, stations = _countries(inputs)
     countries = site.countries_document(
@@ -194,6 +206,7 @@ def build(inputs: Inputs, version: str) -> Build:
         countries,
         version,
         all_series=all_series,
+        smoothed=every_smoothed,
         trends_differ=inputs.trends_differ,
     ).items():
         add(
@@ -241,11 +254,13 @@ def build(inputs: Inputs, version: str) -> Build:
     add_split(TABLES["country_series"], all_series, series_sources | {licences.BOUNDARIES})
     add_split(TABLES["decadal"], decadal, with_shapes)
     add_split(TABLES["trends"], trends, with_shapes)
-    # A gridded source's decades and trends in tables of its own, under its own licence
-    for source, (periods, fitted) in gridded.items():
+    add_split(TABLES["smoothed"], smoothed, with_shapes)
+    # A gridded source's decades, trends and smoothed lines in tables of its own, under
+    # its own licence
+    for source, own in gridded.items():
         made_from = {source, licences.BOUNDARIES}
-        add(GRIDDED_TABLES["decadal"].format(source=source), periods, made_from)
-        add(GRIDDED_TABLES["trends"].format(source=source), fitted, made_from)
+        for role, table in own.items():
+            add(GRIDDED_TABLES[role].format(source=source), table, made_from)
     if "scenarios" in inputs.projections:
         _add_projections(inputs, version, countries, keys, add)
     return Build(out, sources, restricted_in, info)

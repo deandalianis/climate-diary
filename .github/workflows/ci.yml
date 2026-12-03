@@ -24,7 +24,8 @@ jobs:
   ci:
     name: Test, lint and build
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The browser tests may take eight (docs/design/end-to-end-tests.md, "Time limits").
+    timeout-minutes: 20
     env:
       ASTRO_TELEMETRY_DISABLED: "1"
     steps:

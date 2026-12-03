@@ -1,6 +1,7 @@
 // The end-to-end tests of the main journeys (tests/e2e/): the site is built from the
 // committed sample set, served with `astro preview` and visited in Chromium, on a desktop
 // and on a phone-sized viewport. `npm run test:e2e` runs them.
+import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
 import { defineConfig, devices } from "@playwright/test";
 
@@ -18,14 +19,15 @@ export default defineConfig({
   testDir: "tests/e2e",
   forbidOnly: !!process.env["CI"],
   fullyParallel: true,
-  // Each page draws the map in software; more at once is slower, not faster.
-  workers: 2,
+  // Each page draws the map in software on every processor it gets. On the four of a CI
+  // runner two pages at once each take twice as long, so below eight they run one at a time.
+  workers: availableParallelism() < 8 ? 1 : 2,
   reporter: "list",
   // The map is drawn without a graphics card, which is slow on a small CI machine.
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  // Stops a hung run well inside the two minutes the whole suite may take.
-  globalTimeout: 110_000,
+  // Stops a hung run (docs/design/end-to-end-tests.md, "Time limits").
+  globalTimeout: 480_000,
   use: {
     baseURL: url,
     trace: "retain-on-failure",

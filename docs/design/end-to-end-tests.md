@@ -35,7 +35,33 @@ fails on any script or console error in the browser.
 - Expected values come from the sample set; a change to `scripts/sample-set.mjs` may need
   one here.
 
-The whole run must stay under two minutes; the configuration stops it at 110 seconds.
+## Time limits
+
+| Limit            | Value      | Where                                 |
+| ---------------- | ---------- | ------------------------------------- |
+| One test         | 60 s       | `timeout` in `playwright.config.ts`   |
+| The whole run    | 8 minutes  | `globalTimeout`, same file            |
+| The whole CI job | 20 minutes | `timeout-minutes` of `ci` in `ci.yml` |
+
+The map is drawn in software, which takes every processor it is given, so the number of
+tests running at once follows the machine: one below eight logical processors, as on
+GitHub's runners (four), and two from eight up, as before; that threshold was not measured.
+Measured on a CI runner (28 tests, CLIMATEDIARY-99, 2026-12-04), two runs each:
+
+| Workers | The run            | Longest test | Failures      |
+| ------- | ------------------ | ------------ | ------------- |
+| 1       | 3.1 and 3.6 min    | 28 s         | none          |
+| 2       | 3.5 and 3.6 min    | 57 s         | 1 in one run  |
+| 3       | 2.5 and 3.2 min    | 60 s         | 4 and 7       |
+| 4       | 2.8 min, both runs | 66 s         | 8 in each run |
+
+(How long a run with failures takes depends on what failed.) Two at once take about as long
+as one after the other and leave the longest test almost no room under its limit. With one,
+the longest uses under half of it. With the tests CLIMATEDIARY-98 adds, the run is expected
+to take about five minutes (estimated from their local times), which leaves about three for
+new ones. When the suite nears the limit, split it over two runners (Playwright's `--shard`)
+rather than add workers. The job's limit covers a full run, the other steps (about two
+minutes) and a slow installation of the browser, which once took seven.
 
 ## Setup
 

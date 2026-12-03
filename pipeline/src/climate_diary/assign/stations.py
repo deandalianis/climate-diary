@@ -11,9 +11,9 @@ from collections.abc import Sequence
 import numpy as np
 import polars as pl
 import shapely
-from pyproj import Geod
+from pyproj import Geod, Transformer
 from shapely import STRtree
-from shapely.geometry import Point
+from shapely.geometry import Point, box
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import nearest_points
 
@@ -62,6 +62,11 @@ ASSIGNED_COLUMNS = pl.Schema(
 )
 
 
+KM_PER_DEGREE_LATITUDE = 110.5  # a little under the shortest, at the equator (110.57)
+KM_PER_DEGREE_LONGITUDE = 111.4  # a little over the longest, at the equator (111.32)
+DENSIFY_DEGREES = 0.01  # edge length before projecting, so straight edges stay straight
+
+
 def _shifts(longitude: float) -> tuple[float, ...]:
     """Longitude shifts that reach polygons across the 180th meridian."""
     if longitude > 170:
@@ -71,10 +76,61 @@ def _shifts(longitude: float) -> tuple[float, ...]:
     return (0.0,)
 
 
-def _geodesic_km(point: Point, geometry: BaseGeometry) -> float:
-    """Distance on the ellipsoid from a point to the polygon's nearest point in degrees."""
-    near = nearest_points(point, geometry)[1]
-    return GEOD.inv(point.x, point.y, near.x, near.y)[2] / 1000
+def _upper_bound_km(longitude: float, latitude: float, geometry: BaseGeometry) -> float:
+    """The geodesic length to the polygon point nearest in degrees: at least the true distance."""
+    lengths = []
+    for shift in _shifts(longitude):
+        point = Point(longitude + shift, latitude)
+        near = nearest_points(point, geometry)[1]
+        lengths.append(GEOD.inv(point.x, point.y, near.x, near.y)[2] / 1000)
+    return min(lengths)
+
+
+def _windows(longitude: float, latitude: float, km: float) -> list[BaseGeometry]:
+    """Longitude-latitude boxes that hold every point within `km` of the station."""
+    reach = km / KM_PER_DEGREE_LATITUDE + 0.01
+    south, north = max(latitude - reach, -90.0), min(latitude + reach, 90.0)
+    if north >= 90 or south <= -90:
+        return [box(-180, south, 180, north)]
+    widest = math.cos(math.radians(max(abs(south), abs(north))))
+    spread = km / (KM_PER_DEGREE_LONGITUDE * widest) + 0.01
+    if spread >= 180:
+        return [box(-180, south, 180, north)]
+    west, east = longitude - spread, longitude + spread
+    windows = [box(max(west, -180), south, min(east, 180), north)]
+    if west < -180:
+        windows.append(box(west + 360, south, 180, north))
+    if east > 180:
+        windows.append(box(-180, south, east - 360, north))
+    return windows
+
+
+def _geodesic_km(
+    longitude: float, latitude: float, geometry: BaseGeometry, windows: list[BaseGeometry]
+) -> float:
+    """Shortest geodesic distance from the station to the polygon's part in `windows`.
+
+    The part is projected azimuthal equidistant around the station, where distances
+    from the station are geodesic; its edges are first cut into 0.01° pieces.
+    """
+    parts = [geometry.intersection(window) for window in windows]
+    parts = [part for part in parts if not part.is_empty]
+    if not parts:
+        return math.inf
+    projection = Transformer.from_crs(
+        "EPSG:4326",
+        f"+proj=aeqd +lat_0={latitude} +lon_0={longitude} +ellps=WGS84 +units=m",
+        always_xy=True,
+    )
+
+    def project(coordinates: np.ndarray) -> np.ndarray:
+        x, y = projection.transform(coordinates[:, 0], coordinates[:, 1])
+        return np.column_stack([x, y])
+
+    projected = shapely.transform(
+        shapely.segmentize(shapely.union_all(parts), DENSIFY_DEGREES), project
+    )
+    return float(Point(0, 0).distance(projected)) / 1000
 
 
 class Locator:
@@ -100,28 +156,28 @@ class Locator:
         geometry = self.geometries[index]
         if geometry.intersects(Point(longitude, latitude)):
             return 0.0
-        return min(
-            _geodesic_km(Point(longitude + shift, latitude), geometry)
-            for shift in _shifts(longitude)
-        )
+        bound = _upper_bound_km(longitude, latitude, geometry)
+        windows = _windows(longitude, latitude, bound)
+        return min(bound, _geodesic_km(longitude, latitude, geometry, windows))
 
     def nearest(self, longitude: float, latitude: float) -> tuple[int, float]:
         """The country nearest on the ellipsoid, and its distance in km.
 
-        Candidates are every country within three times the planar distance of the
-        planar-nearest one, plus a degree, so a short degree of longitude at high
-        latitude cannot hide the true nearest country.
+        The country nearest in degrees gives an upper bound on the distance; every
+        country that reaches into the boxes holding all points within that bound is
+        measured.
         """
-        best: tuple[float, int] | None = None
+        bound = math.inf
         for shift in _shifts(longitude):
-            point = Point(longitude + shift, latitude)
-            _, distances = self.tree.query_nearest(point, return_distance=True)
-            reach = 3 * float(distances.min()) + 1.0
-            for index in self.tree.query(point, predicate="dwithin", distance=reach):
-                candidate = (_geodesic_km(point, self.geometries[index]), int(index))
-                if best is None or candidate < best:
-                    best = candidate
-        assert best is not None
+            [index], _ = self.tree.query_nearest(
+                Point(longitude + shift, latitude), return_distance=True, all_matches=False
+            )
+            bound = min(bound, _upper_bound_km(longitude, latitude, self.geometries[index]))
+        windows = _windows(longitude, latitude, bound)
+        candidates = sorted({int(i) for w in windows for i in self.tree.query(w)})
+        best = min(
+            (_geodesic_km(longitude, latitude, self.geometries[i], windows), i) for i in candidates
+        )
         return best[1], best[0]
 
 

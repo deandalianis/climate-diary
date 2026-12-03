@@ -40,7 +40,11 @@ NO_COUNTRY = {
 }
 # Where the UN has ruled: the ISO code whose blank area is (partly) someone else's.
 CRIMEA_HOLDER, CRIMEA_OWNER = "RUS", "UKR"  # UN General Assembly resolution 68/262
-GOLAN_HOLDER, GOLAN_OWNER = "ISR", "SYR"  # UN Security Council resolution 497
+# Israel's blank area: each part goes to the neighbour it borders. The Golan Heights border
+# Syria (UN Security Council resolution 497); East Jerusalem and the Latrun area border
+# Palestine (resolutions 478 and 2334; Dean, 2026-12-03).
+ISRAEL_HOLDER, ISRAEL_NEIGHBOURS = "ISR", ("SYR", "PSE")
+TOUCHING_DEGREES = 1e-6
 WESTERN_SAHARA, WESTERN_SAHARA_UKR_VIEW = "ESH", "SAH"
 # The one ISO-view entry whose NAME_EN names only part of it (Dean, 2026-12-03).
 NAME_FIELD = {"SJM": "NAME_LONG"}
@@ -156,8 +160,20 @@ def build_boundaries(
         elif iso3 == CRIMEA_HOLDER:
             give(adm0, CRIMEA_OWNER, piece.intersection(crimea_area))
             give(adm0, iso3, piece.difference(crimea_area))
-        elif iso3 == GOLAN_HOLDER:
-            give(adm0, GOLAN_OWNER, piece)
+        elif iso3 == ISRAEL_HOLDER:
+            for part in getattr(piece, "geoms", [piece]):
+                owners = [
+                    owner
+                    for owner in ISRAEL_NEIGHBOURS
+                    if part.distance(geometries[owner]) < TOUCHING_DEGREES
+                ]
+                if len(owners) != 1:
+                    raise BuildError(
+                        f"{adm0}: a blank part of {area_km2(part):,.0f} km² at "
+                        f"{part.representative_point().wkt} borders {owners or 'neither'} "
+                        f"of {', '.join(ISRAEL_NEIGHBOURS)}"
+                    )
+                give(adm0, owners[0], part)
         else:
             give(adm0, iso3, piece)
 

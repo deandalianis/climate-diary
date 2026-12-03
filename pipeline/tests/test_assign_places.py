@@ -88,7 +88,7 @@ def test_an_offshore_platform_is_flagged(assigned: pl.DataFrame) -> None:
     platform = row(assigned, "NLE00155454")
     assert platform["country_iso3"] == "NLD"
     assert platform["offshore"] is True
-    assert platform["distance_km"] == pytest.approx(75.1, abs=0.1)
+    assert platform["distance_km"] == pytest.approx(61.90, abs=0.01)  # to the Hook of Holland
 
 
 @pytest.mark.parametrize(

@@ -48,11 +48,13 @@ MAR = box(6, 0, 7, 1)
 ESH = box(7, 0, 8, 1)
 CYP = box(8, 0, 9, 1)
 EGY = box(9, 0, 10, 1)
+PSE = box(4, -1, 5, 0)  # south of Israel
 
 KASHMIR = box(0, 1, 1, 2)  # India's in the default file
 CRIMEA = box(3, 1, 4, 2)  # Russia's in the default file, Ukraine's in the Ukraine view
 KURILS = box(2, 1, 3, 2)  # Russia's in both
-GOLAN = box(5, 1, 6, 2)  # Israel's in the default file
+GOLAN = box(5, 1, 6, 2)  # Israel's in the default file, borders Syria
+EAST_JERUSALEM = box(4.4, -1.2, 4.6, -1)  # Israel's in the default file, borders Palestine
 AKROTIRI = box(8, 1, 9, 2)  # no ISO code in the default file
 BIR_TAWIL = box(9, 1, 10, 2)  # no country
 MOROCCAN_SAHARA = box(7, 1, 8, 2)  # Morocco's in the ISO view
@@ -68,13 +70,14 @@ ISO_VIEW = [
     iso_feature("ESH", "EH", "Western Sahara", ESH, FIPS_10="WI"),
     iso_feature("CYP", "CY", "Cyprus", CYP, FIPS_10="CY"),
     iso_feature("EGY", "EG", "Egypt", EGY, FIPS_10="EG"),
+    iso_feature("PSE", "PS", "Palestine", PSE),
 ]
 DEFAULT_VIEW = [
     default_feature("IND", "IND", IND.union(KASHMIR)),
     default_feature("CHN", "CHN", CHN),
     default_feature("RUS", "RUS", RUS.union(CRIMEA).union(KURILS)),
     default_feature("UKR", "UKR", UKR),
-    default_feature("ISR", "ISR", ISR.union(GOLAN)),
+    default_feature("ISR", "ISR", ISR.union(GOLAN).union(EAST_JERUSALEM)),
     default_feature("SYR", "SYR", SYR),
     default_feature("MAR", "MAR", MAR.union(MOROCCAN_SAHARA)),
     default_feature("SAH", "ESH", ESH),
@@ -82,11 +85,15 @@ DEFAULT_VIEW = [
     default_feature("WSB", "-99", AKROTIRI),
     default_feature("EGY", "EGY", EGY),
     default_feature("BRT", "-99", BIR_TAWIL),
+    default_feature("PSX", "PSE", PSE),
 ]
 UKRAINE_VIEW = [
     Feature({"ADM0_A3": "UKR"}, UKR.union(CRIMEA)),
     Feature({"ADM0_A3": "SAH"}, ESH.union(MOROCCAN_SAHARA)),
 ]
+
+
+WITHOUT_EGYPT = [f for f in ISO_VIEW if f.fields["ISO_A3_EH"] != "EGY"]
 
 
 def build(iso=ISO_VIEW, default=DEFAULT_VIEW, ukraine=UKRAINE_VIEW):
@@ -121,6 +128,23 @@ def test_crimea_goes_to_ukraine_and_golan_to_syria() -> None:
     assert country_at(countries, 5.5, 1.5) == "SYR"
 
 
+def test_east_jerusalem_goes_to_palestine() -> None:
+    countries, _ = build()
+    assert country_at(countries, 4.5, -1.1) == "PSE"
+
+
+def test_a_blank_part_of_israel_bordering_neither_neighbour_fails_the_build() -> None:
+    stray = box(4.2, 3, 4.3, 3.1)  # north of Israel, away from Syria and Palestine
+    default = [
+        default_feature("ISR", "ISR", ISR.union(GOLAN).union(stray))
+        if f.fields["ADM0_A3"] == "ISR"
+        else f
+        for f in DEFAULT_VIEW
+    ]
+    with pytest.raises(BuildError, match="borders neither"):
+        build(default=default)
+
+
 def test_western_sahara_is_the_whole_territory() -> None:
     countries, _ = build()
     assert country_at(countries, 7.5, 1.5) == "ESH"
@@ -141,6 +165,7 @@ def test_every_filled_piece_is_logged_with_its_owner_and_area() -> None:
         ("RUS", "UKR"),
         ("RUS", "RUS"),
         ("ISR", "SYR"),
+        ("ISR", "PSE"),
         ("MAR", "ESH"),
         ("WSB", "CYP"),
         ("BRT", None),
@@ -163,10 +188,10 @@ def test_slivers_are_left_blank() -> None:
 
 @pytest.mark.parametrize(("field", "cyprus"), [("ISO_A3_EH", "CYP"), ("ISO_A2_EH", "CY")])
 def test_missing_or_repeated_codes_fail_the_build(field: str, cyprus: str) -> None:
-    broken = [*ISO_VIEW[:-1], iso_feature("EGY", "EG", "Egypt", EGY, **{field: "-99"})]
+    broken = [*WITHOUT_EGYPT, iso_feature("EGY", "EG", "Egypt", EGY, **{field: "-99"})]
     with pytest.raises(BuildError, match=field):
         build(iso=broken)
-    repeated = [*ISO_VIEW[:-1], iso_feature("EGY", "EG", "Egypt", EGY, **{field: cyprus})]
+    repeated = [*WITHOUT_EGYPT, iso_feature("EGY", "EG", "Egypt", EGY, **{field: cyprus})]
     with pytest.raises(BuildError, match=field):
         build(iso=repeated)
 

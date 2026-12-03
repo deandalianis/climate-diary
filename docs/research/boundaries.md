@@ -279,6 +279,12 @@ used (methodology); the archive has none.
 The boundary file (Natural Earth 10m ISO view, simplified to 2% for the map) follows from
 these and from the comparison above.
 
+2026-12-03, CLIMATEDIARY-14: the area the default file gives Israel and the ISO view leaves
+blank is not only the Golan Heights (1,212 km²) but also East Jerusalem (71 km²) and the
+Latrun area (50.5 km²). Dean decided that these two go to Palestine, the UN having ruled
+on them (Security Council resolutions 478 and 2334). One station is affected:
+`ISE00100480` Jerusalem St. Anne.
+
 ## What this changes for other items
 
 - **CLIMATEDIARY-14 (station inventory and country):** implement the boundary build and

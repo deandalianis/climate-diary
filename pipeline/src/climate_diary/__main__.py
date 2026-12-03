@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+import zipfile
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -153,6 +154,7 @@ def _quality(args: argparse.Namespace) -> int:
 
 
 def _assign(args: argparse.Namespace) -> int:
+    from climate_diary.assign.boundaries import BuildError
     from climate_diary.assign.naturalearth import DownloadError
     from climate_diary.assign.run import OUTPUT_NAMES, RunFailed, run
 
@@ -161,8 +163,11 @@ def _assign(args: argparse.Namespace) -> int:
     except DownloadError as error:
         print(f"FAILED: download: {error}", file=sys.stderr)
         return EXIT_FAILED
-    except (RunFailed, OSError) as error:
+    except (RunFailed, BuildError, OSError) as error:
         print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
+        return EXIT_FAILED
+    except (ValueError, zipfile.BadZipFile) as error:
+        print(f"FAILED: a Natural Earth file cannot be read: {error}", file=sys.stderr)
         return EXIT_FAILED
 
     counts = report["counts"]

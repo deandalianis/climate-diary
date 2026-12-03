@@ -2,9 +2,12 @@
 
 import math
 
+import numpy as np
 import polars as pl
 import pytest
-from shapely.geometry import box
+import shapely
+from pyproj import Geod
+from shapely.geometry import Polygon, box
 
 from climate_diary.assign.boundaries import Country
 from climate_diary.assign.stations import STATION_COLUMNS, assign_stations
@@ -20,6 +23,11 @@ COUNTRIES = [
     # At 60° N a degree of longitude is half a degree of latitude on the ground.
     Country("FFF", "FF", "Fland", "FF", box(10.4, 59.5, 11, 60.5)),  # 0.4° east of (10, 60)
     Country("GGG", "GG", "Gland", "GG", box(9.5, 60.3, 10.5, 61)),  # 0.3° north of it
+    # Near 80° N: HHH is 3° north (333 km), III 11° east (213 km).
+    Country("HHH", "HH", "Hland", "HH", box(-1, 83, 1, 84)),
+    Country("III", "II", "Iland", "II", box(11, 79, 12, 81)),
+    # A coast running north-east at 65° N, 2° west of (-30, 65).
+    Country("JJJ", "JJ", "Jland", "JJ", Polygon([(-36, 61), (-32, 65), (-28, 69), (-36, 69)])),
 ]
 
 
@@ -77,6 +85,30 @@ def test_the_nearest_country_is_found_by_geodesic_distance() -> None:
     row = assign(station("S1", 60.0, 10.0))["S1"]
     assert row["country_iso3"] == "FFF"
     assert row["distance_km"] == pytest.approx(22.3, abs=0.2)
+
+
+def brute_force_km(longitude: float, latitude: float, iso3: str) -> float:
+    """Geodesic distance to the nearest of the outline's points 0.0005° apart."""
+    [country] = [country for country in COUNTRIES if country.iso3 == iso3]
+    xy = shapely.get_coordinates(shapely.segmentize(country.geometry.boundary, 0.0005))
+    n = len(xy)
+    lengths = Geod(ellps="WGS84").inv(
+        np.full(n, longitude), np.full(n, latitude), xy[:, 0], xy[:, 1]
+    )[2]
+    return float(lengths.min()) / 1000
+
+
+def test_a_nearer_country_far_away_in_degrees_is_found() -> None:
+    row = assign(station("S1", 80.0, 0.0))["S1"]
+    assert row["country_iso3"] == "III"
+    assert row["distance_km"] == pytest.approx(brute_force_km(0, 80, "III"), abs=0.05)
+
+
+def test_distances_to_a_slanted_coast_are_geodesic() -> None:
+    # The point of the edge nearest in degrees is not the nearest on the ground.
+    row = assign(station("S1", 65.0, -30.0))["S1"]
+    assert row["country_iso3"] == "JJJ"
+    assert row["distance_km"] == pytest.approx(brute_force_km(-30, 65, "JJJ"), abs=0.05)
 
 
 def test_a_point_on_a_shared_border_takes_the_first_country() -> None:

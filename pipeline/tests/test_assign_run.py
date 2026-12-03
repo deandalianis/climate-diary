@@ -7,7 +7,7 @@ from shapely.geometry import box
 
 import climate_diary.assign.run as assign_run
 from climate_diary.__main__ import main
-from climate_diary.assign.boundaries import Country, read_boundaries
+from climate_diary.assign.boundaries import BuildError, Country, read_boundaries
 from climate_diary.assign.naturalearth import DownloadError
 from climate_diary.sources.gsoy.countries import _extra
 
@@ -118,3 +118,15 @@ def test_the_command_reports_a_failed_download(
     write_gsoy_tables(tmp_path)
     assert main(["assign", "--out", str(tmp_path), "--cache-dir", str(tmp_path)]) == 1
     assert "FAILED: download: no network" in capsys.readouterr().err
+
+
+def test_the_command_reports_a_failed_build(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def fail(cache_dir: Path, offline: bool = False) -> None:
+        raise BuildError("XYZ leaves 5 km² blank")
+
+    monkeypatch.setattr(assign_run, "load_countries", fail)
+    write_gsoy_tables(tmp_path)
+    assert main(["assign", "--out", str(tmp_path), "--cache-dir", str(tmp_path)]) == 1
+    assert "FAILED: XYZ leaves 5 km² blank. Nothing was written." in capsys.readouterr().err

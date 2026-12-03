@@ -62,8 +62,8 @@ Each station's country comes from its coordinates and Natural Earth's 1:10m coun
 boundaries, as [docs/design/station-inventory.md](docs/design/station-inventory.md)
 describes.
 
-It currently supports a limited set of measurements and it currently doesn't store information about the stations , due
-to memory constraints, but it can be easily extended to support more measurements and information.
+The 2023 stack described below supports a limited set of measurements and stores no station information; the new
+pipeline keeps every station and value (see [pipeline/README.md](pipeline/README.md)).
 
 The measurements currently supported are:
 

@@ -37,7 +37,10 @@ the agreed rule:
 3. The piece the default file gives Russia is split by the Ukraine view
    (`ne_10m_admin_0_countries_ukr`): the part inside that view's Ukraine (Crimea and
    Sevastopol, 27,096 km²) goes to Ukraine, the rest (the southern Kurils) to Russia.
-   The piece the default file gives Israel (the Golan Heights) goes to Syria.
+   Each part of the piece the default file gives Israel goes to the neighbour it borders:
+   the Golan Heights (1,212 km²) to Syria; East Jerusalem (71 km²) and the Latrun area
+   (50.5 km²) to Palestine (UN Security Council resolutions 478 and 2334; Dean,
+   2026-12-03). A part that borders neither, or both, fails the build.
 4. Western Sahara (`ESH`) becomes the whole territory as the Ukraine view draws it;
    Morocco loses what lies inside it.
 5. Other pieces go to the ISO code of their default-file feature (`ISO_A3_EH`): India,
@@ -79,12 +82,17 @@ For every station of the stations table, in this order:
    country is listed in the report for review. The source country never assigns a
    country by itself.
 
-Distances are measured from the station to the nearest point of the polygon found in
-longitude and latitude, then taken along the ellipsoid. The nearest country is chosen
-among every country whose outline comes within three times the planar distance of the
-closest one (and one degree), so high latitudes, where a degree of longitude is short,
-do not pick the wrong neighbour. Points near the 180th meridian are also measured
-shifted by 360° to reach polygons on the other side.
+Distances are geodesic. For a station outside a polygon, the polygon is cut to the
+longitude-latitude boxes that hold every point within a bound of the station, its edges
+are split into 0.01° pieces, and it is projected azimuthal equidistant around the station
+(PROJ `aeqd` on the WGS84 ellipsoid), where the distance from the centre is the geodesic
+distance. The bound is the geodesic length to the polygon point nearest in degrees, which
+can only be longer than the true distance. For the nearest country, the bound comes from
+the country nearest in degrees, and every country reaching into the boxes is measured, so
+a short degree of longitude at high latitude cannot hide a nearer country. The boxes wrap
+across the 180th meridian and span all longitudes near the poles. Measured this way the
+North Sea platform P11 B is 61.9 km from the Netherlands; a planar nearest point gave
+75.1 km.
 
 **Source country for GSOY.** The first two letters of a GSOY station ID are a FIPS 10-4
 code. The ISO view's `FIPS_10` field maps 187 of the archive's 198 prefixes to an ISO code

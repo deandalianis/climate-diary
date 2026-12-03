@@ -189,7 +189,9 @@ def _sha256(path: Path) -> str:
 def run(*, out_dir: Path, cache_dir: Path, offline: bool = False) -> dict[str, object]:
     """Read `<source>-stations.parquet` from `out_dir` and write the inventory next to it.
 
-    Raises RunFailed or DownloadError; the outputs are then unchanged.
+    Raises RunFailed, BuildError or DownloadError before anything is written. The three
+    files are moved into place last, report last of all, so a set left half-replaced (a
+    file locked by another program) has no report.
     """
     started = time.monotonic()
     out_dir = Path(out_dir)

@@ -163,6 +163,7 @@ def test_command(data: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert "temperature.mean: 2 countries, 60 of 60 years shown" in printed
     assert "precipitation.total: 1 countries, 30 of 30 years shown" in printed
     assert "the world: 30 years shown" in printed
+    assert "the world: from a gridded source" in printed  # mean temperature
 
     (data / "gsoy-quality.parquet").unlink()
     assert main(["aggregate", "--data-dir", str(data)]) == 1

@@ -209,9 +209,10 @@ def aggregate(
             "records_left_out": dict(sorted(left_out[measurement].items())),
             "most_fitting_rounds": rounds[measurement],
             "normals_not_settled": not_settled[measurement],
-            "world_shown_years": int(
-                world.filter((pl.col("measurement") == measurement) & pl.col("shown")).height
-            ),
+            # None where a gridded source gives the world's series (world-series.md)
+            "world_shown_years": None
+            if measurement in method.world_from_gridded
+            else int(world.filter((pl.col("measurement") == measurement) & pl.col("shown")).height),
         }
         for measurement in method.measurements
     }

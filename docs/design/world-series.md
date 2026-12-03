@@ -79,6 +79,10 @@ flowchart TD
   measurement is ([published outputs](published-outputs.md), "Restricted values"), so on GSOY
   data, where most of Europe's series are restricted, so are these.
 
+On the run of 3 December 2026 the 14 measurements get world series from 1936–1940 to 2022
+(the precipitation day counts to 2018); in 2023–2025 their countries cover 21–22 % of the
+world's land, so those years are gaps.
+
 The station-country mean is a weaker number than the ERA5 one, and the stripes say so only by
 the label. Dean chose to publish it rather than leave these measurements without stripes;
 where ERA5 gives the same measurement, ERA5 replaces it (below).

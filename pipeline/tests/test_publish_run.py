@@ -1017,7 +1017,7 @@ def test_era5_tables_keep_their_own_licence(published: Path) -> None:
         path = f"tables/cckp_era5-country-{name}.parquet"
         table = pl.read_parquet(published / path)
         assert set(table["source"]) == {"cckp_era5"}
-        assert set(table["country"]) == {"BIG", "NON"}
+        assert set(table["country"]) == {"BIG", "NON", "WLD"}
         entry = _files(published)[path]
         assert entry["sources"] == ["cckp_era5", "naturalearth"]
         assert entry["licences"] == ["cc-by-4.0", "natural-earth"]

@@ -180,7 +180,8 @@ def _cckp_era5(args: argparse.Namespace) -> int:
     years = report["grid"]["years"]
     print(
         f"ERA5 (CCKP): {report['countries']} countries, {years['first']} to {years['last']}, "
-        f"{report['rows']} country-years, in {report['seconds']} s. Written to {args.data_dir}."
+        f"{report['rows']} rows with the world's {report['world_years']} years, in "
+        f"{report['seconds']} s. Written to {args.data_dir}."
     )
     incomplete = report["incomplete_country_years"]
     if incomplete:
@@ -364,10 +365,12 @@ def _aggregate(args: argparse.Namespace) -> int:
         f"world, {report['shown']} shown, in {report['seconds']} s. Written to {args.data_dir}."
     )
     for measurement, counts in report["measurements"].items():
+        world = counts["world_shown_years"]
         print(
             f"  {measurement}: {counts['countries']} countries, {counts['shown']} of "
             f"{counts['country_years']} years shown, {counts['countries_with_30_shown_years']} "
-            f"countries with 30 or more; the world: {counts['world_shown_years']} years shown"
+            "countries with 30 or more; the world: "
+            + ("from a gridded source" if world is None else f"{world} years shown")
         )
     if report["inputs"]["status"] != "complete":
         print(f"PARTIAL: the {args.source} run that wrote the input rejected some files.")

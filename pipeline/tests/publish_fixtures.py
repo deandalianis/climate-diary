@@ -19,6 +19,8 @@ COUNTRIES = [
 ]
 YEARS = range(1961, 2021)
 GSOY_LAST_MODIFIED = "Fri, 28 Nov 2026 06:12:00 GMT"
+GHCNM_LAST_MODIFIED = "Thu, 27 Nov 2026 01:16:35 GMT"
+GHCNM_SML_YEARS = range(2000, 2021)  # too short for a page series: GSOY stands in
 GML_LAST_MODIFIED = "Mon, 01 Jun 2026 10:00:00 GMT"
 
 
@@ -26,9 +28,9 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _observation(station, year, measurement, value, unit, quality="used"):
+def _observation(station, year, measurement, value, unit, quality="used", source="gsoy"):
     return {
-        "source": "gsoy",
+        "source": source,
         "station": station,
         "year": year,
         "measurement": measurement,
@@ -43,13 +45,21 @@ def _write_json(path: Path, document: object) -> None:
 
 
 def write_stage_outputs(out: Path, *, gsoy_last_modified: str | None = GSOY_LAST_MODIFIED) -> Path:
-    """gsoy, quality, assign, aggregate, trends and noaa-gml outputs with their reports."""
+    """gsoy, ghcnm, quality, assign, aggregate, trends and other source outputs with their
+    reports."""
     out.mkdir(parents=True, exist_ok=True)
-    rows = []
+    rows, monthly = [], []
     for year in YEARS:
         warm = 0.02 * (year - 1961) + 0.004321 * (year % 3)
         rows.append(_observation("S1", year, "temperature.mean", 25.0 + warm, "°C"))
         rows.append(_observation("S1", year, "snowfall.total", 0.0, "mm"))
+        adjusted = [("B1", 10.5), ("B2", 11.5), ("B3", 12.5)]
+        if year in GHCNM_SML_YEARS:
+            adjusted.append(("S1", 25.5))
+        monthly += [
+            _observation(station, year, "temperature.mean", base + warm, "°C", source="ghcnm")
+            for station, base in adjusted
+        ]
         for i, station in enumerate(("B1", "B2", "B3")):
             rows.append(_observation(station, year, "temperature.mean", 10.0 + i + warm, "°C"))
             rows.append(
@@ -90,20 +100,53 @@ def write_stage_outputs(out: Path, *, gsoy_last_modified: str | None = GSOY_LAST
             "outputs": {"gsoy-quality.parquet": sha256(out / "gsoy-quality.parquet")},
         },
     )
+    pl.DataFrame(monthly).write_parquet(out / "ghcnm-quality.parquet")
+    _write_json(
+        out / "ghcnm-report.json",
+        {
+            "source": "ghcnm",
+            "status": "complete",
+            "licence": "No licence stated",
+            "citation": "Menne et al. (2017), doi:10.7289/V5XW4GTH",
+            "archive": {
+                "url": "https://www.ncei.noaa.gov/pub/data/ghcn/v4/ghcnm.tavg.latest.qcf.tar.gz",
+                "etag": None,
+                "last_modified": GHCNM_LAST_MODIFIED,
+                "size": 45,
+                "sha256": "7" * 64,
+                "file": "ghcnm.tavg.latest.qcf.tar.gz",
+            },
+            "outputs": {"ghcnm-observations.parquet": "8" * 64},
+        },
+    )
+    _write_json(
+        out / "ghcnm-quality-report.json",
+        {
+            "input": {
+                "file": "ghcnm-observations.parquet",
+                "sha256": "8" * 64,
+                "status": "complete",
+            },
+            "outputs": {"ghcnm-quality.parquet": sha256(out / "ghcnm-quality.parquet")},
+        },
+    )
     pl.DataFrame(
         {
-            "source": ["gsoy"] * 4,
-            "station": ["S1", "B1", "B2", "B3"],
-            "latitude": [1.0, 41.0, 41.0, 43.0],
-            "longitude": [1.0, 11.0, 13.0, 11.0],
-            "country_iso3": ["SML", "BIG", "BIG", "BIG"],
+            "source": ["gsoy"] * 4 + ["ghcnm"] * 4,
+            "station": ["S1", "B1", "B2", "B3"] * 2,
+            "latitude": [1.0, 41.0, 41.0, 43.0] * 2,
+            "longitude": [1.0, 11.0, 13.0, 11.0] * 2,
+            "country_iso3": ["SML", "BIG", "BIG", "BIG"] * 2,
         }
     ).write_parquet(out / "stations.parquet")
     write_boundaries(COUNTRIES, out / "boundaries.geojson")
     _write_json(
         out / "stations-report.json",
         {
-            "inputs": {"gsoy": {"files": {"gsoy-observations.parquet": "2" * 64}}},
+            "inputs": {
+                "gsoy": {"files": {"gsoy-observations.parquet": "2" * 64}},
+                "ghcnm": {"files": {"ghcnm-observations.parquet": "8" * 64}},
+            },
             "natural_earth": {
                 "ne_10m_admin_0_countries_iso.zip": {
                     "url": "https://naciscdn.org/naturalearth/10m/cultural/x.zip",
@@ -116,8 +159,9 @@ def write_stage_outputs(out: Path, *, gsoy_last_modified: str | None = GSOY_LAST
             },
         },
     )
-    aggregate(out)
-    write_trends(out)
+    for source in ("gsoy", "ghcnm"):
+        aggregate(out, source=source)
+        write_trends(out, source)
     gml = pl.DataFrame(
         [
             (
@@ -189,9 +233,9 @@ def write_stage_outputs(out: Path, *, gsoy_last_modified: str | None = GSOY_LAST
     return out
 
 
-def write_trends(out: Path) -> None:
+def write_trends(out: Path, source: str = "gsoy") -> None:
     """Decadal and trend tables in the layout CLIMATEDIARY-17 writes, from the yearly table."""
-    yearly = pl.read_parquet(out / "gsoy-country-yearly.parquet").filter(pl.col("shown"))
+    yearly = pl.read_parquet(out / f"{source}-country-yearly.parquet").filter(pl.col("shown"))
     keys = ["source", "country", "measurement", "unit", "anomaly_unit"]
     decades = (
         yearly.with_columns(
@@ -257,7 +301,7 @@ def write_trends(out: Path) -> None:
             "reason",
         )
     )
-    decadal.write_parquet(out / "gsoy-country-decadal.parquet")
+    decadal.write_parquet(out / f"{source}-country-decadal.parquet")
     series_keys = yearly.select("source", "country", "measurement", "anomaly_unit").unique()
     trends = pl.concat(
         [
@@ -296,14 +340,19 @@ def write_trends(out: Path) -> None:
         "given",
         "reason",
     )
-    trends.write_parquet(out / "gsoy-country-trends.parquet")
+    trends.write_parquet(out / f"{source}-country-trends.parquet")
     _write_json(
-        out / "gsoy-country-trends-report.json",
+        out / f"{source}-country-trends-report.json",
         {
-            "inputs": {"gsoy-country-yearly.parquet": sha256(out / "gsoy-country-yearly.parquet")},
+            "inputs": {
+                f"{source}-country-yearly.parquet": sha256(out / f"{source}-country-yearly.parquet")
+            },
             "outputs": {
                 name: sha256(out / name)
-                for name in ("gsoy-country-decadal.parquet", "gsoy-country-trends.parquet")
+                for name in (
+                    f"{source}-country-decadal.parquet",
+                    f"{source}-country-trends.parquet",
+                )
             },
         },
     )

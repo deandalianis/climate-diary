@@ -169,7 +169,8 @@ above. The rules are in [../docs/design/projections.md](../docs/design/projectio
 
 The `publish` command reads the outputs of the stages above in `data/out/` (each checked
 against its run report, and against the reports of the stages before it), including the
-GSOY decadal values and trends, and writes `data/publish/<version>/`: `manifest.json` (data
+GSOY and GHCN-Monthly series with their decadal values and trends (run `quality`,
+`aggregate` and `trends` with each `--source`), and writes `data/publish/<version>/`: `manifest.json` (data
 version, sources with their versions and licences, measurements, every file's size and
 SHA-256), `measurements.json`, `countries.json`, `series/<CODE>.json`,
 `map/<measurement>.json` and the Parquet tables in `tables/`. The version is the date of the

@@ -16,9 +16,9 @@ versions and the release.
 
 ```mermaid
 flowchart LR
-  yearly["gsoy-country-yearly.parquet"] --> pub
-  dec["gsoy-country-decadal.parquet<br/>gsoy-country-trends.parquet"] --> pub
-  quality["gsoy-quality.parquet"] --> pub
+  yearly["&lt;station source&gt;-country-yearly.parquet<br/>(gsoy, ghcnm)"] --> pub
+  dec["&lt;station source&gt;-country-decadal.parquet<br/>and -trends.parquet"] --> pub
+  quality["&lt;station source&gt;-quality.parquet"] --> pub
   inv["stations.parquet<br/>boundaries.geojson"] --> pub
   other["&lt;source&gt;-country-series.parquet<br/>(NOAA GML, NSIDC)"] --> pub
   pub["climate-diary publish<br/>check, round, shape"] --> set["data/publish/&lt;version&gt;/<br/>manifest, JSON, Parquet"]
@@ -124,7 +124,8 @@ still says which set it belongs to.
 | `measurements` | Every measurement in the set: `id`, `name`, `unit`, `anomaly_unit` (`null` when there are no anomalies), and `decimals`, `anomaly_decimals` and `trend_decimals` as in "Rounding" |
 | `files` | Every other file of the set: `path` (relative, `/` separators), `bytes`, `sha256`, sorted by path |
 
-Sources are `gsoy` (NOAA NCEI GSOY), every source with a `<source>-country-series.parquet`
+Sources are the station sources `gsoy` (NOAA NCEI GSOY) and `ghcnm` (NOAA NCEI
+GHCN-Monthly), both required, every source with a `<source>-country-series.parquet`
 (now `noaa_gml`, `nsidc_sea_ice` and `cckp_era5`) and `naturalearth` (the boundaries the
 station assignment used). Licence, credit and citation come from each source's run report,
 or from `publish/sources.json` where the report has none; they are those of `NOTICE.md`.
@@ -143,7 +144,8 @@ no anomalies, and the site draws its values instead.
 ### `countries.json`
 
 An object keyed by code. Each entry has `name`, `kind` (`country` or `region`), `stations`
-(stations assigned to it, all sources; 0 for regions) and `measurements`: for each
+(distinct station IDs assigned to it, since the station sources share many; 0 for
+regions) and `measurements`: for each
 measurement with rows, `source` (of the series the site shows, as in the series file),
 `status`, `shown_years`, and `first_year` and `last_year` of the shown years (`null` when
 none), all of the series the site shows.
@@ -163,18 +165,25 @@ when they have no rows, so the site can name every country on the map.
 
 One file per code with at least one series row. `code`, `name`, `kind`, `data_version`, and
 `measurements`, keyed by ID. Each measurement has one series here, the one the site shows
-(methodology, "Which series the site shows"): the station-derived series where its status
-is `shown`; otherwise a source's own series where there is one (ERA5 mean temperature, the
-headline where the station series has too little data or none); otherwise the
-station-derived series, whose page says why it is not shown. Where ERA5 is the headline,
-the station series' years (and why they are not shown) are in `country-series.parquet`
-only for now; the site JSON gets them with CLIMATEDIARY-61. Two sources besides the
-station series for one code and measurement stop the run. Every series of every source
-stays in `country-series.parquet`. The trends stage writes ERA5's anomalies, decades and
-trends (`cckp_era5-country-yearly`, `-decadal`, `-trends`); this set does not read them
-yet. They, and ERA5 as a comparison line beside a shown station series, come with
-CLIMATEDIARY-61 (a second station source and its comparison line with CLIMATEDIARY-51):
-optional fields, so `schema_version` stays 1. Each entry:
+(methodology, "Which series the site shows"):
+
+1. Of the station-derived series, the **headline source's**: the first in the
+   measurement's order in `climate_diary/station_choice.json` with at least 30 shown years
+   (GHCN-Monthly, then GSOY, for mean temperature; GSOY alone for everything else), else
+   the first with any rows. A station source the file does not list for a measurement
+   stops the run.
+2. That series where its status is `shown`; otherwise a source's own series where there is
+   one (ERA5 mean temperature, the headline where the station series has too little data
+   or none); otherwise the station series, whose page says why it is not shown.
+
+Where ERA5 is the headline, the station series' years (and why they are not shown) are in
+`country-series.parquet` only for now; the site JSON gets them with CLIMATEDIARY-61. Two
+sources besides the station series for one code and measurement stop the run. Every series
+of every source stays in `country-series.parquet`. The trends stage writes ERA5's
+anomalies, decades and trends (`cckp_era5-country-yearly`, `-decadal`, `-trends`); this
+set does not read them yet. They, and ERA5 as a comparison line beside a shown station
+series, come with CLIMATEDIARY-61: optional fields, so `schema_version` stays 1. Each
+entry:
 
 | Field | Meaning |
 |---|---|
@@ -188,6 +197,8 @@ optional fields, so `schema_version` stays 1. Each entry:
 | `uncertainty` | Source series only: the source's own uncertainty (NOAA GML), or `null` |
 | `stations`, `boxes` | Station-derived only: stations and grid boxes behind each year, also where not shown (the bar under the chart) |
 | `reason` | Station-derived only: why a year is not shown, one of the reasons in [country yearly series](country-yearly-series.md) (the schema lists them, and a test keeps the list equal to the aggregate stage's), `null` where shown |
+| `primary_missing` | Only where the series is not of the measurement's primary station source: `{source, shown_years, reason}` of that source. `reason` is why it has no series (one of the reasons above), `null` where it only has fewer than 30 shown years. The site shows this series under its own name and says why |
+| `comparison` | Only beside a shown station series: `[{source, first_year, anomaly}]`, the other station sources whose own series has at least 30 shown years, as anomaly lines against 1991–2020 |
 | `decades` | `[{first_year, last_year, years, value, anomaly, change}]`: the decades (1991–2000 style) with at least 7 shown years; `change` is the anomaly minus the decade before's |
 | `normals` | The same for the normal periods 1961–1990 and 1991–2020 with at least 21 shown years; `change` on 1991–2020 is the change between the two normals |
 | `trends` | `[{period, first_year, last_year, years, rate, rate_low, rate_high, reason}]` for `record` and `since_1971`, per decade in `anomaly_unit`; `rate` and its bounds `null` with a `reason` when the trend is not given |
@@ -218,10 +229,10 @@ above.
 | File | Rows | Columns |
 |---|---|---|
 | `stations.parquet` | One per station | The station inventory as `assign` writes it ([station inventory](station-inventory.md)) |
-| `station-years.parquet` | One per station, year and measurement | GSOY's value with its attributes and the `quality` status: `used`, or the rule that dropped it ([quality rules](quality-rules.md)) |
+| `station-years.parquet` | One per source, station, year and measurement | The source's value with its attributes and the `quality` status: `used`, or the rule that dropped it ([quality rules](quality-rules.md)) |
 | `country-series.parquet` | One per source, code, measurement and year | `source`, `country`, `measurement`, `year`, `value`, `unit`, `uncertainty`, `anomaly`, `anomaly_unit`, `anomaly_low`, `anomaly_high`, `normal`, `stations`, `boxes`, `boxes_ever`, `coverage`, `shown`, `reason`. Station-derived rows as in [country yearly series](country-yearly-series.md); source series have `shown` true and the station columns empty |
-| `country-decadal.parquet` | One per code, measurement and period (decade or 30-year normal), given or not | As the trends stage writes it ([decadal values and trends](country-trends.md)): `kind`, `first_year`, `last_year`, `years`, `value`, `anomaly`, `change`, `given`, `reason` |
-| `country-trends.parquet` | One per code, measurement and period (`since_1971`, `record`) | As the trends stage writes it: the OLS `rate` per decade with its 95 % interval, `theil_sen`, `r1`, `n_eff`, `given`, `reason` |
+| `country-decadal.parquet` | One per station source, code, measurement and period (decade or 30-year normal), given or not | As the trends stage writes it ([decadal values and trends](country-trends.md)): `kind`, `first_year`, `last_year`, `years`, `value`, `anomaly`, `change`, `given`, `reason` |
+| `country-trends.parquet` | One per station source, code, measurement and period (`since_1971`, `record`) | As the trends stage writes it: the OLS `rate` per decade with its 95 % interval, `theil_sen`, `r1`, `n_eff`, `given`, `reason` |
 
 ## Reproducible
 
@@ -259,6 +270,10 @@ release.
 
 ## Decisions
 
+- 2026-12-03, CLIMATEDIARY-51: GHCN-Monthly is published beside GSOY. For mean
+  temperature it is the headline station series, with GSOY as the comparison line; Dean
+  decided that where only GSOY has 30 or more shown years the country shows GSOY,
+  labelled, with the reason (`primary_missing`).
 - 2026-12-03, CLIMATEDIARY-18: Dean decided the data version is the date of the newest
   source file, with a numbered suffix for a rerun without new source data; values are
   rounded by unit in the JSON and the Parquet files alike; a release holds the manifest,

@@ -8,15 +8,16 @@ from datetime import UTC
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
-GSOY = "gsoy"
-YEARLY = "gsoy-country-yearly.parquet"
-YEARLY_REPORT = "gsoy-country-yearly-report.json"
-DECADAL = "gsoy-country-decadal.parquet"
-TRENDS = "gsoy-country-trends.parquet"
-TRENDS_REPORT = "gsoy-country-trends-report.json"
-QUALITY = "gsoy-quality.parquet"
-QUALITY_REPORT = "gsoy-quality-report.json"
-GSOY_REPORT = "gsoy-report.json"
+from climate_diary.sources import STATION_SOURCES
+
+YEARLY = "{source}-country-yearly.parquet"
+YEARLY_REPORT = "{source}-country-yearly-report.json"
+DECADAL = "{source}-country-decadal.parquet"
+TRENDS = "{source}-country-trends.parquet"
+TRENDS_REPORT = "{source}-country-trends-report.json"
+QUALITY = "{source}-quality.parquet"
+QUALITY_REPORT = "{source}-quality-report.json"
+SOURCE_REPORT = "{source}-report.json"
 INVENTORY = "stations.parquet"
 BOUNDARIES = "boundaries.geojson"
 STATIONS_REPORT = "stations-report.json"
@@ -58,6 +59,7 @@ class Inputs:
 
     data_dir: Path
     files: dict[str, Path] = field(default_factory=dict)  # role -> path
+    stations: dict[str, dict[str, Path]] = field(default_factory=dict)  # source -> role -> path
     series: dict[str, Path] = field(default_factory=dict)  # source -> country-series table
     reports: dict[str, dict] = field(default_factory=dict)  # source -> its run report
     source_files: dict[str, list[SourceFile]] = field(default_factory=dict)
@@ -129,63 +131,86 @@ def _unique(files: list[SourceFile]) -> list[SourceFile]:
     return sorted({file.sha256 + file.name: file for file in files}.values(), key=lambda f: f.name)
 
 
+def _station_source(inputs: Inputs, source: str) -> None:
+    """The checked tables of one station source, and the stages that wrote them checked to
+    come from one another's outputs."""
+    data_dir = inputs.data_dir
+    option = "" if source == "gsoy" else f" --source {source}"
+    names = {
+        role: template.format(source=source)
+        for role, template in (
+            ("yearly", YEARLY),
+            ("quality", QUALITY),
+            ("decadal", DECADAL),
+            ("trends", TRENDS),
+        )
+    }
+    yearly_name, quality_name, trends_name, source_name = (
+        template.format(source=source)
+        for template in (YEARLY_REPORT, QUALITY_REPORT, TRENDS_REPORT, SOURCE_REPORT)
+    )
+    aggregate, trends = f"climate-diary aggregate{option}", f"climate-diary trends{option}"
+    quality = f"climate-diary quality{option}"
+    yearly_report = _report(data_dir, yearly_name, aggregate)
+    quality_report = _report(data_dir, quality_name, quality)
+    source_report = _report(data_dir, source_name, f"climate-diary {source}")
+    trends_report = _report(data_dir, trends_name, trends)
+
+    files = {
+        "yearly": _checked(data_dir, names["yearly"], yearly_report, yearly_name, aggregate),
+        "quality": _checked(data_dir, names["quality"], quality_report, quality_name, quality),
+        "decadal": _checked(data_dir, names["decadal"], trends_report, trends_name, trends),
+        "trends": _checked(data_dir, names["trends"], trends_report, trends_name, trends),
+    }
+    try:
+        aggregated = yearly_report["inputs"]["files"]
+        observations = source_report["outputs"][f"{source}-observations.parquet"]
+        quality_input = quality_report["input"]["sha256"]
+        statuses = (source_report["status"], quality_report["input"]["status"])
+    except (KeyError, TypeError) as error:
+        raise PublishError(f"a run report in {data_dir} has an unexpected layout") from error
+    for name, path in (
+        (names["quality"], files["quality"]),
+        (INVENTORY, inputs.files["inventory"]),
+        (BOUNDARIES, inputs.files["boundaries"]),
+    ):
+        if aggregated.get(name) != sha256(path):
+            raise PublishError(
+                f"{names['yearly']} was not computed from this {name}; run `{aggregate}`"
+            )
+    if quality_input != observations:
+        raise PublishError(
+            f"{names['quality']} does not come from this {source_name}; run `{quality}`"
+        )
+    if not _mentions(trends_report.get("inputs"), sha256(files["yearly"])):
+        raise PublishError(
+            f"{names['decadal']} and {names['trends']} were not computed from this "
+            f"{names['yearly']}; run `{trends}`"
+        )
+    if "partial" in statuses:
+        raise PublishError(
+            f"the {source} run that wrote the inputs rejected some files; "
+            "a partial run is not published"
+        )
+    inputs.stations[source] = files
+    inputs.reports[source] = source_report
+    inputs.source_files[source] = _unique(_files_in(source_report.get("archive")))
+
+
 def find_inputs(data_dir: Path) -> Inputs:
     """Every input of the publish stage, each checked against the report of its stage, and
     the stages checked to come from one another's outputs."""
     data_dir = Path(data_dir)
     inputs = Inputs(data_dir)
 
-    yearly_report = _report(data_dir, YEARLY_REPORT, "climate-diary aggregate")
-    quality_report = _report(data_dir, QUALITY_REPORT, "climate-diary quality")
     stations_report = _report(data_dir, STATIONS_REPORT, "climate-diary assign")
-    gsoy_report = _report(data_dir, GSOY_REPORT, "climate-diary gsoy")
-    trends_report = _report(data_dir, TRENDS_REPORT, "climate-diary trends")
-
-    files = inputs.files
-    files["yearly"] = _checked(
-        data_dir, YEARLY, yearly_report, YEARLY_REPORT, "climate-diary aggregate"
-    )
-    files["quality"] = _checked(
-        data_dir, QUALITY, quality_report, QUALITY_REPORT, "climate-diary quality"
-    )
     for role, name in (("inventory", INVENTORY), ("boundaries", BOUNDARIES)):
-        files[role] = _checked(
+        inputs.files[role] = _checked(
             data_dir, name, stations_report, STATIONS_REPORT, "climate-diary assign"
         )
-    for role, name in (("decadal", DECADAL), ("trends", TRENDS)):
-        files[role] = _checked(data_dir, name, trends_report, TRENDS_REPORT, "climate-diary trends")
+    for source in STATION_SOURCES:
+        _station_source(inputs, source)
 
-    try:
-        aggregated = yearly_report["inputs"]["files"]
-        observations = gsoy_report["outputs"]["gsoy-observations.parquet"]
-        quality_input = quality_report["input"]["sha256"]
-        statuses = {
-            "gsoy": gsoy_report["status"],
-            "quality": quality_report["input"]["status"],
-        }
-    except (KeyError, TypeError) as error:
-        raise PublishError(f"a run report in {data_dir} has an unexpected layout") from error
-    for role, name in (("quality", QUALITY), ("inventory", INVENTORY), ("boundaries", BOUNDARIES)):
-        if aggregated.get(name) != sha256(files[role]):
-            raise PublishError(
-                f"{YEARLY} was not computed from this {name}; run `climate-diary aggregate`"
-            )
-    if quality_input != observations:
-        raise PublishError(
-            f"{QUALITY} does not come from this {GSOY_REPORT}; run `climate-diary quality`"
-        )
-    if not _mentions(trends_report.get("inputs"), sha256(files["yearly"])):
-        raise PublishError(
-            f"{DECADAL} and {TRENDS} were not computed from this {YEARLY}; "
-            "run `climate-diary trends`"
-        )
-    if "partial" in statuses.values():
-        raise PublishError(
-            "the gsoy run that wrote the inputs rejected some files; a partial run is not published"
-        )
-
-    inputs.reports[GSOY] = gsoy_report
-    inputs.source_files[GSOY] = _unique(_files_in(gsoy_report.get("archive")))
     natural_earth = stations_report.get("natural_earth") or {}
     inputs.source_files["naturalearth"] = _unique(
         [

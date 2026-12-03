@@ -138,6 +138,57 @@
             },
             "description": "Station-derived only: why the year is not shown"
           },
+          "primary_missing": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "shown_years", "reason"],
+            "description": "Station-derived only, where another source stands in for the measurement's primary station source",
+            "properties": {
+              "source": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]+$",
+                "description": "The primary source"
+              },
+              "shown_years": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Its shown years, fewer than 30"
+              },
+              "reason": {
+                "$ref": "#/$defs/reason",
+                "description": "Why it has no series; null where it only has too few shown years"
+              }
+            }
+          },
+          "comparison": {
+            "type": "array",
+            "minItems": 1,
+            "description": "Other station sources with a series of their own, as comparison lines",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["source", "first_year", "anomaly"],
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9_]+$"
+                },
+                "first_year": {
+                  "type": "integer",
+                  "minimum": 1700,
+                  "maximum": 2200,
+                  "description": "Year of entry 0 of anomaly"
+                },
+                "anomaly": {
+                  "type": "array",
+                  "items": {
+                    "type": ["number", "null"]
+                  },
+                  "description": "Anomaly against 1991-2020 in anomaly_unit; null where not shown"
+                }
+              }
+            }
+          },
           "decades": {
             "type": "array",
             "description": "Decades (1991-2000 style) with at least 7 of 10 years shown",
@@ -284,6 +335,12 @@
                 },
                 {
                   "required": ["reason"]
+                },
+                {
+                  "required": ["primary_missing"]
+                },
+                {
+                  "required": ["comparison"]
                 }
               ]
             }

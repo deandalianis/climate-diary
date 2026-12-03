@@ -91,8 +91,10 @@ def round_by_unit(
 
 def country_series(inputs: Inputs) -> pl.DataFrame:
     """The station-derived yearly series and every source's own series, in one table."""
-    yearly = pl.read_parquet(inputs.files["yearly"])
-    parts = [yearly.with_columns(uncertainty=pl.lit(None, dtype=pl.Float64))]
+    parts = [
+        pl.read_parquet(files["yearly"]).with_columns(uncertainty=pl.lit(None, dtype=pl.Float64))
+        for files in inputs.stations.values()
+    ]
     for path in inputs.series.values():
         parts.append(pl.read_parquet(path).with_columns(shown=pl.lit(True)))
     table = pl.concat(
@@ -128,25 +130,33 @@ def round_fixed(table: pl.DataFrame) -> pl.DataFrame:
     )
 
 
+def _joined(inputs: Inputs, role: str) -> pl.DataFrame:
+    """One table of every station source."""
+    return pl.concat(
+        [pl.read_parquet(files[role]) for files in inputs.stations.values()],
+        how="diagonal_relaxed",
+    )
+
+
 def decadal(inputs: Inputs) -> pl.DataFrame:
-    table = pl.read_parquet(inputs.files["decadal"])
+    table = _joined(inputs, "decadal")
     table = round_by_unit(table, ["value"], "unit")
     table = round_by_unit(table, ["anomaly", "change"], "anomaly_unit")
-    return table.sort("country", "measurement", "kind", "first_year")
+    return table.sort("country", "measurement", "source", "kind", "first_year")
 
 
 def trends(inputs: Inputs) -> pl.DataFrame:
-    table = pl.read_parquet(inputs.files["trends"])
+    table = _joined(inputs, "trends")
     extra = load_precision().trend_extra
     table = round_by_unit(
         table, ["rate", "rate_low", "rate_high", "theil_sen"], "anomaly_unit", extra
     )
-    return round_fixed(table).sort("country", "measurement", "period")
+    return round_fixed(table).sort("country", "measurement", "source", "period")
 
 
 def station_years(inputs: Inputs) -> pl.DataFrame:
-    table = pl.read_parquet(inputs.files["quality"])
-    return round_by_unit(table, ["value"], "unit").sort("station", "year", "measurement")
+    table = _joined(inputs, "quality")
+    return round_by_unit(table, ["value"], "unit").sort("station", "year", "measurement", "source")
 
 
 def write_parquet(table: pl.DataFrame, path) -> None:

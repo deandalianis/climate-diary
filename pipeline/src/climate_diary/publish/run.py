@@ -98,10 +98,10 @@ def _countries(inputs: Inputs) -> tuple[dict[str, str], dict[str, int]]:
     collection = json.loads(inputs.files["boundaries"].read_text("utf-8"))
     names = {f["properties"]["iso3"]: f["properties"]["name"] for f in collection["features"]}
     stations = (
-        pl.read_parquet(inputs.files["inventory"], columns=["country_iso3"])
+        pl.read_parquet(inputs.files["inventory"], columns=["station", "country_iso3"])
         .drop_nulls()
         .group_by("country_iso3")
-        .len()
+        .agg(pl.col("station").n_unique())  # the station sources share many IDs
     )
     return names, dict(stations.iter_rows())
 
@@ -128,7 +128,7 @@ def build(
         "countries.json": site.dumps(countries),
     }
     for code, document in site.series_documents(
-        series, decadal, trends, info, countries, version
+        series, decadal, trends, info, countries, version, all_series=all_series
     ).items():
         out[f"series/{code}.json"] = site.dumps(document)
     for measurement, document in site.map_documents(series, info, countries, version).items():

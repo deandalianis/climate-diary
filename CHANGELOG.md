@@ -66,6 +66,9 @@ data pipeline.
   downloads, rounded by unit and described by JSON Schema
   ([published outputs](docs/design/published-outputs.md)). `climate-diary release`
   publishes a set as a GitHub release.
+- The published set holds the GHCN-Monthly series: for mean temperature it is the series
+  the site shows, with GSOY as a comparison line, or GSOY in its place, with the reason,
+  where only GSOY has enough years.
 
 ### Removed
 

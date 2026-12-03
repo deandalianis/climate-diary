@@ -111,7 +111,11 @@ def test_manifest_lists_every_file_with_size_and_checksum(published: Path) -> No
 def test_manifest_names_sources_dates_and_measurements(published: Path) -> None:
     manifest = read(published, "manifest.json")
     sources = {source["id"]: source for source in manifest["sources"]}
-    assert set(sources) == {"cckp_era5", "gsoy", "naturalearth", "noaa_gml"}
+    assert set(sources) == {"cckp_era5", "ghcnm", "gsoy", "naturalearth", "noaa_gml"}
+    assert sources["ghcnm"]["licence"] == "No licence stated"
+    assert sources["ghcnm"]["credit"].startswith("NOAA National Centers")
+    assert "doi:10.7289/V5XW4GTH" in sources["ghcnm"]["citation"]
+    assert sources["ghcnm"]["date"] == "2026-11-27"
     assert sources["cckp_era5"]["credit"].startswith("World Bank")
     assert sources["gsoy"]["date"] == "2026-11-28"
     assert sources["gsoy"]["files"][0]["sha256"] == "1" * 64
@@ -132,8 +136,9 @@ def test_countries_lists_every_country_and_region_with_a_status(published: Path)
     assert list(countries["NON"]["measurements"]) == ["temperature.mean"]  # ERA5 alone
     assert countries["WLD"]["kind"] == "region" and countries["WLD"]["name"] == "World"
     big = countries["BIG"]["measurements"]
+    assert countries["SML"]["measurements"]["temperature.mean"]["source"] == "gsoy"
     assert big["temperature.mean"] == {
-        "source": "gsoy",
+        "source": "ghcnm",
         "status": "shown",
         "shown_years": 60,
         "first_year": 1961,
@@ -193,20 +198,21 @@ def test_map_holds_only_countries_with_a_shown_series(published: Path) -> None:
     assert set(temperature["countries"]) == {"BIG", "SML"}  # NON's ERA5 has no anomalies
     assert temperature["first_year"] == 1961 and temperature["last_year"] == 2020
     assert len(temperature["countries"]["BIG"]["anomaly"]) == 60
-    assert temperature["countries"]["BIG"]["source"] == "gsoy"
+    assert temperature["countries"]["BIG"]["source"] == "ghcnm"
+    assert temperature["countries"]["SML"]["source"] == "gsoy"
     assert read(published, "map/degree_days.heating.json")["countries"] == {}
     assert not (published / "map/co2.concentration.mauna_loa.json").exists()
 
 
 def test_parquet_tables_join_station_and_source_series(published: Path) -> None:
     table = pl.read_parquet(published / "tables/country-series.parquet")
-    assert set(table["source"]) == {"cckp_era5", "gsoy", "noaa_gml"}
+    assert set(table["source"]) == {"cckp_era5", "ghcnm", "gsoy", "noaa_gml"}
     co2 = table.filter(pl.col("source") == "noaa_gml")
     assert co2["shown"].all() and co2["stations"].is_null().all()
     trends = pl.read_parquet(published / "tables/country-trends.parquet")
     assert set(trends["r1"].drop_nulls()) == {0.123} and set(trends["n_eff"].drop_nulls()) == {41.2}
     years = pl.read_parquet(published / "tables/station-years.parquet")
-    assert "quality" in years.columns and years.height > 0
+    assert "quality" in years.columns and set(years["source"]) == {"ghcnm", "gsoy"}
 
 
 def test_two_runs_give_identical_bytes_apart_from_the_run_time(
@@ -391,13 +397,14 @@ def test_the_site_shows_the_station_series_and_another_source_only_where_there_i
     published: Path,
 ) -> None:
     big = read(published, "series/BIG.json")["measurements"]["temperature.mean"]
-    assert big["source"] == "gsoy" and big["first_year"] == 1961
+    assert big["source"] == "ghcnm" and big["first_year"] == 1961
     non = read(published, "series/NON.json")["measurements"]["temperature.mean"]
     assert non["source"] == "cckp_era5" and non["status"] == "shown"
     assert non["first_year"] == 1950 and non["value"][0] == 26.0
     assert non["anomaly_unit"] is None and "stations" not in non
     assert read(published, "measurements.json")["temperature.mean"]["sources"] == [
         "cckp_era5",
+        "ghcnm",
         "gsoy",
     ]
     summary = read(published, "countries.json")["NON"]["measurements"]["temperature.mean"]
@@ -406,14 +413,15 @@ def test_the_site_shows_the_station_series_and_another_source_only_where_there_i
     both = table.filter(
         (pl.col("country") == "BIG") & (pl.col("measurement") == "temperature.mean")
     )
-    assert set(both["source"]) == {"cckp_era5", "gsoy"}
+    assert set(both["source"]) == {"cckp_era5", "ghcnm", "gsoy"}
 
 
 def test_another_source_is_the_headline_where_the_station_series_has_too_little_data(
     published: Path,
 ) -> None:
     table = pl.read_parquet(published / "tables/country-series.parquet")
-    short = (pl.col("country") == "BIG") & (pl.col("source") == "gsoy") & (pl.col("year") < 2001)
+    station = pl.col("source").is_in(["gsoy", "ghcnm"])
+    short = (pl.col("country") == "BIG") & station & (pl.col("year") < 2001)
     table = table.with_columns(shown=pl.when(short).then(False).otherwise(pl.col("shown")))
     chosen = site.site_series(table).filter(pl.col("measurement") == "temperature.mean")
     by_country = dict(chosen.select("country", "source").unique().iter_rows())
@@ -429,6 +437,7 @@ def test_another_source_is_the_headline_where_the_station_series_has_too_little_
         info,
         countries,
         "2026.11.28",
+        all_series=table,
     )
     big = documents["BIG"]["measurements"]["temperature.mean"]
     assert big["source"] == "cckp_era5" and big["status"] == "shown"
@@ -438,3 +447,79 @@ def test_another_source_is_the_headline_where_the_station_series_has_too_little_
         (pl.col("country") == "BIG") & (pl.col("measurement") == "degree_days.heating")
     )
     assert set(heating["source"]) == {"gsoy"}  # no other source: the station series stays
+
+
+def test_the_primary_station_source_has_the_other_as_a_comparison_line(published: Path) -> None:
+    big = read(published, "series/BIG.json")["measurements"]
+    temperature = big["temperature.mean"]
+    assert temperature["source"] == "ghcnm" and "primary_missing" not in temperature
+    (comparison,) = temperature["comparison"]
+    assert comparison["source"] == "gsoy" and comparison["first_year"] == 1961
+    assert len(comparison["anomaly"]) == 60 and None not in comparison["anomaly"]
+    assert [d["first_year"] for d in temperature["decades"]][0] == 1961
+    rain = big["precipitation.total"]
+    assert rain["source"] == "gsoy"
+    assert "comparison" not in rain and "primary_missing" not in rain
+
+
+def test_a_stand_in_says_why_the_primary_source_is_missing(published: Path) -> None:
+    small = read(published, "series/SML.json")["measurements"]["temperature.mean"]
+    assert small["source"] == "gsoy" and small["status"] == "shown"
+    assert small["primary_missing"] == {"source": "ghcnm", "shown_years": 21, "reason": None}
+    assert "comparison" not in small  # 21 years are too few for a line of their own
+
+
+def _station_rows(published: Path) -> pl.DataFrame:
+    table = pl.read_parquet(published / "tables/country-series.parquet")
+    return table.filter(
+        (pl.col("measurement") == "temperature.mean") & pl.col("stations").is_not_null()
+    )
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        (None, "no station takes part"),
+        ("no 1991–2020 baseline", "no 1991–2020 baseline"),
+        ("too few boxes", "too few boxes"),
+    ],
+)
+def test_why_the_primary_source_is_missing(
+    published: Path, change: str | None, expected: str
+) -> None:
+    table = _station_rows(published).filter(pl.col("country") == "BIG")
+    primary = pl.col("source") == "ghcnm"
+    if change is None:
+        table = table.filter(~primary)
+    else:
+        table = table.with_columns(
+            shown=pl.when(primary).then(False).otherwise(pl.col("shown")),
+            reason=pl.when(primary).then(pl.lit(change)).otherwise(pl.col("reason")),
+        )
+    chosen = site.site_series(table)
+    info = site.measurement_info(table)
+    documents = site.series_documents(
+        chosen,
+        pl.read_parquet(published / "tables/country-decadal.parquet"),
+        pl.read_parquet(published / "tables/country-trends.parquet"),
+        info,
+        site.countries_document(chosen, info, {"BIG": "Big"}, {}),
+        "2026.11.28",
+        all_series=table,
+    )
+    entry = documents["BIG"]["measurements"]["temperature.mean"]
+    assert entry["source"] == "gsoy"
+    assert entry["primary_missing"] == {"source": "ghcnm", "shown_years": 0, "reason": expected}
+
+
+def test_a_station_source_not_listed_for_a_measurement_is_refused(published: Path) -> None:
+    table = _station_rows(published).with_columns(measurement=pl.lit("temperature.max"))
+    with pytest.raises(PublishError, match="station_choice.json"):
+        site.site_series(table)
+
+
+def test_a_missing_second_station_source_names_the_command(tmp_path: Path) -> None:
+    stages = write_stage_outputs(tmp_path / "out")
+    (stages / "ghcnm-country-yearly-report.json").unlink()
+    with pytest.raises(PublishError, match="climate-diary aggregate --source ghcnm"):
+        run(stages, tmp_path / "publish")

@@ -11,8 +11,13 @@ import polars as pl
 
 from climate_diary.aggregate.method import load_method
 from climate_diary.aggregate.run import SHOWN_YEARS_FOR_A_PAGE
+from climate_diary.aggregate.series import (
+    NO_BASELINE,
+    NO_STATION,
+)
 from climate_diary.aggregate.series import NOT_APPLICABLE as NEVER_REACHED
 from climate_diary.country_series import ANTARCTIC, ARCTIC, WORLD
+from climate_diary.headline import headline_source, station_order
 from climate_diary.measurements import load_measurements
 from climate_diary.publish.inputs import PublishError
 from climate_diary.publish.tables import load_precision
@@ -62,15 +67,40 @@ def _derived(rows: pl.DataFrame) -> bool:
     return bool(rows["stations"].is_not_null().any())
 
 
+def _station_series(series: pl.DataFrame) -> dict[tuple[str, str], dict[str, pl.DataFrame]]:
+    """The station-derived rows per code and measurement, per source."""
+    derived = series.filter(pl.col("stations").is_not_null())
+    grouped: dict[tuple[str, str], dict[str, pl.DataFrame]] = {}
+    for (code, measurement, source), rows in derived.group_by(
+        "country", "measurement", "source", maintain_order=True
+    ):
+        grouped.setdefault((code, measurement), {})[source] = rows
+    return grouped
+
+
+def _headline(measurement: str, by_source: dict[str, pl.DataFrame]) -> pl.DataFrame:
+    """The station series that stands for a country: the one `headline_source` picks, else
+    the first in the measurement's order with rows (its page says why it is not shown)."""
+    order = station_order(measurement)
+    unlisted = sorted(set(by_source) - set(order))
+    if unlisted:
+        raise PublishError(
+            f"{unlisted[0]} gives {measurement}, which station_choice.json does not list it for"
+        )
+    shown = {source: _status(rows, derived=True)[1] for source, rows in by_source.items()}
+    chosen = headline_source(measurement, shown) or next(s for s in order if s in by_source)
+    return by_source[chosen]
+
+
 def site_series(series: pl.DataFrame) -> pl.DataFrame:
     """The one series the site shows per code and measurement (methodology, "Which series
-    the site shows"): the station-derived one where its status is `shown`, else a source's
-    own series where there is one, else the station-derived one (whose page then says why
-    it is not shown). Every series stays in the Parquet table."""
+    the site shows"): of the station-derived ones the headline source's; that one where its
+    status is `shown`, else a source's own series where there is one, else the station one
+    (whose page then says why it is not shown). Every series stays in the Parquet table."""
     keys = ["country", "measurement"]
-    derived = series.filter(pl.col("stations").is_not_null())
-    if derived.select(*keys, "source").unique().select(keys).is_duplicated().any():
-        raise PublishError("two station sources give the same country and measurement")
+    headlines = {
+        key: _headline(key[1], by_source) for key, by_source in _station_series(series).items()
+    }
     own = series.filter(pl.col("stations").is_null())
     alone = own.select(*keys, "source").unique()
     if alone.select(keys).is_duplicated().any():
@@ -79,16 +109,9 @@ def site_series(series: pl.DataFrame) -> pl.DataFrame:
             f"two sources give {row['measurement']} for {row['country']} besides the station "
             "series; the methodology must say which one the site shows"
         )
-    standing = {
-        key: _status(rows, derived=True)[0] == SHOWN
-        for key, rows in derived.group_by(*keys, maintain_order=True)
-    }
+    standing = {key: _status(rows, derived=True)[0] == SHOWN for key, rows in headlines.items()}
     with_own = {tuple(key) for key in alone.select(keys).iter_rows()}
-    chosen = [
-        rows
-        for key, rows in derived.group_by(*keys, maintain_order=True)
-        if standing[key] or key not in with_own
-    ] + [
+    chosen = [rows for key, rows in headlines.items() if standing[key] or key not in with_own] + [
         rows
         for key, rows in own.group_by(*keys, maintain_order=True)
         if not standing.get(key, False)
@@ -236,6 +259,40 @@ def _periods(table: pl.DataFrame | None, kind: str, m: MeasurementInfo) -> list[
     ]
 
 
+def _missing_reason(rows: pl.DataFrame | None) -> str | None:
+    """Why the primary station source has no country series; None where it has some shown
+    years, only too few of them."""
+    if rows is None:
+        return NO_STATION
+    if rows["reason"].eq(NO_BASELINE).fill_null(False).any():
+        return NO_BASELINE
+    if rows["shown"].any():
+        return None
+    reasons = rows["reason"].drop_nulls()
+    return reasons.mode().sort()[0] if len(reasons) else None
+
+
+def _comparisons(
+    measurement: str, headline: str, by_source: dict[str, pl.DataFrame], decimals: int
+) -> list[dict[str, object]]:
+    """The other station sources' series that stand up on their own, as anomaly lines."""
+    lines = []
+    for source in station_order(measurement):
+        rows = by_source.get(source)
+        if source == headline or rows is None or _status(rows, derived=True)[0] != SHOWN:
+            continue
+        shown = {row["year"]: row for row in rows.filter(pl.col("shown")).iter_rows(named=True)}
+        years = range(min(shown), max(shown) + 1)
+        lines.append(
+            {
+                "source": source,
+                "first_year": min(shown),
+                "anomaly": _column(shown, years, "anomaly", decimals),
+            }
+        )
+    return lines
+
+
 def series_documents(
     series: pl.DataFrame,
     decadal: pl.DataFrame,
@@ -243,8 +300,12 @@ def series_documents(
     info: dict[str, MeasurementInfo],
     countries_doc: dict[str, dict],
     data_version: str,
+    *,
+    all_series: pl.DataFrame,
 ) -> dict[str, dict[str, object]]:
-    """One document per code with rows."""
+    """One document per code with rows: `series` is what `site_series` chose of
+    `all_series`, which also gives the comparison lines."""
+    station_series = _station_series(all_series)
     # Decades and trends of the shown series' own source only: never a mix of two series
     keys = ("country", "measurement", "source")
     decades = {key: rows for key, rows in decadal.group_by(*keys)}
@@ -279,6 +340,19 @@ def series_documents(
             entry["stations"] = _counts(by_year, years, "stations")
             entry["boxes"] = _counts(by_year, years, "boxes")
             entry["reason"] = _counts(by_year, years, "reason")
+            by_source = station_series[code, measurement]
+            primary = station_order(measurement)[0]
+            if rows["source"][0] != primary:
+                missing = by_source.get(primary)
+                entry["primary_missing"] = {
+                    "source": primary,
+                    "shown_years": 0 if missing is None else _status(missing, derived=True)[1],
+                    "reason": _missing_reason(missing),
+                }
+            if visible and anomaly_decimals is not None:
+                lines = _comparisons(measurement, rows["source"][0], by_source, anomaly_decimals)
+                if lines:
+                    entry["comparison"] = lines
         else:
             entry["uncertainty"] = _column(shown, years, "uncertainty", m.decimals)
         source = rows["source"][0]

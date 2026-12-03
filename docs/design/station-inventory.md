@@ -112,7 +112,7 @@ check and the review list do not apply to them.
 | `source`, `station`, `name` | string | As in the source's stations table |
 | `latitude`, `longitude` | float64, null | Coordinates used, after any sign correction |
 | `elevation` | float64, null | Metres, null when the source has none |
-| `first_year`, `last_year` | int16, null | First and last year with a value in the observations table; null for a station with no value of a measurement the pipeline reads (588 on 2026-12-03) |
+| `first_year`, `last_year` | int16, null | First and last year with a value in the observations table; null for a station with no value of a measurement the pipeline reads (588 on 2026-12-03); taken before the quality rules, so a station whose values they all drop still has years |
 | `country_iso3`, `country_iso2`, `country_name` | string, null | The assigned country; null only for unassigned stations |
 | `distance_km` | float64, null | Distance to the assigned country, 0 inside it |
 | `offshore` | bool | More than 25 km outside the assigned country |
@@ -126,7 +126,11 @@ check and the review list do not apply to them.
 Unassigned stations stay in the table with no country, so the inventory lists every
 station the source has. The rows are sorted by source and station.
 
-`stations-report.json` has the Natural Earth files (name, size, SHA-256), the filled
+The run first checks the source's station tables against the SHA-256 its run report
+(`gsoy-report.json`) gives, and stops if they differ or the report is missing.
+
+`stations-report.json` has the input tables and their SHA-256, the Natural Earth files
+(name, size, SHA-256), the filled
 pieces, the counts (inside, within 25 km, offshore, corrected, unassigned, countries
 with stations) and four lists: unassigned stations with the reason, corrected stations
 with both coordinates, offshore stations with their distance, and the review list. The

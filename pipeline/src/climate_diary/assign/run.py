@@ -76,6 +76,25 @@ def load_countries(
     return countries, pieces, sources
 
 
+def check_inputs(out_dir: Path, source: str) -> dict[str, object]:
+    """The source's station tables, checked against the SHA-256 its run report gives."""
+    report_path = out_dir / f"{source}-report.json"
+    names = [f"{source}-stations.parquet", f"{source}-observations.parquet"]
+    try:
+        report = json.loads(report_path.read_text("utf-8"))
+        expected, status = {name: report["outputs"][name] for name in names}, report["status"]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise RunFailed(
+            f"{report_path} is missing or cannot be read; run `climate-diary {source}`"
+        ) from error
+    for name in names:
+        if _sha256(out_dir / name) != expected[name]:
+            raise RunFailed(
+                f"{out_dir / name} does not match {report_path}; run `climate-diary {source}`"
+            )
+    return {"report": report_path.name, "status": status, "files": expected}
+
+
 def _source_stations(out_dir: Path, source: str, countries: Sequence[Country]) -> pl.DataFrame:
     stations = pl.read_parquet(out_dir / f"{source}-stations.parquet")
     years = (
@@ -203,11 +222,13 @@ def run(*, out_dir: Path, cache_dir: Path, offline: bool = False) -> dict[str, o
     if not present:
         raise RunFailed(f"no station table in {out_dir}; run `climate-diary gsoy` first")
 
+    inputs = {source: check_inputs(out_dir, source) for source in present}
     countries, pieces, natural_earth = load_countries(Path(cache_dir), offline=offline)
     stations = pl.concat([_source_stations(out_dir, s, countries) for s in present])
     inventory = build_inventory(stations, countries)
     report: dict[str, object] = {
         "sources": present,
+        "inputs": inputs,
         "natural_earth": natural_earth,
         "boundary_pieces": pieces,
         **inventory_report(inventory, countries),

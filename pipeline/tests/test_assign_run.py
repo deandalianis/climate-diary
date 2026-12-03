@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 
@@ -38,6 +39,16 @@ def write_gsoy_tables(out: Path) -> None:
         {"station": ["SP000008416", "SP000008416", "FR000007150"], "year": [1938, 2026, 1900]},
         schema={"station": pl.String, "year": pl.Int16},
     ).write_parquet(out / "gsoy-observations.parquet")
+    write_gsoy_report(out)
+
+
+def write_gsoy_report(out: Path) -> None:
+    outputs = {
+        name: hashlib.sha256((out / name).read_bytes()).hexdigest()
+        for name in ("gsoy-stations.parquet", "gsoy-observations.parquet")
+    }
+    report = {"status": "complete", "outputs": outputs}
+    (out / "gsoy-report.json").write_text(json.dumps(report), encoding="utf-8")
 
 
 @pytest.fixture
@@ -78,7 +89,24 @@ def test_run_writes_the_inventory_boundaries_and_report(out: Path, tmp_path: Pat
     assert written["unassigned"][0]["station"] == "SPXXXXXXXXX"
     assert written["boundary_pieces"] == [{"feature": "X", "owner": None, "km2": 1}]
     assert set(written["outputs"]) == {"stations.parquet", "boundaries.geojson"}
+    assert written["inputs"]["gsoy"]["status"] == "complete"
+    assert set(written["inputs"]["gsoy"]["files"]) == {
+        "gsoy-stations.parquet",
+        "gsoy-observations.parquet",
+    }
     assert written == report
+
+
+def test_station_tables_that_do_not_match_their_report_fail(out: Path, tmp_path: Path) -> None:
+    pl.read_parquet(out / "gsoy-stations.parquet").head(2).write_parquet(
+        out / "gsoy-stations.parquet"
+    )
+    with pytest.raises(assign_run.RunFailed, match="does not match"):
+        assign_run.run(out_dir=out, cache_dir=tmp_path / "cache")
+    (out / "gsoy-report.json").unlink()
+    with pytest.raises(assign_run.RunFailed, match="gsoy-report.json is missing"):
+        assign_run.run(out_dir=out, cache_dir=tmp_path / "cache")
+    assert not (out / "stations.parquet").exists()
 
 
 def test_an_unknown_fips_prefix_fails_and_writes_nothing(out: Path, tmp_path: Path) -> None:
@@ -86,6 +114,7 @@ def test_an_unknown_fips_prefix_fails_and_writes_nothing(out: Path, tmp_path: Pa
     stations.with_columns(pl.col("station").str.replace("^FR", "QQ")).write_parquet(
         out / "gsoy-stations.parquet"
     )
+    write_gsoy_report(out)
     with pytest.raises(assign_run.RunFailed, match="QQ"):
         assign_run.run(out_dir=out, cache_dir=tmp_path / "cache")
     assert not (out / "stations.parquet").exists()

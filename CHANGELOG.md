@@ -32,6 +32,9 @@ data pipeline.
 - `climate-diary quality` marks which station values are good enough to use, by
   [quality rules](docs/design/quality-rules.md) with their thresholds in a data file,
   and counts what each rule drops.
+- `climate-diary assign` gives every station a country by its coordinates and Natural
+  Earth's country boundaries, and writes the [station inventory](docs/design/station-inventory.md)
+  with each station's years and ISO codes.
 
 ### Removed
 

@@ -161,7 +161,8 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           uv run --locked climate-diary publish ${VERSION:+--version "$VERSION"}
-          version=$(ls data/publish)
+          set -- data/publish/*
+          version=${1##*/}
           taken() { gh release view "data-$1" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; }
           if [ -z "$VERSION" ] && taken "$version"; then
             n=1

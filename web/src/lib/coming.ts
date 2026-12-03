@@ -43,6 +43,7 @@ const list = new Intl.ListFormat("en-GB", { type: "conjunction" });
 export function comingText(coming: Coming): string | null {
   const absent = [
     ...(coming.era5Trends ? ["the trends of the ERA5 series"] : []),
+    ...(coming.era5Lines ? ["an ERA5 comparison line beside each station series"] : []),
     ...(coming.smooth ? ["the smoothed line"] : []),
     ...(coming.projections
       ? [
@@ -55,19 +56,13 @@ export function comingText(coming: Coming): string | null {
     ...(coming.smooth ? ["no smoothed line"] : []),
     ...(coming.era5Lines ? ["no ERA5 line beside the station series"] : []),
   ];
-  if (absent.length === 0 && undrawn.length === 0) return null;
+  // Every chart line not drawn is in `absent`, so "Until it does" always has its subject.
+  if (absent.length === 0) return null;
   return [
-    ...(absent.length > 0
-      ? [
-          `The pipeline already works out ${list.format(absent)}, but the data this site ` +
-            `reads does not carry ${absent.length === 1 ? "it" : "them"} yet.`,
-        ]
-      : []),
+    `The pipeline already works out ${list.format(absent)}, but the data this site ` +
+      `reads does not carry ${absent.length === 1 ? "it" : "them"} yet.`,
     ...(undrawn.length > 0
-      ? [
-          `${absent.length > 0 ? "Until it does, the" : "The"} country charts draw ` +
-            `${list.format(undrawn)}.`,
-        ]
+      ? [`Until it does, the country charts draw ` + `${list.format(undrawn)}.`]
       : []),
     ...(coming.projections
       ? ["Projections are model results about the future, not observations."]

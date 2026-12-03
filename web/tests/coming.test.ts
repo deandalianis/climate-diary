@@ -91,7 +91,7 @@ describe("comingText", () => {
   it("names everything a set from an older release lacks", () => {
     const text = comingText({ era5Trends: true, era5Lines: true, smooth: true, projections: true });
     expect(text).toMatch(
-      /^The pipeline already works out the trends of the ERA5 series, the smoothed line and temperature projections/,
+      /^The pipeline already works out the trends of the ERA5 series, an ERA5 comparison line beside each station series, the smoothed line and temperature projections/,
     );
     expect(text).toContain("carry them yet");
     expect(text).toContain("no smoothed line and no ERA5 line beside the station series.");
@@ -111,7 +111,7 @@ describe("comingText", () => {
     expect(text).not.toContain("projections");
   });
 
-  it("names neither the smoothed line nor the charts where the set has the line", () => {
+  it("names the ERA5 line as missing data, not as waiting on another", () => {
     const text = comingText({
       era5Trends: false,
       era5Lines: true,
@@ -119,8 +119,22 @@ describe("comingText", () => {
       projections: true,
     })!;
     expect(text).not.toContain("smoothed");
-    expect(text).toContain("but the data this site reads does not carry it yet.");
-    expect(text).toContain("Until it does, the country charts draw no ERA5 line beside");
+    expect(text).toMatch(
+      /^The pipeline already works out an ERA5 comparison line beside each station series and temperature projections .* does not carry them yet\. Until it does, the country charts draw no ERA5 line beside the station series\./,
+    );
+  });
+
+  it("names only the projections where the set has the rest", () => {
+    const text = comingText({
+      era5Trends: false,
+      era5Lines: false,
+      smooth: false,
+      projections: true,
+    })!;
+    expect(text).toMatch(
+      /^The pipeline already works out temperature projections .* carry it yet\. Projections are/,
+    );
+    expect(text).not.toContain("Until it does");
   });
 
   it("is null where the set lacks nothing", () => {

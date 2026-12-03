@@ -113,7 +113,7 @@ const file = (path: string) => `${REPOSITORY}/blob/main/${path}`;
       Python.{" "}
       {libraries.length === 0
         ? "The pages load no third-party library in your browser."
-        : "These libraries run in your browser, under their own licences:"}
+        : "The libraries behind the code that runs in your browser, with the packages they depend on, are listed here under their own licences:"}
     </p>
     {libraries.map((library) => (
       <details class="library">

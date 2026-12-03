@@ -73,6 +73,47 @@ describe("libraries shipped to the browser", () => {
     ]);
   });
 
+  it("include what those libraries depend on, once each, without type packages", () => {
+    const dir = project({ map: "1.0.0" });
+    const mit = (extra: object = {}) =>
+      JSON.stringify({ version: "1.0.0", license: "MIT", ...extra });
+    install(dir, "map", {
+      "package.json": mit({ dependencies: { tiles: "1.0.0", "@types/shapes": "1.0.0" } }),
+      LICENSE: "Copyright Map",
+    });
+    install(dir, "tiles", {
+      "package.json": mit({ dependencies: { map: "1.0.0" } }),
+      LICENSE: "Copyright Tiles",
+    });
+    expect(shippedLibraries(dir).map((library) => library.name)).toEqual(["map", "tiles"]);
+  });
+
+  it("find a dependency installed inside the library that asks for it", () => {
+    const dir = project({ outer: "1.0.0" });
+    install(dir, "outer", {
+      "package.json": JSON.stringify({
+        version: "1.0.0",
+        license: "MIT",
+        dependencies: { inner: "2" },
+      }),
+      LICENSE: "Copyright Outer",
+    });
+    install(join(dir, "node_modules", "outer"), "inner", {
+      "package.json": JSON.stringify({ version: "2.0.0", license: "ISC" }),
+      LICENSE: "Copyright Inner",
+    });
+    expect(shippedLibraries(dir)[0]).toMatchObject({ name: "inner", version: "2.0.0" });
+  });
+
+  it("take the licence section of the readme where there is no licence file", () => {
+    const dir = project({ old: "1.0.0" });
+    install(dir, "old", {
+      "package.json": JSON.stringify({ version: "1.0.0", license: "MIT" }),
+      "README.md": "# old\n\n## License (MIT)\n\nCopyright (c) Old\n\n## Other\n\nNot this.\n",
+    });
+    expect(shippedLibraries(dir)[0]?.text).toBe("Copyright (c) Old");
+  });
+
   it("stop the build when a licence text cannot be shown", () => {
     const dir = project({ bare: "1.0.0" });
     install(dir, "bare", { "package.json": JSON.stringify({ version: "1.0.0", license: "MIT" }) });

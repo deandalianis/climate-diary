@@ -124,7 +124,7 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
   {
     id: "naturalearth",
     name: "Natural Earth country boundaries, 1:10m",
-    use: "Country shapes: which country a station is in, and the weighting of the grids.",
+    use: "Country shapes: which country a station is in, the weighting of the grids, and the map.",
     credit: "Made with Natural Earth.",
     terms: "Public domain.",
     links: [{ label: "Natural Earth", href: "https://www.naturalearthdata.com/" }],

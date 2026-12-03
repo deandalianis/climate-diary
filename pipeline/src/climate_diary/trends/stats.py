@@ -1,0 +1,130 @@
+"""Least-squares trend with an interval widened for persistence, Theil–Sen slope, and the
+Student t quantile they need (no SciPy in the pipeline)."""
+
+import math
+from dataclasses import dataclass
+
+import numpy as np
+from numpy.typing import ArrayLike
+
+
+@dataclass(frozen=True)
+class Fit:
+    """An OLS slope per unit of x and its interval; r1 is the lag-1 autocorrelation of the
+    residuals and n_eff the effective number of values it leaves."""
+
+    slope: float
+    low: float | None
+    high: float | None
+    r1: float
+    n_eff: float
+
+
+def _continued_fraction(a: float, b: float, x: float) -> float:
+    """The continued fraction of the regularized incomplete beta function (modified
+    Lentz's method, as in Numerical Recipes, 3rd ed., section 6.4)."""
+    tiny = 1e-300
+    c, d = 1.0, 1.0 - (a + b) * x / (a + 1.0)
+    d = 1.0 / (d if abs(d) > tiny else tiny)
+    result = d
+    for m in range(1, 10_000):
+        for numerator in (
+            m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m)),
+            -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1)),
+        ):
+            d = 1.0 + numerator * d
+            d = 1.0 / (d if abs(d) > tiny else tiny)
+            c = 1.0 + numerator / c
+            c = c if abs(c) > tiny else tiny
+            result *= d * c
+        if abs(d * c - 1.0) < 1e-15:
+            return result
+    raise ArithmeticError("incomplete beta: continued fraction did not converge")
+
+
+def _incomplete_beta(a: float, b: float, x: float) -> float:
+    """The regularized incomplete beta function I_x(a, b)."""
+    if x <= 0.0:
+        return 0.0
+    if x >= 1.0:
+        return 1.0
+    front = math.exp(
+        math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b) + a * math.log(x) + b * math.log1p(-x)
+    )
+    if x < (a + 1.0) / (a + b + 2.0):
+        return front * _continued_fraction(a, b, x) / a
+    return 1.0 - front * _continued_fraction(b, a, 1.0 - x) / b
+
+
+def _student_t_cdf(t: float, df: float) -> float:
+    tail = 0.5 * _incomplete_beta(df / 2, 0.5, df / (df + t * t))
+    return 1.0 - tail if t >= 0 else tail
+
+
+def student_t(probability: float, df: float) -> float:
+    """The quantile of Student's t with `df` degrees of freedom (any real df > 0)."""
+    if not 0.0 < probability < 1.0 or df <= 0:
+        raise ValueError("student_t needs 0 < probability < 1 and df > 0")
+    if probability < 0.5:
+        return -student_t(1.0 - probability, df)
+    low, high = 0.0, 1.0
+    while _student_t_cdf(high, df) < probability:
+        low, high = high, high * 2
+    for _ in range(200):
+        middle = (low + high) / 2
+        if middle in (low, high):
+            break
+        low, high = (middle, high) if _student_t_cdf(middle, df) < probability else (low, middle)
+    return (low + high) / 2
+
+
+def lag1_autocorrelation(years: np.ndarray, residuals: np.ndarray) -> float:
+    """Lag-1 autocorrelation of residuals, from the pairs of years exactly one apart.
+
+    Years either side of a gap are not paired (Dean, 2026-12-03). The sum of the m
+    products is scaled to n - 1 pairs, so a series without gaps gets the usual estimate
+    sum(e_t e_t+1) / sum(e_t^2). With no pair or no spread it is 0.
+    """
+    total = float(np.dot(residuals, residuals))
+    neighbours = np.diff(years) == 1
+    pairs = int(neighbours.sum())
+    if pairs == 0 or total == 0.0:
+        return 0.0
+    products = float(np.dot(residuals[:-1][neighbours], residuals[1:][neighbours]))
+    return products * (len(years) - 1) / pairs / total
+
+
+def ols_trend(years: ArrayLike, values: ArrayLike, interval: float = 0.95) -> Fit:
+    """OLS slope per year and its two-sided interval, widened for lag-1 autocorrelation.
+
+    As in Santer et al. (2000): n_eff = n (1 - r1) / (1 + r1), at most n (a negative r1
+    counts as none); the residual variance is divided by n_eff - 2 and the quantile is
+    Student's t with n_eff - 2 degrees of freedom. When n_eff - 2 is under 1 there is no
+    interval (low and high are None).
+    """
+    x = np.asarray(years, dtype=np.float64)
+    y = np.asarray(values, dtype=np.float64)
+    if x.size < 3 or x.size != y.size:
+        raise ValueError("ols_trend needs at least 3 pairs of years and values")
+    dx = x - x.mean()
+    sxx = float(np.dot(dx, dx))
+    slope = float(np.dot(dx, y - y.mean())) / sxx
+    residuals = y - y.mean() - slope * dx
+    r1 = lag1_autocorrelation(x, residuals)
+    n = float(x.size)
+    n_eff = n if r1 <= 0 else n * (1 - r1) / (1 + r1)
+    if n_eff - 2 < 1:
+        return Fit(slope, None, None, r1, n_eff)
+    variance = float(np.dot(residuals, residuals)) / (n_eff - 2)
+    half = student_t(0.5 + interval / 2, n_eff - 2) * math.sqrt(variance / sxx)
+    return Fit(slope, slope - half, slope + half, r1, n_eff)
+
+
+def theil_sen(years: ArrayLike, values: ArrayLike) -> float:
+    """The median of the slopes between every pair of points (Sen 1968)."""
+    x = np.asarray(years, dtype=np.float64)
+    y = np.asarray(values, dtype=np.float64)
+    first, second = np.triu_indices(x.size, k=1)
+    run = x[second] - x[first]
+    keep = run != 0
+    return float(np.median((y[second] - y[first])[keep] / run[keep]))

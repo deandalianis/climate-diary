@@ -5,7 +5,6 @@ boxes and weights a real run gave. Berkeley Earth's trends are those the methodo
 records ("How the test came out"); its data is not kept here (CC BY-NC).
 """
 
-import math
 from pathlib import Path
 
 import polars as pl
@@ -13,6 +12,7 @@ import pytest
 
 from climate_diary.aggregate.method import load_method
 from climate_diary.aggregate.series import country_series
+from climate_diary.trends.stats import ols_trend
 
 SAMPLE = Path(__file__).parent / "fixtures" / "reference"
 METHOD = load_method()
@@ -20,38 +20,11 @@ METHOD = load_method()
 BERKELEY = {"GRC": (0.36, 0.07), "ARG": (0.15, 0.06), "TCD": (0.24, 0.06)}
 
 
-def student_t(probability: float, df: float) -> float:
-    """Quantile of Student's t (Cornish-Fisher expansion; error under 0.001 for df >= 5)."""
-    z = 2**0.5 * _inverse_erf(2 * probability - 1)
-    g1 = (z**3 + z) / 4
-    g2 = (5 * z**5 + 16 * z**3 + 3 * z) / 96
-    g3 = (3 * z**7 + 19 * z**5 + 17 * z**3 - 15 * z) / 384
-    return z + g1 / df + g2 / df**2 + g3 / df**3
-
-
-def _inverse_erf(y: float) -> float:
-    low, high = -6.0, 6.0
-    for _ in range(100):
-        middle = (low + high) / 2
-        low, high = (middle, high) if math.erf(middle) < y else (low, middle)
-    return (low + high) / 2
-
-
 def trend_per_decade(years: list[int], values: list[float]) -> tuple[float, float]:
-    """OLS slope and its 95 % half-interval, widened for lag-1 autocorrelation
-    (effective sample size, Santer et al. 2000), as the methodology's trends are."""
-    n = len(years)
-    mean_x, mean_y = sum(years) / n, sum(values) / n
-    sxx = sum((x - mean_x) ** 2 for x in years)
-    slope = sum((x - mean_x) * (y - mean_y) for x, y in zip(years, values, strict=True)) / sxx
-    residuals = [y - mean_y - slope * (x - mean_x) for x, y in zip(years, values, strict=True)]
-    r1 = sum(a * b for a, b in zip(residuals, residuals[1:], strict=False)) / sum(
-        a * a for a in residuals
-    )
-    n_eff = min(n * (1 - r1) / (1 + r1), n)
-    variance = sum(r * r for r in residuals) / (n_eff - 2)
-    half = student_t(0.975, n_eff - 2) * math.sqrt(variance / sxx)
-    return slope * 10, half * 10
+    """OLS slope and its 95 % half-interval per decade, as the trends stage computes them."""
+    fit = ols_trend(years, values)
+    assert fit.high is not None
+    return fit.slope * 10, (fit.high - fit.slope) * 10
 
 
 def series(country: str) -> pl.DataFrame:
@@ -68,11 +41,6 @@ def series(country: str) -> pl.DataFrame:
         method=METHOD,
     )
     return rows
-
-
-def test_student_t() -> None:
-    assert student_t(0.975, 10) == pytest.approx(2.228, abs=2e-3)
-    assert student_t(0.975, 48) == pytest.approx(2.011, abs=1e-3)
 
 
 def test_greece_agrees_with_berkeley_earth() -> None:

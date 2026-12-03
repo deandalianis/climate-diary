@@ -196,7 +196,11 @@ data" and the country page lists its stations instead.
   period after looking at the data is a hidden multiple test (Rahmstorf, Foster and
   Cahill 2017). The site's
   headline numbers must not change shape from one data release to the next, so
-  breaks are left to the smoothed line and to the reader.
+  breaks are left to the smoothed line and to the reader. Of that branch, only the idea of
+  computing each country's trend once in the pipeline, rather than in every chart query,
+  was kept; its degree choice, its scores and its curve were not.
+- How the pipeline computes all this, and the tables it writes, is in
+  [decadal values and trends](country-trends.md).
 
 ## When two sources give the same measurement
 
@@ -322,6 +326,12 @@ pipeline first runs on real GSOY data.
   +0.35 ± 0.07 °C per decade for 1971–2020 against Berkeley Earth's +0.36 ± 0.07; GSOY has
   no mean temperature for Argentina in 2004–2024 or for Chad after 1977, so neither has a
   1991–2020 baseline and neither is shown.
+
+- 2026-12-03, CLIMATEDIARY-17: Dean settled what this note left open
+  ([decadal values and trends](country-trends.md)). The "since 1971" window ends in the same
+  year for every country, the last year shown anywhere for the measurement. The lag-1
+  autocorrelation pairs only years exactly one apart, not years either side of a gap. Only the
+  GSOY country series get decades and trends. The LOWESS line is left to CLIMATEDIARY-53.
 
 Later changes are added here with their date and work item.
 

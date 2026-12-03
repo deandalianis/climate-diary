@@ -25,6 +25,7 @@ uv run climate-diary nsidc-sea-ice  # NSIDC sea ice extent into data/out/
 uv run climate-diary quality    # mark which GSOY values in data/out/ to use
 uv run climate-diary assign     # a country for every station: the station inventory
 uv run climate-diary aggregate  # each country's yearly series from its stations
+uv run climate-diary trends     # decadal values and trends of those series
 ```
 
 The `gsoy` command downloads NOAA's Global Summary of the Year archive into `data/cache/`
@@ -100,6 +101,16 @@ measurement. `--data-dir` changes the folder; it exits with code 1 and writes no
 an input is missing or does not match its report. The method's numbers and the combined
 measurements are in `src/climate_diary/aggregate/method.json`; the steps are in
 [../docs/design/country-yearly-series.md](../docs/design/country-yearly-series.md).
+
+The `trends` command reads `gsoy-country-yearly.parquet` (checked against its report) and
+writes `gsoy-country-decadal.parquet`, the decade and 30-year means of each series' shown
+years with the number of years behind each, and `gsoy-country-trends.parquet`, each series'
+trend per decade since 1971 and over its whole shown record with a 95 % interval and the
+Theil–Sen slope, or the reason it has none. `gsoy-country-trends-report.json` has the input,
+the method's numbers (`src/climate_diary/trends/method.json`) and counts per measurement.
+`--data-dir` changes the folder; it exits with code 1 and writes nothing if the input is
+missing or does not match its report. The method is in
+[../docs/design/country-trends.md](../docs/design/country-trends.md).
 
 The JSON, YAML and Markdown files here (not test fixtures) are formatted by Prettier:
 `npm run format` in [`../web/`](../web/README.md).

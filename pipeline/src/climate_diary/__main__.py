@@ -212,6 +212,30 @@ def _aggregate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _trends(args: argparse.Namespace) -> int:
+    from climate_diary.trends.method import TrendsError
+    from climate_diary.trends.run import run
+
+    try:
+        report = run(args.data_dir)
+    except (TrendsError, OSError) as error:
+        print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
+        return EXIT_FAILED
+
+    print(
+        f"Decades and trends: {report['decadal_rows']} periods and {report['trend_rows']} "
+        f"trends, in {report['seconds']} s. Written to {args.data_dir}."
+    )
+    for measurement, counts in report["measurements"].items():
+        given = counts["trends_given"]
+        since = next(period for period in given if period.startswith("since"))
+        print(
+            f"  {measurement}: {counts['series']} series, trends {since} for {given[since]}, "
+            f"over the record for {given['record']}"
+        )
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="climate-diary",
@@ -343,6 +367,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="folder with the quality and assign outputs, written to as well (default: data/out)",
     )
     aggregate.set_defaults(handler=_aggregate)
+
+    trend = commands.add_parser(
+        "trends",
+        help="compute decadal values and trends of every country series",
+        description="From the country yearly series, write decadal and 30-year means of the "
+        "shown years and trends per decade (since 1971 and over the whole record, OLS with a "
+        "95 %% interval widened for persistence, and Theil-Sen), with a report.",
+    )
+    trend.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("data/out"),
+        help="folder with the aggregate outputs, written to as well (default: data/out)",
+    )
+    trend.set_defaults(handler=_trends)
 
     args = parser.parse_args(argv)
     if args.command is None:

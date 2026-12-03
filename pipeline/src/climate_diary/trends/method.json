@@ -1,0 +1,14 @@
+{
+  "decade": { "years": 10, "min_shown": 7 },
+  "normals": [
+    { "first": 1961, "last": 1990 },
+    { "first": 1991, "last": 2020 }
+  ],
+  "normal_min_shown": 21,
+  "trend": {
+    "since": 1971,
+    "min_share": 0.7,
+    "min_years": 30,
+    "interval": 0.95
+  }
+}

@@ -40,6 +40,11 @@ data pipeline.
   (fitted station normals, 2.5° grid boxes, coverage rules, 1991–2020 anomalies and an
   uncertainty band), keeping years that are not shown with the reason. Its test sample
   of real station values is not under the MIT licence (see [NOTICE.md](NOTICE.md)).
+- `climate-diary trends` computes each country series'
+  [decadal values and trends](docs/design/country-trends.md): decade and 30-year means of
+  the shown years, and trends per decade since 1971 and over the whole record (least
+  squares with a 95 % interval widened for persistence, and Theil–Sen), with the reason
+  where a series is too short or sparse for one.
 
 ### Removed
 

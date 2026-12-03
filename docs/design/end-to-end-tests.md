@@ -26,6 +26,8 @@ fails on any script or console error in the browser.
 
 - Elements are found by role and name, or by the `data-map-*` attributes and form field
   names the map's own script uses, not by classes or layout.
+- On the phone, a country opens with two taps: the first must show its tooltip and stay
+  on the map ([world-map.md](world-map.md), "Using it").
 - A place on the map is found from its longitude and latitude, as the map's first view
   fits a fixed box ([world-map.md](world-map.md)). "Coloured" and "no data" are read from
   the pixels there: the hatch is grey.
@@ -42,4 +44,5 @@ The browser is installed once per Playwright version, in `web/`:
 npx playwright install --only-shell chromium
 ```
 
-CI installs it with `--with-deps`. A failed test leaves its trace in `web/test-results/`.
+CI installs it with `--with-deps`. A failed test leaves its trace in `web/test-results/`;
+CI keeps that folder for a week as the artifact `e2e-traces`.

@@ -37,8 +37,9 @@ export default defineConfig({
     { name: "phone", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    command: `${astro} build --outDir ${outDir} && ${astro} preview --outDir ${outDir} --host 127.0.0.1 --port ${port}`,
+    command: `${astro} build --outDir ${outDir} && ${astro} preview --ignore-lock --outDir ${outDir} --host 127.0.0.1 --port ${port}`,
     url,
+    // A developer's own `npm run preview` holds Astro's preview lock; this one need not wait.
     reuseExistingServer: false,
     timeout: 90_000,
     // The sample set whatever the developer's DATA_DIR or .data/ names, and no analytics.

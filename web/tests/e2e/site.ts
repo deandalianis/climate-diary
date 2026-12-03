@@ -71,29 +71,28 @@ export async function pointAt(
 }
 
 /**
- * Opens a country's page from the map: a click, or on a touch screen a tap, and a second
- * one where the first only names the country.
+ * Opens a country's page from the map: a click, or on a touch screen two taps, the first of
+ * which only names the country and stays on the map (docs/design/world-map.md, "Using it").
  */
 export async function openFromMap(
   page: Page,
   place: { lon: number; lat: number },
+  name: string,
   path: string,
   hasTouch: boolean,
 ): Promise<void> {
-  const opened = (url: URL) => url.pathname === path;
   const at = await position(page, place);
-  if (!hasTouch) {
-    await mapCanvas(page).click({ position: at });
-  } else {
+  if (hasTouch) {
+    const map = page.url();
     await mapCanvas(page).tap({ position: at });
-    // "commit": the new address counts as soon as it is there, however slowly it loads.
-    const atOnce = await page.waitForURL(opened, { timeout: 3_000, waitUntil: "commit" }).then(
-      () => true,
-      () => false,
-    );
-    if (!atOnce) await mapCanvas(page).tap({ position: at });
+    await expect(tooltip(page)).toBeVisible();
+    await expect(tooltip(page)).toContainText(`${name},`);
+    expect(page.url()).toBe(map);
+    await mapCanvas(page).tap({ position: at });
+  } else {
+    await mapCanvas(page).click({ position: at });
   }
-  await expect(page).toHaveURL(opened);
+  await expect(page).toHaveURL((url) => url.pathname === path);
 }
 
 /**

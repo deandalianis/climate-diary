@@ -97,7 +97,7 @@ export async function openFromMap(
 
 /**
  * How colourful the map is at a place: the spread of its red, green and blue, averaged
- * over a few pixels. The grey hatch of "no data" has next to none.
+ * over a few pixels. The quiet hatch of "no records" has little.
  */
 export async function chroma(page: Page, place: { lon: number; lat: number }): Promise<number> {
   const at = await position(page, place);
@@ -121,9 +121,12 @@ export async function chroma(page: Page, place: { lon: number; lat: number }): P
   );
 }
 
-/** Below this a place is grey (the hatch of "no data"), above it coloured. */
+/**
+ * Below QUIET a place has no colour of a scale: neither tone of the "no records" hatch
+ * spreads further than 25 on a light page (MAP_COLOURS). Above COLOURED it has one.
+ */
 export const COLOURED = 30;
-export const GREY = 15;
+export const QUIET = 26;
 
 /** The view as the controls and the legend show it. */
 export async function view(page: Page) {

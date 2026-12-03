@@ -3,7 +3,7 @@
 import {
   BRAZIL,
   COLOURED,
-  GREY,
+  QUIET,
   ICELAND,
   KENYA,
   chroma,
@@ -24,7 +24,7 @@ test("the home page shows a coloured map", async ({ page, hasTouch }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Climate Diary" })).toBeVisible();
   // The view a visitor gets first: Kenya is well above its normal in the sample's last year.
   await expect.poll(() => chroma(page, KENYA)).toBeGreaterThan(COLOURED);
-  expect(await chroma(page, BRAZIL)).toBeLessThan(GREY);
+  expect(await chroma(page, BRAZIL)).toBeLessThan(QUIET);
   await pointAt(page, KENYA, hasTouch);
   await expect(tooltip(page)).toBeVisible();
   await expect(tooltip(page)).toContainText(/Kenya, 2025: .*°C/);
@@ -76,7 +76,7 @@ test("a shared address opens the same view", async ({ page, context, hasTouch })
   expect(params(other.url())).toEqual(chosen);
   // In the sample Iceland's precipitation is shown and Kenya's is not enough.
   await expect.poll(() => chroma(other, ICELAND)).toBeGreaterThan(COLOURED);
-  expect(await chroma(other, KENYA)).toBeLessThan(GREY);
+  expect(await chroma(other, KENYA)).toBeLessThan(QUIET);
   // The map itself, not only its controls, is at the shared year.
   await pointAt(other, ICELAND, hasTouch);
   await expect(tooltip(other)).toBeVisible();
@@ -104,8 +104,8 @@ test("a country with no data says so", async ({ page, hasTouch }) => {
   await openMap(page, "/?m=precipitation.total&view=value");
   // Drawn once a country with data has its colour.
   await expect.poll(() => chroma(page, ICELAND)).toBeGreaterThan(COLOURED);
-  expect(await chroma(page, BRAZIL)).toBeLessThan(GREY);
-  expect(await chroma(page, KENYA)).toBeLessThan(GREY);
+  expect(await chroma(page, BRAZIL)).toBeLessThan(QUIET);
+  expect(await chroma(page, KENYA)).toBeLessThan(QUIET);
   await pointAt(page, BRAZIL, hasTouch);
   await expect(tooltip(page)).toBeVisible();
   await expect(tooltip(page)).toContainText("No data");

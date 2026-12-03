@@ -29,8 +29,8 @@ fails on any script or console error in the browser.
 - On the phone, a country opens with two taps: the first must show its tooltip and stay
   on the map ([world-map.md](world-map.md), "Using it").
 - A place on the map is found from its longitude and latitude, as the map's first view
-  fits a fixed box ([world-map.md](world-map.md)). "Coloured" and "no data" are read from
-  the pixels there: the hatch is grey.
+  fits a fixed box ([world-map.md](world-map.md)). "Coloured" and "no records" are read
+  from the pixels there: the hatch has little colour.
 - Expected values come from the sample set; a change to `scripts/sample-set.mjs` may need
   one here.
 

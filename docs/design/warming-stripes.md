@@ -26,9 +26,9 @@ flowchart LR
 - A year after the first without a value (it fails the
   [coverage rule](methodology.md#when-a-country-year-is-shown)) is a gap: the grey hatch
   the map uses for "no data". Nothing is interpolated.
-- A country gets stripes when it has a shown mean temperature series with anomalies. A
-  shown series without anomalies (a source's own series, such as ERA5 until
-  CLIMATEDIARY-61) gets a sentence saying why there are none.
+- A country gets stripes when it has a shown mean temperature series with anomalies,
+  from the weather stations or, where they give no series, from ERA5, named as such. A
+  shown series without anomalies gets a sentence saying why there are none.
 
 ## Colours
 

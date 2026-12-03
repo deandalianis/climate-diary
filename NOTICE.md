@@ -20,6 +20,14 @@ Anyone showing or sharing this data should credit NOAA NCEI as the source and mu
 not suggest that NOAA endorses or is affiliated with their work. Charts, country
 values and trends are calculated by Climate Diary and are not NOAA products.
 
+GSOY merges values from many suppliers, and some set their own terms. Values from the
+European Climate Assessment & Dataset (ECA&D), most of Europe among them, are for
+[non-commercial research and education only](https://www.ecad.eu/documents/ECAD_datapolicy.pdf),
+and NCEI restricts the reuse of its
+[synoptic summaries](https://www.ncei.noaa.gov/data/global-summary-of-the-day/doc/readme.txt)
+for stations outside the United States. Every supplier and what was read of its terms is in
+[the station source research](docs/research/station-source-terms.md).
+
 The test sample in `pipeline/tests/fixtures/reference/` holds GSOY values that GHCN-Daily
 takes mostly from the European Climate Assessment & Dataset (ECA&D). It is not under the
 MIT licence: it may be used for non-commercial research and education only, with the

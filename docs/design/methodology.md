@@ -228,7 +228,8 @@ puts accuracy first:
 - **Both are always in the downloads**, each with its source and licence. So every
   source the site shows or publishes must have a licence that lets anyone reuse our
   outputs, commercial use included (see the licence table in
-  [the datasets research](../research/datasets.md)).
+  [the datasets research](../research/datasets.md)). The one exception is the station
+  values inside GSOY under "Station sources and their terms".
 - **Berkeley Earth is a check, not a published source.** Its data is CC BY-NC 4.0
   (non-commercial only), which would carry over to our outputs. The pipeline may
   read Berkeley Earth's country series during its own checks, and the Methodology
@@ -239,6 +240,17 @@ puts accuracy first:
   and lists countries where the two differ by more than the sum of their intervals.
   Those are the places where unhomogenised station data is most likely wrong; the
   list of country names is published, without Berkeley Earth's values.
+
+### Station sources and their terms
+
+GSOY merges the values of about thirty suppliers, named by each value's source flag; their
+terms are in [the station source research](../research/station-source-terms.md).
+
+| GSOY values | Published |
+|---|---|
+| ECA&D (`E`), and synoptic summaries (`S`, `2`) of stations outside the United States | Yes, with every output that holds them or is computed from them in separate files under their own terms (non-commercial research and education only, with the supplier's citation), never mixed into files anyone may reuse |
+| Sources whose open terms were read, and United States government data | Yes, with the supplier's credit |
+| Sources with no terms found | Yes, on NOAA's statement that GHCN-Daily has no restrictions; the supplier is named and the site says its own terms were not found |
 
 ### Mean temperature from ERA5
 
@@ -401,6 +413,10 @@ pipeline first runs on real GSOY data.
 - 2026-12-03, CLIMATEDIARY-57: the ERA5 series get 1991–2020 anomalies, decades, normals and
   trends by the station series' method; their "since 1971" window ends in the same year as
   the station trends.
+- 2026-12-03, CLIMATEDIARY-52: Dean decided what to do with GSOY's station sources
+  ("Station sources and their terms"): values from ECA&D and non-US synoptic summaries are
+  published in separate files under their own non-commercial terms, an exception to the
+  reuse rule, and sources with no terms found are published and said to be so.
 
 Later changes are added here with their date and work item.
 

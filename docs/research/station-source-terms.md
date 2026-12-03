@@ -174,3 +174,21 @@ Publishing the restricted values under their own non-commercial terms is the oth
 route. It breaks the methodology's rule that every output may be reused commercially,
 and ECA&D's rule also limits use to research and education, which a public site may not
 count as.
+
+## Decision
+
+Dean, 2026-12-03 (recorded in [the methodology](../design/methodology.md), "Station
+sources and their terms"):
+
+- `E`, and `S` `2` outside the United States, are **published in separate files under
+  their own non-commercial terms**, so no country loses its series. This was chosen over
+  the recommendation above to leave them out.
+- Sources with no terms found are **published on NOAA's statement**, named, with the
+  note that their own terms were not found.
+
+What stays open under that choice: ECA&D limits use to non-commercial research and
+education projects, and nothing read says whether a free public site is one. NCEI's
+synoptic notice goes further than non-commercial: it says such data and derived products
+of non-US stations are not to be provided to other users. ECA&D answers questions about
+its terms at eca@knmi.nl.
+

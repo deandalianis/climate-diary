@@ -56,16 +56,21 @@ A country's image holds its name, the headline trend of its mean temperature as 
 title words it, the years and the source ("ERA5 reanalysis" where it is that), and a bar
 per year of the difference from the 1991–2020 mean: warmer above the line in the charts'
 red, colder below it in their blue, no bar for a year that is not shown. A series without
-anomalies or trend (ERA5 until CLIMATEDIARY-61) is drawn as a line of its yearly values,
-and the image says that this data version gives no trend. Without a mean temperature
-series the image holds the name, the years of its records and a line of the first shown
-series, or says that there is no series yet. Every number, bar and line is the pipeline's.
+anomalies (ERA5 until CLIMATEDIARY-61) is drawn as a line of its yearly values. Where the
+page names no rate, the image carries the page's sentence saying why. Without a mean
+temperature series the image holds the name, the years of its records and a line of the
+first shown series, or says that there is no series yet. Every number, bar and line is
+the pipeline's.
 
 What a reader must know travels on the picture, since it goes where the page does not: an
-image from sample data says so across it; where the drawn values may not be used
-commercially ([published outputs](published-outputs.md), "Licences") the image and its
-text alternative say so; and an image of ERA5 values carries the Copernicus notice of the
-manifest's credit.
+image from sample data says so across it; every image points to the terms on `/data/`, and
+says so where the drawn values may not be used commercially
+([published outputs](published-outputs.md), "Licences"), as its text alternative does.
+Under the graphic it carries the drawn source's credit from the manifest (its first two
+sentences, which for ERA5 are the Copernicus notice and disclaimer), the DOI of its
+citation and, where the source has a single licence, that licence's name. The commercial
+mark is worked out per source of the series file, since the manifest does not say which of
+a file's series are the restricted ones.
 
 ### Drawing
 

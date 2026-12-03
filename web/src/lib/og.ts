@@ -31,7 +31,6 @@ const COLOURS = {
 } as const;
 const SAMPLE_MARK = "Sample data: made up, not climate records";
 const NOT_COMMERCIAL = "Not for commercial use";
-const ERA5 = "cckp_era5";
 
 export interface Years {
   first: number;
@@ -41,7 +40,11 @@ export interface Years {
 }
 
 /** Bars of each year's anomaly, or, for a series without anomalies, a line of its values. */
-export type Graphic = Years & { kind: "bars" | "line" };
+export type Graphic = Years & {
+  kind: "bars" | "line";
+  /** The measurement drawn. */
+  of: string;
+};
 
 export interface Card {
   title: string;
@@ -52,7 +55,7 @@ export interface Card {
   text: string | null;
   graphic: Graphic | null;
   caption: string | null;
-  /** A notice the drawn values' source asks for, for the foot. */
+  /** The credit of the drawn values' source, as the manifest words it. */
   notice: string | null;
   /** False where the drawn values may not be used commercially. */
   commercialUse: boolean;
@@ -71,6 +74,7 @@ function yearly(
   entry: SeriesEntry,
   shown: { first: number; last: number },
   bars: boolean,
+  of: string,
 ): Graphic {
   const pick = (values: readonly (number | null)[] | null | undefined) =>
     Array.from(
@@ -79,8 +83,8 @@ function yearly(
     );
   const anomalies = pick(entry.anomaly);
   return bars && anomalies.some((v) => v !== null)
-    ? { ...shown, kind: "bars", values: anomalies }
-    : { ...shown, kind: "line", values: pick(entry.value) };
+    ? { ...shown, of, kind: "bars", values: anomalies }
+    : { ...shown, of, kind: "line", values: pick(entry.value) };
 }
 
 export function countryCard(data: DataSet, code: string): Card {
@@ -107,7 +111,7 @@ export function countryCard(data: DataSet, code: string): Card {
     index.first_year !== null && index.last_year !== null
       ? { first: index.first_year, last: index.last_year }
       : null;
-  const graphic = shown && yearly(entry, shown, temperature !== null);
+  const graphic = shown && yearly(entry, shown, temperature !== null, row.name);
   const drawn =
     graphic?.kind === "bars"
       ? "Each year against the 1991–2020 mean."
@@ -127,9 +131,10 @@ export function countryCard(data: DataSet, code: string): Card {
       ...blank,
       ...terms,
       label: [subject, span(shown)].filter(Boolean).join(", "),
+      // Without a rate, the page's own sentence says why.
       headline: temperature.summary
         ? capitalised(temperature.summary)
-        : "No trend in this data version",
+        : temperature.sentence.replace(/\.$/, ""),
     };
   }
   return {
@@ -139,11 +144,25 @@ export function countryCard(data: DataSet, code: string): Card {
   };
 }
 
-/** The notice ERA5 values travel with: the first sentence of the manifest's credit. */
-function sourceNotice(data: DataSet, source: string): string | null {
-  if (source !== ERA5) return null;
-  const credit = data.manifest.sources.find((s) => s.id === source)?.credit;
-  return credit ? `${credit.split(". ")[0]!.replace(/\.$/, "")}.` : null;
+/**
+ * What travels with the drawn values: the source's credit (its first two sentences, which
+ * for ERA5 are the Copernicus notice and disclaimer), the DOI of its citation and, where
+ * the source has a single licence, that licence's name.
+ */
+function sourceNotice(data: DataSet, id: string): string {
+  const source = data.manifest.sources.find((s) => s.id === id);
+  if (!source) throw new Error(`The manifest lacks the source ${id}`);
+  const sentence = (text: string) => `${text.replace(/\.$/, "")}.`;
+  const credit = source.credit
+    .split(/(?<=\.)\s+/)
+    .slice(0, 2)
+    .join(" ");
+  const doi = /doi:\s?(10\.\S*[^\s.,;])/.exec(source.citation ?? "")?.[1];
+  const [only, ...others] = source.licences;
+  const licence = others.length ? undefined : data.manifest.licences.find((l) => l.id === only);
+  return [sentence(credit), doi && `doi:${doi}.`, licence && sentence(`Licence: ${licence.name}`)]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function siteCard(data: DataSet): Card {
@@ -161,16 +180,15 @@ export function siteCard(data: DataSet): Card {
   };
 }
 
-const DRAWN = {
-  bars: "Bars show each year against the 1991–2020 mean.",
-  line: "A line shows the value of each year.",
-} as const;
-
 /** The preview image a country page names. */
 export function countryImage(data: DataSet, code: string): PreviewImage {
   const card = countryCard(data, code);
   const said = [card.label, card.headline].filter(Boolean).join(": ");
-  const graphic = card.graphic ? ` ${DRAWN[card.graphic.kind]}` : "";
+  const graphic = card.graphic
+    ? card.graphic.kind === "bars"
+      ? " Bars show each year against the 1991–2020 mean."
+      : ` A line shows ${card.graphic.of}, year by year.`
+    : "";
   const terms = card.commercialUse ? "" : ` ${NOT_COMMERCIAL}.`;
   const sample = card.sample ? ` ${SAMPLE_MARK}.` : "";
   return {
@@ -308,13 +326,23 @@ export function cardSvg(card: Card, site: URL | undefined, version: string): str
   }
   if (card.graphic) {
     const draw = card.graphic.kind === "bars" ? barsSvg : lineSvg;
-    parts.push(draw(card.graphic, MARGIN, 310, INNER, 208));
+    parts.push(draw(card.graphic, MARGIN, 306, INNER, 188));
   }
-  if (card.caption) parts.push(fitted(card.caption, { y: 558, size: 22, fill: COLOURS.muted }));
-  const host = siteUrl(site).host;
-  const terms = card.commercialUse ? null : `${NOT_COMMERCIAL}: terms at ${host}/data/`;
-  const foot = [terms ?? host, `data version ${version}`, card.notice].filter(Boolean).join(" · ");
-  parts.push(fitted(foot, { y: 600, size: 22, fill: COLOURS.muted }));
+  if (card.caption) parts.push(fitted(card.caption, { y: 529, size: 22, fill: COLOURS.muted }));
+  if (card.notice) {
+    wrap(card.notice, 16, 3).forEach((text, i) => {
+      parts.push(fitted(text, { y: 555 + i * 19, size: 16, fill: COLOURS.muted }));
+    });
+  }
+  // An image goes where the page does not, so it points to the terms itself.
+  const foot = [
+    card.commercialUse ? null : NOT_COMMERCIAL,
+    `Data terms: ${siteUrl(site).host}/data/`,
+    `data version ${version}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  parts.push(fitted(foot, { y: 616, size: 20, fill: COLOURS.muted }));
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" ` +
     `font-family="${FONT_FAMILY}">${parts.join("")}</svg>`

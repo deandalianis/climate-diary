@@ -30,11 +30,20 @@ export function svgToPng(svg: string): Buffer {
   return new Resvg(svg, options()).render().asPng();
 }
 
+// Each measurement loads the fonts again, and many images share their sentences.
+const widths = new Map<string, number>();
+
 /** The width a line of text takes at a size and weight, in pixels. */
 export function textWidth(text: string, size: number, weight: 400 | 700): number {
-  const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="8000" height="400">` +
-    `<text x="0" y="200" font-family="${FONT_FAMILY}" font-size="${size}" ` +
-    `font-weight="${weight}">${xml(text)}</text></svg>`;
-  return new Resvg(svg, options()).getBBox()?.width ?? 0;
+  const key = `${size} ${weight} ${text}`;
+  let width = widths.get(key);
+  if (width === undefined) {
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="8000" height="400">` +
+      `<text x="0" y="200" font-family="${FONT_FAMILY}" font-size="${size}" ` +
+      `font-weight="${weight}">${xml(text)}</text></svg>`;
+    width = new Resvg(svg, options()).getBBox()?.width ?? 0;
+    widths.set(key, width);
+  }
+  return width;
 }

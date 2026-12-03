@@ -46,15 +46,16 @@ describe("a country's card", () => {
     };
     const card = countryCard(bare, "GRC");
     expect(card.graphic).toMatchObject({ kind: "line", first: 1959, last: 2025 });
-    expect(card.headline).toBe("No trend in this data version");
+    expect(card.headline).toBe("This data version gives no trend for this series");
     expect(card.caption).toMatch(/^Line: Mean temperature, one value per year\. Source: /);
-    expect(countryImage(bare, "GRC").alt).toContain("A line shows the value of each year.");
+    expect(countryImage(bare, "GRC").alt).toContain("A line shows Mean temperature, year by year.");
     expect(cardSvg(card, site, "x")).toMatch(/<path d="M[\d.]+ [\d.]+h0L/);
   });
 
   it("says on the picture where the values may not be used commercially", () => {
     expect(greece.commercialUse).toBe(true);
     expect(cardSvg(greece, site, "x")).not.toContain("commercial");
+    expect(cardSvg(greece, site, "x")).toContain("Data terms: climate-diary.pages.dev/data/");
     const manifest = structuredClone(data.manifest);
     manifest.licences.push({
       id: "nc",
@@ -68,8 +69,25 @@ describe("a country's card", () => {
     const restricted: DataSet = { ...data, manifest };
     const card = countryCard(restricted, "GRC");
     expect(card.commercialUse).toBe(false);
-    expect(cardSvg(card, site, "x")).toContain("Not for commercial use: terms at");
+    expect(cardSvg(card, site, "x")).toContain("Not for commercial use · Data terms:");
     expect(countryImage(restricted, "GRC").alt).toContain("Not for commercial use.");
+  });
+
+  it("gives the page's reason where the series has no rate", () => {
+    const withheld: DataSet = {
+      ...data,
+      series: (code) => {
+        const series = structuredClone(data.series(code));
+        for (const trend of series?.measurements["temperature.mean"]?.trends ?? []) {
+          Object.assign(trend, { rate: null, rate_low: null, rate_high: null });
+          trend.reason = "under 70 % of the years shown";
+        }
+        return series;
+      },
+    };
+    expect(countryCard(withheld, "GRC").headline).toBe(
+      "No trend since 1971: under 70 % of the years shown",
+    );
   });
 
   it("says so without a temperature series, or without any", () => {
@@ -98,7 +116,9 @@ describe("a country's card", () => {
     manifest.sources.push({
       ...manifest.sources[0]!,
       id: "cckp_era5",
-      credit: "Contains modified Copernicus information. More words.",
+      credit:
+        "Contains modified Copernicus information. The Commission is not responsible. More words.",
+      citation: "Hersbach, H. (2020), doi:10.1002/qj.3803.",
     });
     const era5: DataSet = {
       ...data,
@@ -112,7 +132,10 @@ describe("a country's card", () => {
     };
     expect(countryCard(era5, "GRC").label).toBe("ERA5 reanalysis mean temperature, 1959–2025");
     expect(countryCard(era5, "GRC").caption).toContain("ERA5 reanalysis");
-    expect(countryCard(era5, "GRC").notice).toBe("Contains modified Copernicus information.");
+    expect(countryCard(era5, "GRC").notice).toBe(
+      "Contains modified Copernicus information. The Commission is not responsible. " +
+        "doi:10.1002/qj.3803. Licence: MIT licence, as the rest of the repository.",
+    );
   });
 });
 

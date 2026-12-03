@@ -93,6 +93,7 @@ describe("the CSV of a country", () => {
       .map((row) => row.split(",")[1]);
     expect(ids.indexOf("temperature.mean")).toBeGreaterThan(ids.lastIndexOf("days.frost"));
     expect(countryCsvPath("GRC")).toBe("/data/latest/country/grc.csv");
+    expect(countryCsvPath("FRA", true)).toBe("/data/latest/country/fra-restricted.csv");
   });
 });
 

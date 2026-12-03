@@ -35,8 +35,8 @@ rows, so the two hold the same numbers: `country-series`, `country-decadal`,
 Parquet only: `station-years.parquet` is 70 MB compressed and would pass a gigabyte as CSV,
 and its readers are those who can read Parquet.
 
-- **Format**: RFC 4180 with a header row, UTF-8 without a byte order mark, comma
-  separated, `\n` line endings, fields quoted only where they must be. An empty field is a
+- **Format**: RFC 4180, except for `\n` line endings: a header row, UTF-8 without a byte
+  order mark, comma separated, fields quoted only where they must be. An empty field is a
   missing value; booleans are `true` and `false`; numbers are written as rounded in the
   table ([rounding](published-outputs.md#rounding)), never in exponent form.
 - **Same rows, same order** as the Parquet table, and the same columns in the same order.
@@ -52,8 +52,9 @@ manifest has: the CSV tables appear with the first release made after this chang
 
 ### Country CSV
 
-Each country page links `/data/latest/country/<code>.csv` (lower-case code): the series
-that page shows, built by the site from `series/<CODE>.json`. It reshapes published values,
+Each country page links `/data/latest/country/<code>.csv` (lower-case code), or
+`<code>-restricted.csv` where its series file holds restricted values: the series that page
+shows, built by the site from `series/<CODE>.json`. It reshapes published values,
 it computes none, so every number in it is the number in the JSON file. One row per
 measurement, line and year:
 
@@ -72,16 +73,20 @@ measurement, line and year:
 
 Only measurements whose series is shown are in it; the tables have the others. The file
 is the series file's: its licences and `restricted` are those of `series/<CODE>.json` in
-the manifest, and the country page marks it "Not for commercial use" where that file is.
+the manifest. Since a CSV cannot state its terms inside, a file with restricted values says
+so in its name, like the restricted tables, and the country page and the Data page mark it
+"Not for commercial use" and list its licences and size. Its address changes only when a
+country's series gain or lose restricted values.
 It belongs to the version the site is built from, so it has no versioned URL of its own:
 the same numbers stay in that version's release (`country-series.csv` and the series file
 in its zip).
 
 ## Column documentation
 
-`pipeline/schema/tables.json` describes every downloadable table: its files, what a row
-is, its key, and each column with its type, unit and meaning. It is the one place the
-columns are explained:
+`pipeline/schema/tables.json` describes every table of the release: its files, what a row
+is, its key, and each column with its type, unit and meaning. It is the one place those
+columns are explained (the country CSV, made by the site, is described in
+`web/src/lib/downloads.ts`, `COUNTRY_CSV_COLUMNS`):
 
 - The pipeline tests check it against the tables: every table of a published set has an
   entry, and each entry's columns are exactly those the stage writes, in order
@@ -107,7 +112,8 @@ page links at the pipeline commit of the set, and by [published outputs](publish
   same asset of the version the site is built from (`web/data-version.txt`). The build
   writes these rules to `dist/_redirects`, one per asset of the manifest, so the link
   moves with each deploy and never points at an asset the release does not have.
-- **Country CSV.** `/data/latest/country/<code>.csv` is a file of the site itself.
+- **Country CSV.** `/data/latest/country/<code>.csv` (or `<code>-restricted.csv`) is a
+  file of the site itself.
 
 A 302, not a 301, because the target changes with every release and must not be cached
 as permanent.

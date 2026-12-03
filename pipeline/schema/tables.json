@@ -243,7 +243,7 @@
           "name": "period",
           "type": "string",
           "unit": null,
-          "description": "since_1971: from 1971 to the last year shown in any country for the measurement; record: the series' first to last shown year."
+          "description": "since_1971: from 1971 to the last year the measurement's primary station source shows in any country (ERA5 ends in the same year), so all countries compare like with like; record: the series' first to last shown year."
         },
         {
           "name": "first_year",
@@ -255,7 +255,7 @@
           "name": "last_year",
           "type": "integer",
           "unit": "year",
-          "description": "Last year of the window; empty when nothing is shown."
+          "description": "Last year of the window; empty when nothing is shown. For since_1971 it can be later than the series' last year with data."
         },
         {
           "name": "years",

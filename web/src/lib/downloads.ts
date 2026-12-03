@@ -2,9 +2,33 @@
 // the CSV of each country page (docs/design/data-downloads.md). Every number in a CSV
 // written here is a number of the published series file, reshaped, never computed.
 import tablesDoc from "../../../pipeline/schema/tables.json";
+import type { DataSet } from "./data/load";
 import type { Manifest, Series } from "./data/schema";
-import { latestAssetPath } from "./paths";
+import { countryCsvPath, latestAssetPath } from "./paths";
 import { releaseAssets, type ReleaseAsset } from "./release";
+
+/** The CSV of a country page: where it is served, its text, and the series file it is made from. */
+export interface CountryDownload {
+  path: string;
+  csv: string;
+  bytes: number;
+  /** The manifest entry of the series file, whose terms the CSV carries. */
+  file: Manifest["files"][number];
+}
+
+/** The CSV of a country or region, or `null` when its page shows no series. */
+export function countryDownload(data: DataSet, code: string): CountryDownload | null {
+  const file = data.manifest.files.find((f) => f.path === `series/${code}.json`);
+  const series = file ? data.series(code) : null;
+  const csv = series ? countryCsv(series) : null;
+  if (!file || !csv) return null;
+  return {
+    path: countryCsvPath(code, file.restricted.length > 0),
+    csv,
+    bytes: new TextEncoder().encode(csv).length,
+    file,
+  };
+}
 
 export interface ColumnDoc {
   name: string;

@@ -9,11 +9,11 @@ import { countryCharts } from "../../lib/charts/page";
 import { countryPage } from "../../lib/country";
 import { fileTerms } from "../../lib/data/licences";
 import { dataSet } from "../../lib/data/load";
-import { countryCsv } from "../../lib/downloads";
+import { countryDownload } from "../../lib/downloads";
 import { STATUS_LABELS } from "../../lib/data/site";
 import { countryLd } from "../../lib/jsonld";
 import { countryImage } from "../../lib/og";
-import { COUNTRIES_PATH, DATA_PATH, countryCsvPath, countrySlug } from "../../lib/paths";
+import { COUNTRIES_PATH, DATA_PATH, countrySlug } from "../../lib/paths";
 import { countryMeta, siteUrl } from "../../lib/seo";
 import { stripesPage } from "../../lib/stripes/model";
 
@@ -29,12 +29,12 @@ const { name, stations, years, temperature, latest, notShown } = page;
 const stripes = stripesPage(dataSet(), code);
 const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
 // The CSV of the series shown here, under the terms of its series file.
-const seriesFile = dataSet().manifest.files.find((f) => f.path === `series/${code}.json`);
-const seriesData = dataSet().series(code);
-const csv =
-  seriesFile && seriesData && countryCsv(seriesData)
-    ? fileTerms(dataSet().manifest)(seriesFile)
-    : null;
+const download = countryDownload(dataSet(), code);
+const csv = download && {
+  path: download.path,
+  restricted: download.file.restricted.length > 0,
+  ...fileTerms(dataSet().manifest)(download.file),
+};
 ---
 
 <Base
@@ -216,8 +216,15 @@ const csv =
 
   {csv && (
     <p class="download">
-      <a href={countryCsvPath(code)}>Download these series as CSV</a>
-      {!csv.commercialUse && <strong class="flag"> Not for commercial use.</strong>}{" "}
+      <a href={csv.path}>Download these series as CSV</a>
+      {!csv.commercialUse && <strong class="flag"> Not for commercial use.</strong>}
+      {csv.restricted && (
+        <span class="terms">
+          {" "}
+          It holds restricted values (ECA&amp;D, or synoptic summaries of stations outside the
+          United States) under their own terms.
+        </span>
+      )}{" "}
       <a class="muted" href={`${DATA_PATH}#country-csv`}>
         Columns and licences
       </a>
@@ -363,6 +370,10 @@ const csv =
   .download {
     margin: 2rem 0 0;
     font-weight: 600;
+  }
+
+  .download .terms {
+    font-weight: 400;
   }
 
   .download .muted {

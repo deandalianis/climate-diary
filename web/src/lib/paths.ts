@@ -34,9 +34,12 @@ export function latestAssetPath(name: string): string {
   return `${DATA_PATH}latest/${name}`;
 }
 
-/** The CSV of the series a country or region page shows. */
-export function countryCsvPath(code: string): string {
-  return `${DATA_PATH}latest/country/${countrySlug(code)}.csv`;
+/**
+ * The CSV of the series a country or region page shows. One that holds restricted values
+ * says so in its name, as the restricted tables do (docs/design/data-downloads.md).
+ */
+export function countryCsvPath(code: string, restricted = false): string {
+  return `${DATA_PATH}latest/country/${countrySlug(code)}${restricted ? "-restricted" : ""}.csv`;
 }
 
 /** The list of every country and region. */

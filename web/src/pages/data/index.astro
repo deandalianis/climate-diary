@@ -11,20 +11,13 @@ import {
   TABLES,
   bytesOf,
   contentsOf,
-  countryCsv,
+  countryDownload,
   formatOf,
   isZip,
   type ColumnDoc,
 } from "../../lib/downloads";
 import { dataVersionLd } from "../../lib/jsonld";
-import {
-  DATA_PATH,
-  REPOSITORY,
-  countryCsvPath,
-  countryPath,
-  latestAssetPath,
-  releaseUrl,
-} from "../../lib/paths";
+import { DATA_PATH, REPOSITORY, countryPath, latestAssetPath, releaseUrl } from "../../lib/paths";
 import { releaseAssets } from "../../lib/release";
 import { dataMeta, siteUrl } from "../../lib/seo";
 import { utcDay } from "../../lib/years";
@@ -53,11 +46,10 @@ function assetTerms(files: FileEntry[]) {
 
 const countries = data.countries();
 const countryCsvs = Object.keys(countries)
-  .filter((code) => {
-    const series = data.series(code);
-    return series !== null && countryCsv(series) !== null;
+  .flatMap((code) => {
+    const download = countryDownload(data, code);
+    return download ? [{ code, name: countries[code]!.name, download }] : [];
   })
-  .map((code) => ({ code, name: countries[code]!.name }))
   .sort((a, b) => a.name.localeCompare(b.name, "en"));
 
 // The schemas and the contract at the commit that made the set.
@@ -255,22 +247,52 @@ const citation = `Climate Diary (${year}). Climate Diary data, version ${version
 
   <h3 id="country-csv">One country as CSV</h3>
   <p>
-    Each country page links a CSV of the series it shows, made from the published series file: the
-    same numbers, one row per measurement, line and year. It carries the licences of that country's
-    series file, and its address stays the same from version to version.
+    Each country page links a CSV of the series it shows, made from the published series file of
+    this version: the same numbers, one row per measurement, line and year. It carries the licences
+    of that series file. A CSV whose series hold restricted values (ECA&amp;D, or synoptic summaries
+    of stations outside the United States) has <code>-restricted</code> in its name, as the
+    restricted tables do, and may not be used commercially. The address of a country's CSV stays the
+    same from version to version unless that changes.
   </p>
   <details class="countries">
     <summary>The CSV of every country and region ({countryCsvs.length})</summary>
-    <ul>
-      {countryCsvs.map(({ code, name }) => (
-        <li>
-          <a href={countryCsvPath(code)}>{name}</a>{" "}
-          <a class="page" href={countryPath(code)}>
-            page
-          </a>
-        </li>
-      ))}
-    </ul>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Country or region</th>
+            <th scope="col">CSV</th>
+            <th scope="col">Size</th>
+            <th scope="col">Licences</th>
+          </tr>
+        </thead>
+        <tbody>
+          {countryCsvs.map(({ code, name, download }) => {
+            const terms = termsOf(download.file);
+            return (
+              <tr>
+                <th scope="row">
+                  <a href={countryPath(code)}>{name}</a>
+                </th>
+                <td>
+                  <a href={download.path}>{download.path.split("/").at(-1)}</a>
+                </td>
+                <td class="num value">{size(download.bytes)}</td>
+                <td class="terms-list">
+                  {!terms.commercialUse && <strong class="flag">Not for commercial use. </strong>}
+                  {terms.licences.map((licence, i) => (
+                    <>
+                      {i > 0 && "; "}
+                      <a href={`#licence-${licence.id}`}>{licence.name}</a>
+                    </>
+                  ))}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   </details>
 
   <h2 id="columns">Columns</h2>
@@ -468,15 +490,12 @@ const citation = `Climate Diary (${year}). Climate Diary data, version ${version
     white-space: nowrap;
   }
 
-  .countries ul {
-    columns: 14rem;
-    margin: 0.75rem 0 0;
-    padding-left: 1.1rem;
+  .countries .table-wrap {
+    margin-top: 0.75rem;
   }
 
-  .countries .page {
-    font-size: 0.8rem;
-    color: var(--muted);
+  .terms-list {
+    font-size: 0.85rem;
   }
 
   .table-doc h3 {

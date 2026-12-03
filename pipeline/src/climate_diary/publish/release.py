@@ -145,10 +145,12 @@ RESTRICTED_NOTE = (
     "`-restricted`, and `site-data-restricted.zip` with the JSON files `manifest.json` marks "
     "so (`restricted`). Those files carry the licences below for these values as well; "
     "ECA&D's asks for its citation. Each Parquet table also states its licences and terms "
-    "in its own metadata. A source flag names only the supplier of most of the days or "
-    "months behind a value, so every value of a station and measurement with one such "
-    "value counts as restricted, and so does every series computed from one, as a whole, "
-    "and every projection whose offset comes from such a series."
+    "in its own metadata; a CSV table cannot, so its terms are those listed here and in "
+    "`manifest.json`, the same as its Parquet partner's. A source flag names only the "
+    "supplier of most of the days or months behind a value, so every value of a station and "
+    "measurement with one such value counts as restricted, and so does every series "
+    "computed from one, as a whole, and every projection whose offset comes from such a "
+    "series."
 )
 
 

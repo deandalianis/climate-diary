@@ -58,7 +58,8 @@ pipeline gains a source or a licence the page does not cover) and every runtime
 dependency in `package.json` with its own licence text, as well as everything those
 depend on; a library that reaches the browser therefore belongs in `dependencies`, not
 `devDependencies`. The Methodology page takes the method's numbers from the pipeline's
-method files.
+method files, and the station and ERA5 comparison from the set's `comparison-era5.json`
+when it has one.
 
 ## Warming stripes
 

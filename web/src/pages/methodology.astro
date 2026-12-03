@@ -7,6 +7,7 @@ import trends from "../../../pipeline/src/climate_diary/trends/method.json";
 import Era5Comparison from "../components/Era5Comparison.astro";
 import StripesKey from "../components/StripesKey.astro";
 import Base from "../layouts/Base.astro";
+import { comingText, notYetPublished } from "../lib/coming";
 import { comparisonTable } from "../lib/comparison";
 import { dataSet } from "../lib/data/load";
 import { STRIPE_SPREAD } from "../lib/map/colour";
@@ -20,6 +21,7 @@ if (!early) throw new Error("trends/method.json lists no normal periods");
 const percent = (share: number) => `${Math.round(share * 100)} %`;
 const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
 const comparison = comparisonTable(dataSet());
+const coming = notYetPublished(dataSet());
 ---
 
 <Base
@@ -202,11 +204,13 @@ const comparison = comparisonTable(dataSet());
         baseline), ERA5 stands in, under its own name. It never fills a gap in a station series, and
         no trend mixes the two.
       </li>
-      <li>
-        Beside a station series, ERA5 is a comparison line with trends of its own. Where the gap
-        between the two trends since 1971 is larger than their two 95 % margins of error added
-        together, the country page says so and gives both.
-      </li>
+      {!coming.era5 && (
+        <li>
+          Beside a station series, ERA5 is a comparison line with trends of its own. Where the gap
+          between the two trends since 1971 is larger than their two 95 % margins of error added
+          together, the country page says so and gives both.
+        </li>
+      )}
       <li>
         On the map, countries shown from ERA5 are dotted. The map holds only their anomalies, since
         ERA5's values over a country's whole area are not mixed with the stations': the value view
@@ -223,13 +227,13 @@ const comparison = comparisonTable(dataSet());
       <a href={doc("design/methodology.md#mean-temperature-from-era5")}>the ERA5 section</a> of the
       methodology note.
     </p>
-    {comparison && <Era5Comparison table={comparison} />}
     <p>
       The method was also tested against Berkeley Earth, an independent analysis whose licence does
       not allow its values to be shown here: the two agreed well where stations are many and stable,
       and less where the station network changed. The figures are in{" "}
       <a href={doc("design/methodology.md#how-the-test-came-out")}>the test results</a>.
     </p>
+    {comparison && <Era5Comparison table={comparison} />}
 
     <h2 id="stripes">Warming stripes</h2>
     <p>
@@ -331,11 +335,6 @@ const comparison = comparisonTable(dataSet());
     </ul>
 
     <h2 id="coming">Not on the site yet</h2>
-    <p>
-      The pipeline already works out the smoothed line and temperature projections (from the CMIP6
-      climate models, under five scenarios of future emissions), but the data this site reads does
-      not carry them yet. Until it does, the country charts draw no smoothed line. Projections are
-      model results about the future, not observations.
-    </p>
+    <p>{comingText(coming)}</p>
   </div>
 </Base>

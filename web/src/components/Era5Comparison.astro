@@ -15,7 +15,7 @@ const names = new Intl.ListFormat("en-GB", { type: "conjunction" }).format(diffe
 const trendHeading = `Trend ${window ?? `since ${firstYear}`}`;
 ---
 
-<h3 id="comparison">How the two compare</h3>
+<h3 id="comparison">How the stations and ERA5 compare</h3>
 <p>
   The countries the method was tested on, with each country's station series beside ERA5, as this
   data version has them.{source ? ` The station series of each is: ${source}.` : ""}
@@ -74,16 +74,17 @@ const trendHeading = `Trend ${window ?? `since ${firstYear}`}`;
   <li>
     A <strong>trend</strong> is the change per decade, with its 95 % interval in brackets.
     {differing.length > 0
-      ? ` The two differ by more than the sum of the half widths of their intervals in ${names}.`
+      ? ` In ${names} the gap between the two is larger than their two 95 % margins of error added together.`
       : bothGiven
-        ? " Where both are given, they differ by no more than the sum of the half widths of their intervals."
+        ? " Where both are given, the gap between the two is no larger than their two 95 % margins of error added together."
         : ""}
   </li>
 </ul>
 <p>
-  Data: {credits.join("; ")}.
+  Data: {credits.join(" ")}
   {!commercialUse && (
     <>
+      {" "}
       These figures are not for commercial use; the <a href={DATA_PATH}>data page</a> gives the
       terms.
     </>

@@ -30,8 +30,8 @@ describe("comparisonTable", () => {
       name: "Greece",
       href: "/country/grc/",
       years: "76 (1950–2025)",
-      correlation: "0.912",
-      difference: "0.234",
+      correlation: "0.91",
+      difference: "0.23",
       station: "+0.21 (+0.14 to +0.28)",
       reanalysis: "+0.42 (+0.35 to +0.49)",
     });
@@ -41,8 +41,10 @@ describe("comparisonTable", () => {
   });
 
   it("says so where there is not enough data, and links no page the site lacks", () => {
-    const chad = comparisonTable(open(sampleComparison()))!.rows[1]!;
-    expect(chad).toMatchObject({ name: "Chad", href: null, station: null });
+    const comparison = sampleComparison();
+    Object.assign(comparison.countries[1]!, { code: "ARG", name: "Argentina" });
+    const argentina = comparisonTable(open(comparison))!.rows[1]!;
+    expect(argentina).toMatchObject({ name: "Argentina", href: null, station: null });
   });
 
   it("names each row's own window where the station sources end in different years", () => {

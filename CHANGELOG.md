@@ -27,6 +27,9 @@ data pipeline.
   licences and stable and versioned URLs, describes every column with its unit and says how
   to cite the data; CSV versions of the country series, decade, trend and smoothed-line tables; and a CSV
   of every country page's series.
+- How the station and ERA5 mean temperature series of the reference countries compare, in
+  the [published outputs](docs/design/published-outputs.md#comparison-era5json) and on the
+  Methodology page.
 - schema.org structured data for the site, the data version and every country page, and a
   [preview image](docs/design/structured-data.md) of every country for shared links,
   drawn at build time.

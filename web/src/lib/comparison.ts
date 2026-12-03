@@ -41,7 +41,7 @@ export interface ComparisonTable {
 }
 
 const FILE = "comparison-era5.json";
-const STATISTIC_DECIMALS = 3; // as the pipeline writes them
+const STATISTIC_DECIMALS = 2; // as the methodology note gives them; the file has 3
 
 /** `null` when the set holds no comparison. */
 export function comparisonTable(data: DataSet): ComparisonTable | null {
@@ -95,10 +95,11 @@ export function comparisonTable(data: DataSet): ComparisonTable | null {
     firstYear: comparison.trend_first_year,
     differing: comparison.countries.filter((c) => c.trends_differ).map((c) => c.name),
     bothGiven: comparison.countries.some((c) => c.trends_differ !== null),
-    // Without their full stops, so that a page can join them.
-    credits: file.sources.flatMap(
-      (id) => sources.find((s) => s.id === id)?.credit.replace(/\.$/, "") ?? [],
-    ),
+    // Each a sentence of its own, since a credit may hold semicolons.
+    credits: file.sources.flatMap((id) => {
+      const credit = sources.find((s) => s.id === id)?.credit;
+      return credit ? [credit.endsWith(".") ? credit : `${credit}.`] : [];
+    }),
     commercialUse: file.commercial_use,
   };
 }

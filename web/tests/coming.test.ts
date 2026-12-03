@@ -1,0 +1,82 @@
+import { rmSync } from "node:fs";
+import { afterEach, describe, expect, it } from "vitest";
+import { comingText, notYetPublished } from "../src/lib/coming";
+import { openDataSet } from "../src/lib/data/load";
+import { sampleFiles, writeOutputSet } from "./helpers/output-set";
+
+const made: string[] = [];
+function open(files: Record<string, unknown> = sampleFiles()) {
+  const set = writeOutputSet({ files });
+  made.push(set.dir);
+  return openDataSet(set.dir);
+}
+afterEach(() => {
+  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+type SeriesFile = {
+  measurements: Record<string, { source: string; comparison?: object[]; trends: object[] }>;
+};
+
+/** The sample without any ERA5 trend, as in a set from before ERA5 trends were published. */
+function withoutEra5Trends(): Record<string, unknown> {
+  const files = sampleFiles();
+  for (const [path, file] of Object.entries(files)) {
+    if (!path.startsWith("series/")) continue;
+    const series = structuredClone(file) as SeriesFile;
+    for (const [id, entry] of Object.entries(series.measurements)) {
+      // An ERA5 headline of an older release has no trends.
+      if (entry.source === "cckp_era5") series.measurements[id] = { ...entry, trends: [] };
+      else if (entry.comparison) {
+        entry.comparison = entry.comparison.filter(
+          (line) => (line as { source: string }).source !== "cckp_era5",
+        );
+        if (entry.comparison.length === 0) delete entry.comparison;
+      }
+    }
+    files[path] = series;
+  }
+  return files;
+}
+
+describe("notYetPublished", () => {
+  it("leaves ERA5 out where the set has ERA5 trends", () => {
+    expect(notYetPublished(open())).toEqual({ era5: false, projections: true });
+  });
+
+  it("names ERA5 where no series has ERA5 trends", () => {
+    expect(notYetPublished(open(withoutEra5Trends())).era5).toBe(true);
+  });
+
+  it("leaves the projections out once the set has a projection file", () => {
+    const data = open();
+    const manifest = {
+      ...data.manifest,
+      files: [
+        ...data.manifest.files,
+        { ...data.manifest.files[0]!, path: "projections/GRC.json" },
+      ] as typeof data.manifest.files,
+    };
+    expect(notYetPublished({ ...data, manifest }).projections).toBe(false);
+  });
+});
+
+describe("comingText", () => {
+  it("names everything a set from an older release lacks", () => {
+    const text = comingText({ era5: true, projections: true });
+    expect(text).toMatch(
+      /^The pipeline already works out ERA5 anomalies and trends, the smoothed line and temperature projections/,
+    );
+    expect(text).toContain("carry them yet");
+    expect(text).toContain("no smoothed line and no ERA5 line beside the station series.");
+  });
+
+  it("names only the smoothed line where the set has the rest", () => {
+    const text = comingText({ era5: false, projections: false });
+    expect(text).toMatch(
+      /^The pipeline already works out the smoothed line, but .* does not carry it yet\./,
+    );
+    expect(text).toContain("draw no smoothed line.");
+    expect(text).toContain("The data does carry temperature projections");
+  });
+});

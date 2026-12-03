@@ -191,7 +191,8 @@ CLIMATEDIARY-52). The code is `publish/restricted.py`.
   not split: a series file that shows a restricted series, a comparison line of one or
   the shown years of a missing primary series, the facts of a station series ERA5 stands in
   for (`station_series`), a map with a country whose series is
-  restricted, `comparison-era5.json` where a row compares a restricted station series, and `countries.json` (statuses and shown years) when any series it
+  restricted, `comparison-era5.json` where a row compares a restricted station series,
+  and `countries.json` (statuses and shown years) when any series it
   describes is restricted, list the sources in `restricted`. `measurements.json` holds
   no values and is never restricted. The site can tell these files apart by `restricted`
   or by their licences; it shows them as before. The release packs them apart: the

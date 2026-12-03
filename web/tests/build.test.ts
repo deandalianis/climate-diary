@@ -118,8 +118,11 @@ describe("the built site", () => {
     expect(page).toContain("+0.21 (+0.14 to +0.28)");
     expect(page).toContain("76 (1950–2025)");
     expect(page).toContain("not enough data");
-    expect(page).toMatch(/half widths of their intervals in Greece\./);
+    expect(page).toContain("In Greece the gap between the two is larger");
     expect(page).toContain('href="/country/grc/"');
+    expect(text("methodology")).toContain(
+      "already works out the smoothed line and temperature projections",
+    );
   });
 
   it("has a page for every country and region of the set, and no other", () => {

@@ -1,23 +1,32 @@
 {
   "gsoy": {
     "name": "Global Summary of the Year (GSOY), NOAA National Centers for Environmental Information",
-    "licence": "Free to use with credit to NOAA NCEI, without implying NOAA endorsement (https://www.ncei.noaa.gov/)",
+    "licence": "No licence stated by NCEI, which asks for a citation. Not free for every use: values NCEI takes from ECA&D and from synoptic summaries of stations outside the United States are limited to non-commercial use (see the licences)",
+    "licences": ["ecad", "ncei", "ncei-synoptic"],
     "credit": "NOAA National Centers for Environmental Information (NCEI)",
     "citation": "Lawrimore, J., Ray, R., Applequist, S., Korzeniewski, B. & Menne, M. J. (2016). Global Summary of the Year (GSOY), Version 1. NOAA National Centers for Environmental Information. doi:10.7289/jwpf-y430"
   },
   "ghcnm": {
     "name": "Global Historical Climatology Network Monthly (GHCN-Monthly) v4, adjusted mean temperature, NOAA National Centers for Environmental Information",
+    "licences": ["ecad", "ncei"],
     "credit": "NOAA National Centers for Environmental Information (NCEI)"
   },
   "noaa_gml": {
-    "name": "Atmospheric CO2, NOAA Global Monitoring Laboratory"
+    "name": "Atmospheric CO2, NOAA Global Monitoring Laboratory",
+    "licences": ["noaa-gml"]
   },
   "nsidc_sea_ice": {
-    "name": "Sea Ice Index (G02135, Version 4), National Snow and Ice Data Center"
+    "name": "Sea Ice Index (G02135, Version 4), National Snow and Ice Data Center",
+    "licences": ["nsidc"]
+  },
+  "cckp_era5": {
+    "name": "ERA5 mean temperature (Copernicus Climate Change Service), World Bank Climate Change Knowledge Portal",
+    "licences": ["cc-by-4.0"]
   },
   "naturalearth": {
     "name": "Natural Earth Admin 0 countries, 1:10m, version 5.1.1",
     "licence": "Public domain (https://www.naturalearthdata.com/about/terms-of-use/)",
+    "licences": ["natural-earth"],
     "credit": "Made with Natural Earth",
     "citation": null
   }

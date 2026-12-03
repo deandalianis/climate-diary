@@ -8,6 +8,10 @@ their own licences. The MIT licence does not apply to the third-party material b
 
 ## Climate data
 
+The published data files are not under the MIT licence: each follows the terms of the
+sources it is made from. A data release's notes and its `manifest.json` give the licences
+of every file ([published outputs](docs/design/published-outputs.md#licences)).
+
 Climate Diary uses the Global Summary of the Year from the NOAA National Centers for
 Environmental Information (NCEI):
 

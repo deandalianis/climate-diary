@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import cache
 from importlib.resources import files
@@ -15,7 +16,7 @@ from pathlib import Path
 import polars as pl
 
 from climate_diary import __version__
-from climate_diary.publish import site, tables
+from climate_diary.publish import licences, site, tables
 from climate_diary.publish.inputs import Inputs, PublishError, data_version, find_inputs, sha256
 
 MANIFEST = "manifest.json"
@@ -72,6 +73,7 @@ def _sources(inputs: Inputs) -> list[dict[str, object]]:
                 "id": source,
                 "name": text.get("name", source),
                 "licence": text.get("licence") or report.get("licence"),
+                "licences": sorted(text.get("licences", [])),
                 "credit": text.get("credit") or "; ".join(credits_) or None,
                 "citation": text.get("citation") or " ".join(citations) or None,
                 "date": max(dates) if dates and None not in dates else None,
@@ -88,7 +90,7 @@ def _sources(inputs: Inputs) -> list[dict[str, object]]:
                 ],
             }
         )
-    missing = [e["id"] for e in entries if not e["licence"] or not e["credit"]]
+    missing = [e["id"] for e in entries if not (e["licence"] and e["licences"] and e["credit"])]
     if missing:
         raise PublishError(f"no licence or credit for the source {', '.join(missing)}")
     return entries
@@ -109,12 +111,17 @@ def _countries(inputs: Inputs) -> tuple[dict[str, str], dict[str, int]]:
 Content = bytes | Path | pl.DataFrame | Callable[[Path], None]
 
 
-def build(
-    inputs: Inputs, version: str
-) -> tuple[dict[str, Content], dict[str, site.MeasurementInfo]]:
-    """Every file of the set by its relative path: JSON as bytes, tables as frames, copies as
-    the path to copy, and the station-years table (the largest) as a function that writes it,
-    so it is read only when its turn comes."""
+@dataclass(frozen=True)
+class Build:
+    contents: dict[str, Content]  # by relative path
+    sources: dict[str, set[str]]  # the sources each of those files is made from
+    info: dict[str, site.MeasurementInfo]
+
+
+def build(inputs: Inputs, version: str) -> Build:
+    """Every file of the set and the sources it is made from. A file is JSON as bytes, a table
+    as a frame, a copy as the path to copy, or, for the station-years table (the largest), a
+    function that writes it, so it is read only when its turn comes."""
     all_series = tables.country_series(inputs)
     series = site.site_series(all_series)
     decadal = tables.decadal(inputs)
@@ -123,39 +130,66 @@ def build(
     names, stations = _countries(inputs)
     countries = site.countries_document(series, info, names, stations)
 
-    out: dict[str, Content] = {
-        "measurements.json": site.dumps(site.measurements_document(info)),
-        "countries.json": site.dumps(countries),
-    }
+    stations_of = set(inputs.stations)  # the station sources
+    with_shapes = stations_of | {licences.BOUNDARIES}
+    series_sources = set(all_series["source"].unique())
+    shown_sources = set(series["source"].unique())
+
+    out: dict[str, Content] = {}
+    sources: dict[str, set[str]] = {}
+
+    def add(path: str, content: Content, made_from: set[str]) -> None:
+        out[path] = content
+        sources[path] = made_from
+
+    add(
+        "measurements.json",
+        site.dumps(site.measurements_document(info)),
+        {source for m in info.values() for source in m.sources},
+    )
+    # What it shows of each series, and the station counts of the inventory
+    add("countries.json", site.dumps(countries), shown_sources | with_shapes)
     for code, document in site.series_documents(
         series, decadal, trends, info, countries, version, all_series=all_series
     ).items():
-        out[f"series/{code}.json"] = site.dumps(document)
+        add(f"series/{code}.json", site.dumps(document), licences.series_file_sources(document))
     for measurement, document in site.map_documents(series, info, countries, version).items():
-        out[f"map/{measurement}.json"] = site.dumps(document)
-    out[TABLES["stations"]] = inputs.files["inventory"]
-    out[TABLES["station_years"]] = lambda path: tables.write_parquet(
-        tables.station_years(inputs), path
+        station_rows = all_series.filter(
+            (pl.col("measurement") == measurement) & pl.col("stations").is_not_null()
+        )
+        add(
+            f"map/{measurement}.json",
+            site.dumps(document),
+            licences.map_file_sources(document, set(station_rows["source"])),
+        )
+    add(TABLES["stations"], inputs.files["inventory"], with_shapes)
+    add(
+        TABLES["station_years"],
+        lambda path: tables.write_parquet(tables.station_years(inputs), path),
+        stations_of,
     )
-    out[TABLES["country_series"]] = all_series
-    out[TABLES["decadal"]] = decadal
-    out[TABLES["trends"]] = trends
-    return out, info
+    add(TABLES["country_series"], all_series, series_sources | {licences.BOUNDARIES})
+    add(TABLES["decadal"], decadal, with_shapes)
+    add(TABLES["trends"], trends, with_shapes)
+    return Build(out, sources, info)
 
 
 def manifest(
     inputs: Inputs,
     version: str,
-    info: dict[str, site.MeasurementInfo],
+    built: Build,
     written: dict[str, Path],
     now: datetime,
 ) -> dict[str, object]:
+    sources = _sources(inputs)
+    source_licences = {source["id"]: source["licences"] for source in sources}
     return {
         "schema_version": site.SCHEMA_VERSION,
         "data_version": version,
         "generated_at": now.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "pipeline": {"version": __version__, **git_commit()},
-        "sources": _sources(inputs),
+        "licences": licences.listed(i for ids in source_licences.values() for i in ids),
+        "sources": sources,
         "measurements": [
             {
                 "id": m.id,
@@ -166,10 +200,15 @@ def manifest(
                 "anomaly_decimals": m.anomaly_decimals,
                 "trend_decimals": m.trend_decimals,
             }
-            for m in info.values()
+            for m in built.info.values()
         ],
         "files": [
-            {"path": path, "bytes": file.stat().st_size, "sha256": sha256(file)}
+            {
+                "path": path,
+                "bytes": file.stat().st_size,
+                "sha256": sha256(file),
+                **licences.file_terms(built.sources[path], source_licences),
+            }
             for path, file in sorted(written.items())
         ],
     }
@@ -200,7 +239,7 @@ def _run(
     started = time.monotonic()
     inputs = find_inputs(Path(data_dir))
     version = data_version(inputs, version)
-    contents, info = build(inputs, version)
+    built = build(inputs, version)
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -209,7 +248,7 @@ def _run(
     shutil.rmtree(staging, ignore_errors=True)
     try:
         written: dict[str, Path] = {}
-        for path, content in contents.items():
+        for path, content in built.contents.items():
             file = staging / path
             file.parent.mkdir(parents=True, exist_ok=True)
             if isinstance(content, bytes):
@@ -221,7 +260,7 @@ def _run(
             else:
                 content(file)
             written[path] = file
-        document = manifest(inputs, version, info, written, now())
+        document = manifest(inputs, version, built, written, now())
         (staging / MANIFEST).write_bytes(site.dumps(document, indent=2))
 
         sizes = _sizes(staging)
@@ -251,7 +290,7 @@ def _run(
         "folder": target,
         "files": sizes,
         "largest_map": largest,
-        "series": sum(1 for path in contents if path.startswith("series/")),
+        "series": sum(1 for path in built.contents if path.startswith("series/")),
         "maps": len(maps),
         "seconds": round(time.monotonic() - started, 1),
     }

@@ -173,8 +173,8 @@ The `publish` command reads the outputs of the stages above in `data/out/` (each
 against its run report, and against the reports of the stages before it), including the
 GSOY and GHCN-Monthly series with their decadal values and trends (run `quality`,
 `aggregate` and `trends` with each `--source`), and writes `data/publish/<version>/`: `manifest.json` (data
-version, sources with their versions and licences, measurements, every file's size and
-SHA-256), `measurements.json`, `countries.json`, `series/<CODE>.json`,
+version, the licences, sources with their versions and licences, measurements, and every
+file's size, SHA-256, sources and licences), `measurements.json`, `countries.json`, `series/<CODE>.json`,
 `map/<measurement>.json` and the Parquet tables in `tables/`. The version is the date of the
 newest source file (`2026.11.28`); `--version` sets it, and is needed when a source was read
 from local files. Values are rounded by unit (`src/climate_diary/publish/precision.json`).

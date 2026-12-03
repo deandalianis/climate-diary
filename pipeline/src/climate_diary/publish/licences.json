@@ -1,0 +1,44 @@
+{
+  "cc-by-4.0": {
+    "name": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://creativecommons.org/licenses/by/4.0/",
+    "commercial_use": true,
+    "conditions": "Credit the source as its entry in this list of sources says, link the licence and say what was changed."
+  },
+  "ecad": {
+    "name": "ECA&D data policy (non-commercial research and education only)",
+    "url": "https://www.ecad.eu/documents/ECAD_datapolicy.pdf",
+    "commercial_use": false,
+    "conditions": "Covers the values of the European Climate Assessment & Dataset (source flag E): for use in non-commercial research and education projects only. Acknowledge the data providers in the ECA&D project and cite: Klein Tank, A.M.G. and Coauthors (2002), Daily dataset of 20th-century surface air temperature and precipitation series for the European Climate Assessment, Int. J. of Climatol., 22, 1441-1453. Data and metadata available at https://www.ecad.eu"
+  },
+  "natural-earth": {
+    "name": "Natural Earth, public domain",
+    "url": "https://www.naturalearthdata.com/about/terms-of-use/",
+    "commercial_use": true,
+    "conditions": "No conditions. The credit \"Made with Natural Earth\" is welcome."
+  },
+  "ncei": {
+    "name": "NOAA NCEI station data, no licence stated",
+    "url": "https://registry.opendata.aws/noaa-ghcn/",
+    "commercial_use": true,
+    "conditions": "NCEI states no licence and asks for a citation; of the daily data behind these values NOAA says \"There are no restrictions on the use of the data.\" Credit NOAA NCEI and do not suggest that NOAA endorses your work. Some suppliers of single values set terms of their own."
+  },
+  "ncei-synoptic": {
+    "name": "NCEI notice on synoptic summaries, WMO Resolution 40 (non-commercial)",
+    "url": "https://www.ncei.noaa.gov/data/global-summary-of-the-day/doc/readme.txt",
+    "commercial_use": false,
+    "conditions": "Covers values from synoptic summaries (source flags S and 2) of stations outside the United States: not for commercial use. NCEI's notice also says that the data and derived products are not to be provided to other users."
+  },
+  "noaa-gml": {
+    "name": "NOAA Global Monitoring Laboratory, public domain",
+    "url": "https://gml.noaa.gov/about/disclaimer.html",
+    "commercial_use": true,
+    "conditions": "Credit NOAA GML (the Mauna Loa record with the Scripps Institution of Oceanography) without suggesting that NOAA endorses your work."
+  },
+  "nsidc": {
+    "name": "NSIDC data use terms: citation required",
+    "url": "https://nsidc.org/about/data-use-and-copyright",
+    "commercial_use": true,
+    "conditions": "No named licence; citing the data set is a condition of use."
+  }
+}

@@ -82,6 +82,56 @@ the run, so a new source must add its unit.
 The rounded values are display precision, not a claim of accuracy: the bands and the
 station counts say how far a value can be trusted.
 
+## Licences
+
+The code is MIT; the data is not. Each file keeps the terms of the sources it is made
+from ([datasets](../research/datasets.md), "Licences: what the outputs inherit";
+[station source terms](../research/station-source-terms.md)), and the manifest states them
+for every file (CLIMATEDIARY-49).
+
+- A **licence** is one set of terms: `publish/licences.json` gives each an ID, a name, the
+  URL of its text, whether it allows commercial use and what it asks, in words.
+- A **source** carries the licences of its values (`publish/sources.json`, `licences`). A
+  source with none stops the run, so a new source must say what its terms are.
+- A **file** names the sources it is made from and carries every licence of those
+  sources; all of them apply. `commercial_use` is false as soon as one of them forbids it.
+  The manifest holds these on the file's entry, not only on its sources, so that a file
+  may carry other licences than another file of the same source: CLIMATEDIARY-62 puts the
+  ECA&D and non-US synoptic values in files of their own.
+
+| Licence ID | Sources carrying it | Commercial use |
+|---|---|---|
+| `ncei` (no licence stated) | `gsoy`, `ghcnm` | yes |
+| `ecad` (non-commercial research and education) | `gsoy`, `ghcnm` | no |
+| `ncei-synoptic` (WMO Resolution 40 notice) | `gsoy` | no |
+| `noaa-gml` (public domain) | `noaa_gml` | yes |
+| `nsidc` (citation required) | `nsidc_sea_ice` | yes |
+| `cc-by-4.0` | `cckp_era5` | yes |
+| `natural-earth` (public domain) | `naturalearth` | yes |
+
+The set does not yet keep the restricted values apart ([methodology](methodology.md),
+"Station sources and their terms"), so until CLIMATEDIARY-62 every file made from GSOY or
+GHCN-Monthly carries the non-commercial licences, also a country's file that happens to
+hold no such value. No data release goes out before then.
+
+The sources of a file:
+
+| File | Made from |
+|---|---|
+| `series/<CODE>.json` | The source of every series in it, of its comparison lines and of `primary_missing`; `naturalearth` for a country, and for a region with station-derived or ERA5 series |
+| `map/<measurement>.json` | The source of every country on it (for an empty map, of the measurement's station series), and `naturalearth` |
+| `countries.json` | The sources of the series the site shows, the station sources (station counts) and `naturalearth` |
+| `measurements.json` | Every source with a country series |
+| `tables/station-years.parquet` | The station sources |
+| `tables/stations.parquet`, `country-decadal.parquet`, `country-trends.parquet` | The station sources and `naturalearth` |
+| `tables/country-series.parquet` | Every source with a country series, and `naturalearth` |
+
+`manifest.json` itself is the list of the set and has no entry in it.
+
+On the site's Data page (CLIMATEDIARY-38) the licences come from the manifest: for each
+file or download its entry's `licences`, looked up in `licences` by ID, with
+`commercial_use` false marked as "not for commercial use".
+
 ## The output set
 
 ```
@@ -120,15 +170,17 @@ still says which set it belongs to.
 | `data_version` | `2026.11.28` |
 | `generated_at` | UTC time of the run, `2026-12-03T10:15:00Z`; the only field that differs between two runs on the same inputs |
 | `pipeline` | `version` (the package's), `commit` (Git commit, `null` if unknown) and `dirty` (uncommitted changes under `pipeline/`) |
-| `sources` | One entry per source: `id`, `name`, `licence`, `credit`, `citation` (or `null`), `date` (`YYYY-MM-DD` of its newest file, or `null`), and `files`: each file's name, URL, `last_modified`, `etag`, size and SHA-256 as its run report gives them |
+| `licences` | Every licence the sources carry: `id`, `name`, `url`, `commercial_use` and `conditions` ("Licences") |
+| `sources` | One entry per source: `id`, `name`, `licence` (its terms in words), `licences` (IDs), `credit`, `citation` (or `null`), `date` (`YYYY-MM-DD` of its newest file, or `null`), and `files`: each file's name, URL, `last_modified`, `etag`, size and SHA-256 as its run report gives them |
 | `measurements` | Every measurement in the set: `id`, `name`, `unit`, `anomaly_unit` (`null` when there are no anomalies), and `decimals`, `anomaly_decimals` and `trend_decimals` as in "Rounding" |
-| `files` | Every other file of the set: `path` (relative, `/` separators), `bytes`, `sha256`, sorted by path |
+| `files` | Every other file of the set: `path` (relative, `/` separators), `bytes`, `sha256`, `sources` (IDs it is made from), `licences` (IDs that apply to it) and `commercial_use`, sorted by path |
 
 Sources are the station sources `gsoy` (NOAA NCEI GSOY) and `ghcnm` (NOAA NCEI
 GHCN-Monthly), both required, every source with a `<source>-country-series.parquet`
 (now `noaa_gml`, `nsidc_sea_ice` and `cckp_era5`) and `naturalearth` (the boundaries the
 station assignment used). Licence, credit and citation come from each source's run report,
 or from `publish/sources.json` where the report has none; they are those of `NOTICE.md`.
+`licences` come from `publish/sources.json` alone.
 The site's credits come from this list (architecture, decision 8).
 
 ### `measurements.json`
@@ -247,7 +299,8 @@ release zip has fixed timestamps. A test runs the stage twice and compares every
 release `data-<version>`, with the GitHub CLI (`gh`, signed in with permission to create
 releases). It:
 
-1. checks every file against the manifest;
+1. checks every file against the manifest, and refuses a manifest that does not state the
+   licence of every file;
 2. packs the JSON files (manifest included) into `site-data.zip`: entries sorted, fixed
    timestamps, so the same set gives the same zip;
 3. looks for the tag: if a release with the same manifest checksums exists, it says so and
@@ -257,7 +310,9 @@ releases). It:
 4. refuses a set built from uncommitted pipeline changes (`dirty`), since the release is
    tagged at the manifest's commit, which must be on GitHub;
 5. creates the release with the assets `manifest.json`, `site-data.zip` and each Parquet
-   table, and notes listing the sources and their versions.
+   table, and notes listing the sources and their versions, the licences of each asset
+   (`site-data.zip` those of all its JSON files), which assets are not for commercial use,
+   and what each licence asks.
 
 `--dry-run` does steps 1 to 3 and prints the `gh` command instead of running it. Release
 assets are limited to 2 GiB each, with no stated limit on total size or bandwidth
@@ -270,6 +325,9 @@ release.
 
 ## Decisions
 
+- 2026-12-03, CLIMATEDIARY-49: the manifest states the licences of every file, derived
+  from the file's sources. Adding these fields leaves `schema_version` at 1: no release
+  had been published.
 - 2026-12-03, CLIMATEDIARY-51: GHCN-Monthly is published beside GSOY. For mean
   temperature it is the headline station series, with GSOY as the comparison line; Dean
   decided that where only GSOY has 30 or more shown years the country shows GSOY,

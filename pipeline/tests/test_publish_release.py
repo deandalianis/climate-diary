@@ -11,7 +11,7 @@ from publish_fixtures import write_stage_outputs
 
 from climate_diary.__main__ import main
 from climate_diary.publish.inputs import PublishError
-from climate_diary.publish.release import SITE_ZIP, release
+from climate_diary.publish.release import SITE_ZIP, notes, release
 from climate_diary.publish.run import run
 
 VERSION = "2026.11.28"
@@ -86,6 +86,48 @@ def test_creates_the_release_with_manifest_zip_and_tables(published: Path, tmp_p
     assert command[command.index("--target") + 1] == "a" * 40
     notes = command[command.index("--notes") + 1]
     assert "Global Summary of the Year" in notes and "files of 2026-11-28" in notes
+
+
+def test_notes_state_the_licence_of_every_asset(published: Path, tmp_path: Path) -> None:
+    notes = release(published, dry_run=True, runner=FakeGh(), work_dir=tmp_path).notes
+    lines = notes.splitlines()
+    ecad = "ECA&D data policy"
+    for asset in (
+        SITE_ZIP,
+        "country-decadal.parquet",
+        "country-series.parquet",
+        "country-trends.parquet",
+        "station-years.parquet",
+        "stations.parquet",
+    ):
+        (line,) = [line for line in lines if line.startswith(f"- `{asset}`")]
+        assert ecad in line and "Not for commercial use" in line, asset
+    assert "code is MIT" in notes
+    manifest = json.loads((published / "manifest.json").read_text("utf-8"))
+    for licence in manifest["licences"]:
+        assert licence["url"] in notes and licence["conditions"] in notes
+
+
+def test_notes_do_not_restrict_a_file_that_is_free_to_reuse(
+    published: Path, tmp_path: Path
+) -> None:
+    manifest = json.loads((published / "manifest.json").read_text("utf-8"))
+    for entry in manifest["files"]:
+        if entry["path"] == "tables/stations.parquet":
+            entry.update(licences=["natural-earth"], commercial_use=True)
+    (line,) = [line for line in notes(manifest).splitlines() if "`stations.parquet`" in line]
+    assert "Not for commercial use" not in line and "Natural Earth" in line
+
+
+def test_a_set_without_licences_is_not_released(published: Path, tmp_path: Path) -> None:
+    folder = copy_of(published, tmp_path)
+    manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
+    del manifest["files"][0]["licences"]
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    gh = FakeGh()
+    with pytest.raises(PublishError, match="licence"):
+        release(folder, runner=gh, work_dir=tmp_path / "w")
+    assert gh.commands == []
 
 
 def test_site_zip_holds_every_json_file_and_repeats_byte_for_byte(

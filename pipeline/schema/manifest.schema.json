@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "manifest.schema.json",
   "title": "Climate Diary output set manifest",
-  "description": "manifest.json: the version, sources, measurements and checksum of every file of one output set (docs/design/published-outputs.md)",
+  "description": "manifest.json: the version, licences, sources, measurements, and the checksum and licence of every file of one output set (docs/design/published-outputs.md)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -10,6 +10,7 @@
     "data_version",
     "generated_at",
     "pipeline",
+    "licences",
     "sources",
     "measurements",
     "files"
@@ -46,13 +47,45 @@
         }
       }
     },
+    "licences": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Every licence the sources carry; sources and files name them by id",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "url", "commercial_use", "conditions"],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/licence_id"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://"
+          },
+          "commercial_use": {
+            "type": "boolean",
+            "description": "false: what the licence covers may not be used commercially"
+          },
+          "conditions": {
+            "type": "string",
+            "minLength": 1,
+            "description": "What the licence covers and asks, in words"
+          }
+        }
+      }
+    },
     "sources": {
       "type": "array",
       "minItems": 1,
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "name", "licence", "credit", "citation", "date", "files"],
+        "required": ["id", "name", "licence", "licences", "credit", "citation", "date", "files"],
         "properties": {
           "id": {
             "type": "string",
@@ -64,7 +97,12 @@
           },
           "licence": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "description": "The source's terms in words"
+          },
+          "licences": {
+            "$ref": "#/$defs/licence_ids",
+            "description": "The licences the source's values carry"
           },
           "credit": {
             "type": "string",
@@ -163,7 +201,7 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["path", "bytes", "sha256"],
+        "required": ["path", "bytes", "sha256", "sources", "licences", "commercial_use"],
         "properties": {
           "path": {
             "type": "string",
@@ -176,8 +214,40 @@
           "sha256": {
             "type": "string",
             "pattern": "^[0-9a-f]{64}$"
+          },
+          "sources": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]+$"
+            },
+            "description": "The sources the file is made from"
+          },
+          "licences": {
+            "$ref": "#/$defs/licence_ids",
+            "description": "Every licence whose terms apply to the file; all of them apply"
+          },
+          "commercial_use": {
+            "type": "boolean",
+            "description": "false where any of the file's licences forbids commercial use"
           }
         }
+      }
+    }
+  },
+  "$defs": {
+    "licence_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$"
+    },
+    "licence_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/licence_id"
       }
     }
   }

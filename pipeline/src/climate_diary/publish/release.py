@@ -42,6 +42,18 @@ def read_manifest(folder: Path) -> dict:
         manifest["files"], manifest["data_version"]
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise PublishError(f"{folder / MANIFEST} is missing or unreadable") from error
+    try:
+        known = {licence["id"] for licence in manifest["licences"]}
+        stated = all(
+            entry["licences"] and set(entry["licences"]) <= known and "commercial_use" in entry
+            for entry in manifest["files"]
+        )
+    except KeyError, TypeError:
+        stated = False
+    if not stated:
+        raise PublishError(
+            f"{folder / MANIFEST} does not state the licence of every file; publish again"
+        )
     return manifest
 
 
@@ -85,6 +97,26 @@ def assets(folder: Path, manifest: dict, zip_path: Path) -> list[Path]:
     return [folder / MANIFEST, zip_path, *sorted(parquet)]
 
 
+def _asset_licences(manifest: dict) -> list[str]:
+    """One line per release asset that holds data: the licences that apply to it."""
+    names = {licence["id"]: licence["name"] for licence in manifest["licences"]}
+    holds: dict[str, list[dict]] = {}
+    for entry in manifest["files"]:
+        path = PurePosixPath(entry["path"])
+        asset = SITE_ZIP if path.suffix == ".json" else path.name
+        holds.setdefault(asset, []).append(entry)
+    lines = []
+    for asset, entries in sorted(holds.items()):
+        ids = sorted({i for entry in entries for i in entry["licences"]})
+        line = f"- `{asset}`: {'; '.join(names[i] for i in ids)}."
+        if not all(entry["commercial_use"] for entry in entries):
+            line += " **Not for commercial use.**"
+        if asset == SITE_ZIP:
+            line += " Its files differ: `manifest.json` gives the licences of each."
+        lines.append(line)
+    return lines
+
+
 def notes(manifest: dict) -> str:
     lines = [
         f"Climate Diary data version {manifest['data_version']} "
@@ -95,6 +127,17 @@ def notes(manifest: dict) -> str:
     for source in manifest["sources"]:
         date = f", files of {source['date']}" if source.get("date") else ""
         lines.append(f"- {source['name']}{date}. {source['credit']}. Licence: {source['licence']}")
+    lines += [
+        "",
+        "Licences. The code is MIT; the data is not: each file keeps the terms of its "
+        "sources, and every licence listed for a file applies to it.",
+        "",
+        *_asset_licences(manifest),
+        "",
+        "The licences:",
+    ]
+    for licence in manifest["licences"]:
+        lines.append(f"- {licence['name']} ({licence['url']}): {licence['conditions']}")
     commit = manifest["pipeline"].get("commit")
     lines += [
         "",

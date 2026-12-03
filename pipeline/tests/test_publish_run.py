@@ -13,7 +13,8 @@ from jsonschema import Draft202012Validator
 from publish_fixtures import write_stage_outputs
 
 from climate_diary.__main__ import main
-from climate_diary.publish import site
+from climate_diary.publish import licences, site
+from climate_diary.publish import run as publish_run
 from climate_diary.publish.inputs import PublishError
 from climate_diary.publish.run import MAP_LIMIT_GZIP_BYTES, run
 from climate_diary.publish.tables import round_by_unit
@@ -523,3 +524,83 @@ def test_a_missing_second_station_source_names_the_command(tmp_path: Path) -> No
     (stages / "ghcnm-country-yearly-report.json").unlink()
     with pytest.raises(PublishError, match="climate-diary aggregate --source ghcnm"):
         run(stages, tmp_path / "publish")
+
+
+def _files(published: Path) -> dict[str, dict]:
+    return {entry["path"]: entry for entry in read(published, "manifest.json")["files"]}
+
+
+def test_every_file_has_the_licences_of_its_sources(published: Path) -> None:
+    manifest = read(published, "manifest.json")
+    licences = {licence["id"]: licence for licence in manifest["licences"]}
+    sources = {source["id"]: source["licences"] for source in manifest["sources"]}
+    assert set(licences) == {i for ids in sources.values() for i in ids}
+    for entry in manifest["files"]:
+        assert entry["sources"] and set(entry["sources"]) <= set(sources), entry["path"]
+        expected = sorted({i for source in entry["sources"] for i in sources[source]})
+        assert entry["licences"] == expected, entry["path"]
+        commercial = all(licences[i]["commercial_use"] for i in expected)
+        assert entry["commercial_use"] is commercial, entry["path"]
+
+
+def test_each_file_names_the_sources_it_is_made_from(published: Path) -> None:
+    sources = {path: entry["sources"] for path, entry in _files(published).items()}
+    stations = ["ghcnm", "gsoy", "naturalearth"]
+    everything = ["cckp_era5", "ghcnm", "gsoy", "naturalearth", "noaa_gml"]
+    assert sources["series/WLD.json"] == ["noaa_gml"]
+    assert sources["series/NON.json"] == ["cckp_era5", "naturalearth"]
+    assert sources["series/BIG.json"] == stations
+    assert sources["series/SML.json"] == stations  # GHCN-Monthly says why GSOY stands in
+    assert sources["map/temperature.mean.json"] == stations
+    assert sources["map/precipitation.total.json"] == ["gsoy", "naturalearth"]
+    assert sources["map/degree_days.heating.json"] == ["gsoy", "naturalearth"]  # empty map
+    assert sources["countries.json"] == everything
+    assert sources["measurements.json"] == ["cckp_era5", "ghcnm", "gsoy", "noaa_gml"]
+    assert sources["tables/country-series.parquet"] == everything
+    assert sources["tables/stations.parquet"] == stations
+    assert sources["tables/station-years.parquet"] == ["ghcnm", "gsoy"]
+    assert sources["tables/country-decadal.parquet"] == stations
+    assert sources["tables/country-trends.parquet"] == stations
+
+
+def test_files_holding_station_values_are_not_free_for_commercial_use(published: Path) -> None:
+    """Until ECA&D and non-US synoptic values have files of their own (CLIMATEDIARY-62)."""
+    files = _files(published)
+    assert files["series/WLD.json"]["commercial_use"] is True
+    assert files["series/WLD.json"]["licences"] == ["noaa-gml"]
+    assert files["series/NON.json"]["commercial_use"] is True
+    assert files["series/NON.json"]["licences"] == ["cc-by-4.0", "natural-earth"]
+    assert files["series/BIG.json"]["commercial_use"] is False
+    assert files["tables/station-years.parquet"]["licences"] == [
+        "ecad",
+        "ncei",
+        "ncei-synoptic",
+    ]
+    sources = {s["id"]: s for s in read(published, "manifest.json")["sources"]}
+    assert sources["gsoy"]["licences"] == ["ecad", "ncei", "ncei-synoptic"]
+    assert sources["ghcnm"]["licences"] == ["ecad", "ncei"]
+    assert "Free to use" not in sources["gsoy"]["licence"]
+
+
+def test_every_source_text_names_defined_licences() -> None:
+    texts = json.loads((Path(site.__file__).with_name("sources.json")).read_text("utf-8"))
+    for source, text in texts.items():
+        assert text["licences"] and set(text["licences"]) <= set(licences.definitions()), source
+
+
+def test_a_source_without_a_licence_is_not_published(
+    stage_outputs: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    texts = {**publish_run._source_texts()}
+    texts["noaa_gml"] = {"name": "Atmospheric CO2"}
+    monkeypatch.setattr(publish_run, "_source_texts", lambda: texts)
+    with pytest.raises(PublishError, match="noaa_gml"):
+        run(stage_outputs, tmp_path / "publish")
+    assert not (tmp_path / "publish" / "2026.11.28").exists()
+
+
+def test_a_file_may_not_name_a_source_the_manifest_lacks() -> None:
+    with pytest.raises(PublishError, match="nowhere"):
+        licences.file_terms({"nowhere"}, {"gsoy": ["ncei"]})
+    with pytest.raises(PublishError, match="no source"):
+        licences.file_terms(set(), {"gsoy": ["ncei"]})

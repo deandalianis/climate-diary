@@ -53,8 +53,13 @@ The new code lives in two projects, each with its own README:
 
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), the
 [code of conduct](CODE_OF_CONDUCT.md), the [security policy](SECURITY.md) and the
-[changelog](CHANGELOG.md). The code is [MIT](LICENSE) licensed; data and boundary
-credits are in [NOTICE.md](NOTICE.md).
+[changelog](CHANGELOG.md).
+
+The code is [MIT](LICENSE) licensed. The data is not: each published file follows the terms
+of the sources it is made from, which its release notes and `manifest.json` state file by
+file, and some may not be used commercially
+([how it is worked out](docs/design/published-outputs.md#licences)). Data and boundary
+credits and terms are in [NOTICE.md](NOTICE.md).
 
 The Climate Diary is an open-source project designed to aggregate, simplify, and visualize complex climate data. The platform makes this information accessible and easy to understand, fostering meaningful climate change discussions among a broad audience, from scientists and policymakers to students and the general public. Future enhancements include expanding the diversity of data, integrating real-time data sources, and conducting rigorous assessments of data quality and relevance. Additionally, a comprehensive technical evaluation will optimize the platform's software stack, potentially exploring alternatives for data storage, stream processing, backend and frontend programming, and data visualization. As an open-source initiative, the Climate Diary warmly welcomes contributions from the wider community for continuous improvement and innovation. Furthermore, the platform is open to potential collaborations in the future to enrich its data sources and strengthen its impact.
 

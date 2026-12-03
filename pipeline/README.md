@@ -150,9 +150,9 @@ CMIP6 mean temperature anomalies of every country (four 20-year periods, five sc
 median and 10th and 90th percentile across models), re-bases them from 1995–2014 to
 1991–2020 with the mean of the series each country shows (`gsoy-country-yearly.parquet`,
 else `cckp_era5-country-yearly.parquet` from `trends --source cckp_era5`; both checked
-against their reports) and writes `cckp_cmip6-country-projections.parquet` and `cckp_cmip6-report.json`
-(dataset paths, date fetched, licence, credit, and the countries without a projection with
-the reason). It is run on demand. It exits with code 1 and writes nothing if an answer is
+against their reports) and writes `cckp_cmip6-country-projections.parquet` and
+`cckp_cmip6-report.json` (dataset paths, date fetched, licence, credit, and the countries
+without a projection with the reason). It is run on demand. It exits with code 1 and writes nothing if an answer is
 empty, incomplete or implausible. `--source` names another station source;
 `--files <folder>` reads saved answers; `--offline`, `--data-dir` and `--cache-dir` work as
 above. The rules are in [../docs/design/projections.md](../docs/design/projections.md).

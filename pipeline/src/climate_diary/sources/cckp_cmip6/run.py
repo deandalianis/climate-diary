@@ -27,6 +27,7 @@ from climate_diary.sources.cckp_cmip6.parse import (
     cckp_path,
     parse_response,
 )
+from climate_diary.sources.cckp_era5 import CITATION as ERA5_CITATION
 from climate_diary.sources.cckp_era5 import SOURCE as ERA5_SOURCE
 from climate_diary.sources.download import CachedFile, cached_file, fetch_file
 from climate_diary.sources.gsoy import SOURCE as STATION_SOURCE
@@ -282,14 +283,16 @@ def run(
     accessed = f"accessed {fetched}" if fetched else "access date not recorded"
     used = Counter(found[country].source for country in covered & found.keys())
     credit = CREDIT.format(accessed=accessed)
+    citation = CITATION
     if used[ERA5_SOURCE]:
         credit = f"{credit} Re-base of some countries: {era5_credit}"
+        citation = f"{CITATION}; {ERA5_CITATION}"
     report: dict[str, object] = {
         "source": SOURCE,
         "status": "complete",
         "licence": LICENCE,
         "credit": credit,
-        "citation": CITATION,
+        "citation": citation,
         "measurement": MEASUREMENT,
         "station_source": station_source,
         "baseline": {

@@ -9,6 +9,7 @@ import polars as pl
 import pytest
 
 from climate_diary.__main__ import main
+from climate_diary.publish.site import site_series
 from climate_diary.sources.cckp_cmip6 import run as cmip6
 from climate_diary.sources.cckp_cmip6.parse import (
     PERCENTILES,
@@ -265,6 +266,30 @@ def test_an_era5_series_without_a_baseline_gives_no_offset() -> None:
     assert without == {"AAA": {"series": "cckp_era5", "reason": cmip6.NO_SHOWN, "shown_years": 0}}
 
 
+def test_the_offset_series_is_the_one_publish_shows() -> None:
+    station = [
+        row
+        for country, first in (("AAA", 1985), ("BBB", 1986), ("DDD", 1986))
+        for row in yearly_rows(country, {year: 0.1 for year in range(first, 2015)})
+    ]
+    gridded = [
+        row
+        for country in ("AAA", "BBB", "EEE")
+        for row in yearly_rows(country, {y: 0.4 for y in range(1950, 2026)}, source="cckp_era5")
+    ]
+    series = pl.DataFrame(
+        [{**row, "stations": 3, "reason": None} for row in station]
+        + [{**row, "stations": None, "reason": None} for row in gridded],
+        infer_schema_length=None,
+        schema_overrides={"reason": pl.String},
+    )
+
+    found, _ = cmip6.headline_offsets(pl.DataFrame(station), pl.DataFrame(gridded), "gsoy")
+
+    shown = site_series(series).select("country", "source").unique().iter_rows()
+    assert {country: offset.source for country, offset in found.items()} == dict(shown)
+
+
 def test_writes_the_rebased_table_and_report(tmp_path: Path) -> None:
     checksum, era5_checksum = write_tables(tmp_path)
 
@@ -315,6 +340,7 @@ def test_writes_the_rebased_table_and_report(tmp_path: Path) -> None:
     assert report["offset_sources"] == {"cckp_era5": 1, "gsoy": 1}
     assert report["baseline"]["station_headline_min_shown_years"] == 30
     assert "Contains modified Copernicus" in report["credit"]
+    assert "doi:10.1002/qj.3803" in report["citation"]
     assert report["station_source"] == "gsoy"
     assert report["fetched"] is None  # read from a folder
     assert [item["path"] for item in report["files"]] == [cckp_path(p) for p in PERIODS]

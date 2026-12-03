@@ -1,10 +1,11 @@
 # Projections per country from CCKP
 
-Design for CLIMATEDIARY-54; the re-base with ERA5 is CLIMATEDIARY-60. The choice of published CMIP6 projections over forecasts of
-our own, the scenarios, the wording and the re-base rule are Dean's decision in
-CLIMATEDIARY-43, written up in [the projections research](../research/projections.md).
-The API and its licence are in [the datasets research](../research/datasets.md). This note
-says how the pipeline gets the values and writes them. Drawing them is CLIMATEDIARY-55.
+Design for CLIMATEDIARY-54; the re-base with ERA5 is CLIMATEDIARY-60. The choice of
+published CMIP6 projections over forecasts of our own, the scenarios, the wording and the
+re-base rule are Dean's decision in CLIMATEDIARY-43, written up in
+[the projections research](../research/projections.md). The API and its licence are in
+[the datasets research](../research/datasets.md). This note says how the pipeline gets the
+values and writes them. Drawing them is CLIMATEDIARY-55.
 
 ## What the stage does
 
@@ -138,10 +139,10 @@ percentile:
 | `cckp_path` | string | The CCKP dataset path the value came from |
 
 `cckp_cmip6-report.json` has the source's licence, credit (with ERA5's where it gave an
-offset) and citation; the station source and both yearly tables' SHA-256 (`inputs`); the
-number of countries per offset series (`offset_sources`); each answer's path, SHA-256 and time fetched
-(`files`); the date fetched (empty with `--files`); counts; the countries without a
-projection; and the table's SHA-256 (`outputs`). As in the other stages, the new table and
+offset) and citation (likewise); the station source and both yearly tables' SHA-256
+(`inputs`); the number of countries per offset series (`offset_sources`); each answer's
+path, SHA-256 and time fetched (`files`); the date fetched (empty with `--files`); counts;
+the countries without a projection; and the table's SHA-256 (`outputs`). As in the other stages, the new table and
 report are written to temporary files first; the old report is then removed, and the new
 one moved in last.
 
@@ -159,7 +160,8 @@ and 0.26 °C at most.
 World Bank Climate Change Knowledge Portal, CC BY 4.0, with the access date and the note
 that Climate Diary re-based the values; the World Climate Research Programme's CMIP6
 acknowledgement; and the NEX-GDDP-CMIP6 acknowledgement. The text is in the adapter's
-`__init__.py` and in the report.
+`__init__.py` and in the report. Where ERA5 gave a country's offset, the report adds the
+Copernicus credit of the ERA5 run and the ERA5 citation.
 
 ## Not done here
 

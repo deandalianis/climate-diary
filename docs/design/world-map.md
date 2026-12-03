@@ -95,8 +95,8 @@ sequenceDiagram
   of the map is selected, outlined and named with its value in a live region, and Enter
   opens its page. Enter only opens a country already named: after a mouse click on the
   map, the first Enter selects. A crosshair marks the
-  centre while the map has keyboard focus. The Countries page (`/countries/`) lists every country for
-  anyone who prefers a list.
+  centre while the map has keyboard focus. The Countries page (`/countries/`) lists every
+  country for anyone who prefers a list.
 - **Slider.** Beside the year slider: step back, play/pause and step forward buttons.
   Playing starts from the first year of the range when it is at the last, advances one
   year every 700 ms on a fixed timer whatever the drawing takes, and stops at the last
@@ -131,6 +131,9 @@ the footer credits the manifest's sources. Natural Earth's terms do not require 
 
 - **CLIMATEDIARY-21** (picker, legend, colour scale): `colour.ts` gives the scale's
   centre, range and palette; a legend reads them from there.
-- **CLIMATEDIARY-28** (deploy, CSP): MapLibre starts its worker from the site's own
-  script, so the CSP needs `worker-src 'self' blob:`; no other origin is contacted.
+- **CLIMATEDIARY-28** (deploy, CSP): the map works under its CSP as deployed. The worker
+  is a file of the site handed to MapLibre with `setWorkerUrl`, so `worker-src 'self'`
+  covers it; MapLibre's stylesheet is a file too (`style-src 'self'`), its icons are
+  `data:` images, and no other origin is contacted. Checked by serving the build with the
+  CSP of `dist/_headers`.
 - **CLIMATEDIARY-35** (station points) adds a layer to the same map.

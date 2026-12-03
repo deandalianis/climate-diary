@@ -115,10 +115,11 @@ def build(
     """Every file of the set by its relative path: JSON as bytes, tables as frames, copies as
     the path to copy, and the station-years table (the largest) as a function that writes it,
     so it is read only when its turn comes."""
-    series = tables.country_series(inputs)
+    all_series = tables.country_series(inputs)
+    series = site.site_series(all_series)
     decadal = tables.decadal(inputs)
     trends = tables.trends(inputs)
-    info = site.measurement_info(series)
+    info = site.measurement_info(all_series)
     names, stations = _countries(inputs)
     countries = site.countries_document(series, info, names, stations)
 
@@ -136,7 +137,7 @@ def build(
     out[TABLES["station_years"]] = lambda path: tables.write_parquet(
         tables.station_years(inputs), path
     )
-    out[TABLES["country_series"]] = series
+    out[TABLES["country_series"]] = all_series
     out[TABLES["decadal"]] = decadal
     out[TABLES["trends"]] = trends
     return out, info

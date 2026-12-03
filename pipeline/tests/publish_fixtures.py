@@ -158,6 +158,34 @@ def write_stage_outputs(out: Path, *, gsoy_last_modified: str | None = GSOY_LAST
             ],
         },
     )
+    era5 = pl.DataFrame(
+        [
+            ("cckp_era5", code, year, "temperature.mean", base + 0.03 * (year - 1950), None, "°C")
+            for code, base in (("BIG", 9.0), ("NON", 26.0))
+            for year in range(1950, 2026)
+        ],
+        schema=SERIES_SCHEMA,
+        orient="row",
+    )
+    write_country_series(
+        out,
+        "cckp_era5",
+        era5,
+        {
+            "source": "cckp_era5",
+            "status": "complete",
+            "licence": "CC BY 4.0",
+            "credit": "World Bank Climate Change Knowledge Portal; ERA5, Copernicus",
+            "citation": "Hersbach et al. (2020), doi:10.1002/qj.3803",
+            "file": {
+                "url": "https://example.org/era5.nc",
+                "last_modified": "Tue, 01 Sep 2026 00:00:00 GMT",
+                "etag": None,
+                "size": 1,
+                "sha256": "6" * 64,
+            },
+        },
+    )
     return out
 
 

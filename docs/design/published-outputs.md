@@ -124,15 +124,17 @@ still says which set it belongs to.
 | `measurements` | Every measurement in the set: `id`, `name`, `unit`, `anomaly_unit` (`null` when there are no anomalies), and `decimals`, `anomaly_decimals` and `trend_decimals` as in "Rounding" |
 | `files` | Every other file of the set: `path` (relative, `/` separators), `bytes`, `sha256`, sorted by path |
 
-Sources are `gsoy` (NOAA NCEI GSOY), `noaa_gml`, `nsidc_sea_ice` and `naturalearth` (the
-boundaries the station assignment used). Their licences and citations are those of
-`NOTICE.md`; the site's credits come from this list (architecture, decision 8).
+Sources are `gsoy` (NOAA NCEI GSOY), every source with a `<source>-country-series.parquet`
+(now `noaa_gml`, `nsidc_sea_ice` and `cckp_era5`) and `naturalearth` (the boundaries the
+station assignment used). Licence, credit and citation come from each source's run report,
+or from `publish/sources.json` where the report has none; they are those of `NOTICE.md`.
+The site's credits come from this list (architecture, decision 8).
 
 ### `measurements.json`
 
 An object keyed by measurement ID. Each entry has `name`, `unit`, `anomaly_unit`,
 `decimals`, `anomaly_decimals` and `trend_decimals` (so the site formats numbers without its
-own copy of the rounding table), `source`, `kind` (`difference`, `ratio` or `count` for station-derived country series, as in
+own copy of the rounding table), `sources` (every source with a series of it), `kind` (`difference`, `ratio` or `count` for station-derived country series, as in
 `aggregate/method.json`; `series` for a source's own series) and `map` (whether a map file
 exists).
 
@@ -157,7 +159,13 @@ when they have no rows, so the site can name every country on the map.
 ### `series/<CODE>.json`
 
 One file per code with at least one series row. `code`, `name`, `kind`, `data_version`, and
-`measurements`, keyed by ID; each entry:
+`measurements`, keyed by ID. Each measurement has one series here, the one the site shows
+(methodology, "Which series the site shows"): the station-derived series where the code
+has one, otherwise a source's own series (ERA5 mean temperature for a country without
+station rows). Every series of every source stays in `country-series.parquet`. ERA5's
+anomalies, decades and trends, and ERA5 as a comparison line or as the headline where the
+station series has too little data, come with CLIMATEDIARY-57: an optional field, so
+`schema_version` stays 1. Each entry:
 
 | Field | Meaning |
 |---|---|

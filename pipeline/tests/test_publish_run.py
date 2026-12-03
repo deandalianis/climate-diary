@@ -80,6 +80,7 @@ def test_folder_has_the_layout_of_the_contract(published: Path) -> None:
         "map/temperature.mean.json",
         "measurements.json",
         "series/BIG.json",
+        "series/NON.json",
         "series/SML.json",
         "series/WLD.json",
         "tables/country-decadal.parquet",
@@ -110,7 +111,8 @@ def test_manifest_lists_every_file_with_size_and_checksum(published: Path) -> No
 def test_manifest_names_sources_dates_and_measurements(published: Path) -> None:
     manifest = read(published, "manifest.json")
     sources = {source["id"]: source for source in manifest["sources"]}
-    assert set(sources) == {"gsoy", "naturalearth", "noaa_gml"}
+    assert set(sources) == {"cckp_era5", "gsoy", "naturalearth", "noaa_gml"}
+    assert sources["cckp_era5"]["credit"].startswith("World Bank")
     assert sources["gsoy"]["date"] == "2026-11-28"
     assert sources["gsoy"]["files"][0]["sha256"] == "1" * 64
     assert "doi:10.7289/jwpf-y430" in sources["gsoy"]["citation"]
@@ -126,12 +128,8 @@ def test_manifest_names_sources_dates_and_measurements(published: Path) -> None:
 def test_countries_lists_every_country_and_region_with_a_status(published: Path) -> None:
     countries = read(published, "countries.json")
     assert list(countries) == ["BIG", "NON", "SML", "WLD"]
-    assert countries["NON"] == {
-        "name": "No stations",
-        "kind": "country",
-        "stations": 0,
-        "measurements": {},
-    }
+    assert countries["NON"]["stations"] == 0
+    assert list(countries["NON"]["measurements"]) == ["temperature.mean"]  # ERA5 alone
     assert countries["WLD"]["kind"] == "region" and countries["WLD"]["name"] == "World"
     big = countries["BIG"]["measurements"]
     assert big["temperature.mean"] == {
@@ -200,7 +198,7 @@ def test_map_holds_only_countries_with_a_shown_series(published: Path) -> None:
 
 def test_parquet_tables_join_station_and_source_series(published: Path) -> None:
     table = pl.read_parquet(published / "tables/country-series.parquet")
-    assert set(table["source"]) == {"gsoy", "noaa_gml"}
+    assert set(table["source"]) == {"cckp_era5", "gsoy", "noaa_gml"}
     co2 = table.filter(pl.col("source") == "noaa_gml")
     assert co2["shown"].all() and co2["stations"].is_null().all()
     trends = pl.read_parquet(published / "tables/country-trends.parquet")
@@ -384,3 +382,24 @@ def test_schema_reasons_are_the_aggregate_stage_reasons() -> None:
         series.TOO_FEW_BOXES,
     }
     assert set(reasons) == expected | {None}
+
+
+def test_the_site_shows_the_station_series_and_another_source_only_where_there_is_none(
+    published: Path,
+) -> None:
+    big = read(published, "series/BIG.json")["measurements"]["temperature.mean"]
+    assert big["source"] == "gsoy" and big["first_year"] == 1961
+    non = read(published, "series/NON.json")["measurements"]["temperature.mean"]
+    assert non["source"] == "cckp_era5" and non["status"] == "shown"
+    assert non["first_year"] == 1950 and non["value"][0] == 26.0
+    assert non["anomaly_unit"] is None and "stations" not in non
+    assert read(published, "measurements.json")["temperature.mean"]["sources"] == [
+        "cckp_era5",
+        "gsoy",
+    ]
+    assert "NON" not in read(published, "map/temperature.mean.json")["countries"]
+    table = pl.read_parquet(published / "tables/country-series.parquet")
+    both = table.filter(
+        (pl.col("country") == "BIG") & (pl.col("measurement") == "temperature.mean")
+    )
+    assert set(both["source"]) == {"cckp_era5", "gsoy"}

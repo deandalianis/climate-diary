@@ -106,12 +106,12 @@ def country_series(inputs: Inputs) -> pl.DataFrame:
         pl.col(name).cast(dtype) if name in table.columns else pl.lit(None, dtype=dtype).alias(name)
         for name, dtype in COUNTRY_SERIES_SCHEMA.items()
     )
-    duplicated = table.select("country", "measurement", "year").is_duplicated()
+    duplicated = table.select(SERIES_KEY).is_duplicated()
     if duplicated.any():
         row = table.filter(duplicated).row(0, named=True)
         raise PublishError(
-            f"two sources give {row['measurement']} for {row['country']} in {row['year']}; "
-            "the methodology must say which one the site shows"
+            f"{row['source']} gives {row['measurement']} for {row['country']} in {row['year']} "
+            "twice"
         )
     table = round_by_unit(table, ["value", "uncertainty", "normal"], "unit")
     table = round_by_unit(table, ["anomaly", "anomaly_low", "anomaly_high"], "anomaly_unit")

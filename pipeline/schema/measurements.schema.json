@@ -19,7 +19,7 @@
       "decimals",
       "anomaly_decimals",
       "trend_decimals",
-      "source",
+      "sources",
       "kind",
       "map"
     ],
@@ -41,9 +41,6 @@
         "minimum": 0,
         "description": "Decimals values in unit are rounded to"
       },
-      "source": {
-        "type": "string"
-      },
       "kind": {
         "enum": ["difference", "ratio", "count", "series"],
         "description": "How station values are compared with their normal; series for a source's own series"
@@ -61,6 +58,15 @@
         "type": "integer",
         "minimum": 0,
         "description": "Decimals trend rates per decade are rounded to"
+      },
+      "sources": {
+        "type": "array",
+        "minItems": 1,
+        "items": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "description": "Every source with a series of this measurement (all are in the downloads); each series file entry names the one the site shows"
       }
     }
   }

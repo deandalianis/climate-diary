@@ -14,6 +14,7 @@ from climate_diary.aggregate.run import SHOWN_YEARS_FOR_A_PAGE
 from climate_diary.aggregate.series import NOT_APPLICABLE as NEVER_REACHED
 from climate_diary.country_series import ANTARCTIC, ARCTIC, WORLD
 from climate_diary.measurements import load_measurements
+from climate_diary.publish.inputs import PublishError
 from climate_diary.publish.tables import load_precision
 
 SCHEMA_VERSION = 1
@@ -51,9 +52,42 @@ class MeasurementInfo:
     decimals: int
     anomaly_decimals: int | None
     trend_decimals: int
-    source: str
+    sources: tuple[str, ...]
     kind: str
     map: bool
+
+
+def _derived(rows: pl.DataFrame) -> bool:
+    """Whether rows are a station-derived series (they count stations)."""
+    return bool(rows["stations"].is_not_null().any())
+
+
+def site_series(series: pl.DataFrame) -> pl.DataFrame:
+    """The one series the site shows per code and measurement: the station-derived one
+    where it exists, else the source's own (methodology, "Which series the site shows").
+    Every series stays in the Parquet table."""
+    derived = (
+        series.filter(pl.col("stations").is_not_null())
+        .select("country", "measurement", "source")
+        .unique()
+    )
+    if derived.select("country", "measurement").is_duplicated().any():
+        raise PublishError("two station sources give the same country and measurement")
+    kept = series.join(
+        derived.select("country", "measurement"), on=["country", "measurement"], how="anti"
+    )
+    alone = kept.select("country", "measurement", "source").unique()
+    if alone.select("country", "measurement").is_duplicated().any():
+        row = alone.filter(alone.select("country", "measurement").is_duplicated()).row(
+            0, named=True
+        )
+        raise PublishError(
+            f"two sources give {row['measurement']} for {row['country']} without a station "
+            "series; the methodology must say which one the site shows"
+        )
+    return pl.concat(
+        [series.join(derived, on=["country", "measurement", "source"], how="semi"), kept]
+    ).sort("country", "measurement", "source", "year")
 
 
 def measurement_info(series: pl.DataFrame) -> dict[str, MeasurementInfo]:
@@ -63,13 +97,21 @@ def measurement_info(series: pl.DataFrame) -> dict[str, MeasurementInfo]:
     precision = load_precision()
     info = {}
     for row in (
-        series.group_by("measurement", "source", "unit", "anomaly_unit")
-        .agg(stations=pl.col("stations").is_not_null().any())
+        series.group_by("measurement")
+        .agg(
+            units=pl.col("unit").unique().sort(),
+            anomaly_units=pl.col("anomaly_unit").drop_nulls().unique().sort(),
+            sources=pl.col("source").unique().sort(),
+            stations=pl.col("stations").is_not_null().any(),
+        )
         .sort("measurement")
         .iter_rows(named=True)
     ):
+        if len(row["units"]) != 1 or len(row["anomaly_units"]) > 1:
+            raise PublishError(f"{row['measurement']} comes in more than one unit")
+        row["unit"] = row["units"][0]
         derived = bool(row["stations"])
-        anomaly_unit = row["anomaly_unit"]
+        anomaly_unit = row["anomaly_units"][0] if row["anomaly_units"] else None
         info[row["measurement"]] = MeasurementInfo(
             id=row["measurement"],
             name=known[row["measurement"]].name,
@@ -78,7 +120,7 @@ def measurement_info(series: pl.DataFrame) -> dict[str, MeasurementInfo]:
             decimals=precision.decimals(row["unit"]),
             anomaly_decimals=precision.decimals(anomaly_unit) if anomaly_unit else None,
             trend_decimals=precision.decimals(anomaly_unit or row["unit"]) + precision.trend_extra,
-            source=row["source"],
+            sources=tuple(row["sources"]),
             kind=kinds.get(row["measurement"], "series") if derived else "series",
             map=derived,
         )
@@ -94,7 +136,7 @@ def measurements_document(info: dict[str, MeasurementInfo]) -> dict[str, object]
             "decimals": m.decimals,
             "anomaly_decimals": m.anomaly_decimals,
             "trend_decimals": m.trend_decimals,
-            "source": m.source,
+            "sources": list(m.sources),
             "kind": m.kind,
             "map": m.map,
         }
@@ -117,7 +159,7 @@ def _summaries(
     """Status and shown years per code and measurement."""
     summaries = {}
     for (code, measurement), rows in series.group_by("country", "measurement", maintain_order=True):
-        status, shown = _status(rows, info[measurement].map)
+        status, shown = _status(rows, _derived(rows))
         shown_years = rows.filter(pl.col("shown"))["year"]
         summaries[code, measurement] = {
             "status": status,
@@ -202,24 +244,27 @@ def series_documents(
         summary = countries_doc[code]["measurements"][measurement]
 
         visible = summary["status"] == SHOWN
+        derived = _derived(rows)
+        anomaly_unit = rows["anomaly_unit"].drop_nulls().first()
+        anomaly_decimals = m.anomaly_decimals if anomaly_unit is not None else None
         by_year = {row["year"]: row for row in rows.iter_rows(named=True)}
         first, last = min(by_year), max(by_year)
         years = range(first, last + 1)
         shown = {year: row for year, row in by_year.items() if row["shown"] and visible}
         normal = rows["normal"].drop_nulls()
         entry: dict[str, object] = {
-            "source": m.source,
+            "source": rows["source"][0],
             "status": summary["status"],
             "unit": m.unit,
-            "anomaly_unit": m.anomaly_unit,
+            "anomaly_unit": anomaly_unit,
             "normal": _number(normal[0], m.decimals) if len(normal) and visible else None,
             "first_year": first,
             "value": _column(shown, years, "value", m.decimals),
-            "anomaly": _column(shown, years, "anomaly", m.anomaly_decimals),
-            "anomaly_low": _column(shown, years, "anomaly_low", m.anomaly_decimals),
-            "anomaly_high": _column(shown, years, "anomaly_high", m.anomaly_decimals),
+            "anomaly": _column(shown, years, "anomaly", anomaly_decimals),
+            "anomaly_low": _column(shown, years, "anomaly_low", anomaly_decimals),
+            "anomaly_high": _column(shown, years, "anomaly_high", anomaly_decimals),
         }
-        if m.map:
+        if derived:
             entry["stations"] = _counts(by_year, years, "stations")
             entry["boxes"] = _counts(by_year, years, "boxes")
             entry["reason"] = _counts(by_year, years, "reason")
@@ -282,6 +327,7 @@ def map_documents(
         rows = series.filter(
             (pl.col("measurement") == measurement)
             & pl.col("shown")
+            & pl.col("stations").is_not_null()  # a source's own series is not on the map
             & pl.col("country").is_in(codes)
         )
         document: dict[str, object] = {

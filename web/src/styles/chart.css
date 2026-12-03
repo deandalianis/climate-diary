@@ -1,13 +1,13 @@
 /* The country charts (docs/design/country-charts.md). Chart colours live here, in one
-   place: each group takes the colour of its end of the map's scales (CLIMATEDIARY-20), so a
-   warmer year reads in the same red on the map and the chart. CLIMATEDIARY-21 may move
-   them next to the map's. */
+   place. A series takes the "more" end of its measurement's map palette
+   (src/lib/map/colour.ts, PALETTES and paletteFor), so a warmer year is the same red on the
+   map and on the chart; tests/charts.test.ts checks the two agree. */
 
 :root {
-  --chart-temperature: light-dark(#b2182b, #e0644f);
-  --chart-precipitation: light-dark(#01665e, #35a89c);
-  --chart-snow: light-dark(#2166ac, #4393c3);
-  --chart-other: light-dark(#8c2d04, #ffb27a);
+  --chart-warmer: light-dark(#b2182b, #e0644f);
+  --chart-colder: light-dark(#2166ac, #4393c3);
+  --chart-wetter: light-dark(#01665e, #35a89c);
+  --chart-sequential: light-dark(#8c2d04, #ffb27a);
   --chart-era5: light-dark(#5e3c99, #b9a3e3);
   --chart-compare: light-dark(#5a6470, #9aa5b1);
   --chart-decade: light-dark(#1b2129, #e6e9ed);
@@ -16,20 +16,20 @@
   --chart-axis: var(--muted);
 }
 
-.chart--temperature {
-  --chart-series: var(--chart-temperature);
+.chart--warmer {
+  --chart-series: var(--chart-warmer);
 }
 
-.chart--precipitation {
-  --chart-series: var(--chart-precipitation);
+.chart--colder {
+  --chart-series: var(--chart-colder);
 }
 
-.chart--snow {
-  --chart-series: var(--chart-snow);
+.chart--wetter {
+  --chart-series: var(--chart-wetter);
 }
 
-.chart--other {
-  --chart-series: var(--chart-other);
+.chart--sequential {
+  --chart-series: var(--chart-sequential);
 }
 
 .chart {
@@ -168,6 +168,7 @@
 
 .chart-svg .c-dot {
   fill: var(--chart-series);
+  stroke: none;
 }
 
 .chart-svg .c-decade {

@@ -54,6 +54,15 @@ describe("trendText", () => {
     );
   });
 
+  it("lowers only the first letter of a name, so units keep their case", () => {
+    const frost = { ...measurement, name: "Days with a maximum of 0 °C or less" };
+    const text = trendText({ ...greece, trends: [trend("since_1971", 0.05, -0.02, 0.11)] }, frost, [
+      "rose",
+      "fell",
+    ]);
+    expect(text).toMatch(/^No clear trend in days with a maximum of 0 °C or less since 1971/);
+  });
+
   it("gives the record's trend, and why there is none since 1971", () => {
     expect(withTrends([trend("record", 0.199, 0.136, 0.261), trend("since_1971", null)])).toBe(
       "No trend since 1971: fewer than 30 shown years. Mean temperature warmed by about " +

@@ -77,9 +77,11 @@ export function drawChart(model: ChartModel, size: Size): Drawing {
       r: size === "wide" ? 2.25 : 1.75,
       className: "c-dot",
     }),
+    // A decade needs 7 of its 10 years, so it can reach past the first or last year drawn;
+    // its bar stops at the frame.
     Plot.ruleY(model.decades, {
-      x1: (d: ChartModel["decades"][number]) => d.first - 0.5,
-      x2: (d: ChartModel["decades"][number]) => d.last + 0.5,
+      x1: (d: ChartModel["decades"][number]) => Math.max(d.first, model.first) - 0.5,
+      x2: (d: ChartModel["decades"][number]) => Math.min(d.last, model.last) + 0.5,
       y: "y",
       className: "c-decade",
     }),

@@ -6,6 +6,7 @@ import { sourceLabel, trendText, type SeriesEntry } from "../country";
 import type { Manifest, Measurements } from "../data/schema";
 import { formatAnomaly, formatNumber, formatSigned, formatValue } from "../format";
 import { yearAt } from "../years";
+import { paletteFor, type PaletteName } from "../map/colour";
 import { groupOf, isTemperature, type ChartGroupId } from "./groups";
 
 type Measurement = Measurements[string];
@@ -73,6 +74,11 @@ export interface DecadeRow {
 export interface ChartModel {
   id: string;
   group: ChartGroupId;
+  /**
+   * The map palette whose "more" end colours the series, so a chart and the map agree:
+   * the measurement's palette, or the sequential one for a series without anomalies.
+   */
+  palette: PaletteName;
   /** The chart's title: the measurement, and the source where ERA5 is the headline. */
   title: string;
   source: string;
@@ -152,7 +158,8 @@ export function trendLine(
 
 /** The trend the chart draws: since 1971 where given, else the whole record. */
 function drawnTrend(entry: SeriesEntry): { trend: Trend; label: string } | null {
-  const given = (t: Trend | undefined): t is Trend => t !== undefined && t.rate !== null;
+  const given = (t: Trend | undefined): t is Trend =>
+    t !== undefined && t.rate !== null && t.rate_low !== null && t.rate_high !== null;
   const since = entry.trends.find((t) => t.period === "since_1971");
   if (given(since)) return { trend: since, label: `Trend since ${since.first_year}` };
   const record = entry.trends.find((t) => t.period === "record");
@@ -216,12 +223,15 @@ export function chartModel(
   const value = (v: number | null) => formatValue(v, entry.unit, digits);
   const anomaly = (v: number | null) =>
     anomalyUnit === null ? null : formatAnomaly(v, anomalyUnit, entry.unit, anomalyDigits);
-  // The ends of a range: signed like the anomaly, without the unit.
+  // The ends of a range: signed like the anomaly; the unit follows the second.
   const end = (v: number | null) =>
     v === null ? "–" : ratio ? formatNumber(v, anomalyDigits) : formatSigned(v, anomalyDigits);
-  // A change between two periods always carries its sign, also as a share of the normal.
+  // A change between two periods always carries its sign. Between two shares of the
+  // normal it is a difference of percentages, so it is in percentage points.
   const change = (v: number | null) =>
-    v === null || anomalyUnit === null ? "–" : `${formatSigned(v, anomalyDigits)} ${anomalyUnit}`;
+    v === null || anomalyUnit === null
+      ? "–"
+      : `${formatSigned(v, anomalyDigits)} ${ratio ? "percentage points" : anomalyUnit}`;
   const shownY = (v: number | null) => (hasAnomaly ? (anomaly(v) ?? "–") : value(v));
 
   // The table, which the readout reads too: every year from the first to the last drawn.
@@ -238,7 +248,7 @@ export function chartModel(
       const y = c.points.find((p) => p.year === year)?.y ?? null;
       return anomaly(y) ?? "–";
     });
-    const band = low !== null && high !== null ? `${end(low)} to ${end(high)}` : "–";
+    const band = low !== null && high !== null ? `${end(low)} to ${end(high)} ${anomalyUnit}` : "–";
     const note = v === null ? (reason ? `Not shown: ${reason}` : "Not shown") : null;
     rows.push({
       year,
@@ -301,7 +311,7 @@ export function chartModel(
         `${lastDecade.last_year}: ${shownY(y)}${since}.`,
     );
   }
-  if (hasAnomaly) {
+  if (entry.trends.length > 0) {
     summary.push(
       trendText(entry, measurement, isTemperature(id) ? ["warmed", "cooled"] : ["rose", "fell"]),
     );
@@ -313,6 +323,7 @@ export function chartModel(
   return {
     id,
     group: groupOf(id),
+    palette: hasAnomaly ? paletteFor(id) : "sequential",
     title: era5 ? `${measurement.name}, ERA5 reanalysis` : measurement.name,
     source,
     axis: hasAnomaly

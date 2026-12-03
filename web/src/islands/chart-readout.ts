@@ -85,10 +85,12 @@ function setUp(plot: HTMLElement): void {
   plot.setAttribute("role", "group");
   plot.setAttribute("aria-roledescription", "chart");
   plot.setAttribute("aria-label", `${figure.querySelector("h4")?.textContent ?? "Chart"}`);
-  plot.setAttribute("aria-describedby", readout.id);
 
   let current: number | null = null;
   const show = (year: number | null) => {
+    // Rewrite the live region only when the year changes, so a screen reader is not
+    // interrupted on every pointer move.
+    if (year === current && year !== null) return;
     current = year;
     for (const d of drawings) {
       if (year === null) {
@@ -103,14 +105,17 @@ function setUp(plot: HTMLElement): void {
     readout.textContent = year === null ? prompt : (rows.get(year) ?? `${year}: no value`);
   };
 
-  plot.addEventListener("pointermove", (event) => {
+  const point = (event: PointerEvent) => {
     const d = drawings.find((v) => v.svg.getBoundingClientRect().width > 0);
     if (!d) return;
     const box = d.svg.getBoundingClientRect();
     const width = d.svg.viewBox.baseVal.width || box.width;
     const x = ((event.clientX - box.left) / box.width) * width;
     show(yearAtX(x, d.xs, first, last));
-  });
+  };
+  // A tap gives no move, so a press shows its year too.
+  plot.addEventListener("pointermove", point);
+  plot.addEventListener("pointerdown", point);
   plot.addEventListener("pointerleave", () => {
     if (document.activeElement !== plot) show(null);
   });

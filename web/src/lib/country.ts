@@ -50,7 +50,7 @@ export function trendText(
     const digits = lost ? (measurement.trend_decimals ?? usual) : usual;
     if (low <= 0 && high >= 0) {
       return (
-        `No clear trend in ${name.toLowerCase()} ${when} (95 % interval ` +
+        `No clear trend in ${name.charAt(0).toLowerCase()}${name.slice(1)} ${when} (95 % interval ` +
         `${formatNumber(low, digits)} to ${formatNumber(high, digits)} ${unit} per decade).`
       );
     }

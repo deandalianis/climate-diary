@@ -1,5 +1,5 @@
 // The country charts (docs/design/country-charts.md, "Tests").
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { parseHTML } from "linkedom";
 import { afterAll, describe, expect, it } from "vitest";
 import type { SeriesEntry } from "../src/lib/country";
@@ -10,6 +10,7 @@ import { drawChart, roundAttributes, tickLabel } from "../src/lib/charts/render"
 import { openDataSet } from "../src/lib/data/load";
 import type { Measurements } from "../src/lib/data/schema";
 import { readoutOf, xOfYear, yearAtX } from "../src/islands/chart-readout";
+import { PALETTES } from "../src/lib/map/colour";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
 
 const sample = sampleFiles();
@@ -137,12 +138,73 @@ describe("chartModel", () => {
     );
   });
 
+  it("gives ranges their unit, and changes between shares of the normal in points", () => {
+    const t = model("temperature.mean", temperature);
+    expect(t.table.rows.find((r) => r.note === null)?.band).toMatch(
+      /^[+−]?\d\.\d\d to [+−]?\d\.\d\d °C$/,
+    );
+    const p = model("precipitation.total", precipitation);
+    expect(p.table.rows.find((r) => r.note === null)?.band).toMatch(/ % of normal$/);
+    const changed = p.decadeRows.find((r) => r.change !== "–");
+    expect(changed?.change).toMatch(/^[+−]?\d+\.\d percentage points$/);
+  });
+
+  it("reads a comparison line that starts in another year than the series", () => {
+    const later = 1990 - temperature.first_year;
+    const compared: SeriesEntry = {
+      ...temperature,
+      comparison: [
+        { source: "cckp_era5", first_year: 1990, anomaly: temperature.anomaly.slice(later) },
+      ],
+    };
+    const m = model("temperature.mean", compared);
+    expect(m.comparisons[0]?.points[0]).toEqual({ year: 1990, y: temperature.anomaly[later] });
+    const row = m.table.rows.find((r) => r.year === 2000)!;
+    expect(row.comparisons).toEqual([row.anomaly]);
+    expect(m.table.rows.find((r) => r.year === 1980)?.comparisons).toEqual(["–"]);
+  });
+
+  it("colours a series with the 'more' end of its map palette", () => {
+    expect(model("temperature.mean", temperature).palette).toBe("warmer");
+    expect(model("precipitation.total", precipitation).palette).toBe("wetter");
+    const frost = model("days.min_at_most_0c", temperature, measurements["temperature.mean"]!);
+    expect(frost.palette).toBe("colder");
+    const css = readFileSync(new URL("../src/styles/chart.css", import.meta.url), "utf8");
+    for (const [name, palette] of Object.entries(PALETTES)) {
+      expect(css).toContain(
+        `--chart-${name}: light-dark(${palette.light[2]}, ${palette.dark[2]});`,
+      );
+    }
+  });
+
   it("measures a share of the normal from 100, without a sign", () => {
     const m = model("precipitation.total", precipitation);
     expect(m.baseline).toBe(100);
     expect(m.signed).toBe(false);
     expect(m.axis).toBe("% of normal (1991–2020 = 100)");
     expect(m.table.rows.find((r) => r.note === null)?.anomaly).toMatch(/^\d+\.\d % of normal$/);
+  });
+
+  it("says the trend of a series without anomalies when it has one", () => {
+    const co2 = sample["series/WLD.json"].measurements["co2.concentration.sample"] as SeriesEntry;
+    const trended: SeriesEntry = {
+      ...co2,
+      trends: [
+        {
+          period: "record",
+          first_year: 1950,
+          last_year: 2025,
+          years: 76,
+          rate: 15.2,
+          rate_low: 14.9,
+          rate_high: 15.5,
+          reason: null,
+        },
+      ],
+    };
+    const m = model("co2.concentration.sample", trended);
+    expect(m.trend?.label).toBe("Trend 1950–2025");
+    expect(m.summary.join(" ")).toContain("rose by about 15.20 ppm per decade from 1950 to 2025");
   });
 
   it("draws the values of a series without anomalies, with no baseline or trend", () => {
@@ -265,6 +327,20 @@ describe("drawChart", () => {
     const path = svg.querySelector(".c-line path")?.getAttribute("d") ?? "";
     expect(path.match(/M/g)?.length).toBeGreaterThan(1);
     expect(svg.querySelector(".c-era5")).toBeNull();
+  });
+
+  it("stops a decade that reaches past the years drawn at the frame", () => {
+    // Greece's series starts in 1959, inside the decade 1951–1960.
+    const early: SeriesEntry = {
+      ...temperature,
+      decades: [{ ...temperature.decades[0]!, first_year: 1951, last_year: 1960 }],
+    };
+    const d = model("temperature.mean", early);
+    const { document: doc } = parseHTML(`<div>${drawChart(d, "wide").svg}</div>`);
+    const line = doc.querySelector(".c-decade line")!;
+    const frame = drawChart(d, "wide").x[0];
+    expect(Number(line.getAttribute("x1"))).toBeGreaterThan(frame - 10);
+    expect(Number(line.getAttribute("x1"))).toBeGreaterThanOrEqual(52 - 0.1);
   });
 
   it("says where the first and last year fall, for the readout", () => {

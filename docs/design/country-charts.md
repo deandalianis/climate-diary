@@ -32,19 +32,20 @@ flowchart LR
   [deploy](deploy.md) would block. The build removes it, and `src/styles/chart.css` holds
   the same rules. Marks get a class (`c-line`, `c-band`, `c-decade`, …) instead of colours,
   and the stylesheet colours them.
-- **Attribute numbers are rounded** to a tenth of a pixel, which keeps a page with twelve
-  charts at about 55 KB compressed.
+- **Attribute numbers are rounded** to a tenth of a pixel. A page with a dozen charts of
+  about 70 years is about 55 KB compressed; one with fifteen charts of about 150 years
+  (Denmark, Sweden, Germany) about 170 KB, most of it the tables.
 
 ## What a chart shows
 
 | Part | Drawn as | From |
 |---|---|---|
-| Yearly series | Line with a dot per year, in the group's colour | `anomaly`, or `value` for a series without anomalies (CO2, sea ice) |
+| Yearly series | Line with a dot per year, in the colour of its map palette | `anomaly`, or `value` for a series without anomalies (CO2, sea ice) |
 | Years not shown | A gap: the line stops and starts again | `value` is null; the table gives `reason` |
-| 95 % range of a year | Light band in the group's colour | `anomaly_low`, `anomaly_high` |
+| 95 % range of a year | Light band in the series' colour | `anomaly_low`, `anomaly_high` |
 | Baseline | Thin rule at 0, or at 100 for a share of the normal | `anomaly_unit` |
-| Decades | Thick horizontal segment over the decade's years | `decades` (at least 7 of 10 years) |
-| Trend | Thin line over its window, with its 95 % interval as a light fan | `trends`: since 1971 where given, else the whole record |
+| Decades | Thick horizontal segment over the decade's years, stopped at the first and last year drawn | `decades` (at least 7 of 10 years) |
+| Trend | Thin line over its window, with its 95 % interval as a light fan | `trends`: since 1971 where its rate and bounds are given, else the whole record |
 | Comparison line | ERA5 dashed in its own colour; another station source dotted | `comparison` |
 | Smoothed line | Not yet: the chart model keeps a `smooth` slot | CLIMATEDIARY-63 publishes it |
 
@@ -78,25 +79,31 @@ thunder or evaporation measurements, so most pages show Temperature and Precipit
 
 ## Colours and theme
 
-The chart colours are CSS custom properties in `src/styles/chart.css`, in one place for
-the colour scales (CLIMATEDIARY-21) to share. Each group takes the colour of its end of
-the map's scales: the warm red of "warmer" for temperature, the blue-green of "wetter" for
-precipitation, blue for snow and the dark orange of the sequential scale for other
-measurements. Every colour is a `light-dark()` pair, so the charts follow the theme
+A series is drawn in the "more" end of its measurement's map palette (`paletteFor` and
+`PALETTES` in `src/lib/map/colour.ts`, [world map](world-map.md)): the red of "warmer" for
+temperatures, the blue of "colder" where more means colder (frost days, heating degree
+days), the blue-green of "wetter" for precipitation, and the dark orange of the sequential
+scale for a series without anomalies. So a warmer year is the same red on the map and on
+the chart. The chart colours are CSS custom properties in `src/styles/chart.css`, in one
+place, for the colour scales (CLIMATEDIARY-21) to share; a test checks they match the
+map's palettes. Every colour is a `light-dark()` pair, so the charts follow the theme
 without a script. The units are the map's: the series file's `anomaly_unit`.
 
 ## Reading a chart without seeing it
 
 - **Text summary** under every chart: the years shown and not shown, the source, the
   highest and lowest year, the latest decade with its change from the decade before, the
-  trend in words (the [trend sentence](country-pages.md#the-trend-sentence), with "rose"
-  and "fell" outside temperature) and which line is the comparison.
+  trend in words wherever the series has trends (the
+  [trend sentence](country-pages.md#the-trend-sentence), with "rose" and "fell" outside
+  temperature) and which line is the comparison.
 - **"Show as table"**: a `<details>` with every year from the first to the last drawn
   (value, anomaly, 95 % range, stations, comparison lines, and why a year is not shown), and
-  the decades. It needs no script.
+  the decades. A change between two decades of a share of the normal is in percentage
+  points. It needs no script.
 - **Readout.** Pointing at a chart, or focusing it and pressing the arrow keys (Shift for
-  ten years, Home and End), shows the year's row of the table as one line, read out by
-  screen readers (`aria-live`). The readout reads the table, so the two never differ. The
+  ten years, Home and End), or tapping it, shows the year's row of the table as one line,
+  read out by screen readers (`aria-live`) when the year changes. The readout reads the
+  table, so the two never differ. The
   SVG itself is hidden from screen readers, which get the summary and the table instead.
   Without a script there is no readout; everything else stays.
 

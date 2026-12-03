@@ -17,7 +17,7 @@ const key = `chart-${model.id.replaceAll(/[^a-z0-9]+/gi, "-")}`;
 const { columns, comparisons, rows } = model.table;
 ---
 
-<figure class={`chart chart--${model.group}`} aria-labelledby={`${key}-title`}>
+<figure class={`chart chart--${model.palette}`} aria-labelledby={`${key}-title`}>
   <figcaption>
     <h4 id={`${key}-title`}>{model.title}</h4>
     <p class="chart-axis muted">{model.axis}</p>

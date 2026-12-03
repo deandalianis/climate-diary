@@ -48,7 +48,7 @@ function withoutEra5Trends(): Record<string, unknown> {
 
 describe("notYetPublished", () => {
   it("leaves ERA5 out where the set has ERA5 trends", () => {
-    expect(notYetPublished(open())).toEqual({
+    expect(notYetPublished(open())).toMatchObject({
       era5Trends: false,
       era5Lines: false,
       projections: true,
@@ -60,6 +60,18 @@ describe("notYetPublished", () => {
       era5Trends: true,
       era5Lines: true,
     });
+  });
+
+  it("tells whether any series carries a smoothed line", () => {
+    expect(notYetPublished(open(withoutEra5Trends())).smooth).toBe(true);
+    const files = sampleWithoutProjections();
+    const greece = structuredClone(files["series/GRC.json"]) as {
+      measurements: Record<string, { anomaly: (number | null)[] } & Record<string, unknown>>;
+    };
+    const entry = greece.measurements["temperature.mean"]!;
+    entry["anomaly_smooth"] = entry.anomaly;
+    entry["smooth_line"] = entry.anomaly.map((value) => (value === null ? null : 1));
+    expect(notYetPublished(open({ ...files, "series/GRC.json": greece })).smooth).toBe(false);
   });
 
   it("leaves the projections out once the set has a projection file", () => {
@@ -77,7 +89,7 @@ describe("notYetPublished", () => {
 
 describe("comingText", () => {
   it("names everything a set from an older release lacks", () => {
-    const text = comingText({ era5Trends: true, era5Lines: true, projections: true });
+    const text = comingText({ era5Trends: true, era5Lines: true, smooth: true, projections: true });
     expect(text).toMatch(
       /^The pipeline already works out the trends of the ERA5 series, the smoothed line and temperature projections/,
     );
@@ -86,11 +98,34 @@ describe("comingText", () => {
   });
 
   it("names only the smoothed line where the set has the rest", () => {
-    const text = comingText({ era5Trends: false, era5Lines: false, projections: false });
+    const text = comingText({
+      era5Trends: false,
+      era5Lines: false,
+      smooth: true,
+      projections: false,
+    });
     expect(text).toMatch(
       /^The pipeline already works out the smoothed line, but .* does not carry it yet\./,
     );
     expect(text).toContain("draw no smoothed line.");
     expect(text).not.toContain("projections");
+  });
+
+  it("names neither the smoothed line nor the charts where the set has the line", () => {
+    const text = comingText({
+      era5Trends: false,
+      era5Lines: true,
+      smooth: false,
+      projections: true,
+    })!;
+    expect(text).not.toContain("smoothed");
+    expect(text).toContain("but the data this site reads does not carry it yet.");
+    expect(text).toContain("Until it does, the country charts draw no ERA5 line beside");
+  });
+
+  it("is null where the set lacks nothing", () => {
+    expect(
+      comingText({ era5Trends: false, era5Lines: false, smooth: false, projections: false }),
+    ).toBeNull();
   });
 });

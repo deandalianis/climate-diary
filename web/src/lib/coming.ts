@@ -8,6 +8,8 @@ export interface Coming {
   era5Trends: boolean;
   /** The set has no ERA5 comparison line beside a station series. */
   era5Lines: boolean;
+  /** No series of the set has a smoothed line. */
+  smooth: boolean;
   /** The set has no temperature projections. */
   projections: boolean;
 }
@@ -17,22 +19,31 @@ export function notYetPublished(data: DataSet): Coming {
     const entry = data.series(code)?.measurements["temperature.mean"];
     return entry ? [entry] : [];
   });
+  const hasSmooth = Object.keys(data.countries()).some((code) =>
+    Object.values(data.series(code)?.measurements ?? {}).some((entry) =>
+      entry.anomaly_smooth?.some((value) => value !== null),
+    ),
+  );
   const lines = entries.flatMap((e) => (e.comparison ?? []).filter((l) => l.source === ERA5));
   const headlines = entries.filter((e) => e.source === ERA5);
   return {
     era5Trends: ![...headlines, ...lines].some((series) => !!series.trends?.length),
     era5Lines: lines.length === 0,
+    smooth: !hasSmooth,
     projections: !data.manifest.files.some((file) => file.path.startsWith("projections/")),
   };
 }
 
 const list = new Intl.ListFormat("en-GB", { type: "conjunction" });
 
-/** The paragraph of "Not on the site yet": what the pipeline computes and the set lacks. */
-export function comingText(coming: Coming): string {
+/**
+ * The paragraph of "Not on the site yet": what the pipeline computes and the set lacks, or
+ * `null` when the set lacks none of it.
+ */
+export function comingText(coming: Coming): string | null {
   const absent = [
     ...(coming.era5Trends ? ["the trends of the ERA5 series"] : []),
-    "the smoothed line",
+    ...(coming.smooth ? ["the smoothed line"] : []),
     ...(coming.projections
       ? [
           "temperature projections (from the CMIP6 climate models, under five scenarios of " +
@@ -40,13 +51,26 @@ export function comingText(coming: Coming): string {
         ]
       : []),
   ];
-  const lines = coming.era5Lines
-    ? "no smoothed line and no ERA5 line beside the station series"
-    : "no smoothed line";
-  return (
-    `The pipeline already works out ${list.format(absent)}, but the data this site reads ` +
-    `does not carry ${absent.length === 1 ? "it" : "them"} yet. Until it does, the country ` +
-    `charts draw ${lines}.` +
-    (coming.projections ? " Projections are model results about the future, not observations." : "")
-  );
+  const undrawn = [
+    ...(coming.smooth ? ["no smoothed line"] : []),
+    ...(coming.era5Lines ? ["no ERA5 line beside the station series"] : []),
+  ];
+  if (absent.length === 0 && undrawn.length === 0) return null;
+  return [
+    ...(absent.length > 0
+      ? [
+          `The pipeline already works out ${list.format(absent)}, but the data this site ` +
+            `reads does not carry ${absent.length === 1 ? "it" : "them"} yet.`,
+        ]
+      : []),
+    ...(undrawn.length > 0
+      ? [
+          `${absent.length > 0 ? "Until it does, the" : "The"} country charts draw ` +
+            `${list.format(undrawn)}.`,
+        ]
+      : []),
+    ...(coming.projections
+      ? ["Projections are model results about the future, not observations."]
+      : []),
+  ].join(" ");
 }

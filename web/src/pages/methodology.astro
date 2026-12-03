@@ -22,6 +22,7 @@ const percent = (share: number) => `${Math.round(share * 100)} %`;
 const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
 const comparison = comparisonTable(dataSet());
 const coming = notYetPublished(dataSet());
+const comingParagraph = comingText(coming);
 ---
 
 <Base
@@ -334,7 +335,11 @@ const coming = notYetPublished(dataSet());
       </li>
     </ul>
 
-    <h2 id="coming">Not on the site yet</h2>
-    <p>{comingText(coming)}</p>
+    {comingParagraph && (
+      <>
+        <h2 id="coming">Not on the site yet</h2>
+        <p>{comingParagraph}</p>
+      </>
+    )}
   </div>
 </Base>

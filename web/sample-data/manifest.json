@@ -50,13 +50,13 @@
       ]
     },
     {
-      "bytes": 8235,
+      "bytes": 8231,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/GRC.json",
-      "sha256": "bbad6bd5f7556710f206086450af9d19e2d4da8425e1d4b6bd9248ab8a2ca3ee",
+      "sha256": "5ffce68c38607cf7e5928d2e2f1712a9205a1eedeb76bace9adbe6cc295a7c31",
       "sources": [
         "sample",
         "sample_gridded"

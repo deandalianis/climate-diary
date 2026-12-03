@@ -117,8 +117,9 @@ function stationSeries(measurement, base, from, phase, gap = null) {
     anomaly,
     anomaly_low: anomaly.map((a) => (a === null ? null : round(a - band, m.anomaly_decimals))),
     anomaly_high: anomaly.map((a) => (a === null ? null : round(a + band, m.anomaly_decimals))),
-    stations: years.map((y) => (y < from ? 0 : 5 + ((y * 7) % 11))),
-    boxes: years.map((y) => (y < from ? 0 : 3 + ((y * 3) % 5))),
+    // A year in the gap has too few stations to be shown: one.
+    stations: years.map((y) => (y < from ? 0 : hidden(y) ? 1 : 5 + ((y * 7) % 11))),
+    boxes: years.map((y) => (y < from ? 0 : hidden(y) ? 1 : 3 + ((y * 3) % 5))),
     reason: years.map((y) =>
       y < from ? "no station takes part this year" : hidden(y) ? "too few stations" : null,
     ),

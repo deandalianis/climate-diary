@@ -116,8 +116,10 @@ function setUp(plot: HTMLElement): void {
   // A tap gives no move, so a press shows its year too.
   plot.addEventListener("pointermove", point);
   plot.addEventListener("pointerdown", point);
-  plot.addEventListener("pointerleave", () => {
-    if (document.activeElement !== plot) show(null);
+  // A touch leaves the chart as soon as the finger lifts, before the chart takes focus;
+  // only a mouse leaving clears the year.
+  plot.addEventListener("pointerleave", (event) => {
+    if (event.pointerType === "mouse" && document.activeElement !== plot) show(null);
   });
   plot.addEventListener("blur", () => show(null));
   plot.addEventListener("focus", () => show(current ?? last));

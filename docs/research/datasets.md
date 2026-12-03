@@ -75,10 +75,10 @@ licence of each file. The manifest already lists each source's licence (decision
 | Licence | Sources | What it means for us |
 |---|---|---|
 | Public domain / CC0 | NOAA GML, NASA (GRACE, NASA-SSH) | Credit asked, no conditions. Do not imply endorsement. |
-| CC BY 4.0 | Global Carbon Budget (Zenodo), World Bank WDI, ERA5 and all CDS data since 2 July 2025, CMIP6, WGMS | Credit and note changes. Fine. |
+| CC BY 4.0 | Global Carbon Budget (Zenodo), World Bank WDI and CCKP, ERA5 and all CDS data since 2 July 2025, CMIP6, WGMS | Credit and note changes. Fine. |
 | UK Open Government Licence | HadEX3 | Credit, with a usage statement on redistribution. Fine. |
 | Cite, no named licence | NSIDC Sea Ice Index, PSMSL, NCEI products (GHCN) | Citation required. NOAA work is normally public domain, but no NCEI page could confirm it today (see "Open questions"). |
-| ODbL (share-alike) | CRU TS, CRU-CY | Published derived databases must also be ODbL. Possible, but those files cannot be CC BY. |
+| ODbL (share-alike) | CRU TS, CRU-CY (including CRU values taken from CCKP) | Published derived databases must also be ODbL. Possible, but those files cannot be CC BY. |
 | CC BY-NC 4.0 | Berkeley Earth | Non-commercial only. Not compatible with outputs anyone may reuse. |
 | Per provider | OpenAQ | Each provider's terms differ. Store licence per provider and filter. |
 | Public-health use only, revocable | WHO air quality database | Allowed for us, but WHO asks users not to rank cities or compare countries. |
@@ -422,21 +422,107 @@ against (CLIMATEDIARY-37).
 
 #### World Bank Climate Change Knowledge Portal (CCKP)
 
+Licence and API checked for CLIMATEDIARY-48 on 2026-12-03.
+
 - **Publisher:** World Bank.
-  - The website is behind a browser challenge that blocks scripts.
-  - The [API](https://cckpapi.worldbank.org/cckp/v1/) answered directly, returning
-    JSON with no key.
 - **What:** ready-made per-country values.
-  - CMIP6 yearly series for 2015–2100 by SSP scenario, ensemble median and
-    percentiles, from 0.25° downscaled data.
-  - Per-country ERA5 history (1950–2025) and CRU TS history.
-  - Example call: `cmip6-x0.25_timeseries_tas_timeseries_annual_2015-2100_median_ssp245_ensemble_all_mean/GRC`.
-- **Size:** a few KB per call.
-- **Licence:** probably CC BY 4.0 (the World Bank catalogue default), but not
-  confirmed for CCKP. The URL patterns were inferred, because the documentation page
-  would not load.
+  - CMIP6 projections (0.25° downscaled data, from NASA NEX-GDDP-CMIP6) by SSP
+    scenario, as ensemble median and 10th and 90th percentiles: yearly series for
+    2015–2100, 20-year periods and anomalies.
+  - Per-country ERA5 history (from 1950) and CRU TS history (from 1901).
+- **Size:** a few KB per country and series; about 2 MB for all countries, two
+  scenarios and three percentiles of one yearly series.
+
+**Licence**
+
+- The World Bank Data Catalog entries say "Creative Commons Attribution 4.0":
+  [CMIP6 0.25°](https://datacatalog.worldbank.org/search/dataset/0042297),
+  [ERA5 0.25°](https://datacatalog.worldbank.org/search/dataset/0065626) and
+  [CRU TS 0.5°](https://datacatalog.worldbank.org/search/dataset/0040276). All three
+  point to CCKP's download page and API for country values. So derived per-country
+  values may be republished, on the site and in files, with credit and a note of
+  changes.
+- CC BY 4.0 is the [Data Catalog default](https://datacatalog.worldbank.org/public-licenses).
+  Its extra terms there are a dispute procedure (mediation, then arbitration).
+- The [World Bank terms](https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets)
+  (amended 25 July 2025) give Data Catalog datasets their own terms; the
+  non-commercial, no-derivatives rule on that page is for "the remainder of the
+  Materials". They forbid implying that the World Bank endorses the use, or using its
+  logos.
+- **Other labels seen.** The
+  [AWS registry entry](https://registry.opendata.aws/wbg-cckp/) for the gridded files
+  says "World Bank Open Database License (ODbL)" but links to the CC BY 4.0 deed. The
+  [documentation site](https://worldbank.github.io/climateknowledgeportal/README.html)
+  is under the Mozilla Public License, which we read as covering the documentation.
+- **Upstream terms still apply.**
+  - CMIP6: the attributes of CCKP's files (printed in the
+    [CMIP6 notebook](https://worldbank.github.io/climateknowledgeportal/notebooks/cmip6-x0.25.html))
+    say derivatives stay under the CMIP6 terms of use, with the licence recorded per
+    file.
+  - ERA5: Copernicus data, CC BY 4.0, credited as in the ERA5 entry above.
+  - CRU TS: CRU publishes it under ODbL (see above), whatever the catalogue says. To
+    be safe, treat CCKP's CRU values as ODbL, or leave them out.
+
+**Attribution to show**
+
+- "World Bank Climate Change Knowledge Portal:
+  https://climateknowledgeportal.worldbank.org" (the citation in the file attributes),
+  with the access date, "CC BY 4.0" and a note of any changes.
+- For projections, add the acknowledgements from the same attributes: the WCRP CMIP6
+  statement, and "Climate scenarios used were from the NEX-GDDP-CMIP6 dataset,
+  prepared by the Climate Analytics Group and NASA Ames Research Center using the NASA
+  Earth Exchange and distributed by the NASA Center for Climate Simulation (NCCS)."
+
+**API**
+
+- The [download page](https://climateknowledgeportal.worldbank.org/download-data)
+  documents the API. It refuses automated fetches (HTTP 403), so the template below
+  was read from a web search index of that page and then confirmed with live calls.
+- Template:
+
+  ```text
+  https://cckpapi.worldbank.org/cckp/v1/{collection}_{type}_{variable}_{product}_{aggregation}_{period}_{percentile}_{scenario}_{model}_{model-calculation}_{statistic}/{geocode}?_format=json
+  ```
+
+  The same paths answer under `https://datacatalogapi.worldbank.org/ddhxext/v3/cckp/`,
+  the host the indexed page showed. `format=xlsx` is offered for Excel output.
+- Calls that worked (HTTP 200, JSON, no key):
+  - CMIP6 yearly series:
+    `cmip6-x0.25_timeseries_tas_timeseries_annual_2015-2100_median_ssp245_ensemble_all_mean/GRC`
+  - CMIP6 20-year anomaly, several values per segment separated by commas:
+    `cmip6-x0.25_climatology_tas_anomaly_annual_2040-2059_median,p10,p90_ssp245_ensemble_all_mean/GRC,FRA`
+  - ERA5:
+    `era5-x0.25_timeseries_tas_timeseries_annual_1950-2025_mean_historical_era5_x0.25_mean/GRC`
+  - CRU TS:
+    `cru-x0.5_timeseries_tas_timeseries_annual_1901-2025_mean_historical_cru_ts4.10_mean/GRC`
+- Allowed codes are listed per collection in the documentation:
+  [CMIP6](https://worldbank.github.io/climateknowledgeportal/docs/collections/cmip6-x0.25.html)
+  (variables, SSPs, models, periods),
+  [ERA5](https://worldbank.github.io/climateknowledgeportal/docs/collections/era5-x0.25.html),
+  [CRU TS](https://worldbank.github.io/climateknowledgeportal/docs/collections/cru-x0.5.html).
+  Those pages describe the gridded files and lag the API: they stop at ERA5 2022 and
+  CRU TS 4.07.
+- **Geocodes:** ISO 3166-1 alpha-3, or `all_countries` (246 countries and
+  territories). Kosovo is `KSV` here, not the WDI's `XKX`.
+- **Errors:** an unknown variable or area code still returns HTTP 200 with
+  `"status": "success"` and empty `data`. The adapter must treat empty data as a
+  failure.
+- **Key and limits:** no key. No numeric rate limit was found and the responses carry
+  no rate-limit headers. The World Bank terms forbid use that "exceeds reasonable
+  request volume", judged by the World Bank. A weekly refresh using `all_countries`
+  is a handful of requests.
+- **One clause to know:** the API section of the terms also asks API users not to
+  "facilitate access to Materials by using our APIs" without agreements binding their
+  users, and routes API use for Data Catalog datasets to those datasets' terms. We
+  read CC BY 4.0 as governing, and the site would publish static files, not pass
+  calls through to the API. The World Bank's contact for API questions is
+  data@worldbankgroup.org.
+- **Stability:** the path carries `v1`, and the terms warn that new API versions may
+  not be compatible. Dataset versions are part of the path (`cru_ts4.10`), so the
+  adapter has to pin them. The gridded files are also on AWS
+  (`s3://wbg-cckp/`, no account) as a fallback that needs zonal statistics.
 - **Fit:** country series, directly. By far the cheapest way to projections and to
-  ERA5 per country, but licence and API stability must be confirmed first.
+  ERA5 per country.
 
 #### CMIP6 on the Copernicus CDS, the IPCC AR6 Atlas data, and NASA NEX-GDDP-CMIP6
 
@@ -482,7 +568,7 @@ given the pipeline as designed.
 | 2 | NOAA GML CO2 | Atmospheric CO2 | High | Very low | Needs the global-series convention |
 | 3 | ERA5 monthly via CDS | Temperature for sparse countries, live temperature | High | Medium-high | Account and token; zonal statistics; queue times |
 | 4 | NSIDC Sea Ice Index | Ice, live | Medium | Very low | Reduced service level |
-| 5 | World Bank CCKP | Projections, ERA5 per country | High | Low | Licence and API unconfirmed |
+| 5 | World Bank CCKP | Projections, ERA5 per country | High | Low | API documented only briefly; no stated rate limit |
 | 6 | GHCN-Monthly v4 | Temperature (homogenised) | Medium-high | Medium | NCEI outage today; licence wording |
 | 7 | World Bank WDI | Population, GDP | Medium | Low | Aggregate rows; per-indicator terms |
 | 8 | CRU-CY | Temperature and rain per country | Medium | Low | ODbL share-alike |
@@ -496,9 +582,9 @@ given the pipeline as designed.
 | — | HadEX3, NOAA altimetry CSVs, NASA GMSL v5.2 | — | — | — | Stale |
 
 The top four together cover CO2 (country and atmosphere), better temperature coverage
-and one live ice signal. Three of them need no account. The fifth, CCKP, would make
-CLIMATEDIARY-43 cheap if its licence holds, and it is worth a short check before
-CLIMATEDIARY-42 commits to computing ERA5 country values itself.
+and one live ice signal. Three of them need no account. The fifth, CCKP, makes
+CLIMATEDIARY-43 cheap: its licence allows reuse (see above). CLIMATEDIARY-42 should
+weigh its ready-made ERA5 country values before computing them itself.
 
 ## Suggested follow-up items
 
@@ -530,6 +616,6 @@ CCKP. Items 6 and 8 stay ideas for later.
 - **NCEI licence wording.** No NCEI page confirmed it today: the product pages state
   none, and the metadata pages timed out during the outage. NOAA data is normally US
   public domain. Re-check when NCEI is back. This also affects GSOY (CLIMATEDIARY-5).
-- **CCKP licence and API stability** (follow-up 5).
+- **CCKP API stability and limits:** no numeric limit or change policy was found.
 - **PSMSL redistribution terms:** ask PSMSL before building an adapter.
 - **CDS queue limits:** check by running one real ERA5 request in CLIMATEDIARY-42.

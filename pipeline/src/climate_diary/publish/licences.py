@@ -30,15 +30,15 @@ def listed(ids: Iterable[str]) -> list[dict[str, object]]:
 
 
 def file_terms(
-    sources: Collection[str], source_licences: Mapping[str, list[str]]
+    sources: Collection[str], source_licences: Mapping[str, list[str]], path: str = "a file"
 ) -> dict[str, object]:
     """What the manifest says about one file's terms: its sources, every licence they carry,
     and whether all of those allow commercial use."""
     if not sources:
-        raise PublishError("an output file has no source to take its licence from")
+        raise PublishError(f"{path} has no source to take its licence from")
     unknown = sorted(set(sources) - source_licences.keys())
     if unknown:
-        raise PublishError(f"an output file is made from {', '.join(unknown)}, not in the sources")
+        raise PublishError(f"{path} is made from {', '.join(unknown)}, not in the sources")
     carried = listed(i for source in sources for i in source_licences[source])
     return {
         "sources": sorted(sources),
@@ -48,27 +48,43 @@ def file_terms(
 
 
 @cache
+def source_texts() -> dict[str, dict[str, object]]:
+    """Each source's name, licence text, licence IDs, credit and citation where
+    `sources.json` gives them."""
+    return json.loads(files(__package__).joinpath("sources.json").read_text("utf-8"))
+
+
 def source_licences() -> dict[str, list[str]]:
     """The licences each source's values carry, as `sources.json` states them now."""
-    texts = json.loads(files(__package__).joinpath("sources.json").read_text("utf-8"))
-    return {source: sorted(text.get("licences", [])) for source, text in texts.items()}
+    return {source: sorted(text.get("licences", [])) for source, text in source_texts().items()}
 
 
 def stale(manifest: Mapping[str, object]) -> str | None:
     """Why a manifest's licences are not what this pipeline states now, or None: a source's
-    licences, a licence's terms, or a file's licences that do not follow from its sources.
-    Raises KeyError or TypeError on a manifest without the licence fields."""
-    current = source_licences()
+    licences or the texts `sources.json` gives for it, a licence's terms, or a file's licences
+    that do not follow from its sources. Raises KeyError or TypeError on a manifest without
+    the licence fields."""
+    current, texts = source_licences(), source_texts()
     stated = {source["id"]: source["licences"] for source in manifest["sources"]}
-    for source, ids in sorted(stated.items()):
-        if current.get(source) != ids:
-            return f"the licences of the source {source} are not those of publish/sources.json"
+    if len(stated) != len(manifest["sources"]):
+        return "it lists a source twice"
+    for source in manifest["sources"]:
+        name = source["id"]
+        if current.get(name) != source["licences"]:
+            return f"the licences of the source {name} are not those of publish/sources.json"
+        for field in ("name", "licence", "credit", "citation"):
+            text = texts[name].get(field)
+            if text and source[field] != text:
+                return f"the {field} of the source {name} is not that of publish/sources.json"
     try:
         if manifest["licences"] != listed(i for ids in stated.values() for i in ids):
             return "its licence terms are not those of publish/licences.json"
         for entry in manifest["files"]:
-            expected = file_terms(entry["sources"], stated)
-            if any(entry[key] != value for key, value in expected.items()):
+            expected = file_terms(entry["sources"], stated, entry["path"])
+            if any(
+                entry[key] != value or type(entry[key]) is not type(value)
+                for key, value in expected.items()
+            ):
                 return (
                     f"the licences or commercial_use of {entry['path']} do not follow its sources"
                 )

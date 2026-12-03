@@ -9,8 +9,6 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from functools import cache
-from importlib.resources import files
 from pathlib import Path
 
 import polars as pl
@@ -30,9 +28,8 @@ TABLES = {
 }
 
 
-@cache
 def _source_texts() -> dict[str, dict[str, object]]:
-    return json.loads(files(__package__).joinpath("sources.json").read_text("utf-8"))
+    return licences.source_texts()
 
 
 def gzip_size(data: bytes) -> int:

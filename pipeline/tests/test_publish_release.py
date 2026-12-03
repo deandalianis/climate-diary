@@ -162,6 +162,29 @@ def test_a_file_whose_licences_leave_out_a_source_is_not_released(
         release(folder, runner=FakeGh(), work_dir=tmp_path / "w")
 
 
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        (lambda m: m["sources"][0].update(licence="Free for any use"), "licence of the source"),
+        (lambda m: m["sources"].append(dict(m["sources"][0])), "a source twice"),
+        (
+            lambda m: m["files"][0].update(commercial_use=int(m["files"][0]["commercial_use"])),
+            "do not follow",
+        ),
+        (lambda m: m["files"][0].update(sources=[]), "has no source"),
+    ],
+)
+def test_a_manifest_that_misstates_its_terms_is_not_released(
+    published: Path, tmp_path: Path, change, message: str
+) -> None:
+    folder = copy_of(published, tmp_path)
+    manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
+    change(manifest)
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(PublishError, match=message):
+        release(folder, runner=FakeGh(), work_dir=tmp_path / "w")
+
+
 def test_a_set_published_with_older_licences_is_not_released(
     published: Path, tmp_path: Path
 ) -> None:

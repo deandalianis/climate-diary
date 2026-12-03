@@ -46,7 +46,7 @@ def read_manifest(folder: Path) -> dict:
     try:
         problem = licences.stale(manifest)
     except KeyError, TypeError:
-        problem = "it does not state the licence of every file"
+        problem = "it lacks a licence field of a source or file, or has one of the wrong kind"
     if problem:
         raise PublishError(f"{folder / MANIFEST}: {problem}; publish again")
     return manifest

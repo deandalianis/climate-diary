@@ -323,13 +323,14 @@ release zip has fixed timestamps. A test runs the stage twice and compares every
 release `data-<version>`, with the GitHub CLI (`gh`, signed in with permission to create
 releases). It:
 
-1. checks every file against the manifest, and refuses a manifest whose licences are not
+1. checks every file against the manifest, and refuses a manifest whose licences, or the
+   source names, licence texts, credits and citations `publish/sources.json` gives, are not
    those this pipeline states now (`publish/sources.json` and `publish/licences.json`), or
    whose file licences do not follow from the files' sources;
 2. packs the JSON files (manifest included) into `site-data.zip`: entries sorted, fixed
    timestamps, so the same set gives the same zip;
-3. looks for the tag: if a release with the same manifest checksums exists, it says so and
-   stops (nothing to do); if one exists with other data, it fails and asks for a new
+3. looks for the tag: if a release exists whose manifest has the same files, licences and
+   sources, it says so and stops (nothing to do); if one exists with other data, it fails and asks for a new
    `--version`; any other `gh` error stops it, so a failed lookup is never taken for a
    missing release;
 4. refuses a set built from uncommitted pipeline changes (`dirty`), since the release is

@@ -49,10 +49,32 @@ Monthly, version 4, adjusted. NCEI states no licence for it and asks for this ci
 > [doi:10.7289/V5XW4GTH](https://doi.org/10.7289/V5XW4GTH)
 
 GHCN-Monthly also holds ECA&D values and synoptic summaries of stations outside the United
-States (its source flag `S`), under the same terms as those in GSOY. The terms of the
-collections it takes from the ISTI databank have not been checked yet, and some may be for
-non-commercial research only, so values from GHCN-Monthly are not offered for commercial
-use until they are.
+States (its source flag `S`), under the same terms as those in GSOY, and values of four
+more collections for non-commercial use only: ECA&D's monthly series (flag `k`; that it is
+ECA&D is inferred), [HISTALP](https://www.zamg.ac.at/histalp/datasets.php) (`h`; cite Auer
+et al., 2007, *Int. J. Climatol.* 27, 17-46),
+[SACA&D](https://web.archive.org/web/20250329060416id_/https://sacad.bmkg.go.id/documents/SACAD_DataPolicy.pdf)
+(`:`) and the Met Office's HadISD (`]`). For HadISD: it is distributed under the
+[Non-Commercial Government Licence](https://www.nationalarchives.gov.uk/doc/non-commercial-government-licence/version/2/);
+the data are available for non-commercial use with attribution to the data providers; some
+may be governed by WMO Resolution 40 or carry restrictions of their owners; and any
+redistribution should be accompanied by a similar
+[statement of usage policy](https://www.metoffice.gov.uk/hadobs/hadisd/terms_and_conditions.html).
+British Crown Copyright, Met Office. These values, and everything computed from them, are
+only in the files marked restricted.
+
+Other values of GHCN-Monthly under open terms are credited to: the Norwegian
+Meteorological Institute (MET Norway; CC BY 4.0), Deutscher Wetterdienst (CC BY 4.0), the
+Japan Meteorological Agency (source: JMA website; edited by Climate Diary), the Met Office
+(Open Government Licence), MeteoSwiss (CC BY 4.0), SMHI (CC BY 4.0 SE), SCAR READER (Open
+Government Licence v3.0), the Antarctic Meteorological Research and Data Center (CC BY
+4.0), WMO members' climate reports, and the National Snow and Ice Data Center: Williams,
+M. W. & Konovalov, V. G. (2008), Central Asia Temperature and Precipitation Data,
+1879-2003 (G02174, Version 1), [doi:10.7265/N5NK3BZ8](https://doi.org/10.7265/N5NK3BZ8).
+The terms of its remaining collections were not found; their values are published on NCEI's
+distribution of GHCN-Monthly
+([what was read](docs/research/ghcnm-source-terms.md); the links to each set of terms are
+in `pipeline/src/climate_diary/publish/licences.json`).
 
 The test sample in `pipeline/tests/fixtures/reference/` holds GSOY values that GHCN-Daily
 takes mostly from the European Climate Assessment & Dataset (ECA&D). It is not under the

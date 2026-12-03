@@ -303,7 +303,7 @@
               "type": "string",
               "pattern": "^[a-z0-9_]+$"
             },
-            "description": "The sources whose restricted values (ECA&D, synoptic summaries of stations outside the United States) the file holds or is computed from; empty for none. Their `restricted_licences` apply to it"
+            "description": "The sources whose restricted values (of suppliers whose terms forbid commercial use, as the sources' `suppliers` mark them) the file holds or is computed from; empty for none. Their `restricted_licences` apply to it"
           },
           "licences": {
             "$ref": "#/$defs/licence_ids"

@@ -124,8 +124,10 @@ GSOY's ([methodology](methodology.md), "Station sources and their terms"; Dean,
 ([published outputs](published-outputs.md), "Restricted values"). So do its `S` values of
 stations outside the United States: in GHCN-Monthly `S` is the Global Summary of the Day,
 from synoptic reports, as in GSOY (`2` is an Argentine collection here, not a synoptic
-one). The terms of its other collections have not been checked (CLIMATEDIARY-68); until
-they are, GHCN-Monthly files are not offered for commercial use
-([published outputs](published-outputs.md#licences)). The citation is written into
+one). Its flags `k`, `]`, `h` and `:` (ECA&D monthly, HadISD, HISTALP, SACA&D) are
+published the same way, and every other collection under its own terms or, where none were
+found, on NCEI's distribution
+([GHCN-Monthly source terms](../research/ghcnm-source-terms.md);
+[published outputs](published-outputs.md#licences)). The citation is written into
 `ghcnm-report.json` for the manifest's source list; the licence text there is replaced by
 the one in `publish/sources.json`.

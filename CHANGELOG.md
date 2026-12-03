@@ -8,6 +8,13 @@ Notable changes to Climate Diary are listed here. The format follows
 The revamp: the 2023 stack is being replaced by a static site fed by a reproducible
 data pipeline.
 
+### Changed
+
+- GHCN-Monthly's [source collections](docs/research/ghcnm-source-terms.md) are published
+  under their own terms: ECA&D's monthly series, HadISD, HISTALP and SACA&D values, and
+  everything computed from them, are in the files marked restricted, and the other files
+  made from GHCN-Monthly are no longer barred from commercial use.
+
 ### Added
 
 - [Temperature projections](docs/design/country-projections.md) on the country pages:

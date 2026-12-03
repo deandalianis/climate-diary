@@ -77,8 +77,8 @@ The files carry the source's credit and the conditions of its licences, as the m
 words them; the snippet carries the credit and links the licences and the About page's
 supplier credits, and for Canada also words out Environment Canada's.
 
-A series whose data file includes restricted values of the series' own source (ECA&D,
-synoptic summaries of stations outside the United States;
+A series whose data file includes restricted values of the series' own source (those of
+suppliers whose terms forbid commercial use;
 [published outputs](published-outputs.md), "Restricted values") keeps its downloads and
 its snippet, and all three state the suppliers' terms as the manifest words them, with a
 link to each, as the restricted release files do (Dean, 2026-12-03). The manifest flags a

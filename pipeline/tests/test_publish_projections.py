@@ -182,7 +182,7 @@ def test_each_projection_file_carries_the_licences_of_its_offset(published: Path
         assert entry["sources"] == sorted({"cckp_cmip6", source, "naturalearth"})
         assert entry["restricted"] == []
     assert files["projections/NON.json"]["commercial_use"] is True
-    assert files["projections/BIG.json"]["commercial_use"] is False  # ghcnm-unchecked
+    assert files["projections/BIG.json"]["commercial_use"] is True
     for path in TABLES[::2]:
         assert files[path]["sources"] == sorted(
             {"cckp_cmip6", "naturalearth", *OFFSET_SOURCES.values()}

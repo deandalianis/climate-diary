@@ -120,45 +120,48 @@ for every file (CLIMATEDIARY-49).
 | `ncei` (no licence stated) | `gsoy`, `ghcnm` | yes |
 | `ecad` (non-commercial research and education; flag `E`) | restricted values of `gsoy`, `ghcnm` | no |
 | `ncei-synoptic` (WMO Resolution 40 notice: not for commercial use or passing on; GSOY flags `S` and `2`, GHCN-Monthly flag `S`, stations outside the United States) | restricted values of `gsoy`, `ghcnm` | no |
-| `ghcnm-unchecked` (GHCN-Monthly collections whose terms have not been checked) | `ghcnm` | no |
-| `eccc` (Environment Canada end-use licence; flag `C`) | `gsoy`, `ghcnm` | yes |
-| `cocorahs` (CC BY 4.0; flag `N`) | `gsoy` | yes |
+| `ecad-monthly` (ECA&D's monthly series, non-commercial; GHCN-Monthly flag `k`) | restricted values of `ghcnm` | no |
+| `hadisd` (Non-Commercial Government Licence, with its statement of usage; flag `]`) | restricted values of `ghcnm` | no |
+| `histalp` (CC BY-NC 4.0; flag `h`) | restricted values of `ghcnm` | no |
+| `sacad` (non-commercial research and education; flag `:`) | restricted values of `ghcnm` | no |
+| `eccc` (Environment Canada end-use licence; GSOY flag `C`, GHCN-Monthly `C` and `8`) | `gsoy`, `ghcnm` | yes |
+| `cocorahs` (CC BY 4.0; flag `N`) | `gsoy`, `ghcnm` | yes |
+| `wmo` (WMO climate reports; GHCN-Monthly flags `P` `,` `3` `\|` `}` `&`) | `ghcnm` | yes |
+| `metno` (NLOD and CC BY 4.0; `=`), `dwd` (CC BY 4.0; `?`), `jma` (Public Data License 1.0; `;`), `ukmo` (Open Government Licence; `<`), `meteoswiss` (CC BY 4.0; `d`), `smhi` (CC BY 4.0 SE; `5`), `scar-reader` (Open Government Licence v3.0; `*`), `amrc` (CC BY 4.0; `#` `$`), `nsidc-central-asia` (citation required; `@`) | `ghcnm` | yes |
 | `noaa-gml` (public domain) | `noaa_gml` | yes |
 | `nsidc` (citation required) | `nsidc_sea_ice` | yes |
 | `cc-by-4.0` | `cckp_era5`, `cckp_cmip6` | yes |
 | `natural-earth` (public domain) | `naturalearth` | yes |
 
 A station source carries the licence of every supplier whose terms were read and whose
-values it holds ([station source terms](../research/station-source-terms.md)): in
+values it may hold ([station source terms](../research/station-source-terms.md),
+[GHCN-Monthly source terms](../research/ghcnm-source-terms.md)); `cocorahs` and `smhi` are
+listed for GHCN-Monthly though an earlier full run held none of their values. In
 GHCN-Monthly, flag `S` is the Global Summary of the Day as in GSOY (NCEI's
 `ghcnm-flags.txt`), so its non-US values carry the synoptic notice too, while its flag `2`
-is an Argentine collection, not a synoptic one; an earlier full run held no CoCoRaHS
-(`N`) values in GHCN-Monthly. GSOY suppliers whose terms were not found carry no licence of
-their own: they are published on NOAA's statement (`ncei`).
-
-GHCN-Monthly's other collections have not been checked the way GSOY's were: NCEI's
-`ghcnm-flags.txt` names 91 source flags, and those that do not come from GHCN-Daily, most
-of them from the ISTI databank, carry no researched terms. Some letters also mean another
-collection than in GHCN-Daily (`1` Brazil, `m` ISTI Mexico, `8` raw Canadian data). Some may
-be for non-commercial research only (SACA&D, flag `:`, is), so until CLIMATEDIARY-68 checks
-them, `ghcnm` carries `ghcnm-unchecked`, which forbids commercial use. It keeps every
-GHCN-Monthly file from commercial use even though the ECA&D and synoptic values are in
-files of their own.
+is an Argentine collection, not a synoptic one, and some other letters differ too (`1`
+Brazil, `d` MeteoSwiss, `m` ISTI Mexico, `8` raw Canadian data). Suppliers whose own terms
+were not found carry no licence of their own: GSOY's are published on NOAA's statement,
+GHCN-Monthly's (Australia, `a`, and the 50 flags the research leaves unsettled) on NCEI's
+distribution of GHCN-Monthly, both under `ncei`, and `suppliers.json` names them and says
+so. `publish/suppliers.json` names each of the 91 flags of NCEI's list.
 
 The release notes give each source's citation beside its licence, since several licences
 ask for one, and name every supplier of a station source with its terms.
 
 ### Restricted values
 
-Values from ECA&D, and from synoptic summaries of stations outside the United States, are
+Values from suppliers whose terms forbid commercial use (ECA&D, HadISD, HISTALP, SACA&D,
+and synoptic summaries of stations outside the United States) are
 published, but only in files of their own under their own terms, never in a file that
 holds none ([methodology](methodology.md), "Station sources and their terms"; Dean,
 CLIMATEDIARY-52). The code is `publish/restricted.py`.
 
 - **Which values.** `publish/suppliers.json` lists the suppliers of each station source
   by source flag, with their licences and terms in words (the manifest's `suppliers`).
-  A supplier marked `restricted` makes a value restricted `everywhere` (ECA&D, flag `E`)
-  or at stations `outside_us` (synoptic summaries: GSOY `S` and `2`, GHCN-Monthly `S`).
+  A supplier marked `restricted` makes a value restricted `everywhere` (ECA&D, flag `E`;
+  in GHCN-Monthly also `k`, `]`, `h` and `:`) or at stations `outside_us` (synoptic
+  summaries: GSOY `S` and `2`, GHCN-Monthly `S`).
   A station is in the United States when its GHCN ID starts with `US` (the 50 states;
   territories such as Puerto Rico have codes of their own and count as outside). A
   GHCN-Monthly value is flagged when any of its twelve months has such a flag; a value
@@ -186,7 +189,8 @@ CLIMATEDIARY-52). The code is `publish/restricted.py`.
   Every table states its terms in its Parquet key-value metadata, so a download read
   without the manifest still says them: `climate_diary.licences`,
   `climate_diary.commercial_use`, `climate_diary.restricted` and `climate_diary.terms`
-  (each licence's name, URL and conditions, ECA&D's citation among them).
+  (each licence's name, URL and conditions, ECA&D's citation and HadISD's statement of
+  usage among them).
 - **Site files.** The site reads one file per country and measurement map, so these are
   not split: a series file that shows a restricted series, a comparison line of one or
   the shown years of a missing primary series, the facts of a station series ERA5 stands in
@@ -198,7 +202,8 @@ CLIMATEDIARY-52). The code is `publish/restricted.py`.
   or by their licences; it shows them as before. The release packs them apart: the
   restricted JSON files in `site-data-restricted.zip`, the others in `site-data.zip`.
 - **Licences.** `sources.json` gives each station source `licences`, which every file of
-  it carries, and `restricted_licences` (`ecad`, `ncei-synoptic`), which only files that
+  it carries, and `restricted_licences` (`ecad`, `ncei-synoptic`; `ghcnm` also
+  `ecad-monthly`, `hadisd`, `histalp`, `sacad`), which only files that
   list it in `restricted` carry. A file lists the restricted licences of every station
   source in its `restricted`, not only those of the suppliers it holds. The release
   refuses a manifest where a table without `-restricted` in its name lists a source in
@@ -557,6 +562,12 @@ valid ([data downloads](data-downloads.md), "URLs").
   in files of their own, only when they were made; a country whose offset comes from a
   restricted series has its projections in the restricted files. The new files and the
   manifest's `fetched` are optional and `schema_version` stays 1.
+- 2026-12-03, CLIMATEDIARY-80: Dean's CLIMATEDIARY-68 decision applied: GHCN-Monthly's
+  flags `k` `]` `h` `:` are restricted, its open collections carry their terms, the others
+  are named as published on NCEI's distribution, and `ghcnm-unchecked` is removed. A file
+  of GHCN-Monthly without restricted values is now free for commercial use. A file listing
+  `ghcnm` in `restricted` carries all six of its restricted licences, so HadISD's statement
+  is on each. `schema_version` stays 1.
 - 2026-12-03, CLIMATEDIARY-38: the country series, decadal, trend and smoothed-line tables get CSV versions,
   released beside the Parquet tables; `manifest.json` lists them (its `path` pattern takes
   `.csv`, an optional widening that leaves `schema_version` at 1). Their columns, and those

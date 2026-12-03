@@ -1,7 +1,8 @@
 """Which station values carry non-commercial supplier terms, and what is computed from them.
 
-Values from ECA&D, and from synoptic summaries of stations outside the United States, are
-published only in files of their own (docs/design/methodology.md, "Station sources and
+Values from suppliers whose terms forbid commercial use (ECA&D, HadISD, HISTALP, SACA&D,
+and synoptic summaries of stations outside the United States) are published only in files
+of their own (docs/design/methodology.md, "Station sources and
 their terms"; docs/design/published-outputs.md, "Restricted values"). The suppliers and
 their flags are in suppliers.json.
 """

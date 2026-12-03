@@ -205,7 +205,7 @@ export interface Manifest {
        */
       sources: [string, ...string[]];
       /**
-       * The sources whose restricted values (ECA&D, synoptic summaries of stations outside the United States) the file holds or is computed from; empty for none. Their `restricted_licences` apply to it
+       * The sources whose restricted values (of suppliers whose terms forbid commercial use, as the sources' `suppliers` mark them) the file holds or is computed from; empty for none. Their `restricted_licences` apply to it
        */
       restricted: string[];
       licences: LicenceIds;
@@ -225,7 +225,7 @@ export interface Manifest {
        */
       sources: [string, ...string[]];
       /**
-       * The sources whose restricted values (ECA&D, synoptic summaries of stations outside the United States) the file holds or is computed from; empty for none. Their `restricted_licences` apply to it
+       * The sources whose restricted values (of suppliers whose terms forbid commercial use, as the sources' `suppliers` mark them) the file holds or is computed from; empty for none. Their `restricted_licences` apply to it
        */
       restricted: string[];
       licences: LicenceIds;

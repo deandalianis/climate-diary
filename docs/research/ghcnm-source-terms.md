@@ -286,8 +286,7 @@ Dean, 2026-12-03:
   note that their own terms were not found, and `ghcnm-unchecked` is removed, though the
   basis is weaker than for GSOY (above).
 
-The pipeline does not do this yet. Until it does, every GHCN-Monthly file keeps
-`ghcnm-unchecked`, which forbids commercial use; that licence does not carry the statement
-HadISD's terms ask for, and values flagged `k` `]` `h` `:` are not yet in the restricted
-files. What stays open, as for ECA&D: some of these terms allow non-commercial research
-only, and nothing read says whether a free public site is that.
+The pipeline applies this since CLIMATEDIARY-80
+([published outputs](../design/published-outputs.md#licences)). What stays open, as for
+ECA&D: some of these terms allow non-commercial research only, and nothing read says
+whether a free public site is that.

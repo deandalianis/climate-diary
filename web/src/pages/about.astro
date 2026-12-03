@@ -1,6 +1,11 @@
 ---
 import Base from "../layouts/Base.astro";
-import { SOURCE_CREDITS, SUPPLIER_CREDITS, UNSETTLED_SUPPLIERS } from "../lib/credits";
+import {
+  SOURCE_CREDITS,
+  SUPPLIER_CREDITS,
+  UNSETTLED_GHCNM_SUPPLIERS,
+  UNSETTLED_SUPPLIERS,
+} from "../lib/credits";
 import { PRIVACY_PATH, REPOSITORY } from "../lib/paths";
 import { shippedLibraries } from "../lib/software";
 
@@ -82,15 +87,14 @@ const file = (path: string) => `${REPOSITORY}/blob/main/${path}`;
 
     <h2 id="suppliers">Suppliers of station values</h2>
     <p>
-      NOAA's two station collections merge values from many suppliers. ECA&amp;D allows its values
-      for non-commercial research and education only, and NOAA's notice on synoptic summaries from
-      outside the United States says that they, and products derived from them, are not to be passed
-      on to others. The list here follows the source codes of GSOY. Most of GHCN-Monthly's own
-      collections have not been checked yet, so nothing made from GHCN-Monthly is offered for
-      commercial use until they are. The <a href="/data/">data page</a> marks each file that may not
-      be used commercially, and the{" "}
-      <a href={file("docs/research/station-source-terms.md")}>station source research</a> says what
-      was read of each supplier's terms.
+      NOAA's two station collections, GSOY and GHCN-Monthly, merge values from many suppliers. Some
+      allow their values for non-commercial use only: ECA&amp;D, HadISD, HISTALP and SACA&amp;D, and
+      NOAA's notice on synoptic summaries from outside the United States says that they, and
+      products derived from them, are not to be passed on to others. The{" "}
+      <a href="/data/">data page</a> marks each file that may not be used commercially. What was
+      read of each supplier's terms is in the research on{" "}
+      <a href={file("docs/research/station-source-terms.md")}>GSOY's suppliers</a> and on{" "}
+      <a href={file("docs/research/ghcnm-source-terms.md")}>GHCN-Monthly's</a>.
     </p>
     {SUPPLIER_CREDITS.map((supplier) => (
       <section class="credit">
@@ -106,11 +110,21 @@ const file = (path: string) => `${REPOSITORY}/blob/main/${path}`;
       </section>
     ))}
     <p>
-      No terms of their own were found for the following suppliers. Their values are used on NOAA's
-      statement that there are no restrictions on its collection of daily station data.
+      No terms of their own were found for the following suppliers of GSOY. Their values are used on
+      NOAA's statement that there are no restrictions on its collection of daily station data.
     </p>
     <ul>
       {UNSETTLED_SUPPLIERS.map((name) => (
+        <li>{name}</li>
+      ))}
+    </ul>
+    <p>
+      No terms of their own were found for the following suppliers of GHCN-Monthly either (the
+      Australian ones are probably open). Their values are published on NOAA NCEI's distribution of
+      GHCN-Monthly, which is a weaker basis, since NOAA's statement is about its daily data.
+    </p>
+    <ul>
+      {UNSETTLED_GHCNM_SUPPLIERS.map((name) => (
         <li>{name}</li>
       ))}
     </ul>

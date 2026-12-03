@@ -68,7 +68,7 @@ export function commercialUseOf(manifest: Manifest, path: string, source: string
 }
 
 /**
- * The licences of the restricted values (ECA&D, synoptic summaries) of `source` that a
+ * The licences of the restricted values (ECA&D, HadISD and the like) of `source` that a
  * file of the set holds or is computed from; empty where it holds none.
  */
 export function restrictionsOf(manifest: Manifest, path: string, source: string): Licence[] {

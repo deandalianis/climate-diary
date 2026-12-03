@@ -258,13 +258,18 @@ terms are in [the station source research](../research/station-source-terms.md).
 | Sources whose open terms were read, and United States government data | Yes, with the supplier's credit |
 | Sources with no terms found | Yes, on NOAA's statement that GHCN-Daily has no restrictions; the supplier is named and the site says its own terms were not found |
 
-GHCN-Monthly's values follow the same rules by their own source flags: those flagged `E`
-(ECA&D), and `S` (Global Summary of the Day) of stations outside the United States, are
-published in the separate files too ([published outputs](published-outputs.md), "Restricted
-values"). The terms of its
-other collections, most of them from the ISTI databank, have not been checked yet
-(CLIMATEDIARY-68); until they are, no file made from GHCN-Monthly is offered for commercial
-use.
+GHCN-Monthly's values follow the same rules by their own source flags, 91 collections
+whose terms are in [the GHCN-Monthly source research](../research/ghcnm-source-terms.md)
+(CLIMATEDIARY-68; Dean, 2026-12-03):
+
+| GHCN-Monthly values | Published |
+|---|---|
+| ECA&D (`E`) and its monthly series (`k`), HadISD (`]`), HISTALP (`h`), SACA&D (`:`), and synoptic summaries (`S`) of stations outside the United States | Yes, in the separate files too ([published outputs](published-outputs.md), "Restricted values"), each under its own terms, HadISD's with its statement of usage, also at stations in the United States |
+| Collections with open terms, United States government data and WMO climate reports | Yes, with the supplier's credit |
+| Australia (`a`, probably open) and the 50 collections whose own terms were not found | Yes, on NCEI's distribution of GHCN-Monthly; the suppliers are named and said to have no terms found. This rests on less than for GSOY: NOAA's "no restrictions" sentence is about GHCN-Daily |
+
+No value is removed from the site or the downloads. Some of the restricted terms allow
+non-commercial research only, and nothing read says whether a free public site is that.
 
 ### Mean temperature from ERA5
 
@@ -472,6 +477,11 @@ pipeline first runs on real GSOY data.
 - 2026-12-03, CLIMATEDIARY-77: where a country's station series has fewer than 14 shown
   years in 1995–2014, its projections take their offset from ERA5 (Albania on that day's
   data).
+
+- 2026-12-03, CLIMATEDIARY-68: Dean decided that GHCN-Monthly's values flagged `k` `]` `h`
+  `:` are kept and published as ECA&D's are, in the files marked restricted, and that `a`
+  and the collections whose terms were not found are published on NCEI's distribution
+  ("Station sources and their terms"; applied in CLIMATEDIARY-80).
 
 Later changes are added here with their date and work item.
 

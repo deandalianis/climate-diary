@@ -1,5 +1,6 @@
 // The credits the About page owes, whatever set a build reads (the sample set names only
-// itself). The wording follows NOTICE.md and docs/research/station-source-terms.md; the
+// itself). The wording follows NOTICE.md, docs/research/station-source-terms.md and
+// docs/research/ghcnm-source-terms.md; the
 // Data page shows what the manifest of the set in use says. No climate values here.
 
 import published from "../../../pipeline/src/climate_diary/publish/sources.json";
@@ -152,6 +153,49 @@ export const SUPPLIER_CREDITS: readonly { name: string; terms: string; links: Li
     ],
   },
   {
+    name: "European Climate Assessment & Dataset, monthly series",
+    terms:
+      "For non-commercial research and education only, with the acknowledgement and citation of ECA&D above. NCEI's list calls these series knmi; that they are ECA&D's is inferred.",
+    links: [
+      { label: "ECA&D data policy", href: "https://www.ecad.eu/documents/ECAD_datapolicy.pdf" },
+    ],
+  },
+  {
+    name: "Met Office Hadley Centre, HadISD",
+    terms:
+      "HadISD is distributed under the Non-Commercial Government Licence. The data are available for non-commercial use with attribution to the data providers; some may be governed by WMO Resolution 40 or carry restrictions of their owners. Any redistribution should be accompanied by a similar statement of usage policy. British Crown Copyright, Met Office. Dunn, R. J. H. et al. (2012). HadISD: a quality-controlled global synoptic report database for selected variables at long-term stations from 1973–2011. Clim. Past 8, 1649–1679.",
+    links: [
+      {
+        label: "HadISD terms and conditions",
+        href: "https://www.metoffice.gov.uk/hadobs/hadisd/terms_and_conditions.html",
+      },
+      {
+        label: "Non-Commercial Government Licence",
+        href: "https://www.nationalarchives.gov.uk/doc/non-commercial-government-licence/version/2/",
+      },
+    ],
+  },
+  {
+    name: "HISTALP (GeoSphere Austria)",
+    terms:
+      "For non-commercial research, with the sources acknowledged (CC BY-NC 4.0). Auer, I. et al. (2007). HISTALP – historical instrumental climatological surface time series of the Greater Alpine Region. Int. J. Climatol. 27, 17–46.",
+    links: [
+      { label: "HISTALP datasets", href: "https://www.zamg.ac.at/histalp/datasets.php" },
+      { label: "CC BY-NC 4.0 licence", href: "https://creativecommons.org/licenses/by-nc/4.0/" },
+    ],
+  },
+  {
+    name: "Southeast Asian Climate Assessment & Dataset (SACA&D)",
+    terms:
+      "For non-commercial research and education only, acknowledging SACA&D and its data providers.",
+    links: [
+      {
+        label: "SACA&D data policy (archived)",
+        href: "https://web.archive.org/web/20250329060416id_/https://sacad.bmkg.go.id/documents/SACAD_DataPolicy.pdf",
+      },
+    ],
+  },
+  {
     name: "Synoptic summaries of stations outside the United States",
     terms:
       "Not for commercial use. NOAA NCEI says that they, and products derived from them, are not to be passed on to other users.",
@@ -181,6 +225,103 @@ export const SUPPLIER_CREDITS: readonly { name: string; terms: string; links: Li
     ],
   },
   {
+    name: "WMO climate reports (CLIMAT and Monthly Climatic Data for the World)",
+    terms: "Exchanged between WMO members without conditions on use; credited through NOAA NCEI.",
+    links: [
+      {
+        label: "WMO Resolution 40",
+        href: "https://weather.gov/media/im/wmo_827_enCG-XII-Res40.pdf",
+      },
+    ],
+  },
+  {
+    name: "The Norwegian Meteorological Institute (MET Norway)",
+    terms: "Data from MET Norway, under NLOD and CC BY 4.0.",
+    links: [
+      CC_BY_4,
+      {
+        label: "MET Norway licensing",
+        href: "https://www.met.no/en/free-meteorological-data/Licensing-and-crediting",
+      },
+    ],
+  },
+  {
+    name: "Deutscher Wetterdienst",
+    terms: "Source: Deutscher Wetterdienst, CC BY 4.0.",
+    links: [
+      CC_BY_4,
+      {
+        label: "DWD terms of use",
+        href: "https://opendata.dwd.de/climate_environment/CDC/Terms_of_use.pdf",
+      },
+    ],
+  },
+  {
+    name: "Japan Meteorological Agency",
+    terms:
+      "Source: Japan Meteorological Agency website, edited by Climate Diary (Public Data License, version 1.0).",
+    links: [{ label: "JMA terms of use", href: "https://www.jma.go.jp/jma/en/copyright.html" }],
+  },
+  {
+    name: "Met Office historic station data",
+    terms: "Source: Met Office, under the UK Open Government Licence.",
+    links: [
+      {
+        label: "Open Government Licence",
+        href: "https://www.nationalarchives.gov.uk/doc/open-government-licence/",
+      },
+    ],
+  },
+  {
+    name: "MeteoSwiss and ETH Zurich",
+    terms: "Source: MeteoSwiss, CC BY 4.0.",
+    links: [
+      CC_BY_4,
+      {
+        label: "MeteoSwiss terms of use",
+        href: "https://opendatadocs.meteoswiss.ch/general/terms-of-use",
+      },
+    ],
+  },
+  {
+    name: "Swedish Meteorological and Hydrological Institute (SMHI)",
+    terms: "Source: SMHI, Creative Commons Attribution 4.0 SE.",
+    links: [
+      {
+        label: "SMHI terms",
+        href: "https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning",
+      },
+    ],
+  },
+  {
+    name: "SCAR Reference Antarctic Data for Environmental Research (READER)",
+    terms: "Source: SCAR READER, under the UK Open Government Licence v3.0.",
+    links: [
+      {
+        label: "READER catalogue record",
+        href: "https://hosted-metadata.bgs.ac.uk/geonetwork/srv/api/records/f6f69041-907e-4ba3-a8ca-4c78b8cd32a8/formatters/xml",
+      },
+      {
+        label: "Open Government Licence v3.0",
+        href: "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+      },
+    ],
+  },
+  {
+    name: "Antarctic Meteorological Research and Data Center (AMRDC)",
+    terms: "Source: AMRDC, CC BY 4.0.",
+    links: [CC_BY_4, { label: "AMRDC repository", href: "https://amrdcdata.ssec.wisc.edu/about" }],
+  },
+  {
+    name: "National Snow and Ice Data Center, Central Asia data set",
+    terms:
+      "Williams, M. W. & Konovalov, V. G. (2008). Central Asia Temperature and Precipitation Data, 1879-2003 (G02174, Version 1) [Data set]. National Snow and Ice Data Center, Boulder, Colorado, USA.",
+    links: [
+      { label: "doi:10.7265/N5NK3BZ8", href: "https://doi.org/10.7265/N5NK3BZ8" },
+      { label: "NSIDC data set G02174", href: "https://nsidc.org/data/g02174/versions/1" },
+    ],
+  },
+  {
     name: "United States government networks, the National Weather Service among them",
     terms: "No restrictions on use; credited through NOAA NCEI.",
     links: [{ label: "GHCN-Daily on AWS", href: "https://registry.opendata.aws/noaa-ghcn/" }],
@@ -203,4 +344,16 @@ export const UNSETTLED_SUPPLIERS: readonly string[] = [
   "African weather services whose data were released from quarantine",
   "the Fiji Meteorological Service",
   "updates from Belarus, Ukraine and Uzbekistan",
+];
+
+/**
+ * Suppliers of GHCN-Monthly whose own terms were not found: their values are published on
+ * NCEI's distribution of GHCN-Monthly (docs/research/ghcnm-source-terms.md).
+ */
+export const UNSETTLED_GHCNM_SUPPLIERS: readonly string[] = [
+  "the Australian Bureau of Meteorology",
+  "RAWS, RIHMI-WDC in Russia, the China Meteorological Administration, the international collection from personal contacts, government-supplied data, African data released from quarantine, and updates from Belarus, Ukraine and Uzbekistan",
+  "compilations held by NOAA NCEI or NCAR: the sources of GHCN-Monthly version 2, the Monthly Surface Station Climatology, World Weather Records and colonial-era archives",
+  "R. Vose's compilations of maximum and minimum temperatures at NCEI, one of them from FAO",
+  "INMET and INPE (Brazil), the International Arctic Research Center, Universitat Rovira i Virgili, the University of Alabama in Huntsville, INTA (Argentina), records of Mexico and Vietnam digitised by NOAA, Universidad de la República and INIA (Uruguay), the States of Jersey Meteorological Department, the International Surface Pressure Databank, INAMHI (Ecuador), the University of Giessen, the India Meteorological Department and MetService (New Zealand)",
 ];

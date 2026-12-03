@@ -1,4 +1,10 @@
 {
+  "amrc": {
+    "name": "Antarctic Meteorological Research data, Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://amrdcdata.ssec.wisc.edu/about",
+    "commercial_use": true,
+    "conditions": "Covers the values of the Antarctic Meteorological Research Center's automatic weather stations and Palmer Station (GHCN-Monthly source flags # and $): credit the Antarctic Meteorological Research and Data Center (AMRDC), link the licence (https://creativecommons.org/licenses/by/4.0/) and say what was changed."
+  },
   "cc-by-4.0": {
     "name": "Creative Commons Attribution 4.0 (CC BY 4.0)",
     "url": "https://creativecommons.org/licenses/by/4.0/",
@@ -11,23 +17,59 @@
     "commercial_use": true,
     "conditions": "Covers the values of the Community Collaborative Rain, Hail and Snow Network (source flag N): credit CoCoRaHS, link the licence (https://creativecommons.org/licenses/by/4.0/) and say what was changed."
   },
+  "dwd": {
+    "name": "Deutscher Wetterdienst, climate data centre terms, Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://opendata.dwd.de/climate_environment/CDC/Terms_of_use.pdf",
+    "commercial_use": true,
+    "conditions": "Covers the values of Deutscher Wetterdienst (GHCN-Monthly source flag ?): credit Deutscher Wetterdienst, link the licence (https://creativecommons.org/licenses/by/4.0/) and say what was changed. The terms cover DWD's open data and do not name the databank's copy."
+  },
   "ecad": {
     "name": "ECA&D data policy (non-commercial research and education only)",
     "url": "https://www.ecad.eu/documents/ECAD_datapolicy.pdf",
     "commercial_use": false,
     "conditions": "Covers the values of the European Climate Assessment & Dataset (source flag E): for use in non-commercial research and education projects only. Acknowledge the data providers in the ECA&D project and cite: Klein Tank, A.M.G. and Coauthors (2002), Daily dataset of 20th-century surface air temperature and precipitation series for the European Climate Assessment, Int. J. of Climatol., 22, 1441-1453. Data and metadata available at https://www.ecad.eu"
   },
+  "ecad-monthly": {
+    "name": "ECA&D data policy, monthly series (non-commercial research and education only)",
+    "url": "https://www.ecad.eu/documents/ECAD_datapolicy.pdf",
+    "commercial_use": false,
+    "conditions": "Covers the values of the monthly series of the European Climate Assessment & Dataset (GHCN-Monthly source flag k, which NCEI's list calls knmi; that this is ECA&D is inferred from the databank's paper and from the stations): for use in non-commercial research and education projects only. Acknowledge the data providers in the ECA&D project and cite: Klein Tank, A.M.G. and Coauthors (2002), Daily dataset of 20th-century surface air temperature and precipitation series for the European Climate Assessment, Int. J. of Climatol., 22, 1441-1453. Data and metadata available at https://www.ecad.eu"
+  },
   "eccc": {
     "name": "Environment and Climate Change Canada Data Server End-use Licence",
     "url": "https://eccc-msc.github.io/open-data/licence/readme_en",
     "commercial_use": true,
-    "conditions": "Covers the values of Environment Canada (source flag C): use, including commercial use, is allowed with the credit \"Data Source: Environment and Climate Change Canada\"."
+    "conditions": "Covers the values of Environment Canada (GSOY source flag C, GHCN-Monthly source flags C and 8): use, including commercial use, is allowed with the credit \"Data Source: Environment and Climate Change Canada\"."
   },
-  "ghcnm-unchecked": {
-    "name": "GHCN-Monthly suppliers whose terms have not been checked (not for commercial use until they are)",
-    "url": "https://www.ncei.noaa.gov/pub/data/ghcn/v4/ghcnm-flags.txt",
+  "hadisd": {
+    "name": "Met Office HadISD, Non-Commercial Government Licence (non-commercial use only)",
+    "url": "https://www.metoffice.gov.uk/hadobs/hadisd/terms_and_conditions.html",
     "commercial_use": false,
-    "conditions": "NCEI's list of GHCN-Monthly source flags (ghcnm-flags.txt) names 91 collections. Those it shares with GHCN-Daily are covered by the other licences; the terms of the rest, most of them from the ISTI databank, have not been checked yet, and some may be offered for non-commercial research only: SACA&D (flag :) is, under the same policy as ECA&D (https://sacad.bmkg.go.id/). Until they are checked, values from GHCN-Monthly are not offered for commercial use. Cite GHCN-Monthly as its source entry says."
+    "conditions": "Covers the values of the Met Office Hadley Centre's HadISD (GHCN-Monthly source flag ]), at stations in the United States too. Usage policy: HadISD is distributed under the Non-Commercial Government Licence (https://www.nationalarchives.gov.uk/doc/non-commercial-government-licence/version/2/); the data are available for non-commercial use with attribution to the data providers; some of the data may be governed by WMO Resolution 40, and other data may carry restrictions of their owners on commercial use. Any redistribution should be accompanied by a similar statement of usage policy. HadISD is British Crown Copyright, Met Office. Cite: Dunn, R. J. H. et al. (2012), HadISD: a quality-controlled global synoptic report database for selected variables at long-term stations from 1973-2011, Clim. Past, 8, 1649-1679."
+  },
+  "histalp": {
+    "name": "HISTALP, Creative Commons Attribution-NonCommercial 4.0 (CC BY-NC 4.0; non-commercial research only)",
+    "url": "https://www.zamg.ac.at/histalp/datasets.php",
+    "commercial_use": false,
+    "conditions": "Covers the values of HISTALP (GHCN-Monthly source flag h): HISTALP's page provides its data for non-commercial research, on condition that the sources are acknowledged, and GeoSphere Austria's data hub lists its station data under CC BY-NC 4.0 (https://creativecommons.org/licenses/by-nc/4.0/). Its station page also asks users of most non-Austrian series to notify, or get permission from, the national provider. Cite: Auer, I. et al. (2007), HISTALP - historical instrumental climatological surface time series of the Greater Alpine Region, Int. J. Climatol., 27, 17-46, and https://www.zamg.ac.at/histalp"
+  },
+  "jma": {
+    "name": "Japan Meteorological Agency website terms, Public Data License (Version 1.0)",
+    "url": "https://www.jma.go.jp/jma/en/copyright.html",
+    "commercial_use": true,
+    "conditions": "Covers the values of the Japan Meteorological Agency (GHCN-Monthly source flag ;): cite the source, \"Source: Japan Meteorological Agency website\" (https://www.jma.go.jp/jma/en/), say that the content was edited and do not present it as made by the Government of Japan. The terms cover website content."
+  },
+  "meteoswiss": {
+    "name": "MeteoSwiss open data terms of use, Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://opendatadocs.meteoswiss.ch/general/terms-of-use",
+    "commercial_use": true,
+    "conditions": "Covers the values of MeteoSwiss and ETH Zurich (GHCN-Monthly source flag d): \"Source: MeteoSwiss\", without suggesting that MeteoSwiss supports your use; link the licence (https://creativecommons.org/licenses/by/4.0/) and say what was changed."
+  },
+  "metno": {
+    "name": "MET Norway, Norwegian Licence for Open Government Data (NLOD) and Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://www.met.no/en/free-meteorological-data/Licensing-and-crediting",
+    "commercial_use": true,
+    "conditions": "Covers the values of the Norwegian Meteorological Institute (GHCN-Monthly source flag =): credit The Norwegian Meteorological Institute (MET Norway) as the source, link the licence (https://creativecommons.org/licenses/by/4.0/) and say what was changed."
   },
   "natural-earth": {
     "name": "Natural Earth, public domain",
@@ -39,7 +81,7 @@
     "name": "NOAA NCEI station data, no licence stated",
     "url": "https://registry.opendata.aws/noaa-ghcn/",
     "commercial_use": true,
-    "conditions": "NCEI states no licence for these station records and asks for a citation; NOAA distributes GHCN-Daily, from which GSOY and much of GHCN-Monthly are taken, with the words \"There are no restrictions on the use of the data.\" Credit NOAA NCEI and do not suggest that NOAA endorses your work. Values from suppliers with terms of their own also carry those terms (the file's other licences); GSOY suppliers whose own terms were not found are published on NOAA's statement."
+    "conditions": "NCEI states no licence for these station records and asks for a citation; NOAA distributes GHCN-Daily, from which GSOY and much of GHCN-Monthly are taken, with the words \"There are no restrictions on the use of the data.\" Credit NOAA NCEI and do not suggest that NOAA endorses your work. Values from suppliers with terms of their own also carry those terms (the file's other licences). GSOY suppliers whose own terms were not found are published on NOAA's statement, and GHCN-Monthly collections whose own terms were not found are published on NCEI's distribution of GHCN-Monthly."
   },
   "ncei-synoptic": {
     "name": "NCEI notice on synoptic summaries of stations outside the United States, WMO Resolution 40 (not for commercial use or passing on)",
@@ -58,5 +100,41 @@
     "url": "https://nsidc.org/about/data-use-and-copyright",
     "commercial_use": true,
     "conditions": "No named licence; citing the data set is a condition of use."
+  },
+  "nsidc-central-asia": {
+    "name": "NSIDC Central Asia temperature data set (G02174): citation required",
+    "url": "https://nsidc.org/data/g02174/versions/1",
+    "commercial_use": true,
+    "conditions": "Covers the values of NSIDC's Central Asia data set (GHCN-Monthly source flag @); no restriction found, and citing it is a condition of use: Williams, M. W. & Konovalov, V. G. (2008). Central Asia Temperature and Precipitation Data, 1879-2003 (G02174, Version 1) [Data set]. National Snow and Ice Data Center, Boulder, Colorado, USA. https://doi.org/10.7265/N5NK3BZ8"
+  },
+  "sacad": {
+    "name": "SACA&D data policy (non-commercial research and education only)",
+    "url": "https://web.archive.org/web/20250329060416id_/https://sacad.bmkg.go.id/documents/SACAD_DataPolicy.pdf",
+    "commercial_use": false,
+    "conditions": "Covers the values of the Southeast Asian Climate Assessment & Dataset (GHCN-Monthly source flag :): for use in non-commercial research and education projects only. Acknowledge SACA&D and its data providers. The policy was read in the Internet Archive's copy, since https://sacad.bmkg.go.id/ was under maintenance."
+  },
+  "scar-reader": {
+    "name": "SCAR READER, UK Open Government Licence v3.0",
+    "url": "https://hosted-metadata.bgs.ac.uk/geonetwork/srv/api/records/f6f69041-907e-4ba3-a8ca-4c78b8cd32a8/formatters/xml",
+    "commercial_use": true,
+    "conditions": "Covers the values of SCAR's Reference Antarctic Data for Environmental Research (GHCN-Monthly source flag *): supplied under the Open Government Licence v3.0 (https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Credit SCAR READER."
+  },
+  "smhi": {
+    "name": "SMHI terms for its data, Creative Commons Attribution 4.0 SE (CC BY 4.0)",
+    "url": "https://www.smhi.se/data/om-smhis-data/villkor-for-anvandning",
+    "commercial_use": true,
+    "conditions": "Covers the values of the Swedish GCOS Surface Network (GHCN-Monthly source flag 5): credit SMHI and say what was changed."
+  },
+  "ukmo": {
+    "name": "Met Office historic station data, UK Open Government Licence (OGL)",
+    "url": "https://www.nationalarchives.gov.uk/doc/open-government-licence/",
+    "commercial_use": true,
+    "conditions": "Covers the values of the Met Office's historic station data (GHCN-Monthly source flag <): listed on data.gov.uk under the Open Government Licence. Credit the Met Office and link the licence."
+  },
+  "wmo": {
+    "name": "WMO climate reports, exchanged under WMO Resolution 40 and the WMO Unified Data Policy",
+    "url": "https://weather.gov/media/im/wmo_827_enCG-XII-Res40.pdf",
+    "commercial_use": true,
+    "conditions": "Covers the values of CLIMAT reports and Monthly Climatic Data for the World (GHCN-Monthly source flags P , 3 | } &), which WMO members exchange without charge and with no conditions on use. Whether each station is in the networks meant was not checked, and no terms of the Met Office's decoding (flag |) were found. Credit NOAA NCEI."
   }
 }

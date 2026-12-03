@@ -72,6 +72,34 @@
       "terms": "Non-commercial research and education only; values with this flag in any month are in the files marked restricted"
     },
     {
+      "name": "European Climate Assessment & Dataset (ECA&D), monthly series",
+      "flags": ["k"],
+      "restricted": "everywhere",
+      "licences": ["ecad-monthly"],
+      "terms": "Non-commercial research and education only; values with this flag in any month are in the files marked restricted"
+    },
+    {
+      "name": "Met Office Hadley Centre, HadISD",
+      "flags": ["]"],
+      "restricted": "everywhere",
+      "licences": ["hadisd"],
+      "terms": "Non-Commercial Government Licence, non-commercial use only, at stations in the United States too; values with this flag in any month are in the files marked restricted"
+    },
+    {
+      "name": "HISTALP (GeoSphere Austria)",
+      "flags": ["h"],
+      "restricted": "everywhere",
+      "licences": ["histalp"],
+      "terms": "Non-commercial research only (CC BY-NC 4.0); values with this flag in any month are in the files marked restricted"
+    },
+    {
+      "name": "Southeast Asian Climate Assessment & Dataset (SACA&D)",
+      "flags": [":"],
+      "restricted": "everywhere",
+      "licences": ["sacad"],
+      "terms": "Non-commercial research and education only; values with this flag in any month are in the files marked restricted"
+    },
+    {
       "name": "Global Summary of the Day (synoptic reports)",
       "flags": ["S"],
       "restricted": "outside_us",
@@ -79,16 +107,151 @@
       "terms": "At stations outside the United States, NCEI's notice under WMO Resolution 40: not for commercial use or passing on; values with this flag in any month are in the files marked restricted. At US stations, United States government data with no restrictions"
     },
     {
+      "name": "United States government networks (US Cooperative, First-Order, ASOS, WBAN, METAR extract, Reference Network, High Plains Regional Climate Center, National Weather Service, fort data, Datzilla corrections, SNOTEL)",
+      "flags": ["0", "6", "7", "A", "B", "D", "F", "H", "K", "M", "R", "T", "W", "X", "Z"],
+      "licences": ["ncei"],
+      "terms": "United States government data, no restrictions on use"
+    },
+    {
       "name": "Environment and Climate Change Canada",
-      "flags": ["C"],
+      "flags": ["8", "C"],
       "licences": ["eccc"],
       "terms": "End-use licence, commercial use allowed, with the credit \"Data Source: Environment and Climate Change Canada\""
     },
     {
-      "name": "Every other collection named in NCEI's ghcnm-flags.txt, most of them from the ISTI databank",
-      "flags": [],
-      "licences": ["ghcnm-unchecked"],
-      "terms": "Not checked yet; until they are, no GHCN-Monthly file is offered for commercial use"
+      "name": "Community Collaborative Rain, Hail and Snow Network (CoCoRaHS)",
+      "flags": ["N"],
+      "licences": ["cocorahs"],
+      "terms": "CC BY 4.0, crediting CoCoRaHS"
+    },
+    {
+      "name": "WMO reports: CLIMAT reports (NCEI, the Met Office, BUFR and preliminary) and Monthly Climatic Data for the World",
+      "flags": ["P", ",", "3", "|", "}", "&"],
+      "licences": ["wmo"],
+      "terms": "Exchanged between WMO members without conditions on use, crediting NOAA NCEI"
+    },
+    {
+      "name": "Norwegian Meteorological Institute",
+      "flags": ["="],
+      "licences": ["metno"],
+      "terms": "NLOD and CC BY 4.0, crediting MET Norway"
+    },
+    {
+      "name": "Deutscher Wetterdienst",
+      "flags": ["?"],
+      "licences": ["dwd"],
+      "terms": "CC BY 4.0, crediting DWD"
+    },
+    {
+      "name": "Japan Meteorological Agency",
+      "flags": [";"],
+      "licences": ["jma"],
+      "terms": "Public Data License (Version 1.0), citing JMA"
+    },
+    {
+      "name": "Met Office historic station data",
+      "flags": ["<"],
+      "licences": ["ukmo"],
+      "terms": "UK Open Government Licence, crediting the Met Office"
+    },
+    {
+      "name": "MeteoSwiss and ETH Zurich",
+      "flags": ["d"],
+      "licences": ["meteoswiss"],
+      "terms": "Reusable without restriction, \"Source: MeteoSwiss\""
+    },
+    {
+      "name": "Swedish GCOS Surface Network (SMHI)",
+      "flags": ["5"],
+      "licences": ["smhi"],
+      "terms": "CC BY 4.0 SE, crediting SMHI"
+    },
+    {
+      "name": "SCAR Reference Antarctic Data for Environmental Research (READER)",
+      "flags": ["*"],
+      "licences": ["scar-reader"],
+      "terms": "UK Open Government Licence v3.0, crediting SCAR READER"
+    },
+    {
+      "name": "Antarctic Meteorological Research Center (automatic weather stations and Palmer Station)",
+      "flags": ["#", "$"],
+      "licences": ["amrc"],
+      "terms": "CC BY 4.0, crediting the AMRC"
+    },
+    {
+      "name": "National Snow and Ice Data Center, Central Asia data set",
+      "flags": ["@"],
+      "licences": ["nsidc-central-asia"],
+      "terms": "No restriction found; citing the data set is a condition of use"
+    },
+    {
+      "name": "Australian Bureau of Meteorology",
+      "flags": ["a"],
+      "licences": [],
+      "terms": "Probably open, but their own terms for these files were not found; published on NCEI's distribution of GHCN-Monthly"
+    },
+    {
+      "name": "RAWS through the Western Regional Climate Center; RIHMI-WDC, Russia; China Meteorological Administration; the international collection from personal contacts; GCOS and other government-supplied data; African data released from quarantine; updates from Belarus, Ukraine and Uzbekistan",
+      "flags": ["G", "I", "Q", "U", "b", "r", "s", "u", "z"],
+      "licences": [],
+      "terms": "Their own terms were not found; published on NCEI's distribution of GHCN-Monthly"
+    },
+    {
+      "name": "Compilations held by NCEI or NCAR: GHCN-Monthly version 2's sources, the Monthly Surface Station Climatology, World Weather Records and colonial-era archives",
+      "flags": ["\"", "J", "{", "w"],
+      "licences": [],
+      "terms": "Their own terms were not found; published on NCEI's distribution of GHCN-Monthly"
+    },
+    {
+      "name": "R. Vose's compilations of maximum and minimum temperatures at NCEI (the russsource flags, one of them from FAO)",
+      "flags": [
+        "_",
+        "y",
+        "v",
+        "t",
+        "`",
+        "'",
+        "q",
+        "g",
+        ">",
+        "f",
+        "x",
+        "o",
+        "L",
+        "^",
+        "\\",
+        "O",
+        "~",
+        "l",
+        "Y",
+        "n"
+      ],
+      "licences": [],
+      "terms": "Their own terms were not found; published on NCEI's distribution of GHCN-Monthly"
+    },
+    {
+      "name": "National and research suppliers: INMET and INPE, Brazil; International Arctic Research Center; Universitat Rovira i Virgili; University of Alabama in Huntsville (East Africa, Uganda); INTA, Argentina; Mexico and Vietnam records digitised by NOAA's CDMP; Universidad de la República and INIA, Uruguay; States of Jersey Meteorological Department; International Surface Pressure Databank (Tunisia, Morocco); INAMHI, Ecuador; University of Giessen; India Meteorological Department; MetService, New Zealand",
+      "flags": [
+        "i",
+        "[",
+        "+",
+        "9",
+        "!",
+        "2",
+        "m",
+        "V",
+        ".",
+        "-",
+        "c",
+        "/",
+        "e",
+        "j",
+        "1",
+        "4",
+        "p"
+      ],
+      "licences": [],
+      "terms": "Their own terms were not found; published on NCEI's distribution of GHCN-Monthly"
     }
   ]
 }

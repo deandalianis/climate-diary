@@ -629,25 +629,49 @@ def test_files_holding_station_values_are_not_free_for_commercial_use(published:
     assert files["series/NON.json"]["commercial_use"] is True
     assert files["series/NON.json"]["licences"] == ["cc-by-4.0", "natural-earth"]
     assert files["series/BIG.json"]["commercial_use"] is False
-    # Every file of GHCN-Monthly until its collections are checked (CLIMATEDIARY-68)
-    assert files["tables/station-years.parquet"]["licences"] == [
-        "cocorahs",
-        "eccc",
-        "ghcnm-unchecked",
-        "ncei",
-    ]
     sources = {s["id"]: s for s in read(published, "manifest.json")["sources"]}
     assert sources["gsoy"]["licences"] == ["cocorahs", "eccc", "ncei"]
-    assert sources["ghcnm"]["licences"] == ["eccc", "ghcnm-unchecked", "ncei"]
+    assert sources["ghcnm"]["licences"] == GHCNM_LICENCES
+    assert files["tables/station-years.parquet"]["licences"] == sorted(
+        {*GHCNM_LICENCES, *sources["gsoy"]["licences"]}
+    )
+    # Without restricted values a file of station values may be used commercially
+    assert files["tables/station-years.parquet"]["commercial_use"] is True
+    assert files["tables/station-years-restricted.parquet"]["commercial_use"] is False
     # GHCN-Monthly's flag S is the Global Summary of the Day too
-    for source in ("ghcnm", "gsoy"):
-        assert sources[source]["restricted_licences"] == ["ecad", "ncei-synoptic"]
+    assert sources["gsoy"]["restricted_licences"] == ["ecad", "ncei-synoptic"]
+    assert sources["ghcnm"]["restricted_licences"] == GHCNM_RESTRICTED
     assert sources["noaa_gml"]["restricted_licences"] == []
     assert "Free to use" not in sources["gsoy"]["licence"]
     assert files["series/SML.json"]["commercial_use"] is False
 
 
-RESTRICTED_LICENCES = {"ecad", "ncei-synoptic"}
+GHCNM_RESTRICTED = ["ecad", "ecad-monthly", "hadisd", "histalp", "ncei-synoptic", "sacad"]
+GHCNM_LICENCES = [
+    "amrc",
+    "cocorahs",
+    "dwd",
+    "eccc",
+    "jma",
+    "meteoswiss",
+    "metno",
+    "ncei",
+    "nsidc-central-asia",
+    "scar-reader",
+    "smhi",
+    "ukmo",
+    "wmo",
+]
+RESTRICTED_LICENCES = set(GHCNM_RESTRICTED)
+# The 91 flags of NCEI's ghcnm-flags.txt (docs/research/ghcnm-source-terms.md)
+GHCNM_FLAGS = set(
+    r"""!"#$&'*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`abcdefghijklmnopqrstuvwxyz{|}~"""
+)
+# "Not settled" in that note, and Australia (a, probably open)
+GHCNM_NO_TERMS = set(
+    r"""a"rU_IyJsG{wivt`['qQ+9g2>bfmxo.zL!u^Vl\Oc~Y-/en"""
+    "j14p"
+)
 
 
 def test_restricted_values_are_only_in_files_marked_restricted(published: Path) -> None:
@@ -737,6 +761,12 @@ def test_station_years_are_split_by_station_and_measurement(
         ("ghcnm", "JA000047662", ["S"] + ["W"] * 11, True),
         ("ghcnm", "USW00094728", ["S"] * 12, False),
         ("ghcnm", "AR000087860", ["2"] * 12, False),  # an Argentine collection, not synoptic
+        ("ghcnm", "GM000010147", ["W"] * 11 + ["k"], True),  # ECA&D's monthly series
+        ("ghcnm", "USW00094728", ["]"] + ["W"] * 11, True),  # HadISD, in the US too
+        ("ghcnm", "AU000005901", ["h"] * 12, True),  # HISTALP
+        ("ghcnm", "IDM00096745", ["W"] * 5 + [":"] + ["W"] * 6, True),  # SACA&D
+        ("ghcnm", "ASN00066062", ["a"] * 12, False),  # no terms found: on NCEI's distribution
+        ("gsoy", "GM000010147", ["k"], False),  # these letters are GHCN-Monthly's
         ("ghcnm", "JA000047662", [" "] * 12, False),
     ],
 )
@@ -785,8 +815,8 @@ def test_every_table_states_its_terms_in_its_metadata(published: Path) -> None:
     for path in (p for p in files if p.endswith(".parquet")):
         meta = pl.read_parquet_metadata(published / path)
         assert meta["climate_diary.licences"] == ", ".join(files[path]["licences"]), path
-        own = path.startswith("tables/cckp_era5-")  # GHCN-Monthly is in all the others
-        assert meta["climate_diary.commercial_use"] == ("yes" if own else "no"), path
+        free = not files[path]["restricted"]
+        assert meta["climate_diary.commercial_use"] == ("yes" if free else "no"), path
         restricted = ", ".join(files[path]["restricted"]) or "none"
         assert meta["climate_diary.restricted"] == restricted, path
     meta = pl.read_parquet_metadata(published / "tables/country-series-restricted.parquet")
@@ -822,7 +852,33 @@ def test_suppliers_and_source_licences_agree() -> None:
     gsoy = {flag for s in listed_suppliers("gsoy") for flag in s["flags"]}
     # The 34 flags of docs/research/station-source-terms.md, "Counts"
     assert gsoy == set("0aEICm67rNTUWXsSGZRQK12BHfFbzMudAD")
+    ghcnm = listed_suppliers("ghcnm")
+    flags = [flag for s in ghcnm for flag in s["flags"]]
+    assert set(flags) == GHCNM_FLAGS and len(flags) == 91
+    assert {f for s in ghcnm if s["restricted"] == "everywhere" for f in s["flags"]} == set("Ek]h:")
+    unfound = [s for s in ghcnm if not s["licences"]]
+    assert {f for s in unfound for f in s["flags"]} == GHCNM_NO_TERMS
+    for supplier in unfound:
+        assert "NCEI's distribution" in supplier["terms"], supplier["name"]
+        assert "terms" in supplier["terms"] and "found" in supplier["terms"], supplier["name"]
     assert listed_suppliers("noaa_gml") == []
+
+
+def test_hadisd_files_carry_its_statement_of_usage(published: Path) -> None:
+    meta = pl.read_parquet_metadata(published / "tables/country-series-restricted.parquet")
+    assert "similar statement of usage policy" in meta["climate_diary.terms"]
+    assert "Non-Commercial Government Licence" in meta["climate_diary.terms"]
+
+
+def test_no_licence_says_the_ghcnm_terms_are_unchecked() -> None:
+    assert "ghcnm-unchecked" not in licences.definitions()
+    for text in licences.source_texts().values():
+        assert "ghcnm-unchecked" not in [
+            *text.get("licences", []),
+            *text.get("restricted_licences", []),
+        ]
+    for source in ("gsoy", "ghcnm"):
+        assert all("ghcnm-unchecked" not in s["licences"] for s in listed_suppliers(source))
 
 
 def test_every_source_text_names_defined_licences() -> None:

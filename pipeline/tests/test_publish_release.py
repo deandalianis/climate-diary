@@ -122,11 +122,13 @@ def test_notes_state_the_licence_of_every_asset(published: Path, tmp_path: Path)
         (line,) = [line for line in lines if line.startswith(f"- `{asset}`")]
         assert ecad in line and "Not for commercial use" in line, asset
         assert "restricted values" in line, asset
-    # GHCN-Monthly's unchecked collections keep the others from commercial use, not ECA&D
     for asset in (SITE_ZIP, *(f"{table}.parquet" for table in tables), "stations.parquet"):
         (line,) = [line for line in lines if line.startswith(f"- `{asset}`")]
         assert ecad not in line and "restricted values" not in line, asset
-        assert "Not for commercial use" in line, asset
+        assert "HadISD" not in line and "Not for commercial use" not in line, asset
+    (line,) = [line for line in lines if line.startswith(f"- `{RESTRICTED_ZIP}`")]
+    assert "HadISD" in line and "HISTALP" in line and "SACA&D" in line
+    assert "statement of usage" in notes
     for asset in ("cckp_era5-country-decadal.parquet", "cckp_era5-country-trends.parquet"):
         (line,) = [line for line in lines if line.startswith(f"- `{asset}`")]
         assert "Creative Commons" in line and "Not for commercial use" not in line, asset
@@ -251,7 +253,7 @@ def test_a_set_published_with_older_licences_is_not_released(
             source["licences"] = ["ecad", "ncei"]
     for entry in manifest["files"]:
         if "ghcnm" in entry["sources"]:
-            entry["licences"] = sorted(set(entry["licences"]) - {"ghcnm-unchecked"})
+            entry["licences"] = sorted(set(entry["licences"]) - {"wmo"})
     (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     with pytest.raises(PublishError, match="source ghcnm"):
         release(folder, runner=FakeGh(), work_dir=tmp_path / "w")

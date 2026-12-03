@@ -94,9 +94,9 @@ too few for any country series to be shown; a full run on the real archives is i
 The code is under the [MIT licence](LICENSE). The data is not: each published file follows
 the terms of the sources it is made from, which `manifest.json` states file by file and the
 release notes asset by asset; some may not be used commercially, and some not passed on
-([how it is worked out](docs/design/published-outputs.md#licences)). Values from ECA&D and
-synoptic summaries of stations outside the United States are only in files marked
-restricted. Credits and terms are in [NOTICE.md](NOTICE.md). The data is published as
+([how it is worked out](docs/design/published-outputs.md#licences)). Values from suppliers
+whose terms forbid commercial use (ECA&D, HadISD, HISTALP, SACA&D, and synoptic summaries
+of stations outside the United States) are only in files marked restricted. Credits and terms are in [NOTICE.md](NOTICE.md). The data is published as
 [releases](https://github.com/deandalianis/climate-diary/releases) named `data-<version>`;
 the site shows the newest. They are refreshed twice a week by a
 [scheduled workflow](docs/design/refresh.md).

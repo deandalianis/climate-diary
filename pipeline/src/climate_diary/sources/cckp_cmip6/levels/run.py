@@ -11,6 +11,7 @@ import os
 import time
 from collections import defaultdict
 from collections.abc import Callable
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -50,6 +51,7 @@ from climate_diary.sources.cckp_cmip6.levels.grids import (
 from climate_diary.sources.cckp_cmip6.levels.method import (
     Summary,
     across_models,
+    baseline_index,
     joined,
     model_run,
     pooled,
@@ -65,6 +67,8 @@ from climate_diary.sources.download import fetch_file
 MEASUREMENT = "temperature.mean"
 UNIT = "°C"
 CACHE_FOLDER = "cckp-cmip6-levels"
+LISTING = "listing.json"  # the last listing, for --offline
+SUMMARY_METHOD = 1  # raise when a change to the summaries should invalidate cached ones
 MAX_FILE_BYTES = 1024**3  # the scenario files are 357 MB
 NO_OFFSET = "no scenario value to take the offset from"
 TOO_FEW_MODELS = f"fewer than {MIN_MODELS} models have a value"
@@ -177,6 +181,8 @@ class Summaries:
                 and record["size"] == file.size
                 and record["etag"] == file.etag
                 and record["boundaries"] == self.boundaries_sha
+                and record["method"] == SUMMARY_METHOD
+                and all(k in record for k in ("sha256", "coordinates", "missing_share"))
                 and _sha256(table_path) == record["summary_sha256"]
             )
         except OSError, ValueError, KeyError, TypeError:
@@ -239,6 +245,7 @@ class Summaries:
             "etag": file.etag,
             "sha256": _sha256(path),
             "boundaries": self.boundaries_sha,
+            "method": SUMMARY_METHOD,
             "coordinates": _coordinates_digest(coords),
             "missing_share": round(share, 6),
             "downloaded_at": datetime.now(UTC).isoformat(timespec="seconds") if file.url else None,
@@ -251,7 +258,9 @@ class Summaries:
         if found is None:
             if file.path is not None:
                 found = self._read(file, file.path)
-            elif self.offline or self.cache is None:
+            elif self.cache is None:
+                raise ValueError("cache_dir is needed unless a local folder is given")
+            elif self.offline:
                 raise RunFailed(f"{file.key}: no cached summary (run without --offline)")
             else:
                 found = self._download(file)
@@ -279,38 +288,63 @@ class Summaries:
             info = fetch_file(file.url, folder, file.name, max_bytes=MAX_FILE_BYTES)
             if info.size != file.size:
                 raise RunFailed(f"{file.key}: {info.size} bytes, the listing says {file.size}")
+            etag = (info.etag or "").strip('"') or None
+            if etag and file.etag and etag != file.etag:
+                raise RunFailed(f"{file.key} changed since it was listed; run again")
             return self._read(file, info.path)
         finally:
-            # Large files are never kept, whatever happened.
+            # Large files are never kept, whatever happened; nor what a killed run left.
             (folder / file.name).unlink(missing_ok=True)
             (folder / f"{file.name}.json").unlink(missing_ok=True)
+            for partial in folder.glob(".*.part"):
+                partial.unlink(missing_ok=True)
 
 
 # --- the run ---------------------------------------------------------------------------
 
 
 def _files(
-    files_dir: Path | None, scenarios: tuple[str, ...], log: Callable[[str], None]
+    files_dir: Path | None,
+    cache_dir: Path | None,
+    offline: bool,
+    scenarios: tuple[str, ...],
+    log: Callable[[str], None],
 ) -> tuple[list[YearlyFile], dict[str, str], list[str]]:
     """The files to read, the models left out with the reason, and the model run folders
-    asked for that have no yearly file."""
+    asked for that have no yearly file. Offline, the last listing kept in the cache."""
+    listing = Path(cache_dir) / CACHE_FOLDER / LISTING if cache_dir is not None else None
     if files_dir is not None:
         found = local_files(files_dir)
         folders = sorted(p.name for p in Path(files_dir).iterdir() if p.is_dir())
+    elif offline:
+        try:
+            kept = json.loads(listing.read_text("utf-8")) if listing else None
+            folders = list(kept["folders"])
+            found = [YearlyFile(**f) for f in kept["files"]]
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            raise RunFailed("no listing of the bucket in the cache; run without --offline") from (
+                error
+            )
     else:
         folders = bucket_folders()
-    wanted = [
-        f
-        for f in folders
-        if (m := FOLDER.fullmatch(f)) and m["experiment"] in (HISTORICAL, *scenarios)
-    ]
-    if files_dir is None:
+        wanted = [f for f in folders if _wanted(f, scenarios)]
         log(f"Listing {len(wanted)} model runs in CCKP's bucket...")
         found = [f for f in (bucket_file(folder) for folder in wanted) if f is not None]
+        if listing is not None:
+            listing.parent.mkdir(parents=True, exist_ok=True)
+            kept = {"folders": folders, "files": [asdict(f) for f in found]}
+            listing.write_text(json.dumps(kept, indent=2) + "\n", encoding="utf-8")
+    wanted = [f for f in folders if _wanted(f, scenarios)]
+    found = [f for f in found if f.folder in wanted]
     runs, left_out = chosen_runs([f.folder for f in found], scenarios)
     by_run = {(f.model, f.experiment): f for f in found}
     have = {f.folder for f in found}
     return [by_run[run] for run in runs], left_out, [f for f in wanted if f not in have]
+
+
+def _wanted(folder: str, scenarios: tuple[str, ...]) -> bool:
+    match = FOLDER.fullmatch(folder)
+    return match is not None and match["experiment"] in (HISTORICAL, *scenarios)
 
 
 def _write(data_dir: Path, table: pl.DataFrame, report: dict[str, object]) -> dict[str, object]:
@@ -348,6 +382,7 @@ def run(
     """
     started = time.monotonic()
     data_dir = Path(data_dir)
+    scenarios = tuple(dict.fromkeys(scenarios))  # each once, in the order given
     unknown = set(scenarios) - set(SCENARIOS)
     if unknown or not scenarios:
         raise RunFailed(f"scenarios must be among {', '.join(SCENARIOS)}")
@@ -356,18 +391,31 @@ def run(
     except era5_run.RunFailed as error:
         raise RunFailed(str(error)) from error
     offsets, projections_sha, offset_sources = _offsets(data_dir)
-    files, left_out, without_file = _files(files_dir, scenarios, log)
+    files, left_out, without_file = _files(files_dir, cache_dir, offline, scenarios, log)
     if not files:
         raise RunFailed("no model has a historical run and one of the scenarios asked for")
 
     summaries = Summaries(cache_dir, offline, boundaries_path, boundaries_sha, log)
     read: dict[tuple[str, str], Summary] = {}
+    missing: dict[tuple[str, str], object] = {}
     for number, file in enumerate(files, start=1):
         log(f"[{number}/{len(files)}] {file.folder}")
+        run_ = file.model, file.experiment
         try:
-            read[file.model, file.experiment] = summaries.get(file)
-        except GridError as error:
+            read[run_] = summaries.get(file)
+            # Check the years and the missing cells now, not after every download.
+            if file.experiment == HISTORICAL:
+                baseline_index(read[run_].years)
+            else:
+                joined(read[file.model, HISTORICAL], read[run_])
+        except (GridError, ValueError) as error:
             raise RunFailed(f"{file.key}: {error}") from error
+        missing[run_] = summaries.records[-1]["missing_share"]
+        if missing[run_] != missing[file.model, HISTORICAL]:
+            raise RunFailed(
+                f"{file.key}: missing cells cover {missing[run_]} of the Earth, the "
+                f"historical run's {missing[file.model, HISTORICAL]}"
+            )
     if len({r["coordinates"] for r in summaries.records}) != 1:
         raise RunFailed("the files are not all on the same grid")
 

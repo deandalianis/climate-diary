@@ -48,19 +48,22 @@ SSP5-8.5 (`--scenarios` can narrow this; SSP1-1.9 has no per-model files). The r
 lists the folders without a yearly file and the models left out.
 
 The folders are listed (S3 `ListObjectsV2`, one request each), so the run knows every
-file's size and `ETag` before it downloads any.
+file's size and `ETag` before it downloads any. The listing is kept in the cache for
+`--offline`.
 
 ### One file at a time
 
 Each file is downloaded into the cache folder, checked to have arrived whole (its
-`Content-Length` and the listing's size), summarised and deleted before the next one is
-fetched; at most one file, under 400 MB, is on disk at a time. The summary is small:
+`Content-Length` and the listing's size) and to be the version listed (its `ETag`),
+summarised and deleted before the next one is fetched (with anything a killed run left
+there); at most one file, under 400 MB, is on disk at a time. The summary is small:
 the global mean and every country's mean for each year of the file. It is kept in the
 cache (`cckp-cmip6-levels/<folder>.parquet` with a JSON file naming the file, its size,
-`ETag` and SHA-256, and the boundary file's SHA-256). A later run reuses a summary whose
-file has the same size and `ETag` in the listing and whose boundaries are the same, so a run
-that stopped part-way goes on where it stopped, and a run after a change of boundaries
-downloads everything again. `--offline` uses only the cached summaries and fails if one
+`ETag` and SHA-256, the boundary file's SHA-256 and a version number of the way
+summaries are made). A later run reuses a summary whose file has the same size and `ETag`
+in the listing and whose boundaries and version are the same, so a run that stopped
+part-way goes on where it stopped, and a run after a change of boundaries or of the
+summaries' code (which raises the version) downloads everything again. `--offline` uses only the cached summaries and fails if one
 is missing. `--files <folder>` reads the yearly files from a local folder laid out like
 the bucket (`<folder>/<model>-<variant>-<experiment>/<file>`) and caches nothing.
 
@@ -76,10 +79,11 @@ downloading.
   the country. A country's yearly mean is the area-weighted mean of its cells, kept only
   where none of them is missing.
 - **Global mean.** The area-weighted mean of every cell with a value. CCKP's files have no
-  value in a few rows nearest the poles (in CanESM5 north of 87.875° and south of
-  −87.875°, 0.07 % of the Earth's area); these are left out. The missing cells must be
-  the same in every year of a file, and may cover at most 1 % of the Earth; the report
-  gives each file's share.
+  value in a few cells nearest the poles (up to 0.07 % of the Earth's area, depending
+  on the model); these are left out. The missing cells must be the same in every year of
+  a file and cover the same share of the Earth in all files of a model, so that the
+  global mean does not step where the scenario follows the historical run, and may
+  cover at most 1 % of the Earth; the report gives each file's share.
 - **Units and years.** Temperature in `degC` or `K`, time in days since a date of the
   standard calendar, as for ERA5. The historical file must have every year 1995–2014; the
   scenario file must start the year after the historical file ends and have every year to
@@ -125,14 +129,16 @@ Nothing is written, and the last outputs stay, if:
 - the boundary file or the scenario table is missing or does not match its run report;
 - the listing cannot be read or is truncated, or a model's folder has more than one yearly
   file;
-- a file cannot be downloaded whole, is not classic NetCDF, has a different grid, years
-  that are not consecutive or miss part of 1995–2014, values outside −90 to 60 °C, a global
-  mean outside 0 to 30 °C, missing cells that change from year to year or cover more than
-  1 % of the Earth;
+- a file cannot be downloaded whole or changed since the listing, is not classic NetCDF,
+  has a different grid, years that are not consecutive, miss part of 1995–2014 or do not
+  follow the historical run, values outside −90 to 60 °C, a global
+  mean outside 0 to 30 °C, missing cells that change from year to year, differ in share
+  from the model's historical run or cover more than 1 % of the Earth;
 - no model has a historical file and a scenario, or no country gets a value.
 
-Summaries of the files read before the failure stay in the cache, so the next run does not
-download them again.
+A file is checked as soon as it is summarised, so a broken one stops the run before the
+rest is downloaded. Summaries of the files read before the failure stay in the cache, so
+the next run does not download them again.
 
 ## Outputs
 

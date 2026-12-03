@@ -538,8 +538,24 @@ def test_downloads_one_file_at_a_time_keeps_none_and_resumes_from_summaries(
     again = run(data_dir=data_dir, cache_dir=cache)
     assert seen == [] and all(f["from_cache"] for f in again["files"])
     assert (data_dir / OUTPUT).read_bytes() == table
+
+    # Offline needs no network: the listing is kept in the cache too.
+    def no_network(*args: object) -> None:
+        raise AssertionError("offline runs must not list the bucket")
+
+    monkeypatch.setattr(levels_run, "bucket_folders", no_network)
+    monkeypatch.setattr(levels_run, "bucket_file", no_network)
     offline = run(data_dir=data_dir, cache_dir=cache, offline=True)
     assert offline["rows"] == report["rows"]
+    serve_from(files, monkeypatch, seen)
+
+    # Summaries made by another version of the method are not reused.
+    record_path = cache / "cckp-cmip6-levels" / "model1-r1i1p1f1-ssp245.json"
+    record = json.loads(record_path.read_text("utf-8"))
+    record_path.write_text(json.dumps({**record, "method": 0}), encoding="utf-8")
+    run(data_dir=data_dir, cache_dir=cache)
+    assert seen == ["model1-r1i1p1f1-ssp245/" + file_name("model1-r1i1p1f1-ssp245", SCENARIO_YEARS)]
+    seen.clear()
 
     # A file whose ETag changed is downloaded again; a missing summary fails offline.
     (cache / "cckp-cmip6-levels" / "model0-r1i1p1f1-historical.json").unlink()
@@ -671,3 +687,47 @@ def test_command_line_failure(
     )
     assert code == 1
     assert "Nothing was written" in capsys.readouterr().err
+
+
+def test_a_file_changed_since_the_listing_fails_and_partial_downloads_go(
+    data_dir: Path, files: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[str] = []
+    serve_from(files, monkeypatch, seen)
+    fetch = levels_run.fetch_file
+    download = tmp_path / "cache" / "cckp-cmip6-levels" / "download"
+    download.mkdir(parents=True)
+    (download / ".left-by-a-killed-run.part").write_bytes(b"x" * 100)
+
+    def other_etag(url: str, cache_dir: Path, name: str, **options: object) -> CachedFile:
+        info = fetch(url, cache_dir, name, **options)
+        return CachedFile(**{**info.__dict__, "etag": '"something-else"'})
+
+    monkeypatch.setattr(levels_run, "fetch_file", other_etag)
+    with pytest.raises(RunFailed, match="changed since it was listed"):
+        run(data_dir=data_dir, cache_dir=tmp_path / "cache")
+    assert list(download.iterdir()) == []
+
+
+def test_missing_cells_must_match_the_historical_run(data_dir: Path, files: Path) -> None:
+    folder = "model2-r1i1p1f1-ssp245"
+    values = warming_field(SLOPES["model2-r1i1p1f1"], SCENARIO_YEARS)
+    values[:, 1, :2] = FILL  # two more cells missing than in the historical file
+    grid_file(files / folder / file_name(folder, SCENARIO_YEARS), values, SCENARIO_YEARS)
+    with pytest.raises(RunFailed, match="model2-r1i1p1f1-ssp245.*historical run's"):
+        run(data_dir=data_dir, files_dir=files)
+
+
+def test_a_historical_run_without_its_baseline_fails_at_once(data_dir: Path, files: Path) -> None:
+    folder = "model0-r1i1p1f1-historical"
+    shutil.rmtree(files / folder)
+    years = tuple(range(1950, 2000))
+    grid_file(files / folder / file_name(folder, years), warming_field(0.03, years), years)
+    with pytest.raises(RunFailed, match="model0-r1i1p1f1-historical.*1995–2014"):
+        run(data_dir=data_dir, files_dir=files)
+
+
+def test_a_scenario_named_twice_is_read_once(data_dir: Path, files: Path) -> None:
+    once = run(data_dir=data_dir, files_dir=files, scenarios=("ssp245",))
+    twice = run(data_dir=data_dir, files_dir=files, scenarios=("ssp245", "ssp245"))
+    assert twice["crossings"] == once["crossings"] and twice["rows"] == once["rows"]

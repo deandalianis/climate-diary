@@ -1,7 +1,7 @@
 # Hosting and domain
 
-Status: **proposed** (CLIMATEDIARY-4), waiting for Dean's choice. Facts were read from
-the providers' pages on 2026-12-03.
+Status: **accepted** by Dean on 2026-12-03 (CLIMATEDIARY-4): Cloudflare Pages at its
+free `pages.dev` address. Facts were read from the providers' pages on 2026-12-03.
 
 The site is static files built by Astro, deployed from GitHub Actions
 ([architecture](architecture.md), decisions 6 and 7). It must run on a free plan.
@@ -13,10 +13,10 @@ The site is static files built by Astro, deployed from GitHub Actions
 | Builds | 500 a month, 20 min each [CF1] | 10 an hour, soft; not for custom Actions workflows [GH1] | 15 credits per production deploy, 300 credits a month [N1] | 100 deployments a day [V1] |
 | Files | 20,000 files, 25 MiB each [CF1] | site up to 1 GB [GH1] | not stated | 100 MB static upload [V1] |
 | Bandwidth | no limit stated [CF1] | 100 GB a month, soft [GH1] | 20 credits per GB (about 15 GB if nothing else is used); all sites pause at zero [N1] | 100 GB a month [V2] |
-| Deploy from Actions | `wrangler pages deploy` [CF2] | `actions/deploy-pages` [GH2] | `netlify deploy` [N2] | CLI (page not checked) |
+| Deploy from Actions | `wrangler pages deploy` [CF2] | `actions/deploy-pages` [GH2] | `netlify deploy` [N2] | `vercel deploy --prebuilt` [V5] |
 | Custom domain, HTTPS | yes; a bare (apex) domain needs Cloudflare nameservers, a subdomain only a CNAME [CF3] | yes, Let's Encrypt, apex or subdomain [GH3] [GH4] | yes [N3] | yes [V2] |
 | Custom response headers | `_headers`, 100 rules [CF4] | no setting in the documentation [GH3] [GH4] | `_headers` or `netlify.toml` [N4] | `vercel.json` [V3] |
-| Pull request previews | yes, noindex by default; none for forks with the Git integration [CF5] | not publicly available [GH2] | yes, noindex, free [N5] | not checked |
+| Pull request previews | yes, noindex by default; none for forks with the Git integration [CF5] | not publicly available [GH2] | yes, noindex, free [N5] | yes, noindex by default [V6] |
 | Analytics | Web Analytics, free [CF6] | none documented [GH5] | not stated for Free | 50,000 events a month [V2] |
 | Lock-in | `_headers`, `_redirects`; output is plain files | none beyond the workflow | `_headers`, `netlify.toml`; plain files | `vercel.json`; plain files |
 
@@ -50,13 +50,12 @@ The site is static files built by Astro, deployed from GitHub Actions
 
 ### Analytics (for CLIMATEDIARY-45)
 
-Cloudflare Web Analytics is free, works with or without Cloudflare proxying, and the
-page says it collects no visitor personal data [CF6]. Raw beacons are kept 7 days,
-then about 10%; six months are viewable [CF11]. The CSP needs
-`static.cloudflareinsights.com` for the script, plus `cloudflareinsights.com` for
-connections with the manual snippet [CF11]. Not confirmed from the pages read: that it
-sets no cookies, and that it reports referrers and countries. CLIMATEDIARY-45 checks
-both before relying on it. Ad blockers block it.
+Cloudflare Web Analytics is free, works with or without Cloudflare proxying, and
+collects no visitor personal data [CF6]. It uses no cookies or `localStorage` [CF13]
+and reports referrers and countries [CF14]. Raw beacons are kept 7 days, then about
+10%; six months are viewable [CF11]. The CSP needs `static.cloudflareinsights.com`
+for the script, plus `cloudflareinsights.com` for connections with the manual
+snippet [CF11]. Ad blockers block it [CF11].
 
 ## Domain
 
@@ -75,7 +74,7 @@ sells at cost [D2], and its per-ending figures here come from a third-party tabl
 Whether a particular name is free to register was not checked. Domains bought at
 Cloudflare Registrar must use Cloudflare nameservers [D5].
 
-## Recommendation
+## Chosen setup
 
 ```mermaid
 flowchart LR
@@ -85,26 +84,36 @@ flowchart LR
 ```
 
 - **Host:** Cloudflare Pages, deployed by direct upload from GitHub Actions.
-- **Domain:** start on `<project>.pages.dev` at no cost. If a name is wanted, a
-  `.org` (about 11 to 12 USD a year), bought at Cloudflare Registrar so the bare
-  domain works without extra steps.
+- **Domain:** none is bought. The site uses the project's default `pages.dev` address
+  until a domain is bought.
 - **Fallback:** GitHub Pages, accepting that it cannot send the security headers.
+- **If a domain is wanted later:** a `.org` (about 11 to 12 USD a year) bought at
+  Cloudflare Registrar, so that the bare domain works without extra steps. Buying one
+  is a new decision recorded below.
 
 ## Steps only Dean can do
 
+Needed before CLIMATEDIARY-28:
+
 1. Create or sign in to a Cloudflare account.
-2. Create a Pages project (Direct Upload); its name sets the `pages.dev` address.
+2. Create a Pages project (Direct Upload). Its name sets the `pages.dev` address.
 3. Create an API token with *Account > Cloudflare Pages > Edit* and add it and the
    account ID to the repository's Actions secrets as `CLOUDFLARE_API_TOKEN` and
    `CLOUDFLARE_ACCOUNT_ID` [CF2].
-4. Only if buying a domain: buy it, add it under the project's custom domains before
-   creating any DNS record [CF3], and set up the redirect from `www` and `pages.dev`
-   to it (Bulk Redirects; `_redirects` cannot match domains [CF12]).
-5. Later (CLIMATEDIARY-45): enable Web Analytics for the project.
+
+Later:
+
+4. In CLIMATEDIARY-45: enable Web Analytics for the project.
+5. Only if a domain is bought: add it under the project's custom domains before
+   creating any DNS record [CF3], and redirect `www` and `pages.dev` to it (Bulk
+   Redirects; `_redirects` cannot match domains [CF12]).
 
 ## Decision
 
-Not yet made.
+- 2026-12-03, CLIMATEDIARY-4: Dean chose Cloudflare Pages with its free `pages.dev`
+  address. No domain is bought and nothing is paid.
+
+Later changes are added here with their date and work item.
 
 ## Sources
 
@@ -120,6 +129,8 @@ Not yet made.
 - [CF10] <https://developers.cloudflare.com/pages/get-started/direct-upload/>
 - [CF11] <https://developers.cloudflare.com/web-analytics/faq/>
 - [CF12] <https://developers.cloudflare.com/pages/configuration/redirects/>
+- [CF13] <https://www.cloudflare.com/web-analytics/>
+- [CF14] <https://developers.cloudflare.com/web-analytics/data-metrics/dimensions/>
 - [GH1] <https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits>
 - [GH2] <https://github.com/actions/deploy-pages>
 - [GH3] <https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/about-custom-domains-and-github-pages>
@@ -135,6 +146,8 @@ Not yet made.
 - [V2] <https://vercel.com/pricing>
 - [V3] <https://vercel.com/docs/project-configuration/vercel-json>
 - [V4] <https://vercel.com/docs/plans/hobby>
+- [V5] <https://vercel.com/kb/guide/how-can-i-use-github-actions-with-vercel>
+- [V6] <https://vercel.com/docs/deployments/environments>
 - [D1] <https://porkbun.com/tld/org>, <https://porkbun.com/tld/com>, <https://porkbun.com/tld/earth>, <https://porkbun.com/tld/app>, <https://porkbun.com/tld/dev>
 - [D2] <https://www.cloudflare.com/products/registrar/>
 - [D3] <https://cfdomainpricing.com/> (run by a third party, updated 2026-12-02)

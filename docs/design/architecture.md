@@ -250,5 +250,7 @@ removes it in one change and the old home-server deployment is shut down.
 - 2026-12-03, CLIMATEDIARY-2: Dean accepted this architecture as written, after asking
   for two additions that are part of it: the free-tier constraint and data-source
   adapters (decision 8).
+- 2026-12-03, CLIMATEDIARY-4: decision 6 settled. The host is Cloudflare Pages at its
+  free `pages.dev` address ([hosting](hosting.md)).
 
 Later changes are added here with their date and work item.

@@ -55,6 +55,24 @@ not endorse Climate Diary. Cite:
 > Hersbach, H. et al. (2020). The ERA5 global reanalysis. *Q. J. R. Meteorol. Soc.*
 > 146, 1999–2049. [doi:10.1002/qj.3803](https://doi.org/10.1002/qj.3803)
 
+Temperature projections are from the
+[World Bank Climate Change Knowledge Portal](https://climateknowledgeportal.worldbank.org)
+(CC BY 4.0), from NASA NEX-GDDP-CMIP6 and the CMIP6 models; Climate Diary re-bases them to
+1991–2020, and the World Bank does not endorse it. We acknowledge the World Climate
+Research Programme, which, through its Working Group on Coupled Modelling, coordinated and
+promoted CMIP6. We thank the climate modeling groups for producing and making available
+their model output, the Earth System Grid Federation (ESGF) for archiving the data and
+providing access, and the multiple funding agencies who support CMIP6 and ESGF. Climate
+scenarios used were from the NEX-GDDP-CMIP6 dataset, prepared by the Climate Analytics
+Group and NASA Ames Research Center using the NASA Earth Exchange and distributed by the
+NASA Center for Climate Simulation (NCCS). Cite:
+
+> Thrasher, B. et al. (2022). NASA Global Daily Downscaled Projections, CMIP6.
+> *Sci. Data* 9, 262. [doi:10.1038/s41597-022-01393-4](https://doi.org/10.1038/s41597-022-01393-4)
+
+The saved answers in `pipeline/tests/fixtures/cckp_cmip6/` are CCKP data under the same
+terms.
+
 ## Country boundaries
 
 Country shapes come from [Natural Earth](https://www.naturalearthdata.com/), which is

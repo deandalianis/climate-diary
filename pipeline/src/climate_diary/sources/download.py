@@ -2,7 +2,8 @@
 
 The cache folder holds each file and a JSON file with where and when it came from. A new
 copy replaces the cached one only after it arrived completely (exactly `Content-Length`
-bytes), so a failed or cut-off download leaves the last good copy.
+bytes, or, where a caller allows it, a chunked answer up to its last chunk), so a failed or
+cut-off download leaves the last good copy.
 """
 
 import hashlib
@@ -124,11 +125,15 @@ def fetch_file(
     timeout: float = 60,
     deadline_seconds: float = DEADLINE_SECONDS,
     allowed_schemes: tuple[str, ...] = ("https",),
+    allow_chunked: bool = False,
+    user_agent: str | None = None,
 ) -> CachedFile:
     """Make sure the cache holds the current file at `url`, saved as `name`, and return it.
 
     Sends `If-None-Match`/`If-Modified-Since` from the cached copy; on `304` the cached
-    copy is returned (`changed=False`) after checking its SHA-256.
+    copy is returned (`changed=False`) after checking its SHA-256. `allow_chunked` accepts
+    an answer sent in chunks without a length, as APIs send them. `user_agent` names the
+    client to a publisher that refuses Python's default name.
     """
     _check_scheme(url, allowed_schemes)
     temp_prefix = temp_prefix or f".{name}-"
@@ -148,6 +153,8 @@ def fetch_file(
         cached = None
 
     request = urllib.request.Request(url, headers={"Accept-Encoding": "identity"})
+    if user_agent is not None:
+        request.add_header("User-Agent", user_agent)
     if cached is not None:
         if cached.etag:
             request.add_header("If-None-Match", cached.etag)
@@ -160,7 +167,9 @@ def fetch_file(
                 raise DownloadError(f"{url}: HTTP {response.status} instead of 200")
             deadline = time.monotonic() + deadline_seconds
             path = cache_dir / name
-            return _store(response, url, path, metadata_path, temp_prefix, max_bytes, deadline)
+            return _store(
+                response, url, path, metadata_path, temp_prefix, max_bytes, deadline, allow_chunked
+            )
     except urllib.error.HTTPError as error:
         if error.code == 304 and cached is not None:
             return cached
@@ -177,19 +186,28 @@ def _store(
     temp_prefix: str,
     max_bytes: int,
     deadline: float,
+    allow_chunked: bool,
 ) -> CachedFile:
     headers = response.headers
     encoding = headers.get("Content-Encoding", "identity").strip().lower()
     if encoding != "identity":
         raise DownloadError(f"{url}: the server sent Content-Encoding {encoding!r}")
-    length_header = headers.get("Content-Length")
-    if length_header is None or not CONTENT_LENGTH.fullmatch(length_header.strip()):
-        raise DownloadError(f"{url}: no Content-Length, so a complete download cannot be checked")
-    expected = int(length_header)
-    if expected == 0:
-        raise DownloadError(f"{url}: the server sent an empty file")
-    if expected > max_bytes:
-        raise DownloadError(f"{url}: {expected:,} bytes is larger than the limit of {max_bytes:,}")
+    # http.client raises IncompleteRead if a chunked answer stops before its last chunk.
+    chunked = allow_chunked and response.chunked
+    expected: int | None = None
+    if not chunked:
+        length_header = headers.get("Content-Length")
+        if length_header is None or not CONTENT_LENGTH.fullmatch(length_header.strip()):
+            raise DownloadError(
+                f"{url}: no Content-Length, so a complete download cannot be checked"
+            )
+        expected = int(length_header)
+        if expected == 0:
+            raise DownloadError(f"{url}: the server sent an empty file")
+        if expected > max_bytes:
+            raise DownloadError(
+                f"{url}: {expected:,} bytes is larger than the limit of {max_bytes:,}"
+            )
 
     digest = hashlib.sha256()
     received = 0
@@ -204,7 +222,7 @@ def _store(
                 # server sends a byte at a time.
                 while chunk := response.read1(CHUNK_BYTES):
                     received += len(chunk)
-                    if received > expected:
+                    if received > (max_bytes if expected is None else expected):
                         break
                     digest.update(chunk)
                     temporary.write(chunk)
@@ -216,7 +234,12 @@ def _store(
                 raise DownloadError(
                     f"{url}: download broke off after {received:,} bytes: {error}"
                 ) from None
-        if received != expected:
+        if expected is None:
+            if received == 0:
+                raise DownloadError(f"{url}: the server sent an empty file")
+            if received > max_bytes:
+                raise DownloadError(f"{url}: larger than the limit of {max_bytes:,} bytes")
+        elif received != expected:
             raise DownloadError(
                 f"{url}: received {received:,} bytes, Content-Length says {expected:,} bytes"
             )

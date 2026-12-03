@@ -14,7 +14,7 @@
 
 ```mermaid
 flowchart LR
-  sources["Data sources<br/>NOAA GSOY,<br/>NOAA GML CO2,<br/>NSIDC sea ice,<br/>ERA5 via World Bank"] --> pipeline["pipeline/<br/>Python"]
+  sources["Data sources<br/>NOAA GSOY,<br/>NOAA GML CO2,<br/>NSIDC sea ice,<br/>ERA5 and CMIP6 via World Bank"] --> pipeline["pipeline/<br/>Python"]
   pipeline --> outputs["Versioned outputs<br/>JSON + Parquet"]
   outputs --> web["web/<br/>Astro static site"]
   web --> host["Static host<br/>HTTPS, CDN"]
@@ -27,7 +27,9 @@ CO2 from the [NOAA Global Monitoring Laboratory](https://gml.noaa.gov/ccgg/trend
 ([how](docs/design/sea-ice.md)). For countries with few stations it averages ERA5
 reanalysis temperature (Copernicus), from the
 [World Bank Climate Change Knowledge Portal](https://climateknowledgeportal.worldbank.org),
-over each country ([how](docs/design/gridded-temperature.md)).
+over each country ([how](docs/design/gridded-temperature.md)). Temperature projections per
+country (CMIP6 models under five emission scenarios) come from the same portal,
+re-based to 1991–2020 ([how](docs/design/projections.md)).
 
 The new code lives in two projects, each with its own README:
 

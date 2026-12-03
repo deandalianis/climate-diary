@@ -29,6 +29,7 @@ uv run climate-diary trends     # decadal values and trends of those series
 uv run climate-diary cckp-era5  # ERA5 yearly temperature averaged over each country
 uv run climate-diary trends --source cckp_era5  # ERA5 anomalies, decades and trends
 uv run climate-diary compare-era5  # compare the station and ERA5 temperature series
+uv run climate-diary cckp-cmip6  # CMIP6 temperature projections per country (on demand)
 ```
 
 The `gsoy` command downloads NOAA's Global Summary of the Year archive into `data/cache/`
@@ -137,6 +138,17 @@ series with
 report) for every country that has both and writes `cckp_era5-comparison.json`. The grid and
 the comparison are described in
 [../docs/design/gridded-temperature.md](../docs/design/gridded-temperature.md).
+
+The `cckp-cmip6` command asks the World Bank Climate Change Knowledge Portal's API for the
+CMIP6 mean temperature anomalies of every country (four 20-year periods, five scenarios,
+median and 10th and 90th percentile across models), re-bases them from 1995–2014 to
+1991–2020 with the observed mean of `gsoy-country-yearly.parquet` (checked against its
+report) and writes `cckp_cmip6-country-projections.parquet` and `cckp_cmip6-report.json`
+(dataset paths, date fetched, licence, credit, and the countries without a projection with
+the reason). It is run on demand. It exits with code 1 and writes nothing if an answer is
+empty, incomplete or implausible. `--source` names another station source;
+`--files <folder>` reads saved answers; `--offline`, `--data-dir` and `--cache-dir` work as
+above. The rules are in [../docs/design/projections.md](../docs/design/projections.md).
 
 The JSON, YAML and Markdown files here (not test fixtures) are formatted by Prettier:
 `npm run format` in [`../web/`](../web/README.md).

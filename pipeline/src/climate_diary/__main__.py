@@ -157,6 +157,33 @@ def _cckp_era5(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cckp_cmip6(args: argparse.Namespace) -> int:
+    from climate_diary.sources.cckp_cmip6.run import RunFailed, run
+    from climate_diary.sources.download import DownloadError
+
+    try:
+        report = run(
+            data_dir=args.data_dir,
+            cache_dir=args.cache_dir,
+            files_dir=args.files,
+            offline=args.offline,
+            station_source=args.source,
+        )
+    except DownloadError as error:
+        print(f"FAILED: download: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    except (RunFailed, OSError) as error:
+        print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
+        return EXIT_FAILED
+
+    print(
+        f"CMIP6 projections (CCKP): {report['countries']} countries, {report['rows']} values, "
+        f"{len(report['countries_without_projection'])} without a projection. "
+        f"Written to {args.data_dir}."
+    )
+    return 0
+
+
 def _compare_era5(args: argparse.Namespace) -> int:
     from climate_diary.sources.cckp_era5.compare import CompareError, run
 
@@ -406,6 +433,39 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--offline", action="store_true", help="use the cached file without asking the World Bank"
     )
     era5.set_defaults(handler=_cckp_era5)
+
+    cmip6 = commands.add_parser(
+        "cckp-cmip6",
+        help="fetch CMIP6 temperature projections per country, re-based to 1991-2020",
+        description="Fetch CMIP6 mean temperature anomalies per country from the World Bank "
+        "Climate Change Knowledge Portal (four 20-year periods, five scenarios, median and "
+        "10th and 90th percentile), re-base them to 1991-2020 with the observed 1995-2014 "
+        "mean of the country series and write the projections table and a run report.",
+    )
+    cmip6.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("data/out"),
+        help="folder with the aggregate outputs, written to as well (default: data/out)",
+    )
+    cmip6.add_argument(
+        "--cache-dir",
+        type=Path,
+        default=Path("data/cache"),
+        help="download cache (default: data/cache)",
+    )
+    cmip6.add_argument("--files", type=Path, help="read the four saved answers from this folder")
+    cmip6.add_argument(
+        "--offline",
+        action="store_true",
+        help="use the cached answers without asking the World Bank",
+    )
+    cmip6.add_argument(
+        "--source",
+        default="gsoy",
+        help="station source whose mean temperature gives the re-base (default: gsoy)",
+    )
+    cmip6.set_defaults(handler=_cckp_cmip6)
 
     compare = commands.add_parser(
         "compare-era5",

@@ -108,7 +108,9 @@ def test_known_slope_after_a_break_point() -> None:
     assert since["given"]
     assert (since["first_year"], since["last_year"], since["years"]) == (1971, 2034, 64)
     assert since["rate"] == pytest.approx(0.3)
+    # Noise of 0.05 °C around the line: a narrow interval, not one of any width.
     assert since["rate_low"] < 0.3 < since["rate_high"]
+    assert since["rate_high"] - since["rate_low"] < 0.02
     assert since["theil_sen"] == pytest.approx(0.3, abs=0.01)
 
     # The whole record bends at 1970; its one straight line is the OLS slope of the
@@ -131,6 +133,8 @@ def test_flat_noisy_series_has_an_interval_that_includes_zero() -> None:
         row = by_period(table, period)
         assert row["given"]
         assert row["rate_low"] < 0 < row["rate_high"]
+        # Noise of 0.5 °C over 55 years: OLS gives about +-0.1 °C per decade, not more.
+        assert row["rate_high"] - row["rate_low"] < 0.3
 
 
 def test_rate_is_per_decade_of_the_anomaly() -> None:

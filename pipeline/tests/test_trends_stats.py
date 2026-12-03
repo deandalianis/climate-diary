@@ -91,29 +91,45 @@ def test_no_interval_when_persistence_leaves_too_few_values() -> None:
 
 
 def test_lag1_pairs_only_years_one_apart() -> None:
-    # Dean, 2026-12-03: years either side of a gap are not paired. Residual products are
-    # summed over the m pairs one year apart and scaled to n - 1 pairs, so a complete
-    # series gives the usual estimate.
+    # Dean, 2026-12-03: years either side of a gap are not paired. Products are summed
+    # over the pairs one year apart and divided by the sum of squares of the years in a
+    # pair, so a complete series gives the usual estimate.
     residuals = np.array([1.0, -1.0, 2.0, 2.0, -2.0])
     complete = lag1_autocorrelation(np.array([1, 2, 3, 4, 5]), residuals)
     # products -1, -2, 4, -4: sum -3; sum of squares 14.
     assert complete == pytest.approx(-3 / 14)
 
     gappy = lag1_autocorrelation(np.array([1, 2, 3, 6, 7]), residuals)
-    # pairs (1,2), (2,3), (6,7): products -1, -2, -4 = -7, scaled by 4/3; 3 and 6 not paired.
-    assert gappy == pytest.approx(-7 * 4 / 3 / 14)
+    # pairs (1,2), (2,3), (6,7): products -1, -2, -4 = -7; 3 and 6 are not paired.
+    assert gappy == pytest.approx(-7 / 14)
+
+    # Year 5 has no neighbour: its residual stays out of the sum of squares.
+    lonely = lag1_autocorrelation(np.array([1, 2, 5, 7, 8]), np.array([1.0, 1.0, 9.0, 2.0, 2.0]))
+    # products 1 and 4 = 5; squares of years 1, 2, 7, 8: 1 + 1 + 4 + 4 = 10.
+    assert lonely == pytest.approx(0.5)
+
+    # A wave on paired years and small residuals on isolated ones cannot push r1 past 1.
+    years = np.array(list(range(1971, 1994)) + list(range(1995, 2026, 2)))
+    wave = np.where(years < 1994, 0.8 * np.sin((years - 1971) / 4), 1e-3)
+    assert -1 <= lag1_autocorrelation(years, wave) <= 1
 
     assert lag1_autocorrelation(np.array([1, 3, 5]), np.array([1.0, -1.0, 1.0])) == 0.0
     assert lag1_autocorrelation(np.array([1, 2, 3]), np.zeros(3)) == 0.0
 
 
-def test_exact_line_has_no_width() -> None:
-    years = list(range(1971, 2001))
-    fit = ols_trend(years, [0.02 * (y - 1971) for y in years])
+@pytest.mark.parametrize("n", [30, 55, 64])
+@pytest.mark.parametrize(
+    ("slope", "intercept"), [(0.0, 0.1), (0.0, 103.2), (0.01, 0.123), (1 / 3, 2.7)]
+)
+def test_exact_line_has_no_width(n: int, slope: float, intercept: float) -> None:
+    # Rounding leaves residuals near 1e-17 of one sign; they must not read as persistence.
+    years = list(range(1971, 1971 + n))
+    fit = ols_trend(years, [intercept + slope * (y - 1971) for y in years])
 
-    assert fit.slope == pytest.approx(0.02)
-    assert fit.low == pytest.approx(0.02)
-    assert fit.high == pytest.approx(0.02)
+    assert fit.slope == pytest.approx(slope, abs=1e-12)
+    assert fit.low == pytest.approx(fit.slope)
+    assert fit.high == pytest.approx(fit.slope)
+    assert (fit.r1, fit.n_eff) == (0.0, n)
 
 
 def test_theil_sen_by_hand() -> None:

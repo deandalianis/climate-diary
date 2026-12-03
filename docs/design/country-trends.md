@@ -19,7 +19,7 @@ flowchart LR
 
 `uv run climate-diary trends --data-dir <dir>` runs it after `aggregate`; `--source` picks
 another station source than `gsoy` (its `<source>-country-yearly.parquet`). It checks the
-yearly table against the SHA-256 in `gsoy-country-yearly-report.json` and stops if it differs
+yearly table against the SHA-256 in `<source>-country-yearly-report.json` and stops if it differs
 or is missing. The code is in `pipeline/src/climate_diary/trends/`; every number below is in
 its `method.json`.
 
@@ -36,8 +36,8 @@ common country-series table do not (Dean, 2026-12-03).
   last. A decade is given when at least **7 of its 10 years** are shown; `value` and
   `anomaly` are then the means of its shown years.
 - **The two normal periods** 1961–1990 and 1991–2020 are given when at least **21 of their
-  30 years** are shown (the 70 % rule). The 1991–2020 anomaly is zero, or 100 %, by
-  construction.
+  30 years** are shown (the 70 % rule). The 1991–2020 anomaly is zero, or 100 %, apart
+  from years floored at zero for counts and totals.
 - **`change`** is a period's anomaly minus that of the period of the same kind just before
   it, when both are given: the change from one decade to the next, and on the 1991–2020 row
   the change between the two normals, which the country page shows.
@@ -68,8 +68,10 @@ The trend itself:
 1. **OLS** slope of the shown anomalies against the year, times 10: `rate`, per decade.
 2. **Residuals** from that line; their **lag-1 autocorrelation r1** uses only pairs of years
    exactly one apart, so years either side of a gap are not paired (Dean, 2026-12-03). The sum
-   of the m products is scaled to n − 1 pairs and divided by the sum of squares, which gives
-   the usual estimate when there is no gap.
+   of the pairs' products is divided by the sum of squares of the years that belong to a pair:
+   the usual estimate when there is no gap, never outside −1 to 1, and not diluted by years
+   without a neighbour. Values on a straight line to rounding (residual sum of squares under
+   10⁻²⁰ of that of the values) give that line with an interval of no width.
 3. **Effective sample size** n_eff = n (1 − r1) / (1 + r1), at most n: a negative r1 counts as
    none (Santer et al. 2000).
 4. **Interval**: the residual variance divided by n_eff − 2, the slope's standard error from

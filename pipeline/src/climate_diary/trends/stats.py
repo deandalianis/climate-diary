@@ -7,6 +7,8 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import ArrayLike
 
+EXACT = 1e-20  # residual sum of squares, relative to that of the values, taken as none
+
 
 @dataclass(frozen=True)
 class Fit:
@@ -81,17 +83,23 @@ def student_t(probability: float, df: float) -> float:
 def lag1_autocorrelation(years: np.ndarray, residuals: np.ndarray) -> float:
     """Lag-1 autocorrelation of residuals, from the pairs of years exactly one apart.
 
-    Years either side of a gap are not paired (Dean, 2026-12-03). The sum of the m
-    products is scaled to n - 1 pairs, so a series without gaps gets the usual estimate
-    sum(e_t e_t+1) / sum(e_t^2). With no pair or no spread it is 0.
+    Years either side of a gap are not paired (Dean, 2026-12-03). The sum of the products
+    of the pairs is divided by the sum of squares of the years that belong to a pair, so a
+    series without gaps gets the usual estimate sum(e_t e_t+1) / sum(e_t^2), a year with no
+    neighbour does not dilute it, and it stays between -1 and 1. With no pair or no spread
+    it is 0.
     """
-    total = float(np.dot(residuals, residuals))
     neighbours = np.diff(years) == 1
-    pairs = int(neighbours.sum())
-    if pairs == 0 or total == 0.0:
+    if not neighbours.any():
+        return 0.0
+    paired = np.zeros(len(years), dtype=bool)
+    paired[:-1] |= neighbours
+    paired[1:] |= neighbours
+    total = float(np.dot(residuals[paired], residuals[paired]))
+    if total == 0.0:
         return 0.0
     products = float(np.dot(residuals[:-1][neighbours], residuals[1:][neighbours]))
-    return products * (len(years) - 1) / pairs / total
+    return products / total
 
 
 def ols_trend(years: ArrayLike, values: ArrayLike, interval: float = 0.95) -> Fit:
@@ -100,7 +108,8 @@ def ols_trend(years: ArrayLike, values: ArrayLike, interval: float = 0.95) -> Fi
     As in Santer et al. (2000): n_eff = n (1 - r1) / (1 + r1), at most n (a negative r1
     counts as none); the residual variance is divided by n_eff - 2 and the quantile is
     Student's t with n_eff - 2 degrees of freedom. When n_eff - 2 is under 1 there is no
-    interval (low and high are None).
+    interval (low and high are None). Values on a straight line, to rounding, give that
+    line with an interval of no width.
     """
     x = np.asarray(years, dtype=np.float64)
     y = np.asarray(values, dtype=np.float64)
@@ -110,12 +119,17 @@ def ols_trend(years: ArrayLike, values: ArrayLike, interval: float = 0.95) -> Fi
     sxx = float(np.dot(dx, dx))
     slope = float(np.dot(dx, y - y.mean())) / sxx
     residuals = y - y.mean() - slope * dx
-    r1 = lag1_autocorrelation(x, residuals)
     n = float(x.size)
+    total = float(np.dot(residuals, residuals))
+    if total <= EXACT * float(np.dot(y, y)):
+        # Rounding leaves residuals of about 1e-17, often all of one sign; their r1 means
+        # nothing.
+        return Fit(slope, slope, slope, 0.0, n)
+    r1 = lag1_autocorrelation(x, residuals)
     n_eff = n if r1 <= 0 else n * (1 - r1) / (1 + r1)
     if n_eff - 2 < 1:
         return Fit(slope, None, None, r1, n_eff)
-    variance = float(np.dot(residuals, residuals)) / (n_eff - 2)
+    variance = total / (n_eff - 2)
     half = student_t(0.5 + interval / 2, n_eff - 2) * math.sqrt(variance / sxx)
     return Fit(slope, slope - half, slope + half, r1, n_eff)
 

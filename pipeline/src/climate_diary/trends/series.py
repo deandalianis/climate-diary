@@ -112,9 +112,9 @@ def _trend(shown: pl.DataFrame, period: str, first: int | None, last: int | None
     reason = None
     if years.is_empty():
         reason = NO_SHOWN_YEARS
-    elif years["year"].min() > first + 9:
+    elif years["year"].min() > first + method.decade_years - 1:
         reason = NO_FIRST_DECADE
-    elif years["year"].max() < last - 9:
+    elif years["year"].max() < last - method.decade_years + 1:
         reason = NO_LAST_DECADE
     elif years.height < method.min_share * length:
         reason = TOO_SPARSE.format(share=round(method.min_share * 100))

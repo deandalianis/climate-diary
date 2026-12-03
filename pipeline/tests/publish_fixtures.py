@@ -6,11 +6,15 @@ from pathlib import Path
 
 import polars as pl
 from shapely.geometry import box
+from test_cckp_cmip6_levels import SLOPES, write_model
 
 from climate_diary.aggregate.run import run as aggregate
 from climate_diary.assign.boundaries import Country, write_boundaries
 from climate_diary.country_series import SCHEMA as SERIES_SCHEMA
 from climate_diary.country_series import WORLD, write_country_series
+from climate_diary.sources.cckp_cmip6.levels.run import run as cckp_levels
+from climate_diary.sources.cckp_cmip6.parse import PERCENTILES, PERIODS, SCENARIOS
+from climate_diary.sources.cckp_cmip6.run import run as cckp_cmip6
 from climate_diary.sources.cckp_era5.compare import run as compare_era5
 from climate_diary.trends.run import run as trends_run
 
@@ -66,10 +70,12 @@ def write_stage_outputs(
     *,
     gsoy_last_modified: str | None = GSOY_LAST_MODIFIED,
     since_given: bool = False,
+    restricted_big: bool = False,
 ) -> Path:
     """gsoy, ghcnm, quality, assign, aggregate, trends and other source outputs with their
     reports; the ERA5 trends and the comparison by the real stages. `since_given` gives the
-    station series a trend since 1971 too."""
+    station series a trend since 1971 too, `restricted_big` makes BIG's GHCN-Monthly
+    series restricted."""
     out.mkdir(parents=True, exist_ok=True)
     rows, monthly = [], []
     for year in YEARS:
@@ -91,6 +97,7 @@ def write_stage_outputs(
                 # One month of a synoptic summary outside the United States
                 months=["W"] * 5 + ["S"] + ["W"] * 6
                 if (station, year) == RESTRICTED_GHCNM
+                or (restricted_big and (station, year) == ("B1", RESTRICTED_GHCNM[1]))
                 else None,
             )
             for station, base in adjusted
@@ -275,6 +282,53 @@ def write_stage_outputs(
         },
     )
     write_era5_stages(out)
+    return out
+
+
+# CCKP anomaly of each percentile at the first period, SSP1-1.9; each later period and
+# scenario adds to it, so every value says where it came from.
+ANOMALY = {"median": 1.0, "p10": 0.5, "p90": 1.75}
+CCKP_COUNTRIES = {"SML": 0.0, "BIG": 0.2, "NON": 0.4}
+SCENARIO_STEP, PERIOD_STEP = 0.1, 0.5
+
+
+def cckp_anomaly(country: str, scenario: str, period: int, percentile: str) -> float:
+    """The made-up anomaly of the answers `write_projections` saves."""
+    return round(
+        ANOMALY[percentile]
+        + CCKP_COUNTRIES[country]
+        + SCENARIO_STEP * SCENARIOS.index(scenario)
+        + PERIOD_STEP * period,
+        4,
+    )
+
+
+def write_projections(out: Path, work: Path, *, levels: bool = False) -> Path:
+    """The outputs of `cckp-cmip6`, and with `levels` of `cckp-cmip6-levels`, written by
+    the real stages into `out`, from saved answers and small grids made in `work`."""
+    answers = work / "cckp-answers"
+    answers.mkdir(parents=True, exist_ok=True)
+    for index, (first, last) in enumerate(PERIODS):
+        data = {
+            percentile: {
+                scenario: {
+                    code: {f"{first}-07": cckp_anomaly(code, scenario, index, percentile)}
+                    for code in CCKP_COUNTRIES
+                }
+                for scenario in SCENARIOS
+            }
+            for percentile in PERCENTILES
+        }
+        _write_json(
+            answers / f"tas-anomaly-{first}-{last}.json",
+            {"metadata": {"status": "success"}, "data": data},
+        )
+    cckp_cmip6(data_dir=out, files_dir=answers)
+    if levels:
+        grids = work / "cckp-grids"
+        for model, slope in SLOPES.items():
+            write_model(grids, model, slope)
+        cckp_levels(data_dir=out, files_dir=grids)
     return out
 
 

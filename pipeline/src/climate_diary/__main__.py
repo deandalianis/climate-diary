@@ -423,6 +423,10 @@ def _publish(args: argparse.Namespace) -> int:
         f"{summary['series']} series and {summary['maps']} map files, in {summary['seconds']} s. "
         f"Written to {summary['folder']}."
     )
+    if summary["projections"]:
+        print(f"Projections of {summary['projections']} countries.")
+    else:
+        print("No CMIP6 projections in the stage outputs; the set is published without them.")
     if largest:
         print(f"Largest map file: {largest['path']}, {largest['gzip_bytes']:,} bytes gzipped.")
     return 0

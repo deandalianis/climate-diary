@@ -53,6 +53,11 @@ refuses such a partial run.
 `uv run climate-diary <command> --help` lists a command's options, such as the output
 folder, `--offline` and reading a local copy of a source.
 
+`publish` includes the CMIP6 projections where `cckp-cmip6` (and `cckp-cmip6-levels`) have
+written them into the same folder. After new station or ERA5 tables, run `cckp-cmip6` again
+(`--offline` if CCKP has not changed), and `cckp-cmip6-levels` after it, or `publish` stops
+([published outputs](../docs/design/published-outputs.md#projections)).
+
 ## Where each stage is described
 
 | Command                     | Note                                                                                           |

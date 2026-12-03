@@ -171,6 +171,8 @@ def notes(manifest: dict) -> str:
     ]
     for source in manifest["sources"]:
         date = f", files of {source['date']}" if source.get("date") else ""
+        if source.get("fetched"):
+            date += f", fetched {source['fetched']}"
         cite = f" Cite: {source['citation']}" if source.get("citation") else ""
         lines.append(
             f"- {source['name']}{date}. {source['credit']}. Licence: {source['licence']}.{cite}"

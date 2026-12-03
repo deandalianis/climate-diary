@@ -10,6 +10,15 @@ from pathlib import Path
 
 from climate_diary.headline import station_order
 from climate_diary.sources import STATION_SOURCES
+from climate_diary.sources.cckp_cmip6 import API_URL
+from climate_diary.sources.cckp_cmip6 import SOURCE as CMIP6
+from climate_diary.sources.cckp_cmip6.levels import LEVELS_NOTE
+from climate_diary.sources.cckp_cmip6.levels import OUTPUT as LEVELS_TABLE
+from climate_diary.sources.cckp_cmip6.levels import REPORT as LEVELS_REPORT
+from climate_diary.sources.cckp_cmip6.run import MEASUREMENT as PROJECTED
+from climate_diary.sources.cckp_cmip6.run import OUTPUT as SCENARIO_TABLE
+from climate_diary.sources.cckp_cmip6.run import REPORT as SCENARIO_REPORT
+from climate_diary.sources.cckp_era5 import BUCKET_URL
 from climate_diary.sources.cckp_era5 import SOURCE as ERA5
 from climate_diary.sources.cckp_era5.compare import MEASUREMENT as COMPARED
 from climate_diary.sources.cckp_era5.compare import OUTPUT as COMPARISON
@@ -71,8 +80,12 @@ class Inputs:
     # (country, measurement, station source) -> whether that station series' trend since
     # 1971 differs from ERA5's (compare-era5); None where one of the two has no trend
     trends_differ: dict[tuple[str, str, str], bool | None] = field(default_factory=dict)
+    # the CMIP6 projections, where made: role (scenarios, levels) -> table
+    projections: dict[str, Path] = field(default_factory=dict)
     reports: dict[str, dict] = field(default_factory=dict)  # source -> its run report
     source_files: dict[str, list[SourceFile]] = field(default_factory=dict)
+    # source whose files carry no Last-Modified -> the day they were fetched, or None
+    fetched: dict[str, str | None] = field(default_factory=dict)
 
 
 def sha256(path: Path) -> str:
@@ -258,6 +271,105 @@ def _comparison(inputs: Inputs) -> None:
         raise PublishError(f"{COMPARISON} has an unexpected layout; run `{command}`") from error
 
 
+def _present(data_dir: Path, *names: str) -> bool:
+    return any((data_dir / name).exists() for name in names)
+
+
+def _scenario_values(inputs: Inputs) -> tuple[dict, list[SourceFile]]:
+    """The scenario table of `cckp-cmip6`, checked against its report and to be computed
+    from the yearly tables this run reads; its report and the answers it read."""
+    data_dir, command = inputs.data_dir, "climate-diary cckp-cmip6"
+    report = _report(data_dir, SCENARIO_REPORT, command)
+    inputs.projections["scenarios"] = _checked(
+        data_dir, SCENARIO_TABLE, report, SCENARIO_REPORT, command
+    )
+    if ERA5 not in inputs.gridded:
+        raise PublishError(
+            f"there are projections but no {ERA5} series; run `climate-diary cckp-era5`"
+        )
+    yearly = [inputs.stations[source]["yearly"] for source in station_order(PROJECTED)]
+    yearly.append(inputs.gridded[ERA5]["yearly"])
+    try:
+        stale = [path.name for path in yearly if report["inputs"].get(path.name) != sha256(path)]
+        files = []
+        for entry in report["files"]:
+            version = entry["version"]
+            files.append(
+                SourceFile(
+                    name=entry["path"],
+                    url=version.get("url") and f"{API_URL}{entry['path']}?_format=json",
+                    last_modified=version.get("last_modified"),
+                    etag=version.get("etag"),
+                    size=version.get("size"),
+                    sha256=version["sha256"],
+                )
+            )
+    except (AttributeError, KeyError, TypeError) as error:
+        raise PublishError(
+            f"{SCENARIO_REPORT} has an unexpected layout; run `{command}`"
+        ) from error
+    if stale:
+        raise PublishError(
+            f"{SCENARIO_TABLE} was not computed from this {stale[0]}; run `{command}`"
+        )
+    return report, files
+
+
+def _warming_levels(inputs: Inputs) -> tuple[list[SourceFile], str | None]:
+    """The warming-levels table, checked against its report and to be computed from this
+    scenario table and these boundaries; the grids it read and the day of the first
+    download (None where all were local files)."""
+    data_dir, command = inputs.data_dir, "climate-diary cckp-cmip6-levels"
+    report = _report(data_dir, LEVELS_REPORT, command)
+    inputs.projections["levels"] = _checked(data_dir, LEVELS_TABLE, report, LEVELS_REPORT, command)
+    used = [inputs.projections["scenarios"], inputs.files["boundaries"]]
+    try:
+        stale = [path.name for path in used if report["inputs"].get(path.name) != sha256(path)]
+        files, days = [], []
+        for entry in report["files"]:
+            downloaded = entry["downloaded_at"]
+            if downloaded:
+                days.append(str(downloaded)[:10])
+            files.append(
+                SourceFile(
+                    name=entry["key"],
+                    url=f"{BUCKET_URL}{entry['key']}" if downloaded else None,
+                    last_modified=None,
+                    etag=entry["etag"],
+                    size=entry["size"],
+                    sha256=entry["sha256"],
+                )
+            )
+    except (AttributeError, KeyError, TypeError) as error:
+        raise PublishError(f"{LEVELS_REPORT} has an unexpected layout; run `{command}`") from error
+    if stale:
+        raise PublishError(f"{LEVELS_TABLE} was not computed from this {stale[0]}; run `{command}`")
+    return files, min(days, default=None)
+
+
+def _projections(inputs: Inputs) -> None:
+    """The CMIP6 projections, where there are any: the scenario values and, beside them,
+    the warming levels."""
+    levels = _present(inputs.data_dir, LEVELS_TABLE, LEVELS_REPORT)
+    if not levels and not _present(inputs.data_dir, SCENARIO_TABLE, SCENARIO_REPORT):
+        return
+    report, files = _scenario_values(inputs)
+    try:
+        credit, fetched = str(report["credit"]), report["fetched"]
+        described = {"licence": report["licence"], "citation": report["citation"]}
+    except KeyError as error:
+        raise PublishError(f"{SCENARIO_REPORT} lacks {error}") from error
+    if levels:
+        grids, downloaded = _warming_levels(inputs)
+        files += grids
+        accessed = f"accessed {downloaded}" if downloaded else "access date not recorded"
+        credit = f"{credit} {LEVELS_NOTE} Their per-model grids: {accessed}."
+        fetched = min(filter(None, (fetched, downloaded)), default=None)
+    inputs.reports[CMIP6] = {**described, "credit": credit}
+    inputs.source_files[CMIP6] = _unique(files)
+    inputs.fetched[CMIP6] = fetched
+
+
 def find_inputs(data_dir: Path) -> Inputs:
     """Every input of the publish stage, each checked against the report of its stage, and
     the stages checked to come from one another's outputs."""
@@ -294,6 +406,7 @@ def find_inputs(data_dir: Path) -> Inputs:
             _gridded_source(inputs, source)
     if ERA5 in inputs.series:
         _comparison(inputs)
+    _projections(inputs)
     return inputs
 
 
@@ -304,7 +417,8 @@ def data_version(inputs: Inputs, given: str | None) -> str:
             raise PublishError(f"version {given!r} is not YYYY.MM.DD or YYYY.MM.DD.N")
         return given
     dates = {source: [f.date() for f in files] for source, files in inputs.source_files.items()}
-    missing = sorted(s for s, d in dates.items() if s != "naturalearth" and (not d or None in d))
+    undated = {"naturalearth", *inputs.fetched}  # never date the set
+    missing = sorted(s for s, d in dates.items() if s not in undated and (not d or None in d))
     if missing:
         raise PublishError(
             f"no Last-Modified date for every file of {', '.join(missing)} (read from local "

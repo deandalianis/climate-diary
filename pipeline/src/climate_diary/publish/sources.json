@@ -26,6 +26,10 @@
     "name": "ERA5 mean temperature (Copernicus Climate Change Service), World Bank Climate Change Knowledge Portal",
     "licences": ["cc-by-4.0"]
   },
+  "cckp_cmip6": {
+    "name": "CMIP6 temperature projections (NASA NEX-GDDP-CMIP6), World Bank Climate Change Knowledge Portal",
+    "licences": ["cc-by-4.0"]
+  },
   "naturalearth": {
     "name": "Natural Earth Admin 0 countries, 1:10m, version 5.1.1",
     "licence": "Public domain (https://www.naturalearthdata.com/about/terms-of-use/)",

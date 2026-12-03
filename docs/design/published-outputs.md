@@ -22,6 +22,7 @@ flowchart LR
   inv["stations.parquet<br/>boundaries.geojson"] --> pub
   other["&lt;source&gt;-country-series.parquet<br/>(NOAA GML, NSIDC, ERA5)"] --> pub
   era5["cckp_era5-country-yearly.parquet,<br/>-decadal and -trends,<br/>cckp_era5-comparison.json"] --> pub
+  proj["cckp_cmip6-country-projections.parquet<br/>and -warming-levels.parquet<br/>(if made)"] --> pub
   pub["climate-diary publish<br/>check, round, shape"] --> set["data/publish/&lt;version&gt;/<br/>manifest, JSON, Parquet"]
   set --> rel["climate-diary release<br/>GitHub release data-&lt;version&gt;"]
 ```
@@ -40,6 +41,9 @@ trends table its window since 1971 ends with. `cckp_era5-comparison.json` has no
 its own: the SHA-256 of its `inputs` must be those of the series, yearly and trends tables
 this run reads.
 
+The CMIP6 projections are there only when they were made ("Projections" below): without
+them the set is published as before, and with them they are checked like every other input.
+
 At the end the run prints every file with its size and gzip size, largest last. It fails
 if the largest map file is over 300 KB gzipped (the budget the site loads whole when a
 visitor picks a measurement).
@@ -50,7 +54,8 @@ A data version names one output set and its release (Dean, 2026-12-03):
 
 - It is the date of the newest source file in the set, `YYYY.MM.DD` (`2026.11.28`), taken
   from each source's `Last-Modified` in its run report. The same inputs always give the
-  same version.
+  same version. The boundaries and the CCKP projections have no such date and do not
+  count, so adding or refetching projections alone needs a version given by hand.
 - A rerun that changes the outputs without a new source file (a pipeline change) is given
   its version by hand: `--version 2026.11.28.1`, then `.2` and so on.
 - A source read from a local file has no `Last-Modified`; then the run needs `--version`.
@@ -119,7 +124,7 @@ for every file (CLIMATEDIARY-49).
 | `cocorahs` (CC BY 4.0; flag `N`) | `gsoy` | yes |
 | `noaa-gml` (public domain) | `noaa_gml` | yes |
 | `nsidc` (citation required) | `nsidc_sea_ice` | yes |
-| `cc-by-4.0` | `cckp_era5` | yes |
+| `cc-by-4.0` | `cckp_era5`, `cckp_cmip6` | yes |
 | `natural-earth` (public domain) | `naturalearth` | yes |
 
 A station source carries the licence of every supplier whose terms were read and whose
@@ -166,9 +171,15 @@ CLIMATEDIARY-52). The code is `publish/restricted.py`.
   second series without those stations. A restricted value the quality rules dropped, or
   at a station with no country, restricts no series, but its station-year row is
   restricted.
+- **Projections.** A country's projections are its CCKP values plus an offset, the mean
+  of 1995–2014 in one series ([projections](projections.md#re-base-to-19912020)). Where
+  that series (`offset_source`, mean temperature) is restricted, so are the country's
+  scenario values and warming levels: they are computed from it. An offset from ERA5 never
+  restricts them.
 - **Tables.** Each table of values has a restricted counterpart, `<table>-restricted.parquet`,
   with the same columns: `station-years` row by row, `country-series`, `country-decadal`
-  and `country-trends` series by series. The free table holds none of those rows.
+  and `country-trends` series by series, the two projection tables country by country (by
+  the series that gave the offset). The free table holds none of those rows.
   `stations.parquet` holds names, places and year ranges, no values, and is not split.
   Every table states its terms in its Parquet key-value metadata, so a download read
   without the manifest still says them: `climate_diary.licences`,
@@ -206,6 +217,8 @@ The sources of a file:
 | `tables/stations.parquet`, `country-decadal.parquet`, `country-trends.parquet`, and the last two's `-restricted` | The station sources and `naturalearth` |
 | `tables/cckp_era5-country-decadal.parquet`, `cckp_era5-country-trends.parquet` | `cckp_era5` and `naturalearth` |
 | `tables/country-series.parquet` and `-restricted` | Every source with a country series, and `naturalearth` |
+| `projections/<CODE>.json` | `cckp_cmip6`, the source that gave the country's offset, and `naturalearth` |
+| `tables/cckp_cmip6-country-projections.parquet`, `cckp_cmip6-warming-levels.parquet` and their `-restricted` | `cckp_cmip6`, every source that gave an offset in the table, and `naturalearth` |
 
 `manifest.json` itself is the list of the set and has no entry in it.
 
@@ -234,6 +247,11 @@ data/publish/2026.11.28/
   tables/country-trends-restricted.parquet
   tables/cckp_era5-country-decadal.parquet
   tables/cckp_era5-country-trends.parquet
+  projections/<CODE>.json   one per country with projections; only when they were made
+  tables/cckp_cmip6-country-projections.parquet
+  tables/cckp_cmip6-country-projections-restricted.parquet
+  tables/cckp_cmip6-warming-levels.parquet              only when they were made
+  tables/cckp_cmip6-warming-levels-restricted.parquet
 ```
 
 Codes are ISO 3166-1 alpha-3 for countries and the reserved codes for areas that are not
@@ -259,14 +277,14 @@ still says which set it belongs to.
 | `generated_at` | UTC time of the run, `2026-12-03T10:15:00Z`; the only field that differs between two runs on the same inputs |
 | `pipeline` | `version` (the package's), `commit` (Git commit, `null` if unknown) and `dirty` (uncommitted changes under `pipeline/`) |
 | `licences` | Every licence the sources carry: `id`, `name`, `url`, `commercial_use` and `conditions` ("Licences") |
-| `sources` | One entry per source: `id`, `name`, `licence` (its terms in words), `licences` (IDs), `restricted_licences` (IDs carried only by files holding its restricted values), `suppliers` (station sources: `name`, `flags`, `restricted`, `licences`, `terms` of each supplier, "None found" where none were; empty for other sources), `credit`, `citation` (or `null`), `date` (`YYYY-MM-DD` of its newest file, or `null`), and `files`: each file's name, URL, `last_modified`, `etag`, size and SHA-256 as its run report gives them |
+| `sources` | One entry per source: `id`, `name`, `licence` (its terms in words), `licences` (IDs), `restricted_licences` (IDs carried only by files holding its restricted values), `suppliers` (station sources: `name`, `flags`, `restricted`, `licences`, `terms` of each supplier, "None found" where none were; empty for other sources), `credit`, `citation` (or `null`), `date` (`YYYY-MM-DD` of its newest file, or `null`), and `files`: each file's name, URL, `last_modified`, `etag`, size and SHA-256 as its run report gives them. `fetched` (only `cckp_cmip6`, "Projections") is the day its files were fetched |
 | `measurements` | Every measurement in the set: `id`, `name`, `unit`, `anomaly_unit` (`null` when there are no anomalies), and `decimals`, `anomaly_decimals` and `trend_decimals` as in "Rounding" |
 | `files` | Every other file of the set: `path` (relative, `/` separators), `bytes`, `sha256`, `sources` (IDs it is made from), `restricted` (IDs whose restricted values it holds or is computed from; empty for none), `licences` (IDs that apply to it) and `commercial_use`, sorted by path |
 
 Sources are the station sources `gsoy` (NOAA NCEI GSOY) and `ghcnm` (NOAA NCEI
 GHCN-Monthly), both required, every source with a `<source>-country-series.parquet`
 (now `noaa_gml`, `nsidc_sea_ice` and `cckp_era5`) and `naturalearth` (the boundaries the
-station assignment used). Licence, credit and citation come from `publish/sources.json`,
+station assignment used); `cckp_cmip6` where there are projections. Licence, credit and citation come from `publish/sources.json`,
 or from the source's run report where that file has none; they are those of `NOTICE.md`.
 `licences` come from `publish/sources.json` alone.
 The site's credits come from this list (architecture, decision 8).
@@ -395,6 +413,67 @@ above. The rows that hold or are computed from restricted values are in the
 | `country-trends.parquet` | One per station source, code, measurement and period (`since_1971`, `record`) | As the trends stage writes it: the OLS `rate` per decade with its 95 % interval, `theil_sen`, `r1`, `n_eff`, `given`, `reason` |
 | `cckp_era5-country-decadal.parquet`, `cckp_era5-country-trends.parquet` | As the two above, for ERA5 | The same columns. In tables of their own, so that ERA5's CC BY 4.0, commercial use included, applies to them and not the terms of the station sources |
 
+## Projections
+
+The CMIP6 projections ([scenario values](projections.md), CLIMATEDIARY-54; [global
+warming levels](warming-levels.md), CLIMATEDIARY-65) are made by hand, not by the
+scheduled refresh, so a set may be published without them (CLIMATEDIARY-59). They are
+mean temperature in °C against 1991–2020, never observed values, and are kept in files of
+their own, apart from the series. The code is `publish/projections.py`.
+
+### Inputs
+
+| Present in `data/out/` | The run |
+|---|---|
+| Neither `cckp_cmip6` table nor report | Publishes without projections |
+| `cckp_cmip6-country-projections.parquet` with `cckp_cmip6-report.json` | Publishes the scenario values |
+| Also `cckp_cmip6-warming-levels.parquet` with `cckp_cmip6-warming-levels-report.json` | Publishes both |
+| Warming levels without scenario values | Fails |
+
+The run fails, and writes nothing, where one of a table and its report is there without
+the other or the table does not match the report's SHA-256; where the projections were
+not computed from the yearly tables of every station source of mean temperature and of
+ERA5 that this run reads (their offsets would then not be those of the series published
+beside them: rerun `cckp-cmip6`, `--offline` if CCKP has not changed); where the warming
+levels were not computed from this scenario table and these boundaries (rerun
+`cckp-cmip6-levels`); and where a country lacks one of the five scenarios, four periods or
+three percentiles, has more than one offset, or its warming levels take another offset.
+
+### Manifest
+
+The source `cckp_cmip6` is listed with its licence, its credit and citation as the run
+report gives them (with the warming levels, a sentence saying that Climate Diary computed
+them and when their grids were fetched), `fetched`, the day its files were fetched (the
+earliest; `null` where they were read from local files), and each file read: the four CCKP
+API answers and, with warming levels, every per-model grid, each with its SHA-256. CCKP
+gives no `Last-Modified`, so the source has no `date`.
+
+### `projections/<CODE>.json`
+
+One per country with projections (`projections.schema.json`). The site learns which exist
+from the manifest.
+
+| Field | Meaning |
+|---|---|
+| `schema_version`, `data_version`, `code`, `name` | As in a series file |
+| `source` | `cckp_cmip6` |
+| `measurement`, `unit` | `temperature.mean`, `°C` |
+| `baseline` | `[1991, 2020]`: every value is an anomaly against it |
+| `offset` | `{source, years, value}`: the series whose 1995–2014 mean anomaly was added to CCKP's values, the shown years behind it and the offset |
+| `periods` | `[{first_year, last_year}]`, the four 20-year periods |
+| `scenarios` | Per scenario (`ssp119`, `ssp126`, `ssp245`, `ssp370`, `ssp585`), `median`, `p10` and `p90` across models, each an array with one value per entry of `periods` |
+| `warming_levels` | Only when they were made and the country has any: `[{level, median, p10, p90, model_count}]` by `level` (global warming above 1850–1900, °C) |
+
+All scenarios and levels are published; which of them the site shows is the page's choice
+([projections research](../research/projections.md)).
+
+### Tables
+
+`cckp_cmip6-country-projections.parquet` and `cckp_cmip6-warming-levels.parquet` have the
+columns their stages write ([scenario values](projections.md#outputs), [warming
+levels](warming-levels.md#outputs)), with `value`, `cckp_anomaly` and `offset` rounded as
+°C (each on its own, so `value` can differ from the rounded sum of the other two by 0.01).
+
 ## Reproducible
 
 Two runs on the same inputs with the same pipeline give byte-identical files, except
@@ -438,6 +517,10 @@ release.
 
 ## Decisions
 
+- 2026-12-03, CLIMATEDIARY-59: the CMIP6 scenario values and warming levels are published
+  in files of their own, only when they were made; a country whose offset comes from a
+  restricted series has its projections in the restricted files. The new files and the
+  manifest's `fetched` are optional and `schema_version` stays 1.
 - 2026-12-03, CLIMATEDIARY-61: ERA5's anomalies, decades and trends are published. Its
   decades and trends get tables of their own under CC BY 4.0; its comparison line carries
   its own trends and `trends_differ`. The new fields are optional and `schema_version`

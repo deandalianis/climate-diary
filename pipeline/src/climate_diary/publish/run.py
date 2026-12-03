@@ -14,7 +14,7 @@ from pathlib import Path
 import polars as pl
 
 from climate_diary import __version__
-from climate_diary.publish import licences, restricted, site, tables
+from climate_diary.publish import licences, projections, restricted, site, tables
 from climate_diary.publish.inputs import Inputs, PublishError, data_version, find_inputs, sha256
 
 MANIFEST = "manifest.json"
@@ -70,8 +70,10 @@ def _sources(inputs: Inputs) -> list[dict[str, object]]:
         citations = sorted({s["citation"] for s in found if isinstance(s.get("citation"), str)})
         credits_ = sorted({s["credit"] for s in found if isinstance(s.get("credit"), str)})
         dates = [f.date() for f in source_files]
+        fetched = {"fetched": inputs.fetched[source]} if source in inputs.fetched else {}
         entries.append(
             {
+                **fetched,
                 "id": source,
                 "name": text.get("name", source),
                 "licence": text.get("licence") or report.get("licence"),
@@ -244,7 +246,43 @@ def build(inputs: Inputs, version: str) -> Build:
         made_from = {source, licences.BOUNDARIES}
         add(GRIDDED_TABLES["decadal"].format(source=source), periods, made_from)
         add(GRIDDED_TABLES["trends"].format(source=source), fitted, made_from)
+    if "scenarios" in inputs.projections:
+        _add_projections(inputs, version, countries, keys, add)
     return Build(out, sources, restricted_in, info)
+
+
+def _add_projections(
+    inputs: Inputs,
+    version: str,
+    countries: dict[str, dict],
+    keys: pl.DataFrame,
+    add: Callable[..., None],
+) -> None:
+    """The projection files: one per country, and each table split like the others by
+    whether the series that gave the offset is restricted."""
+    scenarios = projections.scenario_table(inputs.projections["scenarios"])
+    levels = None
+    if "levels" in inputs.projections:
+        levels = projections.levels_table(inputs.projections["levels"])
+    is_restricted = restricted.Keys(keys)
+    for code, document in projections.documents(scenarios, levels, countries, version).items():
+        source = document["offset"]["source"]
+        add(
+            f"projections/{code}.json",
+            site.dumps(document),
+            projections.file_sources({source}),
+            {source} if is_restricted(source, code, document["measurement"]) else set(),
+        )
+    for path, table in (
+        (projections.SCENARIO_TABLE, scenarios),
+        (projections.LEVELS_TABLE, levels),
+    ):
+        if table is None:
+            continue
+        free, kept = projections.split(table, keys)
+        made_from = projections.file_sources(set(table["offset_source"]))
+        add(path, free, made_from)
+        add(restricted_path(path), kept, made_from, set(kept["offset_source"]))
 
 
 def parquet_terms(built: Build, path: str) -> dict[str, str]:
@@ -394,6 +432,7 @@ def _run(
         "largest_map": largest,
         "series": sum(1 for path in built.contents if path.startswith("series/")),
         "maps": len(maps),
+        "projections": sum(1 for path in built.contents if path.startswith("projections/")),
         "seconds": round(time.monotonic() - started, 1),
     }
 

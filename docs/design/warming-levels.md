@@ -5,8 +5,9 @@ temperature at +1.5, +2 and +3 °C of global warming beside the scenario values 
 [the projections design](projections.md), computed from the World Bank CCKP's per-model
 grids; the reasons, the method and a first check are in
 [the warming-levels research](../research/warming-levels.md). This note says how the
-pipeline makes the values. Publishing them is with the other projections
-(CLIMATEDIARY-59), drawing them with the country pages (CLIMATEDIARY-55).
+pipeline makes the values. Publishing them is part of
+[the published outputs](published-outputs.md#projections), drawing them is with the country
+pages (CLIMATEDIARY-55).
 
 ## What the stage does
 
@@ -198,6 +199,5 @@ citation; and, where ERA5 gave a country's offset, the ERA5 credit and citation.
 
 ## Not done here
 
-- Publishing the table: with the other projections (CLIMATEDIARY-59).
 - The chart and wording on the country pages: CLIMATEDIARY-55.
 - Other variables (hot days, precipitation), which the bucket also has.

@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "projections.schema.json",
+  "title": "Projections of one country",
+  "description": "projections/<CODE>.json: CMIP6 mean temperature per scenario and 20-year period, and at global warming levels (docs/design/published-outputs.md, \"Projections\")",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "data_version",
+    "code",
+    "name",
+    "source",
+    "measurement",
+    "unit",
+    "baseline",
+    "offset",
+    "periods",
+    "scenarios"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Changes only when a file's shape changes in a way an older site build cannot read"
+    },
+    "data_version": {
+      "type": "string",
+      "pattern": "^\\d{4}\\.\\d{2}\\.\\d{2}(\\.[1-9]\\d*)?$"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 3166-1 alpha-3"
+    },
+    "name": {
+      "type": "string"
+    },
+    "source": {
+      "const": "cckp_cmip6",
+      "description": "Source ID, as in manifest.json sources"
+    },
+    "measurement": {
+      "const": "temperature.mean"
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Unit of every value, an anomaly against the baseline"
+    },
+    "baseline": {
+      "const": [1991, 2020],
+      "description": "First and last year of the period every value is an anomaly against"
+    },
+    "offset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "value", "years"],
+      "description": "What was added to CCKP's anomalies against 1995-2014 to move them to the baseline",
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$",
+          "description": "The series whose mean anomaly of 1995-2014 it is"
+        },
+        "value": {
+          "type": "number"
+        },
+        "years": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "Shown years of 1995-2014 behind it"
+        }
+      }
+    },
+    "periods": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "description": "The periods of every array in scenarios",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["first_year", "last_year"],
+        "properties": {
+          "first_year": {
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 2200
+          },
+          "last_year": {
+            "type": "integer",
+            "minimum": 2000,
+            "maximum": 2200
+          }
+        }
+      }
+    },
+    "scenarios": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ssp119", "ssp126", "ssp245", "ssp370", "ssp585"],
+      "properties": {
+        "ssp119": {
+          "$ref": "#/$defs/spread"
+        },
+        "ssp126": {
+          "$ref": "#/$defs/spread"
+        },
+        "ssp245": {
+          "$ref": "#/$defs/spread"
+        },
+        "ssp370": {
+          "$ref": "#/$defs/spread"
+        },
+        "ssp585": {
+          "$ref": "#/$defs/spread"
+        }
+      }
+    },
+    "warming_levels": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The temperature at levels of global warming above 1850-1900; absent where not made",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["level", "median", "p10", "p90", "model_count"],
+        "properties": {
+          "level": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Global warming above 1850-1900, °C"
+          },
+          "median": {
+            "type": "number"
+          },
+          "p10": {
+            "type": "number"
+          },
+          "p90": {
+            "type": "number"
+          },
+          "model_count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Climate models behind the values"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "spread": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["median", "p10", "p90"],
+      "description": "Median, 10th and 90th percentile across models, one value per period",
+      "properties": {
+        "median": {
+          "$ref": "#/$defs/values"
+        },
+        "p10": {
+          "$ref": "#/$defs/values"
+        },
+        "p90": {
+          "$ref": "#/$defs/values"
+        }
+      }
+    },
+    "values": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "number"
+      }
+    }
+  }
+}

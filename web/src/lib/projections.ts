@@ -4,9 +4,11 @@
 import { chartModel, BASE_PERIOD, type ChartPoint, type TrendLine } from "./charts/model";
 import { sourceLabel } from "./country";
 import type { DataSet } from "./data/load";
+import type { Licence } from "./data/licences";
 import type { Projections } from "./data/schema";
 import { ERA5 } from "./era5";
 import { formatSigned } from "./format";
+import { restrictionsOf } from "./stripes/model";
 
 /**
  * The three scenarios the site shows, from left to right (CLIMATEDIARY-43). The other two
@@ -81,6 +83,10 @@ export interface ProjectionsModel {
   otherOffsetSeries: boolean;
   /** The series drawn is made of stations, which cover only parts of some countries. */
   stationArea: boolean;
+  /** False where the licences of the projections file forbid commercial use. */
+  commercialUse: boolean;
+  /** The terms of the restricted values behind the offset; empty where there are none. */
+  restrictions: Licence[];
 }
 
 const MEASUREMENT = "temperature.mean";
@@ -165,6 +171,9 @@ export function projectionsModel(data: DataSet, code: string): ProjectionsModel 
   const observed = observedSeries(data, code);
   const { source, value: shift, years } = document.offset;
   const entry = data.series(code)?.measurements[MEASUREMENT];
+  const path = `projections/${code}.json`;
+  const listed = data.manifest.files.find((f) => f.path === path);
+  if (!listed) throw new Error(`The manifest lacks ${path}`);
   return {
     country: document.name,
     axis: `${unit} compared with ${document.baseline.join("–")}`,
@@ -179,5 +188,7 @@ export function projectionsModel(data: DataSet, code: string): ProjectionsModel 
       `from ${years} ${years === 1 ? "year" : "years"}.`,
     otherOffsetSeries: observed !== null && entry?.source !== source,
     stationArea: observed !== null && !observed.reanalysis,
+    commercialUse: listed.commercial_use,
+    restrictions: restrictionsOf(data.manifest, path, source),
   };
 }

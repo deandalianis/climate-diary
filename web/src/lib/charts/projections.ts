@@ -15,9 +15,9 @@ const LAYOUT = {
 } as const;
 
 /** In a column: how far a bar sits from the middle, and half its width and its tick's. */
-const SPACING = 0.28;
-const BAR = 0.11;
-const TICK = 0.14;
+const SPACING = 0.3;
+const BAR = 0.1;
+const TICK = 0.125; // under half of SPACING, so the ticks of a column stay apart
 
 interface Axis {
   domain: [number, number];

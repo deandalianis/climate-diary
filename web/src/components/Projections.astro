@@ -112,6 +112,24 @@ const { country, observed, scenarios, rows } = model;
         projections average the whole country.
       </p>
     )}
+    {!model.commercialUse && (
+      <p>
+        <strong>These projected values may not be used commercially.</strong> The terms of the
+        series that moves them to 1991–2020 apply to them too.
+      </p>
+    )}
+    {model.restrictions.length > 0 && (
+      <>
+        <p>That series includes restricted values. The projections stay under these terms:</p>
+        <ul class="credit">
+          {model.restrictions.map((licence) => (
+            <li>
+              <a href={licence.url}>{licence.name}</a>: {licence.conditions}
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
     <p class="muted credit">
       Projections: World Bank Climate Change Knowledge Portal, from NASA NEX-GDDP-CMIP6 and the
       CMIP6 models (WCRP); <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.

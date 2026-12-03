@@ -39,6 +39,10 @@ In this order:
    CMIP6 models (WCRP), CC BY 4.0, re-based by Climate Diary, with a link to the full
    acknowledgements on the About page.
 
+Where the file's licences forbid commercial use (the offset comes from a restricted series),
+the section says so before the credit and lists the terms of the restricted values, as the
+[warming stripes](warming-stripes.md) do.
+
 The warming levels in the same file are not shown here.
 
 ## The chart
@@ -72,8 +76,7 @@ number on it that the temperature chart's table does not.
 `tests/projections.test.ts` covers the model (three scenarios, no SSP1-1.9 or SSP5-8.5,
 values taken from the file, the offset sentences, a country without a file) and the drawing
 (bars, ticks, a gap, no line past the observed years). The build test checks a page with
-projections and one without, and that every projected number on the page is one of the
-file's. The sample set gains made-up projections for three countries: one re-based with its
+projections and one without, and every cell of the table against the file. The sample set gains made-up projections for three countries: one re-based with its
 own station series, one with ERA5 beside a station series and one with an ERA5 headline.
 
 ## Decisions

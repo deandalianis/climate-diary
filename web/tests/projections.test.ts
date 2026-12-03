@@ -108,6 +108,27 @@ describe("the projections of a country", () => {
     expect(antarctica.rows).toHaveLength(4);
   });
 
+  it("says where the values are restricted, and under which terms", () => {
+    expect(model("GRC")).toMatchObject({ commercialUse: true, restrictions: [] });
+    const restricted = {
+      id: "no-commerce",
+      name: "Terms of a supplier",
+      url: "https://example.org/terms",
+      commercial_use: false,
+      conditions: "Not for commercial use.",
+    };
+    const manifest = structuredClone(data.manifest);
+    manifest.licences.push(restricted);
+    manifest.sources.find((s) => s.id === "sample")!.restricted_licences = ["no-commerce"];
+    const listed = manifest.files.find((f) => f.path === "projections/GRC.json")!;
+    listed.restricted = ["sample"];
+    listed.commercial_use = false;
+    expect(model("GRC", { ...data, manifest })).toMatchObject({
+      commercialUse: false,
+      restrictions: [restricted],
+    });
+  });
+
   it("gives nothing to a country without a file", () => {
     expect(projectionsModel(data, "KEN")).toBeNull();
     expect(projectionsModel(data, "WLD")).toBeNull();
@@ -135,7 +156,15 @@ describe("the projections chart", () => {
       for (const scenario of ["ssp126", "ssp245", "ssp370"]) {
         expect(svg.querySelectorAll(`.c-${scenario} rect`)).toHaveLength(4);
       }
-      expect(svg.querySelectorAll(".c-proj title")).toHaveLength(12);
+      const titles = [...svg.querySelectorAll(".c-proj title")].map((t) => t.textContent);
+      expect(titles).toEqual(model("GRC").scenarios.flatMap((s) => s.bars.map((b) => b.label)));
+      // The median ticks of a column never touch, so they cannot read as one line.
+      const ticks = [...svg.querySelectorAll(".c-median line")]
+        .map((l) => [attribute(l, "x1"), attribute(l, "x2")] as const)
+        .sort((a, b) => a[0] - b[0]);
+      for (const [i, tick] of ticks.slice(1).entries()) {
+        expect(tick[0] - ticks[i]![1]).toBeGreaterThan(1);
+      }
       // Nothing observed reaches the bars: the last observed dot is left of the first bar
       // by a gap wider than a bar.
       const dots = [...svg.querySelectorAll(".c-dot circle")].map((c) => attribute(c, "cx"));

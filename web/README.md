@@ -96,4 +96,5 @@ they are repository variables used for `main` only.
 
 The country charts are drawn to SVG at build time with Observable Plot, so no chart
 library reaches the browser; [../docs/design/country-charts.md](../docs/design/country-charts.md)
-says how. Their colours are in `src/styles/chart.css`.
+says how. Their colours are in `src/styles/chart.css`, as are those of the
+[projections chart](../docs/design/country-projections.md).

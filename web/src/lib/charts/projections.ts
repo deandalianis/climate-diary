@@ -80,16 +80,22 @@ export function drawProjections(model: ProjectionsModel, size: Size): string {
         title: "label",
         className: `c-proj c-${scenario.id}`,
       }),
-      Plot.ruleY(scenario.bars, {
-        x1: (_: Bar, i: number) => centre(i) - TICK * column,
-        x2: (_: Bar, i: number) => centre(i) + TICK * column,
-        y: "median",
-        className: "c-median",
-      }),
+      // The median tick over a halo of the background, so it stands out from every bar.
+      ...["c-halo", "c-median"].map((className) =>
+        Plot.ruleY(scenario.bars, {
+          x1: (_: Bar, i: number) => centre(i) - TICK * column,
+          x2: (_: Bar, i: number) => centre(i) + TICK * column,
+          y: "median",
+          className,
+        }),
+      ),
     );
   });
   const zones = [{ x: (columns[0]! + columns.at(-1)!) / 2, label: "Projected, 20-year periods" }];
-  if (observed) zones.unshift({ x: (observed.first + observed.last) / 2, label: "Observed" });
+  if (observed) {
+    const label = observed.reanalysis ? "ERA5 reanalysis" : "Observed";
+    zones.unshift({ x: (observed.first + observed.last) / 2, label });
+  }
   marks.push(
     Plot.text(zones, {
       x: "x",

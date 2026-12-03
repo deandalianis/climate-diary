@@ -20,9 +20,10 @@ In this order:
 
 1. **What this is:** not forecasts; how the country's mean temperature changes in the CMIP6
    climate models on three emission paths; current policies lead to about 2.8 °C of global
-   warming this century, between the intermediate and high paths (UNEP, Emissions Gap
-   Report 2025, linked). The UNEP figure is a quotation, not a value of ours: it is the one
-   projected number written in the site, in one place (`lib/projections.ts`).
+   warming above pre-industrial levels this century, between the intermediate and high paths
+   (UNEP, Emissions Gap Report 2025, linked), and that this world figure is on another
+   baseline than the page's values. The UNEP figure is a quotation, not a value of ours: it is
+   the one projected number written in the site, in one place (`lib/projections.ts`).
 2. **The chart** (below).
 3. **A table**, always open: one row per 20-year period, one column per scenario side by
    side, in the order low (SSP1-2.6), intermediate (SSP2-4.5), high (SSP3-7.0), none marked
@@ -46,12 +47,12 @@ Drawn at build time with Observable Plot at the two sizes of the
 [country charts](country-charts.md), without a script. The y axis is "°C compared with
 1991–2020" for everything on it.
 
-- **Observed:** the country's shown mean temperature series, as yearly anomalies with their
-  trend (the same line as the temperature chart), ending at the last shown year. A country
+- **Observed:** the country's shown mean temperature series (labelled "ERA5 reanalysis"
+  where that is the series), as yearly anomalies with their trend (the same line as the temperature chart), ending at the last shown year. A country
   without a shown series gets the bars alone, and the text says there is none.
 - **A gap**, then **four columns**, one per 20-year period, labelled with its years. Each
   holds one bar per scenario from the 10th to the 90th percentile with a tick at the
-  median, always low, intermediate, high from left to right. No line joins the observed
+  median (over a halo of the background, to stand out from the bar), always low, intermediate, high from left to right. No line joins the observed
   series to the bars or the bars to each other.
 
 The research drew each period at its middle year on the year axis. The 2020–2039 period

@@ -17,14 +17,16 @@ const { country, observed, scenarios, rows } = model;
 <section id="projections" aria-labelledby="projections-heading">
   <h2 id="projections-heading">Projections: what models show under different emission paths</h2>
   <p class="text">
-    These are not forecasts. They show how the mean temperature of {country} changes in climate
-    models (CMIP6) if the world follows one of three emission paths. {CURRENT_POLICIES.text} (
-    <a href={CURRENT_POLICIES.href}>{CURRENT_POLICIES.source}</a>).
+    These are not forecasts. For {country}, they show how mean temperature changes in climate models
+    (CMIP6) if the world follows one of three emission paths. {CURRENT_POLICIES.text} (
+    <a href={CURRENT_POLICIES.href}>{CURRENT_POLICIES.source}</a>). That figure is a world average
+    measured from another baseline, so it cannot be read off the values below, which compare{" "}
+    {country} with 1991–2020.
   </p>
 
   <figure class="chart chart--projections" aria-labelledby="projections-title">
     <figcaption>
-      <h3 id="projections-title">Mean temperature, observed and projected</h3>
+      <h3 id="projections-title">Mean temperature, past and projected</h3>
       <p class="chart-axis muted">{model.axis}</p>
     </figcaption>
 
@@ -32,7 +34,7 @@ const { country, observed, scenarios, rows } = model;
       {observed && (
         <li>
           <span class="key key-line" />
-          Observed: {observed.source}
+          {observed.reanalysis ? observed.source : `Observed: ${observed.source}`}
         </li>
       )}
       {observed?.trend && (
@@ -114,7 +116,8 @@ const { country, observed, scenarios, rows } = model;
       Projections: World Bank Climate Change Knowledge Portal, from NASA NEX-GDDP-CMIP6 and the
       CMIP6 models (WCRP); <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
       Re-based to 1991–2020 by Climate Diary.{" "}
-      <a href="/about/#cckp_cmip6">Full credit and acknowledgements</a>.
+      <a href="/about/#cckp_cmip6">Full credit and acknowledgements</a>. The{" "}
+      <a href="/data/">Data page</a> has the downloads.
     </p>
   </div>
 </section>

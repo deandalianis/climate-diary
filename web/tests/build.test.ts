@@ -170,7 +170,7 @@ describe("the built site", () => {
     const markup = html("country/grc");
     expect(page).toContain("Projections: what models show under different emission paths");
     expect(page).toContain("These are not forecasts.");
-    expect(page).toContain("Current policies lead to about 2.8 °C");
+    expect(page).toContain("about 2.8 °C of global warming above pre-industrial levels");
     expect(page).toContain("UNEP, Emissions Gap Report 2025");
     expect(page).toContain("range across models (10th to 90th percentile)");
     expect(page).toContain("so it is less likely than the lower end (IPCC, 2021)");
@@ -182,13 +182,23 @@ describe("the built site", () => {
     expect(markup).not.toMatch(/\sstyle="/);
     const table = /<table class="projection-table[\s\S]*?<\/table>/.exec(section)![0];
     const file = sampleFiles()["projections/GRC.json"];
-    const shown = ["ssp126", "ssp245", "ssp370"].flatMap((id) =>
-      Object.values(file.scenarios[id] as Record<string, number[]>).flat(),
+    const signed = (v: number) => `${v < 0 ? "−" : "+"}${Math.abs(v).toFixed(2)}`;
+    // Row by row and cell by cell: a period's three scenarios, median then range.
+    const expected = file.periods.map((_: unknown, i: number) =>
+      ["ssp126", "ssp245", "ssp370"].map((id) => {
+        const { median, p10, p90 } = file.scenarios[id];
+        return `${signed(median[i])} °C ${signed(p10[i])} to ${signed(p90[i])} °C`;
+      }),
     );
-    const printed = [...table.matchAll(/[+−]\d+\.\d\d/g)].map((m) =>
-      Number(m[0].replace("−", "-")),
+    const rows = [...table.split("<tbody")[1]!.matchAll(/<tr[\s\S]*?<\/tr>/g)].map((row) =>
+      [...row[0].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((cell) =>
+        cell[1]!
+          .replace(/<[^>]+>/g, " ")
+          .replace(/\s+/g, " ")
+          .trim(),
+      ),
     );
-    expect(printed.sort()).toEqual(shown.sort());
+    expect(rows).toEqual(expected);
   });
 
   it("gives a country without projections no section", () => {

@@ -26,8 +26,8 @@ export type ScenarioId = (typeof SCENARIOS)[number]["id"];
  */
 export const CURRENT_POLICIES = {
   text:
-    "Current policies lead to about 2.8 °C of global warming this century, between the " +
-    "intermediate and high paths",
+    "Current policies lead to about 2.8 °C of global warming above pre-industrial levels " +
+    "this century, between the intermediate and high paths",
   source: "UNEP, Emissions Gap Report 2025",
   href: "https://www.unep.org/en/publications/report/emissions-gap-report-2025",
 } as const;

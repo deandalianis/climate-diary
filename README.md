@@ -9,7 +9,9 @@ site shows what is in them and works out no climate number itself.
 
 **Being rebuilt.** The 2023 site is offline. The new one is deployed from `main` to
 <https://climate-diary.pages.dev>, for now with made-up sample data
-([how](docs/design/deploy.md)).
+([how](docs/design/deploy.md)). It counts visits with Google Analytics only for visitors
+who accept; a fork or a local build has no analytics
+([how](docs/design/analytics.md)).
 
 ![The new site, built from the made-up sample data](docs/images/site.png)
 

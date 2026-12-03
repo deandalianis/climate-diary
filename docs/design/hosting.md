@@ -54,6 +54,8 @@ The site is static files built by Astro, deployed from GitHub Actions
 
 ### Analytics (for CLIMATEDIARY-45)
 
+Not used: Dean chose Google Analytics 4 instead ([analytics](analytics.md)).
+
 Cloudflare Web Analytics is free, works with or without Cloudflare proxying, and
 collects no visitor personal data [CF6]. It uses no cookies or `localStorage` [CF13]
 and reports referrers and countries [CF14]. Raw beacons are kept 7 days, then about
@@ -107,7 +109,8 @@ Needed before CLIMATEDIARY-28:
 
 Later:
 
-4. In CLIMATEDIARY-45: enable Web Analytics for the project.
+4. For [analytics](analytics.md): create the Google Analytics 4 property and set the
+   repository variable `PUBLIC_GA_MEASUREMENT_ID`.
 5. Only if a domain is bought: add it under the project's custom domains before
    creating any DNS record [CF3], and redirect `www` and `pages.dev` to it (Bulk
    Redirects; `_redirects` cannot match domains [CF12]).
@@ -116,6 +119,9 @@ Later:
 
 - 2026-12-03, CLIMATEDIARY-4: Dean chose Cloudflare Pages with its free `pages.dev`
   address. No domain is bought and nothing is paid.
+
+- 2026-12-03, CLIMATEDIARY-45: Dean chose Google Analytics 4 behind a consent banner in
+  place of Cloudflare Web Analytics.
 
 Later changes are added here with their date and work item.
 

@@ -10,6 +10,8 @@ data pipeline.
 
 ### Added
 
+- Visits counted with Google Analytics 4, only after consent, and a privacy and cookies
+  page ([how](docs/design/analytics.md)).
 - A [page for every country and region](docs/design/country-pages.md) of the new site,
   with its temperature trend in words and the latest values, and a searchable list.
 - The site's About and Methodology pages, with every source credited, and rewritten

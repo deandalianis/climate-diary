@@ -39,9 +39,10 @@ flowchart LR
   deployment address, so a rejected deploy turns the job red.
 - **Build settings.** The site is built once, in the CI job's "Type check and build web"
   step, and the deploy job uploads that build unchanged. A setting the build reads, such
-  as the `PUBLIC_GA_MEASUREMENT_ID` that CLIMATEDIARY-45 will add, goes in that step's
-  `env` (from a repository variable), not in the deploy job. The same build goes to
-  previews, so a setting meant for production only is set only for pushes to `main`.
+  as `PUBLIC_GA_MEASUREMENT_ID` ([analytics](analytics.md), "Build settings"), goes in
+  that step's `env` (from a repository variable), not in the deploy job. The same build
+  goes to previews, so a setting meant for production only is set only for pushes to
+  `main`.
 - **Limits.** The build stops when the site passes the Pages limits: 20,000 files, or one
   file over 25 MiB.
 
@@ -61,12 +62,12 @@ All headers but the CSP, and the cache rules, are in
 `contentSecurityPolicy()` in `web/scripts/security-headers.mjs`, as a list of directives
 and their sources. After every build that file's Astro integration writes `dist/_headers`
 with the CSP, including the SHA-256 hashes of the pages' inline scripts, in place of the
-template's placeholder. Analytics (CLIMATEDIARY-45) will add its sources there, only
-when a build setting switches it on.
+template's placeholder. A build with a measurement ID adds Google's analytics sources
+there ([analytics](analytics.md)); the table shows the policy without them.
 
 | Header | Value | Why |
 |---|---|---|
-| `Content-Security-Policy` | `default-src 'none'`, then `'self'` for scripts (plus inline script hashes), styles, images, fonts, fetches, workers and the web app manifest; `data:` and `blob:` images for MapLibre (its controls use `data:` icons); `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `upgrade-insecure-requests` | Only the site's own origin; there are no basemap tiles, fonts or third-party scripts ([site shell](site-shell.md)). The map (CLIMATEDIARY-20) loads MapLibre's worker from its own file, so workers need no `blob:`. |
+| `Content-Security-Policy` | `default-src 'none'`, then `'self'` for scripts (plus inline script hashes), styles, images, fonts, fetches, workers and the web app manifest; `data:` and `blob:` images for MapLibre (its controls use `data:` icons); `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `upgrade-insecure-requests` | Only the site's own origin; there are no basemap tiles, fonts or third-party scripts ([site shell](site-shell.md)) apart from analytics after consent. The map (CLIMATEDIARY-20) loads MapLibre's worker from its own file, so workers need no `blob:`. |
 | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` | HTTPS only for a year, previews included. `.dev` names are HSTS-preloaded in browsers already. |
 | `X-Content-Type-Options` | `nosniff` | |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | Other sites see only the origin. |

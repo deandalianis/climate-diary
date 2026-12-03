@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import { SOURCE_CREDITS, SUPPLIER_CREDITS, UNSETTLED_SUPPLIERS } from "../lib/credits";
-import { REPOSITORY } from "../lib/paths";
+import { PRIVACY_PATH, REPOSITORY } from "../lib/paths";
 import { shippedLibraries } from "../lib/software";
 
 const libraries = shippedLibraries();
@@ -44,6 +44,12 @@ const file = (path: string) => `${REPOSITORY}/blob/main/${path}`;
       <a href={file("CONTRIBUTING.md")}>contributing guide</a> and the{" "}
       <a href={file("CODE_OF_CONDUCT.md")}>code of conduct</a>. Security problems go through the{" "}
       <a href={file("SECURITY.md")}>security policy</a>.
+    </p>
+
+    <h2>Your privacy</h2>
+    <p>
+      <a href={PRIVACY_PATH}>Privacy and cookies</a> says what this site stores on your device and
+      what, if anything, it measures.
     </p>
 
     <h2>Data sources and credits</h2>

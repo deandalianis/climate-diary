@@ -66,6 +66,13 @@ caching and the rest) are in `deploy/_headers`; the CSP is built by
 `dist/_headers`, with the hashes of the inline scripts, and stops if a page has an inline
 style or event handler the CSP would block. See [../docs/design/deploy.md](../docs/design/deploy.md).
 
+## Analytics
+
+Off unless the build sets `PUBLIC_GA_MEASUREMENT_ID`; then the pages ask for consent
+before anything is loaded from Google. It and the search-console verification tags are
+described in [../docs/design/analytics.md](../docs/design/analytics.md); in the deploy
+they are repository variables used for `main` only.
+
 ## Charts
 
 The country charts are drawn to SVG at build time with Observable Plot, so no chart

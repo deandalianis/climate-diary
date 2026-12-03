@@ -15,9 +15,17 @@ const astro = join(root, "node_modules", "astro", "bin", "astro.mjs");
 const cache = join(root, "node_modules", ".cache");
 mkdirSync(cache, { recursive: true });
 const out = mkdtempSync(join(cache, "build-test-"));
+const measuredOut = mkdtempSync(join(cache, "build-test-"));
 
-function html(path: string): string {
-  return readFileSync(join(out, ...path.split("/"), "index.html"), "utf8");
+function html(path: string, dir = out): string {
+  return readFileSync(join(dir, ...path.split("/"), "index.html"), "utf8");
+}
+
+/** Every page of a built site. */
+function pages(dir: string): string[] {
+  return readdirSync(dir, { recursive: true, encoding: "utf8" })
+    .filter((path) => path.endsWith(".html"))
+    .map((path) => readFileSync(join(dir, path), "utf8"));
 }
 
 /** The text of a page's `<main>`, as a reader without scripts gets it. */
@@ -30,18 +38,39 @@ function text(path: string): string {
     .replace(/\s+/g, " ");
 }
 
-beforeAll(async () => {
+/** Builds the site from the sample set with the given analytics settings. */
+async function build(outDir: string, settings: Record<string, string>): Promise<void> {
   // A fresh process, so the build is not the test run's own Vite; the sample, whatever
-  // set the developer's DATA_DIR or .data/ names.
-  const env = { ...process.env, DATA_DIR: SAMPLE_DIR, NODE_ENV: "production" };
-  delete (env as Record<string, string | undefined>)["VITEST"];
-  await promisify(execFile)(process.execPath, [astro, "build", "--root", root, "--outDir", out], {
-    cwd: root,
-    env,
-  });
-}, 180_000);
+  // set the developer's DATA_DIR or .data/ names, and no analytics unless asked for.
+  const env: Record<string, string | undefined> = {
+    ...process.env,
+    DATA_DIR: SAMPLE_DIR,
+    NODE_ENV: "production",
+    PUBLIC_GA_MEASUREMENT_ID: "",
+    PUBLIC_GOOGLE_SITE_VERIFICATION: "",
+    PUBLIC_BING_SITE_VERIFICATION: "",
+    ...settings,
+  };
+  delete env["VITEST"];
+  await promisify(execFile)(
+    process.execPath,
+    [astro, "build", "--root", root, "--outDir", outDir],
+    { cwd: root, env },
+  );
+}
 
-afterAll(() => rmSync(out, { recursive: true, force: true }));
+// One after the other: both builds use the caches under web/.
+beforeAll(async () => {
+  await build(out, {});
+  await build(measuredOut, {
+    PUBLIC_GA_MEASUREMENT_ID: "G-TEST123",
+    PUBLIC_GOOGLE_SITE_VERIFICATION: "test-token",
+  });
+}, 360_000);
+
+afterAll(() => {
+  for (const dir of [out, measuredOut]) rmSync(dir, { recursive: true, force: true });
+});
 
 describe("the built site", () => {
   it("has a page for every country and region of the set, and no other", () => {
@@ -130,5 +159,54 @@ describe("the built site", () => {
       const external = [...html(path).matchAll(/(?:src|<link[^>]+href)="(https?:[^"]*)"/g)];
       expect(external).toEqual([]);
     }
+  });
+});
+
+describe("a build without a measurement ID", () => {
+  it("has no banner, no Google source and no verification tag", () => {
+    for (const page of pages(out)) {
+      expect(page).not.toMatch(/data-analytics-consent|data-consent-settings|googletagmanager/);
+      expect(page).not.toContain("google-site-verification");
+    }
+    expect(readFileSync(join(out, "_headers"), "utf8")).not.toContain("google");
+  });
+
+  it("links a privacy page that says nothing is measured from the footer and About", () => {
+    expect(text("about")).toContain("Privacy and cookies");
+    expect(html("about").match(/href="\/privacy\/"/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(text("privacy")).toContain("This site does not measure visits");
+    expect(text("privacy")).not.toContain("_ga");
+  });
+});
+
+describe("a build with a measurement ID", () => {
+  it("asks on every page, with accept and reject alike, and a way back", () => {
+    for (const page of pages(measuredOut)) {
+      expect(page).toContain('data-measurement-id="G-TEST123"');
+      expect(page).toContain("data-consent-settings");
+      const buttons = [...page.matchAll(/<button[^>]*data-consent-(?:accept|reject)[^>]*>/g)];
+      expect(buttons).toHaveLength(2);
+      const classes = buttons.map(([tag]) => /class="([^"]*)"/.exec(tag)?.[1]);
+      expect(classes[0]).toBeTruthy();
+      expect(classes[0]).toBe(classes[1]);
+    }
+  });
+
+  it("puts no Google script in a page, and allows Google in the CSP", () => {
+    for (const page of pages(measuredOut)) {
+      expect(page).not.toMatch(/<(script|img|link|iframe)[^>]+googletagmanager/);
+    }
+    const headers = readFileSync(join(measuredOut, "_headers"), "utf8");
+    expect(headers).toContain("https://*.googletagmanager.com");
+    expect(html("", measuredOut)).toContain(
+      '<meta name="google-site-verification" content="test-token">',
+    );
+  });
+
+  it("says on the privacy page what is set and sent", () => {
+    const page = html("privacy", measuredOut);
+    expect(page).toContain("_ga_TEST123");
+    expect(page).toContain("climate-diary.analytics-consent");
+    expect(page).toContain("14 months");
   });
 });

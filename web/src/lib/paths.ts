@@ -18,6 +18,9 @@ export function countryPath(code: string): string {
 /** The list of every country and region. */
 export const COUNTRIES_PATH = "/countries/";
 
+/** The privacy and cookies page, linked from the footer and the About page. */
+export const PRIVACY_PATH = "/privacy/";
+
 /** The map file of a measurement in a data version, as the map fetches it. */
 export function mapFilePath(dataVersion: string, measurement: string): string {
   return `/files/${dataVersion}/map/${measurement}.json`;

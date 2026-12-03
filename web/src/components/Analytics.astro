@@ -1,0 +1,146 @@
+---
+// The consent banner and the wiring of analytics (docs/design/analytics.md). Rendered
+// only in builds with a measurement ID; the footer's "Cookie settings" button is in
+// Base.astro.
+import { PRIVACY_PATH } from "../lib/paths";
+
+interface Props {
+  measurementId: string;
+}
+
+const { measurementId } = Astro.props;
+---
+
+<section
+  class="consent card"
+  aria-labelledby="consent-heading"
+  data-analytics-consent
+  data-measurement-id={measurementId}
+  hidden
+>
+  <div class="consent-text">
+    <h2 id="consent-heading" tabindex="-1">
+      May we count your visit?
+    </h2>
+    <p>
+      With your permission, Google Analytics counts visits and which pages are read, using cookies.
+      Until you accept, nothing is sent to Google. <a href={PRIVACY_PATH}>Privacy and cookies</a>
+    </p>
+  </div>
+  <div class="consent-actions">
+    <button type="button" class="consent-button" data-consent-reject>
+      Reject
+    </button>
+    <button type="button" class="consent-button" data-consent-accept>
+      Accept
+    </button>
+  </div>
+</section>
+
+<script>
+  import { createAnalytics } from "../lib/analytics";
+  import { createConsent } from "../lib/consent";
+
+  const banner = document.querySelector<HTMLElement>("[data-analytics-consent]");
+  if (banner) {
+    const analytics = createAnalytics(banner.dataset["measurementId"] ?? "", {
+      scope: window,
+      cookies: document,
+      hostname: location.hostname,
+      href: location.href,
+      referrer: document.referrer,
+      loadScript: (src) => {
+        const script = document.createElement("script");
+        script.async = true;
+        script.src = src;
+        document.head.append(script);
+      },
+    });
+    const consent = createConsent(analytics, {
+      storage: () => localStorage,
+      show: () => (banner.hidden = false),
+      hide: () => (banner.hidden = true),
+    });
+
+    let opener: HTMLElement | null = null;
+    for (const [selector, choice] of [
+      ["[data-consent-accept]", "granted"],
+      ["[data-consent-reject]", "denied"],
+    ] as const) {
+      banner.querySelector(selector)?.addEventListener("click", () => {
+        consent.choose(choice);
+        opener?.focus();
+        opener = null;
+      });
+    }
+    for (const button of document.querySelectorAll<HTMLElement>("[data-consent-settings]")) {
+      button.addEventListener("click", () => {
+        opener = button;
+        consent.reopen();
+        banner.querySelector<HTMLElement>("#consent-heading")?.focus();
+      });
+    }
+    window.addEventListener("storage", (event) => {
+      consent.storageChanged(event.key, event.newValue);
+    });
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) consent.restored();
+    });
+    consent.start();
+  }
+</script>
+
+<style>
+  .consent {
+    position: fixed;
+    inset: auto 1rem 1rem 1rem;
+    z-index: 20;
+    max-width: 44rem;
+    max-height: calc(100vh - 2rem);
+    overflow: auto;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    box-shadow: 0 8px 30px rgb(0 0 0 / 25%);
+    font-size: 0.95rem;
+  }
+
+  .consent[hidden] {
+    display: none;
+  }
+
+  .consent-text {
+    flex: 1 1 18rem;
+  }
+
+  .consent h2 {
+    font-size: 1.05rem;
+    margin: 0 0 0.35rem;
+  }
+
+  .consent p {
+    margin: 0;
+  }
+
+  /* The two answers look the same and take the same room. */
+  .consent-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+    flex: 1 0 14rem;
+    max-width: 18rem;
+  }
+
+  .consent-button {
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--text);
+    border-radius: 999px;
+    background: var(--text);
+    color: var(--bg);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>

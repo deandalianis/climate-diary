@@ -13,23 +13,29 @@ import { fileURLToPath } from "node:url";
 export const TEMPLATE = fileURLToPath(new URL("../deploy/_headers", import.meta.url));
 export const PLACEHOLDER = "{{content-security-policy}}";
 
+// Google's documented GA4 sources, without its advertising features
+// (developers.google.com/tag-platform/security/guides/csp).
+const GOOGLE_TAG = "https://*.googletagmanager.com";
+const GOOGLE_ANALYTICS = ["https://*.google-analytics.com", "https://*.analytics.google.com"];
+
 /**
  * The site's Content-Security-Policy: its own origin only. There are no basemap tiles,
  * web fonts or third-party scripts; MapLibre loads its worker from its own file and its
- * controls use data: icons (docs/design/deploy.md, "Headers"). A source another origin
- * needs (analytics, CLIMATEDIARY-45) is added here, behind an option that the
- * integration takes from astro.config.mjs and passes down.
- * @param {{ scriptHashes?: string[] }} [options]
+ * controls use data: icons (docs/design/deploy.md, "Headers"). With analytics on, and
+ * only then, Google's GA4 sources are added (docs/design/analytics.md).
+ * @param {{ scriptHashes?: string[], analytics?: boolean }} [options]
  */
-export function contentSecurityPolicy({ scriptHashes = [] } = {}) {
+export function contentSecurityPolicy({ scriptHashes = [], analytics = false } = {}) {
+  const tag = analytics ? [GOOGLE_TAG] : [];
+  const collect = analytics ? [GOOGLE_TAG, ...GOOGLE_ANALYTICS] : [];
   /** @type {Array<[string, string[]]>} */
   const directives = [
     ["default-src", ["'none'"]],
-    ["script-src", ["'self'", ...[...new Set(scriptHashes)].sort()]],
+    ["script-src", ["'self'", ...[...new Set(scriptHashes)].sort(), ...tag]],
     ["style-src", ["'self'"]],
-    ["img-src", ["'self'", "data:", "blob:"]],
+    ["img-src", ["'self'", "data:", "blob:", ...collect]],
     ["font-src", ["'self'"]],
-    ["connect-src", ["'self'"]],
+    ["connect-src", ["'self'", ...collect]],
     ["worker-src", ["'self'"]],
     ["manifest-src", ["'self'"]],
     ["base-uri", ["'none'"]],
@@ -77,10 +83,11 @@ export function cspProblems(html) {
 }
 
 /** The headers file with the CSP filled in; throws if a line gets too long. */
-export function renderHeaders(template, hashes) {
+export function renderHeaders(template, hashes, { analytics = false } = {}) {
   if (template.split(PLACEHOLDER).length !== 2)
     throw new Error(`deploy/_headers must hold "${PLACEHOLDER}" once`);
-  const text = template.replace(PLACEHOLDER, () => contentSecurityPolicy({ scriptHashes: hashes }));
+  const policy = contentSecurityPolicy({ scriptHashes: hashes, analytics });
+  const text = template.replace(PLACEHOLDER, () => policy);
   for (const line of text.split("\n")) {
     if (line.length > MAX_LINE) {
       throw new Error(
@@ -115,7 +122,7 @@ async function listFiles(root) {
 }
 
 /** Writes `<dist>/_headers`; returns the hashes used. Throws on any problem. */
-export async function writeHeaders(dist) {
+export async function writeHeaders(dist, options = {}) {
   const files = await listFiles(dist);
   const problems = limitProblems(files);
   const hashes = [];
@@ -128,17 +135,20 @@ export async function writeHeaders(dist) {
     throw new Error(`The site cannot be deployed as built:\n- ${problems.join("\n- ")}`);
   }
   const template = (await readFile(TEMPLATE, "utf8")).replaceAll("\r\n", "\n");
-  await writeFile(join(dist, "_headers"), renderHeaders(template, hashes));
+  await writeFile(join(dist, "_headers"), renderHeaders(template, hashes, options));
   return [...new Set(hashes)];
 }
 
-/** @returns {import("astro").AstroIntegration} */
-export default function securityHeaders() {
+/**
+ * @param {{ analytics?: boolean }} [options]
+ * @returns {import("astro").AstroIntegration}
+ */
+export default function securityHeaders(options = {}) {
   return {
     name: "climate-diary:security-headers",
     hooks: {
       "astro:build:done": async ({ dir, logger }) => {
-        const hashes = await writeHeaders(fileURLToPath(dir));
+        const hashes = await writeHeaders(fileURLToPath(dir), options);
         logger.info(`wrote _headers with ${hashes.length} inline script hash(es)`);
       },
     },

@@ -1,9 +1,11 @@
 ---
 // The shell every page sits in (docs/design/site-shell.md, "Layout and theme").
 import "../styles/global.css";
+import Analytics from "../components/Analytics.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
 import { dataSet, isSample } from "../lib/data/load";
-import { NAVIGATION, REPOSITORY, currentOf } from "../lib/paths";
+import { NAVIGATION, PRIVACY_PATH, REPOSITORY, currentOf } from "../lib/paths";
+import { GA_MEASUREMENT_ID, SITE_VERIFICATION } from "../lib/settings";
 import { utcDay } from "../lib/years";
 
 interface Props {
@@ -32,6 +34,9 @@ const pathname = Astro.url.pathname;
     <meta name="description" content={description} />
     {/* Made-up data stays out of search engines (docs/design/deploy.md, "Data"). */}
     {sample && <meta name="robots" content="noindex" />}
+    {SITE_VERIFICATION.map(({ name, content }) => (
+      <meta name={name} content={content} />
+    ))}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="color-scheme" content="light dark" />
     <script is:inline>
@@ -103,9 +108,18 @@ const pathname = Astro.url.pathname;
           <p>
             Open source under the MIT licence, on <a href={REPOSITORY}>GitHub</a>.
           </p>
+          <p class="privacy-links">
+            <a href={PRIVACY_PATH}>Privacy and cookies</a>
+            {GA_MEASUREMENT_ID && (
+              <button type="button" class="link-button" data-consent-settings>
+                Cookie settings
+              </button>
+            )}
+          </p>
         </section>
       </div>
     </footer>
+    {GA_MEASUREMENT_ID && <Analytics measurementId={GA_MEASUREMENT_ID} />}
   </body>
 </html>
 
@@ -242,6 +256,29 @@ const pathname = Astro.url.pathname;
 
   .site-footer p {
     margin: 0;
+  }
+
+  .site-footer .privacy-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin-top: 0.5rem;
+  }
+
+  .link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    cursor: pointer;
+  }
+
+  /* The button works only with scripts. */
+  :global(html:not(.js)) .link-button {
+    display: none;
   }
 
   .credits {

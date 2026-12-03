@@ -85,6 +85,25 @@ describe("the headers file", () => {
     );
   });
 
+  it("allows Google's GA4 sources only with analytics on", () => {
+    const off = contentSecurityPolicy();
+    expect(off).not.toMatch(/google/);
+    const directives = (csp: string) => new Map(csp.split("; ").map((d) => [d.split(" ")[0], d]));
+    const on = directives(contentSecurityPolicy({ analytics: true }));
+    const google = "https://*.google-analytics.com https://*.analytics.google.com";
+    const tag = "https://*.googletagmanager.com";
+    expect(on.get("script-src")).toBe(`script-src 'self' ${tag}`);
+    expect(on.get("img-src")).toBe(`img-src 'self' data: blob: ${tag} ${google}`);
+    expect(on.get("connect-src")).toBe(`connect-src 'self' ${tag} ${google}`);
+    // Every other directive stays as it is.
+    for (const [name, directive] of directives(off)) {
+      if (!["script-src", "img-src", "connect-src"].includes(name ?? ""))
+        expect(on.get(name)).toBe(directive);
+    }
+    expect(renderHeaders(template, [], { analytics: true })).toContain(tag);
+    expect(renderHeaders(template, [])).not.toContain("google");
+  });
+
   it("leaves no space before the semicolon when there are no inline scripts", () => {
     expect(rule(renderHeaders(template, []), "/*").get("Content-Security-Policy")).toContain(
       "script-src 'self';",
@@ -147,6 +166,13 @@ describe("writing dist/_headers", () => {
     );
     const text = await readFile(join(dist, "_headers"), "utf8");
     expect(text).toContain(scriptHash("two"));
+  });
+
+  it("passes analytics on to the CSP", async () => {
+    dist = await mkdtemp(join(tmpdir(), "headers-"));
+    await writeFile(join(dist, "index.html"), "<p></p>");
+    await writeHeaders(dist, { analytics: true });
+    expect(await readFile(join(dist, "_headers"), "utf8")).toContain("google-analytics.com");
   });
 
   it("stops on a page the CSP would break", async () => {

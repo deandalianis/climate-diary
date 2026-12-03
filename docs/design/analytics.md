@@ -1,0 +1,111 @@
+# Analytics and consent
+
+Design for CLIMATEDIARY-45: how visits are counted, and how consent is asked. Dean chose
+Google Analytics 4 behind a consent banner on 2026-12-03, in place of the cookie-free
+Cloudflare Web Analytics noted in [hosting](hosting.md). Facts about Google were read from
+its pages on 2026-12-03.
+
+## Build settings
+
+| Setting | Effect when set | When unset |
+|---|---|---|
+| `PUBLIC_GA_MEASUREMENT_ID` | Banner, footer button, GA4 after consent, Google's sources in the CSP | No analytics code runs, no banner, the CSP allows the site's own origin only |
+| `PUBLIC_GOOGLE_SITE_VERIFICATION` | `<meta name="google-site-verification">` on every page [G1] | No tag |
+| `PUBLIC_BING_SITE_VERIFICATION` | `<meta name="msvalidate.01">` on every page | No tag |
+
+- There is no default. `web/scripts/site-settings.mjs` reads them from the environment
+  (not from `.env` files), trims them and stops the build on a value of the wrong shape.
+  `astro.config.mjs` is the one caller; pages and the CSP get the same values from it.
+- In the deploy they are GitHub repository variables of the same names, given to the CI
+  job's build step **only for pushes to `main`** ([deploy](deploy.md), "Build settings").
+  Pull request previews, forks and local builds have none.
+- A changed variable takes effect with the next build of `main`.
+
+## Consent
+
+```mermaid
+stateDiagram-v2
+  [*] --> Asking: no stored choice (banner shown)
+  Asking --> Accepted: Accept
+  Asking --> Rejected: Reject
+  Accepted --> Rejected: Cookie settings, Reject
+  Rejected --> Accepted: Cookie settings, Accept
+  note right of Accepted: Google's tag is loaded, page view sent
+  note right of Rejected: nothing sent, _ga cookies deleted
+```
+
+- Nothing is requested from Google before Accept: the tag is not in the HTML, the script
+  adds it after consent. No "cookieless pings" of Google's consent mode.
+- Accept and Reject are two buttons of the same size and style. The footer's "Cookie
+  settings" button shows the banner again.
+- The choice is kept in `localStorage` as `climate-diary.analytics-consent`
+  (`granted` or `denied`). With storage off, it holds for the page.
+- On Reject after Accept, Google's `ga-disable-<ID>` flag stops the loaded tag and the
+  `_ga` and `_ga_*` cookies are deleted. The cleanup runs again on every later page view
+  while the choice is `denied`, and a rejection in another tab applies here too.
+- Without scripts there is no banner, no button and no analytics.
+
+Code: `web/src/lib/analytics.ts` (the tag), `web/src/lib/consent.ts` (the choice),
+`web/src/components/Analytics.astro` (banner and wiring). The approach follows the
+author's earlier site.
+
+## What is measured
+
+Page views only, with the events GA4 adds itself (first visit, session start, engagement
+time).
+
+- The page address is sent without query or fragment (the map keeps its state there),
+  and of the referrer only the origin.
+- Google signals and advertising personalisation are off in the tag; advertising consent
+  is `denied`.
+- **Enhanced measurement must be off** in the GA4 web stream: it would send page views on
+  the map's history changes, outbound clicks and form events [G2].
+
+## Property settings
+
+Set in Google Analytics, not in code, and stated on the privacy page:
+
+- Enhanced measurement off.
+- Data sharing with Google (account settings) off; data processing terms accepted [G3].
+- Google signals not activated; no link to Google Ads.
+- Event and user data retention: 14 months [G4].
+
+## Content-Security-Policy
+
+With analytics on, `contentSecurityPolicy()` adds Google's GA4 sources without Ads
+features [G5] [G6]:
+
+- `script-src`: `https://*.googletagmanager.com`
+- `img-src`, `connect-src`: `https://*.googletagmanager.com`,
+  `https://*.google-analytics.com`, `https://*.analytics.google.com`
+
+## Privacy page
+
+`/privacy/` ("Privacy and cookies"), linked from the footer and the About page, exists in
+every build and says what that build does: with analytics off, that nothing is measured.
+It names the host (Cloudflare Pages), what is stored on the device, what goes to Google,
+retention, how to change the choice and whom to contact.
+
+## Search consoles
+
+Google Search Console verifies the `https://climate-diary.pages.dev/` URL-prefix property
+by the meta tag above (its Analytics method would need the tag before consent) [G1]. Bing
+Webmaster Tools can import the verified property from Search Console, or use its own meta
+tag. The sitemap comes from CLIMATEDIARY-24.
+
+## Tests
+
+- `web/tests/analytics.test.ts`: with a stand-in for the browser, no script and no `_ga`
+  cookie before consent or after a reject; page view after accept; cleanup.
+- `web/tests/security-headers.test.ts`: the CSP with and without analytics.
+- `web/tests/build.test.ts`: a build without the settings has no banner, no Google source
+  and no tag; a build with them has the banner, the sources and no Google script in any page.
+
+## Sources
+
+- [G1] <https://support.google.com/webmasters/answer/9008080>
+- [G2] <https://support.google.com/analytics/answer/9216061>
+- [G3] <https://business.safety.google/adsprocessorterms/>
+- [G4] <https://support.google.com/analytics/answer/7667196>
+- [G5] <https://developers.google.com/tag-platform/security/guides/csp>
+- [G6] <https://support.google.com/analytics/answer/12017362>

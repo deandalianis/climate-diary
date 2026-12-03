@@ -198,18 +198,25 @@ puts accuracy first:
   rule. No homogenised source exists for maximum and minimum temperature, extremes,
   day counts or precipitation at this scale.
 - **A second source is shown as a comparison line** on the same chart, re-zeroed to
-  1991–2020, labelled with its name and method (for example "Berkeley Earth, gridded
-  and homogenised"). It never replaces our value silently.
+  1991–2020, labelled with its name and method (for example "ERA5 reanalysis,
+  Copernicus", once CLIMATEDIARY-42 adds it). It never replaces our value silently.
 - **Where our series fails the coverage rule and a gridded source covers the country**,
   the site may show the gridded source alone, clearly labelled as that source, and
   explain why ours is missing.
-- **Both are always in the downloads**, each with its source and licence. (Berkeley
-  Earth's data is CC BY-NC 4.0, so it can be shown and credited but not redistributed
-  for commercial use; the source list in the manifest records licences.)
-- The pipeline compares our trend with the reference for every country where both
-  exist and lists countries where the two differ by more than the sum of their
-  intervals. Those are the places where unhomogenised station data is most likely
-  wrong, and the list is published.
+- **Both are always in the downloads**, each with its source and licence. So every
+  source the site shows or publishes must have a licence that lets anyone reuse our
+  outputs, commercial use included (see the licence table in
+  [the datasets research](../research/datasets.md)).
+- **Berkeley Earth is a check, not a published source.** Its data is CC BY-NC 4.0
+  (non-commercial only), which would carry over to our outputs. The pipeline may
+  read Berkeley Earth's country series during its own checks, and the Methodology
+  page may describe the result in words, but its values are not shown on the site or
+  put in the downloads.
+- The pipeline compares our trend with a reference (Berkeley Earth for its checks,
+  the published comparison source on the site) for every country where both exist,
+  and lists countries where the two differ by more than the sum of their intervals.
+  Those are the places where unhomogenised station data is most likely wrong; the
+  list of country names is published, without Berkeley Earth's values.
 
 ## What we do not do, and say so
 
@@ -252,7 +259,7 @@ pipeline first runs on real GSOY data.
 | Coverage | Half the boxes and 3 stations | Fixed station minimum only | Station counts alone let a cluster in one corner stand for a whole country. |
 | Trend | OLS, AR(1)-adjusted 95 % interval, since 1971 and full record, AR6 coverage rule | Theil–Sen as the headline; IPCC's 90 % interval; break points by AIC/BIC | Theil–Sen is harder to explain and gives the same answer on these series; 90 % is fine but 95 % is what readers expect; automatic breaks are unstable (above). |
 | Precipitation | Percent of normal | Anomaly in mm | mm anomalies let wet regions dominate the average. |
-| Primary source for mean temperature | GHCN-Monthly v4 adjusted, once added and tested; GSOY until then | GSOY (unadjusted) always; Berkeley Earth country series | Unadjusted data was the largest error in the test; Berkeley Earth is CC BY-NC and is not computed by our pipeline, so it stays a comparison line. |
+| Primary source for mean temperature | GHCN-Monthly v4 adjusted, once added and tested; GSOY until then | GSOY (unadjusted) always; Berkeley Earth country series | Unadjusted data was the largest error in the test; Berkeley Earth is CC BY-NC, so it is used only for checks. |
 
 ## Decision
 
@@ -264,6 +271,11 @@ pipeline first runs on real GSOY data.
   a homogenised source (GHCN-Monthly v4 adjusted) becomes primary for mean
   temperature once it is added and has passed the three-country comparison; until
   then GSOY is primary and Berkeley Earth is a comparison line.
+- 2026-12-03, CLIMATEDIARY-7: corrected after Dean's approval. Berkeley Earth's
+  non-commercial licence rules it out of anything the site shows or publishes (as
+  [the datasets research](../research/datasets.md) found), so it is used only for
+  the pipeline's checks. The comparison line on the site comes from ERA5 once
+  CLIMATEDIARY-42 adds it.
 
 Later changes are added here with their date and work item.
 

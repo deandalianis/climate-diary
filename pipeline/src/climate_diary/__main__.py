@@ -176,8 +176,10 @@ def _cckp_cmip6(args: argparse.Namespace) -> int:
         print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
         return EXIT_FAILED
 
+    used = ", ".join(f"{count} with {source}" for source, count in report["offset_sources"].items())
     print(
-        f"CMIP6 projections (CCKP): {report['countries']} countries, {report['rows']} values, "
+        f"CMIP6 projections (CCKP): {report['countries']} countries (re-based: {used}), "
+        f"{report['rows']} values, "
         f"{len(report['countries_without_projection'])} without a projection. "
         f"Written to {args.data_dir}."
     )
@@ -486,8 +488,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="fetch CMIP6 temperature projections per country, re-based to 1991-2020",
         description="Fetch CMIP6 mean temperature anomalies per country from the World Bank "
         "Climate Change Knowledge Portal (four 20-year periods, five scenarios, median and "
-        "10th and 90th percentile), re-base them to 1991-2020 with the observed 1995-2014 "
-        "mean of the country series and write the projections table and a run report.",
+        "10th and 90th percentile), re-base them to 1991-2020 with the 1995-2014 mean of the "
+        "series each country shows (stations, else ERA5; run `trends --source cckp_era5` "
+        "first) and write the projections table and a run report.",
     )
     cmip6.add_argument(
         "--data-dir",
@@ -510,7 +513,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     cmip6.add_argument(
         "--source",
         default="gsoy",
-        help="station source whose mean temperature gives the re-base (default: gsoy)",
+        help="station source whose mean temperature re-bases the countries that show it "
+        "(default: gsoy)",
     )
     cmip6.set_defaults(handler=_cckp_cmip6)
 

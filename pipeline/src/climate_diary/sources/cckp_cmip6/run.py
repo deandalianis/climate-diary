@@ -1,5 +1,5 @@
-"""Fetch CCKP's CMIP6 temperature anomalies, re-base them to 1991–2020 with our observed
-series and write the projections table and its run report.
+"""Fetch CCKP's CMIP6 temperature anomalies, re-base them to 1991–2020 with each country's
+headline series (station or ERA5) and write the projections table and its run report.
 
 See docs/design/projections.md.
 """
@@ -7,12 +7,15 @@ See docs/design/projections.md.
 import hashlib
 import json
 import os
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
+from typing import NamedTuple
 
 import polars as pl
 
 from climate_diary import __version__
+from climate_diary.aggregate.run import SHOWN_YEARS_FOR_A_PAGE
 from climate_diary.measurements import load_measurements
 from climate_diary.sources.cckp_cmip6 import API_URL, CITATION, CREDIT, LICENCE, SOURCE
 from climate_diary.sources.cckp_cmip6.parse import (
@@ -24,10 +27,12 @@ from climate_diary.sources.cckp_cmip6.parse import (
     cckp_path,
     parse_response,
 )
+from climate_diary.sources.cckp_era5 import SOURCE as ERA5_SOURCE
 from climate_diary.sources.download import CachedFile, cached_file, fetch_file
 from climate_diary.sources.gsoy import SOURCE as STATION_SOURCE
 from climate_diary.trends.method import TrendsError
-from climate_diary.trends.run import YEARLY, check_input
+from climate_diary.trends.run import REPORT as TRENDS_REPORT
+from climate_diary.trends.run import SERIES, SERIES_REPORT, YEARLY, check_input
 
 MEASUREMENT = "temperature.mean"
 CCKP_BASELINE = (1995, 2014)
@@ -54,6 +59,7 @@ SCHEMA = pl.Schema(
         "unit": pl.String,
         "cckp_anomaly": pl.Float64,
         "offset": pl.Float64,
+        "offset_source": pl.String,
         "offset_years": pl.Int16,
         "cckp_path": pl.String,
     }
@@ -81,6 +87,63 @@ def offsets(
             reason = TOO_FEW if shown.height else NO_SHOWN
             without[str(country)] = {"reason": reason, "shown_years": baseline.height}
     return found, without
+
+
+class Offset(NamedTuple):
+    value: float
+    years: int
+    source: str
+
+
+def headline_offsets(
+    station: pl.DataFrame, era5: pl.DataFrame, station_source: str
+) -> tuple[dict[str, Offset], dict[str, dict[str, object]]]:
+    """Per country, the offset of the series the site shows for its mean temperature, or
+    why that series gives none. The station series is shown where it has enough years for a
+    country page, or where ERA5 does not have the country; ERA5 everywhere else."""
+    mean = pl.col("measurement") == MEASUREMENT
+    page = set(
+        station.filter(mean & pl.col("shown"))
+        .group_by("country")
+        .len()
+        .filter(pl.col("len") >= SHOWN_YEARS_FOR_A_PAGE)["country"]
+    )
+    gridded = set(era5.filter(mean)["country"])
+    by_source = {station_source: offsets(station), ERA5_SOURCE: offsets(era5)}
+    found: dict[str, Offset] = {}
+    without: dict[str, dict[str, object]] = {}
+    for country in sorted(set(station.filter(mean)["country"]) | gridded):
+        source = ERA5_SOURCE if country in gridded - page else station_source
+        offset, why = by_source[source]
+        if country in offset:
+            found[country] = Offset(*offset[country], source)
+        else:
+            without[country] = {"series": source, **why[country]}
+    return found, without
+
+
+def _era5_input(data_dir: Path) -> tuple[dict[str, str], str]:
+    """The ERA5 yearly table, checked against the trends report and made from the series
+    table of the last `cckp-era5` run; returns its SHA-256 and ERA5's credit."""
+    yearly = YEARLY.format(source=ERA5_SOURCE)
+    series = SERIES.format(source=ERA5_SOURCE)
+    hint = f"run `climate-diary trends --source {ERA5_SOURCE}`"
+    try:
+        made, fetched = (
+            json.loads((data_dir / name.format(source=ERA5_SOURCE)).read_text("utf-8"))
+            for name in (TRENDS_REPORT, SERIES_REPORT)
+        )
+        expected = str(made["outputs"][yearly])
+        stale = made["inputs"][series] != fetched["outputs"][series]
+        credit = str(fetched["credit"])
+        matches = _digest((data_dir / yearly).read_bytes()) == expected
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise RunFailed(f"{yearly} or its run reports cannot be read; {hint}") from error
+    if not matches:
+        raise RunFailed(f"{data_dir / yearly} does not match its trends report; {hint}")
+    if stale:
+        raise RunFailed(f"{data_dir / yearly} is older than {series}; {hint}")
+    return {yearly: expected}, credit
 
 
 def _read(
@@ -166,7 +229,8 @@ def run(
     station_source: str = STATION_SOURCE,
 ) -> dict[str, object]:
     """Write `cckp_cmip6-country-projections.parquet` and `cckp_cmip6-report.json` into
-    `data_dir`, from its `<station_source>-country-yearly.parquet`.
+    `data_dir`, from its `<station_source>-country-yearly.parquet` and
+    `cckp_era5-country-yearly.parquet`.
 
     Raises DownloadError, RunFailed or OSError; the outputs are then unchanged.
     """
@@ -175,15 +239,20 @@ def run(
         inputs = check_input(data_dir, station_source)
     except TrendsError as error:
         raise RunFailed(str(error)) from error
-    yearly = pl.read_parquet(data_dir / YEARLY.format(source=station_source))
-    found, without = offsets(yearly)
+    era5_inputs, era5_credit = _era5_input(data_dir)
+    inputs |= era5_inputs
+    found, without = headline_offsets(
+        pl.read_parquet(data_dir / YEARLY.format(source=station_source)),
+        pl.read_parquet(data_dir / YEARLY.format(source=ERA5_SOURCE)),
+        station_source,
+    )
     answers, versions, fetched = _fetch_all(files_dir, cache_dir, offline)
 
     covered = set(answers[PERIODS[0]])
     unit = load_measurements()[MEASUREMENT].unit
     rows: list[tuple[object, ...]] = []
     for country in sorted(covered & found.keys()):
-        offset, years = found[country]
+        offset, years, source = found[country]
         for scenario in SCENARIOS:
             for period in PERIODS:
                 for percentile in PERCENTILES:
@@ -201,6 +270,7 @@ def run(
                             unit,
                             anomaly,
                             offset,
+                            source,
                             years,
                             cckp_path(period),
                         )
@@ -210,11 +280,15 @@ def run(
 
     table = pl.DataFrame(rows, schema=SCHEMA, orient="row", strict=True)
     accessed = f"accessed {fetched}" if fetched else "access date not recorded"
+    used = Counter(found[country].source for country in covered & found.keys())
+    credit = CREDIT.format(accessed=accessed)
+    if used[ERA5_SOURCE]:
+        credit = f"{credit} Re-base of some countries: {era5_credit}"
     report: dict[str, object] = {
         "source": SOURCE,
         "status": "complete",
         "licence": LICENCE,
-        "credit": CREDIT.format(accessed=accessed),
+        "credit": credit,
         "citation": CITATION,
         "measurement": MEASUREMENT,
         "station_source": station_source,
@@ -222,14 +296,19 @@ def run(
             "cckp": list(CCKP_BASELINE),
             "ours": [1991, 2020],
             "min_offset_years": MIN_OFFSET_YEARS,
+            "station_headline_min_shown_years": SHOWN_YEARS_FOR_A_PAGE,
         },
         "inputs": inputs,
         "fetched": fetched,
         "files": versions,
         "rows": table.height,
         "countries": table["country"].n_unique(),
+        "offset_sources": dict(sorted(used.items())),
         "countries_without_projection": [
-            {"country": country, **without.get(country, {"reason": NO_SERIES, "shown_years": 0})}
+            {
+                "country": country,
+                **without.get(country, {"series": None, "reason": NO_SERIES, "shown_years": 0}),
+            }
             for country in sorted(covered - found.keys())
         ],
         "countries_not_in_cckp": sorted(found.keys() - covered),

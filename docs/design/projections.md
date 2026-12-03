@@ -1,6 +1,6 @@
 # Projections per country from CCKP
 
-Design for CLIMATEDIARY-54. The choice of published CMIP6 projections over forecasts of
+Design for CLIMATEDIARY-54; the re-base with ERA5 is CLIMATEDIARY-60. The choice of published CMIP6 projections over forecasts of
 our own, the scenarios, the wording and the re-base rule are Dean's decision in
 CLIMATEDIARY-43, written up in [the projections research](../research/projections.md).
 The API and its licence are in [the datasets research](../research/datasets.md). This note
@@ -11,13 +11,14 @@ says how the pipeline gets the values and writes them. Drawing them is CLIMATEDI
 ```mermaid
 flowchart LR
   api["CCKP API<br/>CMIP6 tas anomalies<br/>against 1995–2014"] -->|"one call per period,<br/>all countries"| cache["Download cache"]
-  yearly["gsoy-country-yearly.parquet<br/>anomalies against 1991–2020"] --> offset["Offset per country:<br/>mean anomaly 1995–2014"]
+  yearly["gsoy- and cckp_era5-country-yearly.parquet<br/>anomalies against 1991–2020"] --> offset["Offset per country:<br/>mean anomaly 1995–2014<br/>of the series shown"]
   cache --> rebase["value = CCKP anomaly<br/>+ offset"]
   offset --> rebase
   rebase --> out["cckp_cmip6-country-projections.parquet<br/>cckp_cmip6-report.json"]
 ```
 
-`uv run climate-diary cckp-cmip6 --data-dir <dir>` runs it after `aggregate`. It is run by
+`uv run climate-diary cckp-cmip6 --data-dir <dir>` runs it after `aggregate` and
+[`trends --source cckp_era5`](country-trends.md#the-era5-series). It is run by
 hand when needed, not by the scheduled refresh: CCKP changes only when the World Bank
 publishes a new version. The code is in `pipeline/src/climate_diary/sources/cckp_cmip6/`.
 
@@ -63,7 +64,8 @@ Nothing is written, and the last outputs stay, if any answer:
 - has a value that is not a finite number between −10 and 25 °C, or a 10th percentile
   above the median, or a median above the 90th percentile.
 
-It also fails if the station table is missing or does not match its run report, or if no
+It also fails if the station table or the ERA5 yearly table is missing or does not match
+its run report, if the ERA5 yearly table is older than the ERA5 series table, or if no
 country gets a projection.
 
 ## Country codes
@@ -79,22 +81,35 @@ CCKP's anomalies are against 1995–2014, our series against 1991–2020. For ea
 
 > value = CCKP anomaly + offset
 
-where the offset is the mean of our shown `temperature.mean` anomalies (against
+where the offset is the mean of the shown `temperature.mean` anomalies (against
 1991–2020) of the years 1995–2014. It needs at least 14 of those 20 years (the 70 % rule
-of [the methodology](../design/methodology.md)). The same offset is added to every
+of [the methodology](methodology.md)). The same offset is added to every
 scenario, period and percentile of the country: moving the baseline does not change the
 spread between models.
 
-The series is that of the primary mean-temperature source, today GSOY
-([methodology](methodology.md), "When two sources give the same measurement");
-`--source` names another station source.
+The offset comes from the series the site shows for the country
+([methodology](methodology.md#mean-temperature-from-era5)), so that the projection joins
+the line drawn beside it (Dean, CLIMATEDIARY-60):
 
-A country without an offset gets no projection. ERA5's offset is not used in its place
-(CLIMATEDIARY-54). The report lists each such country with one reason:
+| The country's station series | Offset from |
+|---|---|
+| Has a country page series (at least 30 shown years) | The station series |
+| Has none, and ERA5 has the country | ERA5 |
+| Has none, and ERA5 does not have the country | The station series, as the site shows no other |
+
+The station series is that of the primary mean-temperature source, today GSOY
+([methodology](methodology.md), "When two sources give the same measurement");
+`--source` names another station source. The ERA5 offset is from our country average over
+the Natural Earth shapes, the series the site draws.
+
+The two are never swapped: a country that shows a station series with too few years in
+1995–2014 gets no projection, even though ERA5 has them. A country without an offset gets
+no projection. The report lists each such country with the series looked at (`series`,
+empty where there is none) and one reason:
 
 | Reason | When |
 |---|---|
-| `no mean temperature series` | The station table has no mean-temperature row for it |
+| `no mean temperature series` | Neither table has a mean-temperature row for it |
 | `no shown years` | It has rows, but none is shown (for example no 1991–2020 baseline) |
 | `fewer than 14 shown years in 1995–2014` | Too little of the CCKP baseline period; the count is given |
 
@@ -117,12 +132,14 @@ percentile:
 | `value` | float64 | Anomaly against 1991–2020, in `unit` |
 | `unit` | string | `°C` |
 | `cckp_anomaly` | float64 | CCKP's anomaly against 1995–2014 |
-| `offset` | float64 | Our observed mean anomaly of 1995–2014 against 1991–2020 |
+| `offset` | float64 | Mean anomaly of 1995–2014 against 1991–2020 in the series shown |
+| `offset_source` | string | The series that gave the offset: the station source (`gsoy`) or `cckp_era5` |
 | `offset_years` | int16 | Shown years behind the offset |
 | `cckp_path` | string | The CCKP dataset path the value came from |
 
-`cckp_cmip6-report.json` has the source's licence, credit and citation; the station source
-and the station table's SHA-256 (`inputs`); each answer's path, SHA-256 and time fetched
+`cckp_cmip6-report.json` has the source's licence, credit (with ERA5's where it gave an
+offset) and citation; the station source and both yearly tables' SHA-256 (`inputs`); the
+number of countries per offset series (`offset_sources`); each answer's path, SHA-256 and time fetched
 (`files`); the date fetched (empty with `--files`); counts; the countries without a
 projection; and the table's SHA-256 (`outputs`). As in the other stages, the new table and
 report are written to temporary files first; the old report is then removed, and the new
@@ -130,10 +147,12 @@ one moved in last.
 
 ## First run
 
-On 2026-12-03, with the station series of that day: CCKP gave 246 areas; 45 got a
-projection (2,700 values). 119 had station rows but no shown year, 80 no mean-temperature
-row (Kosovo among them) and 2 too few shown years in 1995–2014. Coverage follows the
-station series: a homogenised station source or an ERA5 offset would raise it.
+On 2026-12-03, with the station and ERA5 series of that day: CCKP gave 246 areas; 244 got
+a projection (14,640 values), 45 re-based with the station series and 199 with ERA5.
+Ireland shows its station series, which has 12 shown years in 1995–2014; Kosovo is in
+neither series. The ERA5 offsets of all countries run from −0.20 to +0.18 °C. In the 45
+countries re-based with stations, ERA5's offset would differ by 0.03 °C in the median
+and 0.26 °C at most.
 
 ## Credit
 

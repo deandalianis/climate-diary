@@ -148,8 +148,9 @@ the comparison are described in
 The `cckp-cmip6` command asks the World Bank Climate Change Knowledge Portal's API for the
 CMIP6 mean temperature anomalies of every country (four 20-year periods, five scenarios,
 median and 10th and 90th percentile across models), re-bases them from 1995–2014 to
-1991–2020 with the observed mean of `gsoy-country-yearly.parquet` (checked against its
-report) and writes `cckp_cmip6-country-projections.parquet` and `cckp_cmip6-report.json`
+1991–2020 with the mean of the series each country shows (`gsoy-country-yearly.parquet`,
+else `cckp_era5-country-yearly.parquet` from `trends --source cckp_era5`; both checked
+against their reports) and writes `cckp_cmip6-country-projections.parquet` and `cckp_cmip6-report.json`
 (dataset paths, date fetched, licence, credit, and the countries without a projection with
 the reason). It is run on demand. It exits with code 1 and writes nothing if an answer is
 empty, incomplete or implausible. `--source` names another station source;

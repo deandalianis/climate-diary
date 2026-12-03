@@ -96,14 +96,16 @@ for every file (CLIMATEDIARY-49).
 - A **file** names the sources it is made from and carries every licence of those
   sources; all of them apply. `commercial_use` is false as soon as one of them forbids it.
   The manifest holds these on the file's entry, not only on its sources, so that a file
-  may carry other licences than another file of the same source: CLIMATEDIARY-62 puts the
-  ECA&D and non-US synoptic values in files of their own.
+  may carry other licences than another file of the same source.
+- A file that holds **restricted values** of a station source, or is computed from one,
+  lists that source in `restricted` and carries its `restricted_licences` as well
+  ("Restricted values" below).
 
 | Licence ID | Sources carrying it | Commercial use |
 |---|---|---|
 | `ncei` (no licence stated) | `gsoy`, `ghcnm` | yes |
-| `ecad` (non-commercial research and education; flag `E`) | `gsoy`, `ghcnm` | no |
-| `ncei-synoptic` (WMO Resolution 40 notice: not for commercial use or passing on; GSOY flags `S` and `2`, GHCN-Monthly flag `S`, stations outside the United States) | `gsoy`, `ghcnm` | no |
+| `ecad` (non-commercial research and education; flag `E`) | restricted values of `gsoy`, `ghcnm` | no |
+| `ncei-synoptic` (WMO Resolution 40 notice: not for commercial use or passing on; GSOY flags `S` and `2`, GHCN-Monthly flag `S`, stations outside the United States) | restricted values of `gsoy`, `ghcnm` | no |
 | `ghcnm-unchecked` (GHCN-Monthly collections whose terms have not been checked) | `ghcnm` | no |
 | `eccc` (Environment Canada end-use licence; flag `C`) | `gsoy`, `ghcnm` | yes |
 | `cocorahs` (CC BY 4.0; flag `N`) | `gsoy` | yes |
@@ -111,11 +113,6 @@ for every file (CLIMATEDIARY-49).
 | `nsidc` (citation required) | `nsidc_sea_ice` | yes |
 | `cc-by-4.0` | `cckp_era5` | yes |
 | `natural-earth` (public domain) | `naturalearth` | yes |
-
-The set does not yet keep the restricted values apart ([methodology](methodology.md),
-"Station sources and their terms"), so until CLIMATEDIARY-62 every file made from GSOY or
-GHCN-Monthly carries the non-commercial licences, also a country's file that happens to
-hold no such value. No data release goes out before then.
 
 A station source carries the licence of every supplier whose terms were read and whose
 values it holds ([station source terms](../research/station-source-terms.md)): in
@@ -131,11 +128,55 @@ of them from the ISTI databank, carry no researched terms. Some letters also mea
 collection than in GHCN-Daily (`1` Brazil, `m` ISTI Mexico, `8` raw Canadian data). Some may
 be for non-commercial research only (SACA&D, flag `:`, is), so until CLIMATEDIARY-68 checks
 them, `ghcnm` carries `ghcnm-unchecked`, which forbids commercial use. It keeps every
-GHCN-Monthly file restricted even once CLIMATEDIARY-62 has moved the ECA&D and synoptic
-values out.
+GHCN-Monthly file from commercial use even though the ECA&D and synoptic values are in
+files of their own.
 
 The release notes give each source's citation beside its licence, since several licences
-ask for one.
+ask for one, and name every supplier of a station source with its terms.
+
+### Restricted values
+
+Values from ECA&D, and from synoptic summaries of stations outside the United States, are
+published, but only in files of their own under their own terms, never in a file that
+holds none ([methodology](methodology.md), "Station sources and their terms"; Dean,
+CLIMATEDIARY-52). The code is `publish/restricted.py`.
+
+- **Which values.** `publish/suppliers.json` lists the suppliers of each station source
+  by source flag, with their licences and terms in words (the manifest's `suppliers`).
+  A supplier marked `restricted` makes a value restricted `everywhere` (ECA&D, flag `E`)
+  or at stations `outside_us` (synoptic summaries: GSOY `S` and `2`, GHCN-Monthly `S`).
+  A station is in the United States when its GHCN ID starts with `US` (the 50 states;
+  territories such as Puerto Rico have codes of their own and count as outside). GSOY
+  gives one flag per value, the most frequent among the days behind it
+  ([station source terms](../research/station-source-terms.md)); a GHCN-Monthly value
+  is restricted when any of its twelve months has such a flag. A value without a flag
+  is not restricted.
+- **Which series.** A station-derived country series combines its source's used values
+  at the stations assigned to the country, so a series with one used restricted value is
+  restricted as a whole: every year of it, its decades, normals and trends. There is no
+  second series without those stations. A value the quality rules dropped restricts no
+  series, but its station-year row is restricted.
+- **Tables.** Each table of values has a restricted counterpart, `<table>-restricted.parquet`,
+  with the same columns: `station-years` row by row, `country-series`, `country-decadal`
+  and `country-trends` series by series. The free table holds none of those rows.
+  `stations.parquet` holds names, places and year ranges, no values, and is not split.
+- **Site files.** The site reads one file per country and measurement map, so these are
+  not split: a series file that shows a restricted series, a comparison line of one or
+  the shown years of a missing primary series, a map with a country whose series is
+  restricted, and `countries.json` (statuses and shown years) when any series it
+  describes is restricted, list the sources in `restricted`. `measurements.json` holds
+  no values and is never restricted. The site can tell these files apart by `restricted`
+  or by their licences; it shows them as before.
+- **Licences.** `sources.json` gives each station source `licences`, which every file of
+  it carries, and `restricted_licences` (`ecad`, `ncei-synoptic`), which only files that
+  list it in `restricted` carry. A file lists the restricted licences of every station
+  source in its `restricted`, not only those of the suppliers it holds. The release
+  refuses a manifest where a table without `-restricted` in its name lists a source in
+  `restricted`.
+
+On the GSOY archive of 2026-11-28 about 2.6 million values are flagged `E` and most of
+Europe's series rest on some ([station source terms](../research/station-source-terms.md)),
+so most European series are restricted, and so is every map that shows one of them.
 
 The sources of a file:
 
@@ -145,9 +186,9 @@ The sources of a file:
 | `map/<measurement>.json` | The source of every country on it (for an empty map, of the measurement's station series), and `naturalearth` |
 | `countries.json` | The sources of the series the site shows, the station sources (station counts) and `naturalearth` |
 | `measurements.json` | Every source with a country series |
-| `tables/station-years.parquet` | The station sources |
-| `tables/stations.parquet`, `country-decadal.parquet`, `country-trends.parquet` | The station sources and `naturalearth` |
-| `tables/country-series.parquet` | Every source with a country series, and `naturalearth` |
+| `tables/station-years.parquet` and `-restricted` | The station sources |
+| `tables/stations.parquet`, `country-decadal.parquet`, `country-trends.parquet` and their `-restricted` | The station sources and `naturalearth` |
+| `tables/country-series.parquet` and `-restricted` | Every source with a country series, and `naturalearth` |
 
 `manifest.json` itself is the list of the set and has no entry in it.
 
@@ -167,9 +208,13 @@ data/publish/2026.11.28/
   map/<measurement>.json    one per measurement with country values
   tables/stations.parquet
   tables/station-years.parquet
+  tables/station-years-restricted.parquet
   tables/country-series.parquet
+  tables/country-series-restricted.parquet
   tables/country-decadal.parquet
+  tables/country-decadal-restricted.parquet
   tables/country-trends.parquet
+  tables/country-trends-restricted.parquet
 ```
 
 Codes are ISO 3166-1 alpha-3 for countries and the reserved codes for areas that are not
@@ -195,9 +240,9 @@ still says which set it belongs to.
 | `generated_at` | UTC time of the run, `2026-12-03T10:15:00Z`; the only field that differs between two runs on the same inputs |
 | `pipeline` | `version` (the package's), `commit` (Git commit, `null` if unknown) and `dirty` (uncommitted changes under `pipeline/`) |
 | `licences` | Every licence the sources carry: `id`, `name`, `url`, `commercial_use` and `conditions` ("Licences") |
-| `sources` | One entry per source: `id`, `name`, `licence` (its terms in words), `licences` (IDs), `credit`, `citation` (or `null`), `date` (`YYYY-MM-DD` of its newest file, or `null`), and `files`: each file's name, URL, `last_modified`, `etag`, size and SHA-256 as its run report gives them |
+| `sources` | One entry per source: `id`, `name`, `licence` (its terms in words), `licences` (IDs), `restricted_licences` (IDs carried only by files holding its restricted values), `suppliers` (station sources: `name`, `flags`, `restricted`, `licences`, `terms` of each supplier, "None found" where none were; empty for other sources), `credit`, `citation` (or `null`), `date` (`YYYY-MM-DD` of its newest file, or `null`), and `files`: each file's name, URL, `last_modified`, `etag`, size and SHA-256 as its run report gives them |
 | `measurements` | Every measurement in the set: `id`, `name`, `unit`, `anomaly_unit` (`null` when there are no anomalies), and `decimals`, `anomaly_decimals` and `trend_decimals` as in "Rounding" |
-| `files` | Every other file of the set: `path` (relative, `/` separators), `bytes`, `sha256`, `sources` (IDs it is made from), `licences` (IDs that apply to it) and `commercial_use`, sorted by path |
+| `files` | Every other file of the set: `path` (relative, `/` separators), `bytes`, `sha256`, `sources` (IDs it is made from), `restricted` (IDs whose restricted values it holds or is computed from; empty for none), `licences` (IDs that apply to it) and `commercial_use`, sorted by path |
 
 Sources are the station sources `gsoy` (NOAA NCEI GSOY) and `ghcnm` (NOAA NCEI
 GHCN-Monthly), both required, every source with a `<source>-country-series.parquet`
@@ -300,7 +345,8 @@ not mixed; the map colours such a country "no map value" from its `source` in
 ### Parquet tables
 
 For downloads and analysis (CLIMATEDIARY-38). All are sorted by their key and rounded as
-above.
+above. The rows that hold or are computed from restricted values are in the
+`-restricted` table of the same columns ("Restricted values").
 
 | File | Rows | Columns |
 |---|---|---|
@@ -337,8 +383,9 @@ releases). It:
    tagged at the manifest's commit, which must be on GitHub;
 5. creates the release with the assets `manifest.json`, `site-data.zip` and each Parquet
    table, and notes listing the sources and their versions, the licences of each asset
-   (`site-data.zip` those of all its JSON files), which assets are not for commercial use,
-   and what each licence asks.
+   (`site-data.zip` those of all its JSON files), which assets are not for commercial use
+   and which hold restricted values, every supplier of the station sources with its
+   terms, and what each licence asks.
 
 `--dry-run` does steps 1 to 3 and prints the `gh` command instead of running it. Release
 assets are limited to 2 GiB each, with no stated limit on total size or bandwidth
@@ -351,6 +398,12 @@ release.
 
 ## Decisions
 
+- 2026-12-03, CLIMATEDIARY-62: restricted values (ECA&D, non-US synoptic summaries) and
+  every series computed from one go to `-restricted` tables, and site files that hold
+  them say so in `restricted`; a series with one such value is restricted as a whole.
+  The new manifest fields leave `schema_version` at 1: no release is published. The
+  release `data-2026.12.02` was deleted before this split, and its tag remains, so the
+  next release takes another version.
 - 2026-12-03, CLIMATEDIARY-49: the manifest states the licences of every file, derived
   from the file's sources. Adding these fields leaves `schema_version` at 1: no release
   had been published. Dean decided that GHCN-Monthly carries `ghcnm-unchecked` (not for

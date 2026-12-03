@@ -361,6 +361,8 @@ export function manifestOf(bytes, schemaVersion = 1) {
         name: "Sample data, made up for development and tests",
         licence: "MIT, as the rest of the repository",
         licences: [SAMPLE_LICENCE],
+        restricted_licences: [],
+        suppliers: [],
         credit: "Sample data made up by a formula; these are not climate records",
         citation: null,
         date: null,
@@ -371,6 +373,8 @@ export function manifestOf(bytes, schemaVersion = 1) {
         name: "Sample gridded data, made up for development and tests",
         licence: "MIT, as the rest of the repository",
         licences: [SAMPLE_LICENCE],
+        restricted_licences: [],
+        suppliers: [],
         credit: "Sample data made up by a formula; these are not climate records",
         citation: null,
         date: null,
@@ -395,6 +399,7 @@ export function manifestOf(bytes, schemaVersion = 1) {
         sources: b.toString("utf8").includes(`"source":"${SAMPLE_COMPARISON}"`)
           ? [SAMPLE_SOURCE, SAMPLE_COMPARISON]
           : [SAMPLE_SOURCE],
+        restricted: [],
         licences: [SAMPLE_LICENCE],
         commercial_use: true,
       }))

@@ -106,9 +106,37 @@ def _asset_licences(manifest: dict) -> list[str]:
         line = f"- `{asset}`: {'; '.join(names[i] for i in ids)}."
         if not all(entry["commercial_use"] for entry in entries):
             line += " **Not for commercial use.**"
+        held = sorted({source for entry in entries for source in entry["restricted"]})
+        if held and asset != SITE_ZIP:
+            line += f" **Restricted:** holds restricted values of {', '.join(held)}."
         if asset == SITE_ZIP:
-            line += " Its files differ: `manifest.json` gives the licences of each."
+            line += " Its files differ: `manifest.json` gives the licences of each"
+            line += ", and marks those that hold restricted values (`restricted`)." if held else "."
         lines.append(line)
+    return lines
+
+
+RESTRICTED_NOTE = (
+    "Restricted values. Values from the European Climate Assessment & Dataset (ECA&D), and "
+    "from synoptic summaries of stations outside the United States, may not be used "
+    "commercially. They, and every series, decade and trend computed from one of them, are "
+    "only in the files marked restricted: the Parquet tables whose names end in "
+    "`-restricted`, and the JSON files `manifest.json` marks so (`restricted`). Those files "
+    "carry the licences below for these values as well; ECA&D's asks for its citation. No "
+    "other file holds such a value. A series with one restricted value is restricted as a "
+    "whole."
+)
+
+
+def _suppliers(source: dict) -> list[str]:
+    """One line per supplier of a station source: its flags and its terms."""
+    lines = []
+    for supplier in source.get("suppliers", []):
+        flags = " ".join(f"`{flag}`" for flag in supplier["flags"])
+        flags = f"flags {flags}" if flags else "no flag of its own"
+        lines.append(f"  - {supplier['name']} ({flags}): {supplier['terms']}.")
+    if lines:
+        lines.insert(0, "  Suppliers of its values, by source flag, and their terms:")
     return lines
 
 
@@ -125,10 +153,13 @@ def notes(manifest: dict) -> str:
         lines.append(
             f"- {source['name']}{date}. {source['credit']}. Licence: {source['licence']}.{cite}"
         )
+        lines += _suppliers(source)
     lines += [
         "",
         "Licences. The code is MIT; the data is not: each file keeps the terms of its "
         "sources, and every licence listed for a file applies to it.",
+        "",
+        RESTRICTED_NOTE,
         "",
         *_asset_licences(manifest),
         "",

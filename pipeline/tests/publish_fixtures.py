@@ -22,14 +22,22 @@ GSOY_LAST_MODIFIED = "Fri, 28 Nov 2026 06:12:00 GMT"
 GHCNM_LAST_MODIFIED = "Thu, 27 Nov 2026 01:16:35 GMT"
 GHCNM_SML_YEARS = range(2000, 2021)  # too short for a page series: GSOY stands in
 GML_LAST_MODIFIED = "Mon, 01 Jun 2026 10:00:00 GMT"
+# BIG mixes restricted and other values: one ECA&D precipitation total at B1, the rest
+# from US networks. SML's GHCN-Monthly series has one synoptic month at S1 (not in the US).
+RESTRICTED_GSOY = ("B1", 1990)
+RESTRICTED_GHCNM = ("S1", 2005)
 
 
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _observation(station, year, measurement, value, unit, quality="used", source="gsoy"):
-    return {
+def _observation(
+    station, year, measurement, value, unit, quality="used", source="gsoy", flag="0", months=None
+):
+    """One row of a quality table. GSOY gives one source flag; GHCN-Monthly three
+    attribute characters a month, the source flag last."""
+    row = {
         "source": source,
         "station": station,
         "year": year,
@@ -38,6 +46,13 @@ def _observation(station, year, measurement, value, unit, quality="used", source
         "unit": unit,
         "quality": quality,
     }
+    if source == "gsoy":
+        row["source_flag"] = flag
+    else:
+        months = months or [flag] * 12
+        row["source_flag"] = months[0] if len(set(months)) == 1 else None
+        row["attributes"] = "".join(f"  {month}" for month in months)
+    return row
 
 
 def _write_json(path: Path, document: object) -> None:
@@ -57,20 +72,40 @@ def write_stage_outputs(out: Path, *, gsoy_last_modified: str | None = GSOY_LAST
         if year in GHCNM_SML_YEARS:
             adjusted.append(("S1", 25.5))
         monthly += [
-            _observation(station, year, "temperature.mean", base + warm, "°C", source="ghcnm")
+            _observation(
+                station,
+                year,
+                "temperature.mean",
+                base + warm,
+                "°C",
+                source="ghcnm",
+                flag="W",
+                # One month of a synoptic summary outside the United States
+                months=["W"] * 5 + ["S"] + ["W"] * 6
+                if (station, year) == RESTRICTED_GHCNM
+                else None,
+            )
             for station, base in adjusted
         ]
         for i, station in enumerate(("B1", "B2", "B3")):
             rows.append(_observation(station, year, "temperature.mean", 10.0 + i + warm, "°C"))
             rows.append(
-                _observation(station, year, "precipitation.total", 500.0 * (i + 1) + year % 7, "mm")
+                _observation(
+                    station,
+                    year,
+                    "precipitation.total",
+                    500.0 * (i + 1) + year % 7,
+                    "mm",
+                    flag="E" if (station, year) == RESTRICTED_GSOY else "0",
+                )
             )
             rows.append(_observation(station, year, "days.min_at_most_-17.8c", 0.0, "days"))
             if year >= 1995:  # too short a record for a page series
                 rows.append(
                     _observation(station, year, "degree_days.heating", 2000.0 + year % 5, "°C days")
                 )
-    rows.append(_observation("S1", 2021, "temperature.mean", 99.0, "°C", "out_of_bounds"))
+    # Restricted, but dropped by the quality rules: in the restricted station years only
+    rows.append(_observation("S1", 2021, "temperature.mean", 99.0, "°C", "out_of_bounds", flag="E"))
     pl.DataFrame(rows).write_parquet(out / "gsoy-quality.parquet")
     _write_json(
         out / "gsoy-report.json",

@@ -16,6 +16,7 @@ from climate_diary.__main__ import main
 from climate_diary.publish import licences, site
 from climate_diary.publish import run as publish_run
 from climate_diary.publish.inputs import PublishError
+from climate_diary.publish.restricted import is_restricted, listed_suppliers
 from climate_diary.publish.run import MAP_LIMIT_GZIP_BYTES, run
 from climate_diary.publish.tables import round_by_unit
 from climate_diary.trends.run import run as trends_run
@@ -84,9 +85,13 @@ def test_folder_has_the_layout_of_the_contract(published: Path) -> None:
         "series/NON.json",
         "series/SML.json",
         "series/WLD.json",
+        "tables/country-decadal-restricted.parquet",
         "tables/country-decadal.parquet",
+        "tables/country-series-restricted.parquet",
         "tables/country-series.parquet",
+        "tables/country-trends-restricted.parquet",
         "tables/country-trends.parquet",
+        "tables/station-years-restricted.parquet",
         "tables/station-years.parquet",
         "tables/stations.parquet",
     ]
@@ -214,6 +219,7 @@ def test_parquet_tables_join_station_and_source_series(published: Path) -> None:
     assert set(trends["r1"].drop_nulls()) == {0.123} and set(trends["n_eff"].drop_nulls()) == {41.2}
     years = pl.read_parquet(published / "tables/station-years.parquet")
     assert "quality" in years.columns and set(years["source"]) == {"ghcnm", "gsoy"}
+    assert "restricted" not in years.columns
 
 
 def test_two_runs_give_identical_bytes_apart_from_the_run_time(
@@ -534,10 +540,15 @@ def test_every_file_has_the_licences_of_its_sources(published: Path) -> None:
     manifest = read(published, "manifest.json")
     licences = {licence["id"]: licence for licence in manifest["licences"]}
     sources = {source["id"]: source["licences"] for source in manifest["sources"]}
-    assert set(licences) == {i for ids in sources.values() for i in ids}
+    held = {source["id"]: source["restricted_licences"] for source in manifest["sources"]}
+    assert set(licences) == {i for ids in (*sources.values(), *held.values()) for i in ids}
     for entry in manifest["files"]:
         assert entry["sources"] and set(entry["sources"]) <= set(sources), entry["path"]
-        expected = sorted({i for source in entry["sources"] for i in sources[source]})
+        assert set(entry["restricted"]) <= set(entry["sources"]), entry["path"]
+        expected = sorted(
+            {i for source in entry["sources"] for i in sources[source]}
+            | {i for source in entry["restricted"] for i in held[source]}
+        )
         assert entry["licences"] == expected, entry["path"]
         commercial = all(licences[i]["commercial_use"] for i in expected)
         assert entry["commercial_use"] is commercial, entry["path"]
@@ -556,42 +567,163 @@ def test_each_file_names_the_sources_it_is_made_from(published: Path) -> None:
     assert sources["map/degree_days.heating.json"] == ["gsoy", "naturalearth"]  # empty map
     assert sources["countries.json"] == everything
     assert sources["measurements.json"] == ["cckp_era5", "ghcnm", "gsoy", "noaa_gml"]
-    assert sources["tables/country-series.parquet"] == everything
     assert sources["tables/stations.parquet"] == stations
-    assert sources["tables/station-years.parquet"] == ["ghcnm", "gsoy"]
-    assert sources["tables/country-decadal.parquet"] == stations
-    assert sources["tables/country-trends.parquet"] == stations
+    for suffix in ("", "-restricted"):
+        assert sources[f"tables/country-series{suffix}.parquet"] == everything
+        assert sources[f"tables/station-years{suffix}.parquet"] == ["ghcnm", "gsoy"]
+        assert sources[f"tables/country-decadal{suffix}.parquet"] == stations
+        assert sources[f"tables/country-trends{suffix}.parquet"] == stations
 
 
 def test_files_holding_station_values_are_not_free_for_commercial_use(published: Path) -> None:
-    """Until ECA&D and non-US synoptic values have files of their own (CLIMATEDIARY-62)."""
     files = _files(published)
     assert files["series/WLD.json"]["commercial_use"] is True
     assert files["series/WLD.json"]["licences"] == ["noaa-gml"]
     assert files["series/NON.json"]["commercial_use"] is True
     assert files["series/NON.json"]["licences"] == ["cc-by-4.0", "natural-earth"]
     assert files["series/BIG.json"]["commercial_use"] is False
+    # Every file of GHCN-Monthly until its collections are checked (CLIMATEDIARY-68)
     assert files["tables/station-years.parquet"]["licences"] == [
         "cocorahs",
-        "ecad",
         "eccc",
         "ghcnm-unchecked",
         "ncei",
-        "ncei-synoptic",
     ]
     sources = {s["id"]: s for s in read(published, "manifest.json")["sources"]}
-    assert sources["gsoy"]["licences"] == ["cocorahs", "ecad", "eccc", "ncei", "ncei-synoptic"]
-    # GHCN-Monthly's flag S is the Global Summary of the Day too; it has no CoCoRaHS values
-    assert sources["ghcnm"]["licences"] == [
-        "ecad",
-        "eccc",
-        "ghcnm-unchecked",
-        "ncei",
-        "ncei-synoptic",
-    ]
+    assert sources["gsoy"]["licences"] == ["cocorahs", "eccc", "ncei"]
+    assert sources["ghcnm"]["licences"] == ["eccc", "ghcnm-unchecked", "ncei"]
+    # GHCN-Monthly's flag S is the Global Summary of the Day too
+    for source in ("ghcnm", "gsoy"):
+        assert sources[source]["restricted_licences"] == ["ecad", "ncei-synoptic"]
+    assert sources["noaa_gml"]["restricted_licences"] == []
     assert "Free to use" not in sources["gsoy"]["licence"]
-    # A GHCN-Monthly-only file is restricted as well
     assert files["series/SML.json"]["commercial_use"] is False
+
+
+RESTRICTED_LICENCES = {"ecad", "ncei-synoptic"}
+
+
+def test_restricted_values_are_only_in_files_marked_restricted(published: Path) -> None:
+    """BIG has a restricted precipitation series (one ECA&D value at B1) beside unrestricted
+    ones; SML's GHCN-Monthly series holds one synoptic month of a station outside the US."""
+    files = _files(published)
+    for path, entry in files.items():
+        carries = RESTRICTED_LICENCES & set(entry["licences"])
+        assert bool(carries) is bool(entry["restricted"]), path
+        if entry["restricted"]:
+            assert entry["commercial_use"] is False, path
+    restricted = {path: entry["restricted"] for path, entry in files.items() if entry["restricted"]}
+    assert restricted == {
+        "countries.json": ["gsoy"],
+        "map/precipitation.total.json": ["gsoy"],
+        "series/BIG.json": ["gsoy"],
+        "series/SML.json": ["ghcnm"],  # why GSOY stands in: GHCN-Monthly's shown years
+        "tables/country-decadal-restricted.parquet": ["ghcnm", "gsoy"],
+        "tables/country-series-restricted.parquet": ["ghcnm", "gsoy"],
+        "tables/country-trends-restricted.parquet": ["ghcnm", "gsoy"],
+        "tables/station-years-restricted.parquet": ["ghcnm", "gsoy"],
+    }
+
+
+def test_a_series_with_one_restricted_value_is_restricted_as_a_whole(published: Path) -> None:
+    key = ["source", "country", "measurement"]
+    for name in ("country-series", "country-decadal", "country-trends"):
+        free = pl.read_parquet(published / f"tables/{name}.parquet")
+        kept = pl.read_parquet(published / f"tables/{name}-restricted.parquet")
+        assert free.join(kept.select(key).unique(), on=key, how="semi").is_empty(), name
+        assert free.schema == kept.schema, name
+    kept = pl.read_parquet(published / "tables/country-series-restricted.parquet")
+    assert kept.select(key).unique().sort(key).rows() == [
+        ("ghcnm", "SML", "temperature.mean"),
+        ("gsoy", "BIG", "precipitation.total"),
+    ]
+    big = kept.filter(pl.col("country") == "BIG")
+    assert big["year"].to_list() == list(range(1961, 2021))  # every year, not only 1990
+    free = pl.read_parquet(published / "tables/country-series.parquet")
+    big = free.filter((pl.col("country") == "BIG") & (pl.col("source") == "gsoy"))
+    assert "temperature.mean" in set(big["measurement"])  # BIG's other series stay free
+    assert "precipitation.total" not in set(big["measurement"])
+    trends = pl.read_parquet(published / "tables/country-trends-restricted.parquet")
+    assert set(trends["measurement"]) == {"precipitation.total", "temperature.mean"}
+
+
+def test_station_years_are_split_value_by_value(stage_outputs: Path, published: Path) -> None:
+    free = pl.read_parquet(published / "tables/station-years.parquet")
+    kept = pl.read_parquet(published / "tables/station-years-restricted.parquet")
+    assert free.schema == kept.schema
+    rows = kept.select("source", "station", "year", "measurement", "quality").sort("source").rows()
+    assert rows == [
+        ("ghcnm", "S1", 2005, "temperature.mean", "used"),
+        ("gsoy", "B1", 1990, "precipitation.total", "used"),
+        ("gsoy", "S1", 2021, "temperature.mean", "out_of_bounds"),
+    ]
+    every = sum(
+        pl.read_parquet(stage_outputs / f"{source}-quality.parquet").height
+        for source in ("ghcnm", "gsoy")
+    )
+    assert free.height + kept.height == every
+    b1 = free.filter((pl.col("station") == "B1") & (pl.col("measurement") == "precipitation.total"))
+    assert 1990 not in set(b1["year"]) and 1991 in set(b1["year"])
+
+
+@pytest.mark.parametrize(
+    ("source", "station", "flags", "restricted"),
+    [
+        ("gsoy", "GM000010147", ["E"], True),
+        ("gsoy", "USW00094728", ["E"], True),  # ECA&D's terms hold everywhere
+        ("gsoy", "JA000047662", ["S"], True),
+        ("gsoy", "JA000047662", ["2"], True),
+        ("gsoy", "USW00094728", ["S"], False),  # US government data
+        ("gsoy", "RQW00011641", ["S"], True),  # Puerto Rico: not one of the 50 states
+        ("gsoy", "JA000047662", ["I"], False),  # no terms found: on NOAA's statement
+        ("gsoy", "JA000047662", [None], False),
+        ("ghcnm", "GM000010147", ["W"] * 11 + ["E"], True),
+        ("ghcnm", "JA000047662", ["S"] + ["W"] * 11, True),
+        ("ghcnm", "USW00094728", ["S"] * 12, False),
+        ("ghcnm", "AR000087860", ["2"] * 12, False),  # an Argentine collection, not synoptic
+        ("ghcnm", "JA000047662", [" "] * 12, False),
+    ],
+)
+def test_which_values_are_restricted(
+    source: str, station: str, flags: list[str | None], restricted: bool
+) -> None:
+    if source == "gsoy":
+        row = {"station": [station], "source_flag": flags}
+    else:
+        row = {"station": [station], "attributes": ["".join(f"  {f}" for f in flags)]}
+    table = pl.DataFrame(row, schema=dict.fromkeys(row, pl.String))
+    marked = table.select(is_restricted(source, table.columns))
+    assert marked.to_series().to_list() == [restricted]
+
+
+def test_a_quality_table_without_source_flags_is_refused() -> None:
+    with pytest.raises(PublishError, match="source_flag"):
+        is_restricted("gsoy", ["station", "value"])
+    with pytest.raises(PublishError, match="attributes"):
+        is_restricted("ghcnm", ["station", "source_flag"])
+    with pytest.raises(PublishError, match="elsewhere"):
+        is_restricted("elsewhere", ["station"])
+
+
+def test_suppliers_and_source_licences_agree() -> None:
+    """Each station supplier is named with its terms; the licences of the restricted
+    suppliers are the source's restricted licences, the others among its own."""
+    texts = licences.source_texts()
+    for source in ("gsoy", "ghcnm"):
+        suppliers = listed_suppliers(source)
+        assert all(s["name"] and s["terms"] for s in suppliers), source
+        flags = [flag for s in suppliers for flag in s["flags"]]
+        assert len(flags) == len(set(flags)), source
+        held = {i for s in suppliers if s["restricted"] for i in s["licences"]}
+        assert sorted(held) == texts[source]["restricted_licences"], source
+        rest = {i for s in suppliers if not s["restricted"] for i in s["licences"]}
+        assert rest <= set(texts[source]["licences"]), source
+        assert not held & set(texts[source]["licences"]), source
+        assert not any(licences.definitions()[i]["commercial_use"] for i in held)
+    gsoy = {flag for s in listed_suppliers("gsoy") for flag in s["flags"]}
+    # The 34 flags of docs/research/station-source-terms.md, "Counts"
+    assert gsoy == set("0aEICm67rNTUWXsSGZRQK12BHfFbzMudAD")
+    assert listed_suppliers("noaa_gml") == []
 
 
 def test_every_source_text_names_defined_licences() -> None:
@@ -616,3 +748,19 @@ def test_a_file_may_not_name_a_source_the_manifest_lacks() -> None:
         licences.file_terms({"nowhere"}, {"gsoy": ["ncei"]})
     with pytest.raises(PublishError, match="no source"):
         licences.file_terms(set(), {"gsoy": ["ncei"]})
+
+
+def test_restricted_values_need_a_source_and_its_licences() -> None:
+    with pytest.raises(PublishError, match="not its sources"):
+        licences.file_terms({"gsoy"}, {"gsoy": ["ncei"]}, restricted={"ghcnm"})
+    with pytest.raises(PublishError, match="no licence for them"):
+        licences.file_terms({"gsoy"}, {"gsoy": ["ncei"]}, restricted={"gsoy"})
+    terms = licences.file_terms(
+        {"gsoy"}, {"gsoy": ["ncei"]}, restricted={"gsoy"}, restricted_licences={"gsoy": ["ecad"]}
+    )
+    assert terms == {
+        "sources": ["gsoy"],
+        "restricted": ["gsoy"],
+        "licences": ["ecad", "ncei"],
+        "commercial_use": False,
+    }

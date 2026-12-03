@@ -74,6 +74,26 @@ export interface Manifest {
        */
       licence: string;
       licences: LicenceIds;
+      /**
+       * Licence IDs that only the source's restricted values carry (non-commercial supplier terms); they apply to a file that lists the source in `restricted`
+       */
+      restricted_licences: LicenceId[];
+      /**
+       * Station sources: every supplier of their values, named with its terms or "none found"; empty for other sources
+       */
+      suppliers: {
+        name: string;
+        /**
+         * The source flags of its values; empty for values without one or for every flag not listed elsewhere
+         */
+        flags: string[];
+        /**
+         * Where its values are restricted: everywhere, at stations outside the United States, or nowhere (null)
+         */
+        restricted: null | "everywhere" | "outside_us";
+        licences: LicenceId[];
+        terms: string;
+      }[];
       credit: string;
       citation: string | null;
       /**
@@ -97,6 +117,26 @@ export interface Manifest {
        */
       licence: string;
       licences: LicenceIds;
+      /**
+       * Licence IDs that only the source's restricted values carry (non-commercial supplier terms); they apply to a file that lists the source in `restricted`
+       */
+      restricted_licences: LicenceId[];
+      /**
+       * Station sources: every supplier of their values, named with its terms or "none found"; empty for other sources
+       */
+      suppliers: {
+        name: string;
+        /**
+         * The source flags of its values; empty for values without one or for every flag not listed elsewhere
+         */
+        flags: string[];
+        /**
+         * Where its values are restricted: everywhere, at stations outside the United States, or nowhere (null)
+         */
+        restricted: null | "everywhere" | "outside_us";
+        licences: LicenceId[];
+        terms: string;
+      }[];
       credit: string;
       citation: string | null;
       /**
@@ -156,6 +196,10 @@ export interface Manifest {
        * @minItems 1
        */
       sources: [string, ...string[]];
+      /**
+       * The sources whose restricted values (ECA&D, synoptic summaries of stations outside the United States) the file holds or is computed from; empty for none. Their `restricted_licences` apply to it
+       */
+      restricted: string[];
       licences: LicenceIds;
       /**
        * false where any of the file's licences forbids commercial use
@@ -172,6 +216,10 @@ export interface Manifest {
        * @minItems 1
        */
       sources: [string, ...string[]];
+      /**
+       * The sources whose restricted values (ECA&D, synoptic summaries of stations outside the United States) the file holds or is computed from; empty for none. Their `restricted_licences` apply to it
+       */
+      restricted: string[];
       licences: LicenceIds;
       /**
        * false where any of the file's licences forbids commercial use

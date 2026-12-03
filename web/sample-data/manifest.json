@@ -8,6 +8,7 @@
         "mit"
       ],
       "path": "countries.json",
+      "restricted": [],
       "sha256": "ff2001e8c95f2810a355809d0d670271a2cc29c4724f8d77fdea55f62d1933b0",
       "sources": [
         "sample"
@@ -20,6 +21,7 @@
         "mit"
       ],
       "path": "map/precipitation.total.json",
+      "restricted": [],
       "sha256": "be59e2c8c818de738f9a77106799d660d3d1e522057edb0a69e8104b01be73db",
       "sources": [
         "sample"
@@ -32,6 +34,7 @@
         "mit"
       ],
       "path": "map/temperature.mean.json",
+      "restricted": [],
       "sha256": "69bbfa157033b18d3adcee9fc7a0a9a7f9a6b8a479b56980b24f018c5551da84",
       "sources": [
         "sample"
@@ -44,6 +47,7 @@
         "mit"
       ],
       "path": "measurements.json",
+      "restricted": [],
       "sha256": "f310209ba6f8c6baeeb75fc60d951bb253ff71b083c07a5f962bf0b45ac72d76",
       "sources": [
         "sample"
@@ -56,6 +60,7 @@
         "mit"
       ],
       "path": "series/GRC.json",
+      "restricted": [],
       "sha256": "5ffce68c38607cf7e5928d2e2f1712a9205a1eedeb76bace9adbe6cc295a7c31",
       "sources": [
         "sample",
@@ -69,6 +74,7 @@
         "mit"
       ],
       "path": "series/ISL.json",
+      "restricted": [],
       "sha256": "2e926c2d9b1681fd197c00e5b3dce8d3d53d59a812b4a03e6c1fbd8ac9e91648",
       "sources": [
         "sample"
@@ -81,6 +87,7 @@
         "mit"
       ],
       "path": "series/KEN.json",
+      "restricted": [],
       "sha256": "6e74029855c21489141d45065c564271e79fe155201caff2df76b6473836e79a",
       "sources": [
         "sample"
@@ -93,6 +100,7 @@
         "mit"
       ],
       "path": "series/WLD.json",
+      "restricted": [],
       "sha256": "d021b538a8a70ae52305ed7f2cbfee1eb871748e66e12ef854ded9def6431f54",
       "sources": [
         "sample"
@@ -155,7 +163,9 @@
       "licences": [
         "mit"
       ],
-      "name": "Sample data, made up for development and tests"
+      "name": "Sample data, made up for development and tests",
+      "restricted_licences": [],
+      "suppliers": []
     },
     {
       "citation": null,
@@ -167,7 +177,9 @@
       "licences": [
         "mit"
       ],
-      "name": "Sample gridded data, made up for development and tests"
+      "name": "Sample gridded data, made up for development and tests",
+      "restricted_licences": [],
+      "suppliers": []
     }
   ]
 }

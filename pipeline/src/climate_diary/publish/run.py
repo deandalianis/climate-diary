@@ -14,7 +14,7 @@ from pathlib import Path
 import polars as pl
 
 from climate_diary import __version__
-from climate_diary.publish import licences, site, tables
+from climate_diary.publish import licences, restricted, site, tables
 from climate_diary.publish.inputs import Inputs, PublishError, data_version, find_inputs, sha256
 
 MANIFEST = "manifest.json"
@@ -26,6 +26,7 @@ TABLES = {
     "decadal": "tables/country-decadal.parquet",
     "trends": "tables/country-trends.parquet",
 }
+RESTRICTED_SUFFIX = licences.RESTRICTED_TABLE
 
 
 def _source_texts() -> dict[str, dict[str, object]]:
@@ -71,6 +72,8 @@ def _sources(inputs: Inputs) -> list[dict[str, object]]:
                 "name": text.get("name", source),
                 "licence": text.get("licence") or report.get("licence"),
                 "licences": sorted(text.get("licences", [])),
+                "restricted_licences": sorted(text.get("restricted_licences", [])),
+                "suppliers": restricted.listed_suppliers(source),
                 "credit": text.get("credit") or "; ".join(credits_) or None,
                 "citation": text.get("citation") or " ".join(citations) or None,
                 "date": max(dates) if dates and None not in dates else None,
@@ -112,13 +115,22 @@ Content = bytes | Path | pl.DataFrame | Callable[[Path], None]
 class Build:
     contents: dict[str, Content]  # by relative path
     sources: dict[str, set[str]]  # the sources each of those files is made from
+    restricted: dict[str, set[str]]  # the sources whose restricted values each file holds
     info: dict[str, site.MeasurementInfo]
+
+
+def restricted_path(path: str) -> str:
+    """The file that holds the restricted rows of a table."""
+    return path.removesuffix(".parquet") + RESTRICTED_SUFFIX
 
 
 def build(inputs: Inputs, version: str) -> Build:
     """Every file of the set and the sources it is made from. A file is JSON as bytes, a table
-    as a frame, a copy as the path to copy, or, for the station-years table (the largest), a
-    function that writes it, so it is read only when its turn comes."""
+    as a frame, a copy as the path to copy, or, for the station-years tables (the largest), a
+    function that writes it, so they are read only when their turn comes.
+
+    The rows of every table that hold or are computed from a restricted value go to a table
+    of their own; a site file says which sources' restricted series it holds."""
     all_series = tables.country_series(inputs)
     series = site.site_series(all_series)
     decadal = tables.decadal(inputs)
@@ -126,6 +138,8 @@ def build(inputs: Inputs, version: str) -> Build:
     info = site.measurement_info(all_series)
     names, stations = _countries(inputs)
     countries = site.countries_document(series, info, names, stations)
+    keys = restricted.series_keys(inputs)
+    is_restricted = restricted.Keys(keys)
 
     stations_of = set(inputs.stations)  # the station sources
     with_shapes = stations_of | {licences.BOUNDARIES}
@@ -134,10 +148,17 @@ def build(inputs: Inputs, version: str) -> Build:
 
     out: dict[str, Content] = {}
     sources: dict[str, set[str]] = {}
+    restricted_in: dict[str, set[str]] = {}
 
-    def add(path: str, content: Content, made_from: set[str]) -> None:
+    def add(path: str, content: Content, made_from: set[str], held: set[str] = frozenset()):
         out[path] = content
         sources[path] = made_from
+        restricted_in[path] = set(held)
+
+    def add_split(path: str, table: pl.DataFrame, made_from: set[str]) -> None:
+        free, kept = restricted.split(table, keys)
+        add(path, free, made_from)
+        add(restricted_path(path), kept, made_from, set(kept["source"].unique()))
 
     add(
         "measurements.json",
@@ -145,11 +166,21 @@ def build(inputs: Inputs, version: str) -> Build:
         {source for m in info.values() for source in m.sources},
     )
     # What it shows of each series, and the station counts of the inventory
-    add("countries.json", site.dumps(countries), shown_sources | with_shapes)
+    add(
+        "countries.json",
+        site.dumps(countries),
+        shown_sources | with_shapes,
+        is_restricted.in_countries(countries),
+    )
     for code, document in site.series_documents(
         series, decadal, trends, info, countries, version, all_series=all_series
     ).items():
-        add(f"series/{code}.json", site.dumps(document), licences.series_file_sources(document))
+        add(
+            f"series/{code}.json",
+            site.dumps(document),
+            licences.series_file_sources(document),
+            is_restricted.in_series_file(document),
+        )
     for measurement, document in site.map_documents(series, info, countries, version).items():
         station_rows = all_series.filter(
             (pl.col("measurement") == measurement) & pl.col("stations").is_not_null()
@@ -158,17 +189,38 @@ def build(inputs: Inputs, version: str) -> Build:
             f"map/{measurement}.json",
             site.dumps(document),
             licences.map_file_sources(document, set(station_rows["source"])),
+            is_restricted.in_map_file(document),
         )
     add(TABLES["stations"], inputs.files["inventory"], with_shapes)
+
+    station_years: dict[bool, pl.DataFrame] = {}
+
+    def write_station_years(held: bool) -> Callable[[Path], None]:
+        def write(path: Path) -> None:
+            if not station_years:  # read once for both tables, dropped after the second
+                table = tables.station_years(inputs)
+                station_years.update(
+                    {
+                        part: table.filter(pl.col("restricted") == part).drop("restricted")
+                        for part in (False, True)
+                    }
+                )
+            tables.write_parquet(station_years.pop(held), path)
+
+        return write
+
+    path = TABLES["station_years"]
+    add(path, write_station_years(False), stations_of)
     add(
-        TABLES["station_years"],
-        lambda path: tables.write_parquet(tables.station_years(inputs), path),
+        restricted_path(path),
+        write_station_years(True),
         stations_of,
+        restricted.sources_with_restricted_values(inputs),
     )
-    add(TABLES["country_series"], all_series, series_sources | {licences.BOUNDARIES})
-    add(TABLES["decadal"], decadal, with_shapes)
-    add(TABLES["trends"], trends, with_shapes)
-    return Build(out, sources, info)
+    add_split(TABLES["country_series"], all_series, series_sources | {licences.BOUNDARIES})
+    add_split(TABLES["decadal"], decadal, with_shapes)
+    add_split(TABLES["trends"], trends, with_shapes)
+    return Build(out, sources, restricted_in, info)
 
 
 def manifest(
@@ -180,12 +232,14 @@ def manifest(
 ) -> dict[str, object]:
     sources = _sources(inputs)
     source_licences = {source["id"]: source["licences"] for source in sources}
+    held_licences = {source["id"]: source["restricted_licences"] for source in sources}
+    every = [*source_licences.values(), *held_licences.values()]
     return {
         "schema_version": site.SCHEMA_VERSION,
         "data_version": version,
         "generated_at": now.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "pipeline": {"version": __version__, **git_commit()},
-        "licences": licences.listed(i for ids in source_licences.values() for i in ids),
+        "licences": licences.listed(i for ids in every for i in ids),
         "sources": sources,
         "measurements": [
             {
@@ -204,7 +258,13 @@ def manifest(
                 "path": path,
                 "bytes": file.stat().st_size,
                 "sha256": sha256(file),
-                **licences.file_terms(built.sources[path], source_licences),
+                **licences.file_terms(
+                    built.sources[path],
+                    source_licences,
+                    path,
+                    restricted=built.restricted[path],
+                    restricted_licences=held_licences,
+                ),
             }
             for path, file in sorted(written.items())
         ],

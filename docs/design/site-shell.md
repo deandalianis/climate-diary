@@ -20,8 +20,8 @@ flowchart LR
   `web/`); `web/.data/`, when it holds a set (a copy of a local pipeline run, ignored by
   Git); else `web/sample-data/`, the committed sample.
 - **No release for now.** The first release, `data-2026.12.02`, was taken down because it
-  held values that may only be used non-commercially (CLIMATEDIARY-52); none is published
-  until CLIMATEDIARY-62 splits them off. So the site does not download a release, and CI
+  held values that may only be used non-commercially (CLIMATEDIARY-52); CLIMATEDIARY-62 has
+  since put them in files of their own, and none is published until Dean releases one. So the site does not download a release, and CI
   builds from the sample. The pages link to no release either: the Data page lists the
   Parquet tables without download links. Downloading the release at build time and
   linking to it come back with the deploy (CLIMATEDIARY-28), which must also refuse to

@@ -120,7 +120,8 @@ The method paper is Menne et al. (2018), doi:10.1175/JCLI-D-18-0094.1. Much of t
 comes through GHCN-Daily, whose source flags include the European Climate Assessment &
 Dataset (`E`), with non-commercial terms. GHCN-Monthly's `E` values follow the same rule as
 GSOY's ([methodology](methodology.md), "Station sources and their terms"; Dean,
-2026-12-03); CLIMATEDIARY-62 publishes them in separate files. So do its `S` values of
+2026-12-03); they are published in separate files
+([published outputs](published-outputs.md), "Restricted values"). So do its `S` values of
 stations outside the United States: in GHCN-Monthly `S` is the Global Summary of the Day,
 from synoptic reports, as in GSOY (`2` is an Argentine collection here, not a synoptic
 one). The terms of its other collections have not been checked (CLIMATEDIARY-68); until

@@ -10,9 +10,11 @@ from functools import cache
 from importlib.resources import files
 
 from climate_diary.publish.inputs import PublishError
+from climate_diary.publish.restricted import listed_suppliers
 
 BOUNDARIES = "naturalearth"  # country shapes and names
 GRIDDED = "cckp_era5"  # averaged over the country shapes
+RESTRICTED_TABLE = "-restricted.parquet"  # the tables that hold restricted rows
 
 
 @cache
@@ -30,18 +32,41 @@ def listed(ids: Iterable[str]) -> list[dict[str, object]]:
 
 
 def file_terms(
-    sources: Collection[str], source_licences: Mapping[str, list[str]], path: str = "a file"
+    sources: Collection[str],
+    source_licences: Mapping[str, list[str]],
+    path: str = "a file",
+    *,
+    restricted: Collection[str] = (),
+    restricted_licences: Mapping[str, list[str]] | None = None,
 ) -> dict[str, object]:
-    """What the manifest says about one file's terms: its sources, every licence they carry,
-    and whether all of those allow commercial use."""
+    """What the manifest says about one file's terms: its sources, the sources whose
+    restricted values it holds, every licence those carry, and whether all of them allow
+    commercial use."""
     if not sources:
         raise PublishError(f"{path} has no source to take its licence from")
     unknown = sorted(set(sources) - source_licences.keys())
     if unknown:
         raise PublishError(f"{path} is made from {', '.join(unknown)}, not in the sources")
-    carried = listed(i for source in sources for i in source_licences[source])
+    outside = sorted(set(restricted) - set(sources))
+    if outside:
+        raise PublishError(
+            f"{path} holds restricted values of {', '.join(outside)}, not its sources"
+        )
+    held = restricted_licences or {}
+    without = sorted(source for source in restricted if not held.get(source))
+    if without:
+        raise PublishError(
+            f"{path} holds restricted values of {', '.join(without)}, which has no licence for them"
+        )
+    carried = listed(
+        [
+            *(i for source in sources for i in source_licences[source]),
+            *(i for source in restricted for i in held[source]),
+        ]
+    )
     return {
         "sources": sorted(sources),
+        "restricted": sorted(restricted),
         "licences": [licence["id"] for licence in carried],
         "commercial_use": all(licence["commercial_use"] for licence in carried),
     }
@@ -59,28 +84,56 @@ def source_licences() -> dict[str, list[str]]:
     return {source: sorted(text.get("licences", [])) for source, text in source_texts().items()}
 
 
+def restricted_licences() -> dict[str, list[str]]:
+    """The licences only a source's restricted values carry, as `sources.json` states them."""
+    return {
+        source: sorted(text.get("restricted_licences", []))
+        for source, text in source_texts().items()
+    }
+
+
 def stale(manifest: Mapping[str, object]) -> str | None:
     """Why a manifest's licences are not what this pipeline states now, or None: a source's
     licences or the texts `sources.json` gives for it, a licence's terms, or a file's licences
     that do not follow from its sources. Raises KeyError or TypeError on a manifest without
     the licence fields."""
     current, texts = source_licences(), source_texts()
+    current_held = restricted_licences()
     stated = {source["id"]: source["licences"] for source in manifest["sources"]}
+    held = {source["id"]: source["restricted_licences"] for source in manifest["sources"]}
     if len(stated) != len(manifest["sources"]):
         return "it lists a source twice"
     for source in manifest["sources"]:
         name = source["id"]
         if current.get(name) != source["licences"]:
             return f"the licences of the source {name} are not those of publish/sources.json"
+        if current_held.get(name) != source["restricted_licences"]:
+            return (
+                f"the restricted licences of the source {name} are not those of "
+                "publish/sources.json"
+            )
+        if source["suppliers"] != listed_suppliers(name):
+            return f"the suppliers of the source {name} are not those of publish/suppliers.json"
         for field in ("name", "licence", "credit", "citation"):
             text = texts[name].get(field)
             if text and source[field] != text:
                 return f"the {field} of the source {name} is not that of publish/sources.json"
     try:
-        if manifest["licences"] != listed(i for ids in stated.values() for i in ids):
+        every = [i for ids in (*stated.values(), *held.values()) for i in ids]
+        if manifest["licences"] != listed(every):
             return "its licence terms are not those of publish/licences.json"
         for entry in manifest["files"]:
-            expected = file_terms(entry["sources"], stated, entry["path"])
+            expected = file_terms(
+                entry["sources"],
+                stated,
+                entry["path"],
+                restricted=entry["restricted"],
+                restricted_licences=held,
+            )
+            path = entry["path"]
+            free_table = path.endswith(".parquet") and not path.endswith(RESTRICTED_TABLE)
+            if free_table and entry["restricted"]:
+                return f"{path} holds restricted values but is not a restricted table"
             if any(
                 entry[key] != value or type(entry[key]) is not type(value)
                 for key, value in expected.items()

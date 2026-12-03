@@ -10,11 +10,17 @@ const licence = (id: string, commercial_use: boolean) => ({
   conditions: "Credit the source.",
 });
 
-const file = (path: string, licences: [string, ...string[]], commercial_use: boolean) => ({
+const file = (
+  path: string,
+  licences: [string, ...string[]],
+  commercial_use: boolean,
+  restricted: string[] = [],
+) => ({
   path,
   bytes: 1,
   sha256: "0".repeat(64),
   sources: ["gsoy"] as [string],
+  restricted,
   licences,
   commercial_use,
 });
@@ -31,7 +37,9 @@ function manifest(files: Manifest["files"]): Manifest {
         id: "gsoy",
         name: "GSOY",
         licence: "No licence stated",
-        licences: ["ecad", "ncei"],
+        licences: ["ncei"],
+        restricted_licences: ["ecad"],
+        suppliers: [],
         credit: "NOAA NCEI",
         citation: null,
         date: null,
@@ -55,7 +63,9 @@ function manifest(files: Manifest["files"]): Manifest {
 
 describe("file licences", () => {
   it("are looked up by ID and keep the file's commercial-use mark", () => {
-    const series = file("tables/country-series.parquet", ["ecad", "ncei"], false);
+    const series = file("tables/country-series-restricted.parquet", ["ecad", "ncei"], false, [
+      "gsoy",
+    ]);
     const stations = file("tables/stations.parquet", ["ncei"], true);
     const set = manifest([series, stations]);
     const restricted = fileTerms(set)(series);

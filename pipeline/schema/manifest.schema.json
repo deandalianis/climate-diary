@@ -85,7 +85,18 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "name", "licence", "licences", "credit", "citation", "date", "files"],
+        "required": [
+          "id",
+          "name",
+          "licence",
+          "licences",
+          "restricted_licences",
+          "suppliers",
+          "credit",
+          "citation",
+          "date",
+          "files"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -102,6 +113,54 @@
           },
           "licences": {
             "$ref": "#/$defs/licence_ids"
+          },
+          "restricted_licences": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/$defs/licence_id"
+            },
+            "description": "Licence IDs that only the source's restricted values carry (non-commercial supplier terms); they apply to a file that lists the source in `restricted`"
+          },
+          "suppliers": {
+            "type": "array",
+            "description": "Station sources: every supplier of their values, named with its terms or \"none found\"; empty for other sources",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "flags", "restricted", "licences", "terms"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "flags": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1
+                  },
+                  "description": "The source flags of its values; empty for values without one or for every flag not listed elsewhere"
+                },
+                "restricted": {
+                  "enum": [null, "everywhere", "outside_us"],
+                  "description": "Where its values are restricted: everywhere, at stations outside the United States, or nowhere (null)"
+                },
+                "licences": {
+                  "type": "array",
+                  "uniqueItems": true,
+                  "items": {
+                    "$ref": "#/$defs/licence_id"
+                  }
+                },
+                "terms": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
           },
           "credit": {
             "type": "string",
@@ -200,7 +259,15 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["path", "bytes", "sha256", "sources", "licences", "commercial_use"],
+        "required": [
+          "path",
+          "bytes",
+          "sha256",
+          "sources",
+          "restricted",
+          "licences",
+          "commercial_use"
+        ],
         "properties": {
           "path": {
             "type": "string",
@@ -223,6 +290,15 @@
               "pattern": "^[a-z0-9_]+$"
             },
             "description": "The sources the file is made from"
+          },
+          "restricted": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9_]+$"
+            },
+            "description": "The sources whose restricted values (ECA&D, synoptic summaries of stations outside the United States) the file holds or is computed from; empty for none. Their `restricted_licences` apply to it"
           },
           "licences": {
             "$ref": "#/$defs/licence_ids"

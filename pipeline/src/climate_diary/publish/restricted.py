@@ -1,0 +1,182 @@
+"""Which station values carry non-commercial supplier terms, and what is computed from them.
+
+Values from ECA&D, and from synoptic summaries of stations outside the United States, are
+published only in files of their own (docs/design/methodology.md, "Station sources and
+their terms"; docs/design/published-outputs.md, "Restricted values"). The suppliers and
+their flags are in suppliers.json.
+"""
+
+import json
+from collections.abc import Iterable, Mapping
+from functools import cache
+from importlib.resources import files
+
+import polars as pl
+
+from climate_diary.publish.inputs import Inputs, PublishError
+from climate_diary.quality.rules import USED
+
+US_STATION_PREFIX = "US"  # GHCN station IDs start with the FIPS code; US is the 50 states
+MONTHS = 12
+GHCNM_FLAG_WIDTH = 3  # measurement, quality and source flag of each month in `attributes`
+SERIES_KEY = ["source", "country", "measurement"]
+EMPTY_KEYS = pl.Schema({"source": pl.String, "country": pl.String, "measurement": pl.String})
+
+
+@cache
+def suppliers() -> dict[str, list[dict[str, object]]]:
+    """The suppliers of each station source, with their flags and terms."""
+    return json.loads(files(__package__).joinpath("suppliers.json").read_text("utf-8"))
+
+
+def _flags(source: str, where: str) -> list[str]:
+    return sorted(
+        flag
+        for supplier in suppliers()[source]
+        if supplier.get("restricted") == where
+        for flag in supplier["flags"]
+    )
+
+
+def restricted_licences(source: str) -> list[str]:
+    """The licences only the restricted values of a station source carry."""
+    return sorted(
+        {
+            licence
+            for supplier in suppliers().get(source, [])
+            if supplier.get("restricted")
+            for licence in supplier["licences"]
+        }
+    )
+
+
+def _source_flags(source: str) -> list[pl.Expr]:
+    """The source flags of one value: GSOY gives one per value; GHCN-Monthly one per month,
+    in `attributes`, and only where all twelve agree in `source_flag`."""
+    if source == "gsoy":
+        return [pl.col("source_flag")]
+    if source == "ghcnm":
+        return [
+            pl.col("attributes").str.slice(GHCNM_FLAG_WIDTH * month + 2, 1)
+            for month in range(MONTHS)
+        ]
+    raise PublishError(f"no rule says which {source} values carry supplier terms")
+
+
+def is_restricted(source: str, columns: Iterable[str]) -> pl.Expr:
+    """True on a row of a station source's quality table whose value comes, wholly or in
+    part, from a supplier whose terms forbid commercial use. Never null."""
+    if source not in suppliers():
+        raise PublishError(f"suppliers.json does not name the suppliers of {source}")
+    columns = set(columns)
+    needed = {"station", "source_flag"} if source == "gsoy" else {"station", "attributes"}
+    if needed - columns:
+        raise PublishError(
+            f"the {source} quality table lacks {', '.join(sorted(needed - columns))}, "
+            "needed to keep restricted values apart"
+        )
+    flags = _source_flags(source)
+    everywhere, outside_us = _flags(source, "everywhere"), _flags(source, "outside_us")
+    abroad = ~pl.col("station").str.starts_with(US_STATION_PREFIX)
+    return pl.any_horizontal(
+        [flag.is_in(everywhere) | (abroad & flag.is_in(outside_us)) for flag in flags]
+    ).fill_null(False)
+
+
+def station_years(inputs: Inputs) -> pl.LazyFrame:
+    """Every row of the quality tables with a `restricted` column."""
+    parts = []
+    for source, paths in inputs.stations.items():
+        scan = pl.scan_parquet(paths["quality"])
+        names = scan.collect_schema().names()
+        parts.append(scan.with_columns(restricted=is_restricted(source, names)))
+    return pl.concat(parts, how="diagonal_relaxed")
+
+
+def sources_with_restricted_values(inputs: Inputs) -> set[str]:
+    """The station sources with at least one restricted value, used or not."""
+    found = station_years(inputs).filter(pl.col("restricted")).select("source").unique().collect()
+    return set(found["source"])
+
+
+def listed_suppliers(source: str) -> list[dict[str, object]]:
+    """The manifest's `suppliers` of a source: every supplier with its flags, whether and
+    where its values are restricted, its licences and its terms in words."""
+    return [
+        {
+            "name": supplier["name"],
+            "flags": sorted(supplier["flags"]),
+            "restricted": supplier.get("restricted"),
+            "licences": sorted(supplier["licences"]),
+            "terms": supplier["terms"],
+        }
+        for supplier in suppliers().get(source, [])
+    ]
+
+
+def series_keys(inputs: Inputs) -> pl.DataFrame:
+    """Source, country and measurement of every station-derived country series computed
+    from a restricted value: the aggregate stage combines a source's used values of the
+    stations assigned to a country, so one such value makes the whole series restricted."""
+    inventory = (
+        pl.scan_parquet(inputs.files["inventory"])
+        .select("source", "station", pl.col("country_iso3").alias("country"))
+        .drop_nulls()
+    )
+    return (
+        station_years(inputs)
+        .filter(pl.col("restricted") & (pl.col("quality") == USED))
+        .select("source", "station", "measurement")
+        .unique()
+        .join(inventory, on=["source", "station"], how="inner")
+        .select(SERIES_KEY)
+        .unique()
+        .sort(SERIES_KEY)
+        .collect()
+        .cast(EMPTY_KEYS)
+    )
+
+
+def split(table: pl.DataFrame, keys: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """The rows of `table` outside and inside the restricted series, order kept."""
+    restricted = table.join(keys, on=SERIES_KEY, how="semi", maintain_order="left")
+    return table.join(keys, on=SERIES_KEY, how="anti", maintain_order="left"), restricted
+
+
+class Keys:
+    """The restricted series, looked up by source, code and measurement."""
+
+    def __init__(self, keys: pl.DataFrame) -> None:
+        self._keys = {tuple(row) for row in keys.select(SERIES_KEY).iter_rows()}
+
+    def __call__(self, source: str, code: str, measurement: str) -> bool:
+        return (source, code, measurement) in self._keys
+
+    def in_series_file(self, document: Mapping[str, object]) -> set[str]:
+        """The sources whose restricted series a series file holds: the series shown, its
+        comparison lines and the facts of a missing primary series."""
+        code, found = document["code"], set()
+        for measurement, entry in document["measurements"].items():
+            lines = [entry["source"], *(line["source"] for line in entry.get("comparison", []))]
+            if "primary_missing" in entry:
+                lines.append(entry["primary_missing"]["source"])
+            found.update(source for source in lines if self(source, code, measurement))
+        return found
+
+    def in_map_file(self, document: Mapping[str, object]) -> set[str]:
+        measurement = document["measurement"]
+        return {
+            country["source"]
+            for code, country in document["countries"].items()
+            if self(country["source"], code, measurement)
+        }
+
+    def in_countries(self, document: Mapping[str, Mapping[str, object]]) -> set[str]:
+        """The sources whose restricted series give a status or shown years in
+        countries.json."""
+        return {
+            entry["source"]
+            for code, country in document.items()
+            for measurement, entry in country["measurements"].items()
+            if self(entry["source"], code, measurement)
+        }

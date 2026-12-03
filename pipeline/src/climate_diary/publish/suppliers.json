@@ -1,0 +1,94 @@
+{
+  "gsoy": [
+    {
+      "name": "European Climate Assessment & Dataset (ECA&D)",
+      "flags": ["E"],
+      "restricted": "everywhere",
+      "licences": ["ecad"],
+      "terms": "Non-commercial research and education only; its values are in the files marked restricted"
+    },
+    {
+      "name": "Global Summary of the Day and Synoptic Summary of the Day (synoptic reports)",
+      "flags": ["S", "2"],
+      "restricted": "outside_us",
+      "licences": ["ncei-synoptic"],
+      "terms": "At stations outside the United States, NCEI's notice under WMO Resolution 40: not for commercial use or passing on; those values are in the files marked restricted. At US stations, United States government data with no restrictions"
+    },
+    {
+      "name": "United States government networks (US Cooperative, First-Order, ASOS, WBAN, Reference Network, fort data, Datzilla corrections, SNOTEL, National Weather Service through the High Plains Regional Climate Center)",
+      "flags": [
+        "0",
+        "1",
+        "6",
+        "7",
+        "A",
+        "B",
+        "D",
+        "F",
+        "H",
+        "K",
+        "M",
+        "R",
+        "T",
+        "W",
+        "X",
+        "Z",
+        "d"
+      ],
+      "licences": ["ncei"],
+      "terms": "United States government data, no restrictions on use"
+    },
+    {
+      "name": "Community Collaborative Rain, Hail and Snow Network (CoCoRaHS)",
+      "flags": ["N"],
+      "licences": ["cocorahs"],
+      "terms": "CC BY 4.0, crediting CoCoRaHS"
+    },
+    {
+      "name": "Environment and Climate Change Canada",
+      "flags": ["C"],
+      "licences": ["eccc"],
+      "terms": "End-use licence, commercial use allowed, with the credit \"Data Source: Environment and Climate Change Canada\""
+    },
+    {
+      "name": "Australian Bureau of Meteorology; Mexico's National Water Commission (CONAGUA); RAWS through the Western Regional Climate Center; the international collection from personal contacts; GCOS and other government-supplied data; RIHMI-WDC, Russia; China Meteorological Administration; African data released from quarantine; Fiji Met Service; updates from Belarus, Ukraine and Uzbekistan",
+      "flags": ["G", "I", "Q", "U", "a", "b", "f", "m", "r", "s", "u", "z"],
+      "licences": [],
+      "terms": "None found; published on NOAA's statement that GHCN-Daily has no restrictions on use"
+    },
+    {
+      "name": "Values without a source flag",
+      "flags": [],
+      "licences": [],
+      "terms": "None found; published on NOAA's statement that GHCN-Daily has no restrictions on use"
+    }
+  ],
+  "ghcnm": [
+    {
+      "name": "European Climate Assessment & Dataset (ECA&D)",
+      "flags": ["E"],
+      "restricted": "everywhere",
+      "licences": ["ecad"],
+      "terms": "Non-commercial research and education only; values with this flag in any month are in the files marked restricted"
+    },
+    {
+      "name": "Global Summary of the Day (synoptic reports)",
+      "flags": ["S"],
+      "restricted": "outside_us",
+      "licences": ["ncei-synoptic"],
+      "terms": "At stations outside the United States, NCEI's notice under WMO Resolution 40: not for commercial use or passing on; values with this flag in any month are in the files marked restricted. At US stations, United States government data with no restrictions"
+    },
+    {
+      "name": "Environment and Climate Change Canada",
+      "flags": ["C"],
+      "licences": ["eccc"],
+      "terms": "End-use licence, commercial use allowed, with the credit \"Data Source: Environment and Climate Change Canada\""
+    },
+    {
+      "name": "Every other collection named in NCEI's ghcnm-flags.txt, most of them from the ISTI databank",
+      "flags": [],
+      "licences": ["ghcnm-unchecked"],
+      "terms": "Not checked yet; until they are, no GHCN-Monthly file is offered for commercial use"
+    }
+  ]
+}

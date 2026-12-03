@@ -260,7 +260,8 @@ terms are in [the station source research](../research/station-source-terms.md).
 
 GHCN-Monthly's values follow the same rules by their own source flags: those flagged `E`
 (ECA&D), and `S` (Global Summary of the Day) of stations outside the United States, are
-published in the separate files too (CLIMATEDIARY-62 does the separating). The terms of its
+published in the separate files too ([published outputs](published-outputs.md), "Restricted
+values"). The terms of its
 other collections, most of them from the ISTI databank, have not been checked yet
 (CLIMATEDIARY-68); until they are, no file made from GHCN-Monthly is offered for commercial
 use.

@@ -7,6 +7,7 @@ from importlib.resources import files
 
 import polars as pl
 
+from climate_diary.publish import restricted
 from climate_diary.publish.inputs import Inputs, PublishError
 
 COUNTRY_SERIES_SCHEMA = pl.Schema(
@@ -155,7 +156,8 @@ def trends(inputs: Inputs) -> pl.DataFrame:
 
 
 def station_years(inputs: Inputs) -> pl.DataFrame:
-    table = _joined(inputs, "quality")
+    """Every value of the station sources, with `restricted` (restricted.is_restricted)."""
+    table = restricted.station_years(inputs).collect()
     return round_by_unit(table, ["value"], "unit").sort("station", "year", "measurement", "source")
 
 

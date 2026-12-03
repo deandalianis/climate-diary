@@ -79,9 +79,13 @@ def test_creates_the_release_with_manifest_zip_and_tables(published: Path, tmp_p
     assert names == [
         "manifest.json",
         SITE_ZIP,
+        "country-decadal-restricted.parquet",
         "country-decadal.parquet",
+        "country-series-restricted.parquet",
         "country-series.parquet",
+        "country-trends-restricted.parquet",
         "country-trends.parquet",
+        "station-years-restricted.parquet",
         "station-years.parquet",
         "stations.parquet",
     ]
@@ -96,16 +100,17 @@ def test_notes_state_the_licence_of_every_asset(published: Path, tmp_path: Path)
     notes = release(published, dry_run=True, runner=FakeGh(), work_dir=tmp_path).notes
     lines = notes.splitlines()
     ecad = "ECA&D data policy"
-    for asset in (
-        SITE_ZIP,
-        "country-decadal.parquet",
-        "country-series.parquet",
-        "country-trends.parquet",
-        "station-years.parquet",
-        "stations.parquet",
-    ):
+    tables = ("country-decadal", "country-series", "country-trends", "station-years")
+    for asset in (SITE_ZIP, *(f"{table}-restricted.parquet" for table in tables)):
         (line,) = [line for line in lines if line.startswith(f"- `{asset}`")]
         assert ecad in line and "Not for commercial use" in line, asset
+        assert "restricted values" in line, asset
+    # GHCN-Monthly's unchecked collections keep the others from commercial use, not ECA&D
+    for asset in (*(f"{table}.parquet" for table in tables), "stations.parquet"):
+        (line,) = [line for line in lines if line.startswith(f"- `{asset}`")]
+        assert ecad not in line and "restricted values" not in line, asset
+        assert "Not for commercial use" in line, asset
+    assert "Restricted values." in notes and "`-restricted`" in notes
     assert "code is MIT" in notes
     for source in manifest_sources(published):
         if source["citation"]:
@@ -114,6 +119,31 @@ def test_notes_state_the_licence_of_every_asset(published: Path, tmp_path: Path)
     assert manifest["licences"]
     for licence in manifest["licences"]:
         assert licence["url"] in notes and licence["conditions"] in notes
+
+
+def test_notes_name_each_station_supplier_with_its_terms(published: Path) -> None:
+    text = notes(json.loads((published / "manifest.json").read_text("utf-8")))
+    for source in manifest_sources(published):
+        for supplier in source["suppliers"]:
+            assert f"  - {supplier['name']} (" in text and supplier["terms"] in text
+    assert "European Climate Assessment & Dataset (ECA&D) (flags `E`)" in text
+    assert "None found; published on NOAA's statement" in text
+
+
+def test_a_set_whose_free_table_holds_restricted_values_is_not_released(
+    published: Path, tmp_path: Path
+) -> None:
+    folder = copy_of(published, tmp_path)
+    manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
+    for entry in manifest["files"]:
+        if entry["path"] == "tables/country-series.parquet":
+            entry["restricted"] = ["gsoy"]
+            entry["licences"] = sorted({*entry["licences"], "ecad", "ncei-synoptic"})
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    gh = FakeGh()
+    with pytest.raises(PublishError, match="not a restricted table"):
+        release(folder, runner=gh, work_dir=tmp_path / "w")
+    assert gh.commands == []
 
 
 def test_notes_do_not_restrict_a_file_that_is_free_to_reuse(

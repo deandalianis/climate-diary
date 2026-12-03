@@ -36,6 +36,9 @@ and Snow Network are [CC BY 4.0](https://www.cocorahs.org/Content.aspx?page=data
 [end-use licence](https://eccc-msc.github.io/open-data/licence/readme_en)
 (Data Source: Environment and Climate Change Canada). Every supplier and what was read of
 its terms is in [the station source research](docs/research/station-source-terms.md).
+Climate Diary publishes ECA&D values and synoptic summaries of stations outside the United
+States, and everything computed from them, only in files of their own marked restricted,
+under those terms ([published outputs](docs/design/published-outputs.md#restricted-values)).
 
 Homogenised mean temperature comes from NOAA NCEI's Global Historical Climatology Network
 Monthly, version 4, adjusted. NCEI states no licence for it and asks for this citation:

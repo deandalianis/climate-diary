@@ -12,6 +12,10 @@ data pipeline.
 
 - Visits counted with Google Analytics 4, only after consent, and a privacy and cookies
   page ([how](docs/design/analytics.md)).
+- Values from ECA&D and from synoptic summaries of stations outside the United States, and
+  every series computed from them, are published only in
+  [files of their own](docs/design/published-outputs.md#restricted-values) under their
+  non-commercial terms; the release notes name every station supplier with its terms.
 - A [page for every country and region](docs/design/country-pages.md) of the new site,
   with its temperature trend in words and the latest values, and a searchable list.
 - The site's About and Methodology pages, with every source credited, and rewritten

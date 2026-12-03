@@ -112,17 +112,14 @@ const { country, observed, scenarios, rows } = model;
         projections average the whole country.
       </p>
     )}
-    {!model.commercialUse && (
-      <p>
-        <strong>These projected values may not be used commercially.</strong> The terms of the
-        series that moves them to 1991–2020 apply to them too.
-      </p>
-    )}
-    {model.restrictions.length > 0 && (
+    {model.nonCommercial.length > 0 && (
       <>
-        <p>That series includes restricted values. The projections stay under these terms:</p>
+        <p>
+          <strong>These projected values may not be used commercially.</strong> The terms of the
+          series that moves them to 1991–2020 apply to them too; these forbid it:
+        </p>
         <ul class="credit">
-          {model.restrictions.map((licence) => (
+          {model.nonCommercial.map((licence) => (
             <li>
               <a href={licence.url}>{licence.name}</a>: {licence.conditions}
             </li>

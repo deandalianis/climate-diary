@@ -108,25 +108,27 @@ describe("the projections of a country", () => {
     expect(antarctica.rows).toHaveLength(4);
   });
 
-  it("says where the values are restricted, and under which terms", () => {
-    expect(model("GRC")).toMatchObject({ commercialUse: true, restrictions: [] });
-    const restricted = {
-      id: "no-commerce",
-      name: "Terms of a supplier",
-      url: "https://example.org/terms",
-      commercial_use: false,
-      conditions: "Not for commercial use.",
-    };
-    const manifest = structuredClone(data.manifest);
-    manifest.licences.push(restricted);
-    manifest.sources.find((s) => s.id === "sample")!.restricted_licences = ["no-commerce"];
-    const listed = manifest.files.find((f) => f.path === "projections/GRC.json")!;
-    listed.restricted = ["sample"];
-    listed.commercial_use = false;
-    expect(model("GRC", { ...data, manifest })).toMatchObject({
-      commercialUse: false,
-      restrictions: [restricted],
+  it("lists every licence of the file that forbids commercial use", () => {
+    expect(model("GRC").nonCommercial).toEqual([]);
+    const licence = (id: string, commercial_use: boolean) => ({
+      id,
+      name: `Terms ${id}`,
+      url: `https://example.org/${id}`,
+      commercial_use,
+      conditions: "As the supplier says.",
     });
+    const manifest = structuredClone(data.manifest);
+    // One that is a source's ordinary licence, one of restricted values, one free.
+    const added = [
+      licence("unchecked", false),
+      licence("restricted", false),
+      licence("free", true),
+    ];
+    manifest.licences.push(...added);
+    const listed = manifest.files.find((f) => f.path === "projections/GRC.json")!;
+    listed.licences.push("unchecked", "restricted", "free");
+    listed.commercial_use = false;
+    expect(model("GRC", { ...data, manifest }).nonCommercial).toEqual(added.slice(0, 2));
   });
 
   it("gives nothing to a country without a file", () => {
@@ -163,7 +165,7 @@ describe("the projections chart", () => {
         .map((l) => [attribute(l, "x1"), attribute(l, "x2")] as const)
         .sort((a, b) => a[0] - b[0]);
       for (const [i, tick] of ticks.slice(1).entries()) {
-        expect(tick[0] - ticks[i]![1]).toBeGreaterThan(1);
+        expect(tick[0] - ticks[i]![1]).toBeGreaterThan(size === "wide" ? 4 : 2);
       }
       // Nothing observed reaches the bars: the last observed dot is left of the first bar
       // by a gap wider than a bar.

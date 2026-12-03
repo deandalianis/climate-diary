@@ -71,11 +71,12 @@ sequenceDiagram
   are not in the file and show the sea.
 - **ERA5.** A country whose series on the map is ERA5 (its `source` in the map file) is
   covered with a pattern of ringed dots, unlike the "no data" stripes, in every year it
-  has an anomaly; a year without one is hatched like any other. ERA5 gives anomalies
-  only, so in the value view such a country is not hatched: it takes a plain tone that is
+  has an anomaly; a year without one is hatched like any other. The map holds
+  only its anomalies (ERA5's values are not mixed with the stations'; the series file has
+  them), so in the value view such a country is not hatched: it takes a plain tone that is
   in no scale, under the dots. The tooltip names the source ("ERA5 reanalysis") and, in
-  the value view, says that ERA5 gives anomalies only and gives the anomaly. The legend
-  explains the dots for a measurement whose map holds an ERA5 country, in each view's
+  the value view, says that this map has only anomalies for it and gives the anomaly. The
+  legend explains the dots for a measurement whose map holds an ERA5 country, in each view's
   words ([methodology](methodology.md#mean-temperature-from-era5)).
 - **Theme.** The map's own colours (sea, borders, outline, hatch, dots) are a light and a dark
   set in `colour.ts`; the map switches sets when the page's theme changes (the toggle or

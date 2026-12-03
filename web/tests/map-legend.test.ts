@@ -39,7 +39,7 @@ describe("legendFor", () => {
     const legend = (view: "anomaly" | "value") =>
       legendFor(scaleFor("temperature.mean", "°C", view), temperature).reanalysis;
     expect(legend("anomaly")).toBe("ERA5 reanalysis, a model, not stations");
-    expect(legend("value")).toBe("ERA5 reanalysis: anomalies only, no value");
+    expect(legend("value")).toBe("ERA5 reanalysis: only anomalies on this map");
   });
 
   it("signs differences and marks open ends", () => {

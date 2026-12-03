@@ -72,7 +72,7 @@ describe("fillColour", () => {
 });
 
 describe("a country on ERA5", () => {
-  // ERA5 gives anomalies only: `value` is null throughout.
+  // The map holds only ERA5's anomalies: `value` is null throughout.
   const entry = { source: "cckp_era5", value: [null, null], anomaly: [0.8, null] };
   const dots = (state: Record<string, unknown>) =>
     evaluate(REANALYSIS_OPACITY, latest.paint_fill["fill-opacity"], state) as number;
@@ -113,7 +113,7 @@ describe("a country on ERA5", () => {
       "+0.80 °C against 1991–2020, ERA5 reanalysis",
     );
     expect(describeValue(entry, undefined, 2000, 2000, info, "value")).toBe(
-      "ERA5 reanalysis gives anomalies only, no value: +0.80 °C against 1991–2020",
+      "ERA5 reanalysis, only anomalies on this map: +0.80 °C against 1991–2020",
     );
   });
 

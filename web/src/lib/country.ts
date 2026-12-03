@@ -213,24 +213,30 @@ export function stationRecords(
     count === null ? [] : [{ year: yearAt(facts!.first_year, i), count, reason: facts!.reason[i] }],
   );
   if (!facts || listed.length === 0) {
-    return { text: "This data version lists no weather station values of it here.", reasons: [] };
+    return {
+      text: "This data version lists no weather station values of mean temperature here.",
+      reasons: [],
+    };
   }
   const most = Math.max(...listed.map((row) => row.count));
   const reasons = new Map<string, number>();
   for (const { reason } of listed) {
     if (reason) reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
   }
+  const passing =
+    facts.shown_years === 0
+      ? "none of these years meets"
+      : `only ${facts.shown_years} of these years ${facts.shown_years === 1 ? "meets" : "meet"}`;
   const why =
     facts.status === "not_applicable"
       ? "The measurement does not apply to them."
       : "A station series needs a 1991–2020 baseline and at least 30 shown years; " +
-        `${facts.shown_years === 0 ? "none of these years" : `${years(facts.shown_years)} of these`} ` +
-        "can be shown.";
+        `${passing} the rules for showing a year.`;
   return {
     text:
       `${sourceLabel(facts.source, sources)} have values in ${years(listed.length)}: ` +
       `${yearRuns(listed.map((row) => row.year))}` +
-      `${most > 0 ? `, with at most ${most} ${most === 1 ? "station" : "stations"} in a year` : ""}. ` +
+      `${most > 0 ? `, with at most ${most} ${most === 1 ? "station" : "stations"} taking part in a year` : ""}. ` +
       why,
     reasons: [...reasons]
       .map(([reason, count]) => ({ reason, years: count }))

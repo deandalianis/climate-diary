@@ -17,7 +17,7 @@ const isReanalysis: ExpressionSpecification = ["boolean", ["feature-state", "era
 
 /**
  * The value layer covers the hatched "no data" layer where there is a value, and where a
- * country shows ERA5, which has no value in the value view but is not without data.
+ * country shows ERA5, which has no value on this map but is not without data.
  */
 export const VALUE_OPACITY: ExpressionSpecification = [
   "case",
@@ -47,8 +47,8 @@ export function fillColour(scale: ColourScale, dark: boolean): ExpressionSpecifi
 
 /**
  * A country's feature state in a year: `v`, the number it is coloured by, and `era5`,
- * whether it shows ERA5 then. ERA5 gives anomalies only, so there the anomaly says
- * whether the year has data, whatever the view.
+ * whether it shows ERA5 then. The map holds only ERA5's anomalies, so there the
+ * anomaly says whether the year has data, whatever the view.
  */
 export function countryState(
   entry: MapEntry,

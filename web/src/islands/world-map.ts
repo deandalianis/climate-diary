@@ -92,8 +92,8 @@ function dots(dot: string, ring: string): ImageData {
   const context = canvas.getContext("2d");
   if (!context) throw new Error("No 2D canvas");
   for (const [colour, radius] of [
-    [ring, 2.2],
-    [dot, 1.3],
+    [ring, 1.9],
+    [dot, 1.1],
   ] as const) {
     context.fillStyle = colour;
     context.beginPath();

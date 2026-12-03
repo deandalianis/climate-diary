@@ -122,6 +122,18 @@ describe("chartModel", () => {
     expect(m.table.comparisons).toEqual(["ERA5 reanalysis (Copernicus, via the World Bank)"]);
   });
 
+  it("dots a station comparison line, which only ERA5's dashes set apart", () => {
+    const station: SeriesEntry = {
+      ...temperature,
+      comparison: [{ ...temperature.comparison![0], source: "gsoy" }],
+    };
+    const m = model("temperature.mean", station);
+    expect(m.comparisons[0]?.era5).toBe(false);
+    expect(m.summary.at(-1)).toBe(
+      "The dotted line is Weather stations (NOAA GSOY), for comparison.",
+    );
+  });
+
   it("marks the decades and draws the comparison line", () => {
     const m = model("temperature.mean", temperature);
     expect(m.decades).toHaveLength(temperature.decades.length);

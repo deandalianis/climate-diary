@@ -221,8 +221,9 @@ describe("countryPage", () => {
     expect(temperature.reanalysis).toBe(true);
     expect(temperature.stationRecords?.text).toBe(
       "Sample data, made up for development and tests have values in 43 years: " +
-        "1951–1978, 1990–2004, with at most 4 stations in a year. A station series needs a " +
-        "1991–2020 baseline and at least 30 shown years; none of these years can be shown.",
+        "1951–1978, 1990–2004, with at most 4 stations taking part in a year. A station series " +
+        "needs a 1991–2020 baseline and at least 30 shown years; none of these years meets the " +
+        "rules for showing a year.",
     );
     expect(temperature.stationRecords?.reasons).toEqual([
       { reason: "too few stations", years: 24 },
@@ -230,11 +231,23 @@ describe("countryPage", () => {
     ]);
   });
 
+  it("counts the station years that could be shown, where there are some", () => {
+    const files = sampleFiles();
+    const facts = files["series/TCD.json"].measurements["temperature.mean"].station_series;
+    for (const [shown, words] of [
+      [1, "only 1 of these years meets the rules"],
+      [20, "only 20 of these years meet the rules"],
+    ] as const) {
+      facts.shown_years = shown;
+      expect(countryPage(open(files), "TCD").temperature?.stationRecords?.text).toContain(words);
+    }
+  });
+
   it("says when an ERA5 headline has no station values at all", () => {
     const files = sampleFiles();
     delete files["series/TCD.json"].measurements["temperature.mean"].station_series;
     expect(countryPage(open(files), "TCD").temperature?.stationRecords).toEqual({
-      text: "This data version lists no weather station values of it here.",
+      text: "This data version lists no weather station values of mean temperature here.",
       reasons: [],
     });
   });

@@ -92,8 +92,8 @@ const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
           {temperature.differs && (
             <div class="differs">
               <p>
-                The weather stations and the ERA5 reanalysis differ on the trend since 1971 by more
-                than their two 95 % intervals allow:
+                The weather stations and the ERA5 reanalysis differ on the trend since 1971: the gap
+                is larger than their two 95 % margins of error added together.
               </p>
               <ul>
                 {temperature.differs.map((s) => (

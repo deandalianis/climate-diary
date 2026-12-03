@@ -189,7 +189,7 @@ describe("the built site", () => {
 
   it("says where the station and ERA5 trends differ, and gives both", () => {
     const page = text("country/grc");
-    expect(page).toContain("differ on the trend since 1971");
+    expect(page).toContain("differ on the trend since 1971: the gap is larger");
     expect(page).toMatch(/ERA5 reanalysis \(Copernicus, via the World Bank\): \+0\.42 °C/);
     expect(text("country/isl")).not.toContain("differ on the trend");
   });

@@ -199,13 +199,14 @@ const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
         no trend mixes the two.
       </li>
       <li>
-        Beside a station series, ERA5 is a comparison line with trends of its own. Where the two
-        trends since 1971 differ by more than the sum of their intervals, the country page says so
-        and gives both.
+        Beside a station series, ERA5 is a comparison line with trends of its own. Where the gap
+        between the two trends since 1971 is larger than their two 95 % margins of error added
+        together, the country page says so and gives both.
       </li>
       <li>
-        On the map, countries shown from ERA5 are dotted. ERA5 gives them anomalies only, so the
-        value view has no number for them.
+        On the map, countries shown from ERA5 are dotted. The map holds only their anomalies, since
+        ERA5's values over a country's whole area are not mixed with the stations': the value view
+        shows no number for them, and their pages give it.
       </li>
       <li>
         Only anomalies are compared. ERA5 averages the whole area of a country, while stations stand

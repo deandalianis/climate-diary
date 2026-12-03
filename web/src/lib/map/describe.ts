@@ -51,8 +51,8 @@ export function describeSupport(
  * The value and anomaly of a country in a year and the stations behind them
  * (`8.1 °C, +1.4 °C against 1991–2020, 12 stations in 5 grid boxes`), or `No data` when
  * the array the map colours by (`field`) has nothing for it, so the text and the hatching
- * agree. A country on ERA5 is named as such; it has anomalies only, which the value view
- * says instead of "No data".
+ * agree. A country on ERA5 is named as such; the map holds only its anomalies, which the
+ * value view says instead of "No data".
  */
 export function describeValue(
   entry: MapEntry | undefined,
@@ -72,7 +72,7 @@ export function describeValue(
       : `${formatAnomaly(anomaly, info.anomaly_unit, info.anomaly_decimals ?? info.decimals)} against 1991–2020`;
   if (reanalysis) {
     return field === "value"
-      ? `ERA5 reanalysis gives anomalies only, no value: ${against}`
+      ? `ERA5 reanalysis, only anomalies on this map: ${against}`
       : `${against}, ERA5 reanalysis`;
   }
   const parts = value === null ? [] : [formatValue(value, info.unit, info.decimals)];

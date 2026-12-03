@@ -35,7 +35,7 @@ export function legendFor(scale: ColourScale, info: MeasurementInfo): Legend {
     reanalysis: !info.reanalysis
       ? null
       : scale.field === "value"
-        ? "ERA5 reanalysis: anomalies only, no value"
+        ? "ERA5 reanalysis: only anomalies on this map"
         : "ERA5 reanalysis, a model, not stations",
     ticks: [
       floor ? label(scale.low) : `≤ ${label(scale.low)}`,

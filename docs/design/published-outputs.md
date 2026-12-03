@@ -168,10 +168,10 @@ CLIMATEDIARY-52). The code is `publish/restricted.py`.
   and measurement with one flagged value is restricted**, whatever its own flag.
 - **Which series.** A station-derived country series combines its source's used values
   at the stations assigned to the country, so a series with one used restricted value is
-  restricted as a whole: every year of it, its decades, normals and trends. There is no
-  second series without those stations. A restricted value the quality rules dropped, or
-  at a station with no country, restricts no series, but its station-year row is
-  restricted.
+  restricted as a whole: every year of it, its decades, normals, trends and
+  smoothed line. There is no second series without those stations. A restricted value the
+  quality rules dropped, or at a station with no country, restricts no series, but its
+  station-year row is restricted.
 - **Projections.** A country's projections are its CCKP values plus an offset, the mean
   of 1995–2014 in one series ([projections](projections.md#re-base-to-19912020)). Where
   that series (`offset_source`, mean temperature) is restricted, so are the country's

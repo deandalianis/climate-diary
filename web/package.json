@@ -25,7 +25,7 @@
     "@astrojs/check": "0.9.12",
     "@eslint/js": "10.0.1",
     "@expo-google-fonts/inter": "0.4.2",
-    "@maplibre/maplibre-gl-style-spec": "26.11.0",
+    "@maplibre/maplibre-gl-style-spec": "27.0.0",
     "@observablehq/plot": "0.6.19",
     "@playwright/test": "1.65.2",
     "@resvg/resvg-js": "2.6.2",

@@ -5,7 +5,7 @@ import {
   type StylePropertySpecification,
 } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
-import { MAP_COLOURS, PALETTES, scaleFor } from "../src/lib/map/colour";
+import { MAP_COLOURS, middleColour, PALETTES, scaleFor } from "../src/lib/map/colour";
 import { describeValue } from "../src/lib/map/describe";
 import { countryState, fillColour, REANALYSIS_OPACITY, VALUE_OPACITY } from "../src/lib/map/paint";
 
@@ -42,11 +42,11 @@ describe("a value of 0", () => {
 
   it("takes the scale's colour for 0", () => {
     // The centre of the anomaly scale.
-    expect(hex({ v: 0 }, "anomaly")).toBe(PALETTES.warmer.light[1]);
+    expect(hex({ v: 0 }, "anomaly")).toBe(middleColour(PALETTES.warmer.light));
     // A quarter of the way along the value scale from -10 to 30, not an end or the middle.
     const zero = hex({ v: 0 }, "value");
     expect(zero).not.toBe(PALETTES.sequential.light[0]);
-    expect(zero).not.toBe(PALETTES.sequential.light[1]);
+    expect(zero).not.toBe(middleColour(PALETTES.sequential.light));
   });
 
   it("is described as a value", () => {
@@ -66,7 +66,7 @@ describe("a value of 0", () => {
 
 describe("fillColour", () => {
   it("gives values past an end the end colour", () => {
-    expect(hex({ v: 99 }, "anomaly")).toBe(PALETTES.warmer.light[2]);
+    expect(hex({ v: 99 }, "anomaly")).toBe(PALETTES.warmer.light.at(-1));
     expect(hex({ v: -99 }, "anomaly")).toBe(PALETTES.warmer.light[0]);
   });
 });

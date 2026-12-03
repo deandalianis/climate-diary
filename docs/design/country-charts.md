@@ -79,8 +79,8 @@ thunder or evaporation measurements, so most pages show Temperature and Precipit
 
 ## Colours and theme
 
-A series is drawn in the "more" end of its measurement's map palette (`paletteFor` and
-`PALETTES` in `src/lib/map/colour.ts`, [world map](world-map.md)): the red of "warmer" for
+A series is drawn in the "more" colour of its measurement's map palette (`paletteFor` and
+`seriesColour` in `src/lib/map/colour.ts`, [world map](world-map.md)): the red of "warmer" for
 temperatures, the blue of "colder" where more means colder (frost days, heating degree
 days), the blue-green of "wetter" for precipitation, and the dark orange of the sequential
 scale for a series without anomalies. So a warmer year is the same red on the map and on

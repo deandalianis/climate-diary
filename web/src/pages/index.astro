@@ -201,9 +201,9 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
             ))}
           </ol>
         </div>
-        <p class="no-data">
+        <p class="no-records">
           <span class="swatch" data-legend-hatch aria-hidden="true" />
-          No data
+          No records for this year
         </p>
         <p class="reanalysis" data-legend-reanalysis hidden={legend.reanalysis === null}>
           <span class="swatch dots" data-legend-dots aria-hidden="true" />
@@ -251,8 +251,14 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
     type MapStateOptions,
   } from "../lib/map-state";
   import { loadJson, loadMeasurementFiles } from "../lib/map/files";
-  import { MAP_COLOURS, PALETTES, PERCENT_OF_NORMAL, scaleFor } from "../lib/map/colour";
-  import { legendFor } from "../lib/map/legend";
+  import {
+    MAP_COLOURS,
+    middleColour,
+    PALETTES,
+    PERCENT_OF_NORMAL,
+    scaleFor,
+  } from "../lib/map/colour";
+  import { legendFor, rampGradient } from "../lib/map/legend";
   import { attempts, type LoadingView } from "../lib/map/loading";
   import { COUNTRIES_PATH } from "../lib/paths";
   import { nextPlayState, PLAY_STEP_MS, playStart, stepYear } from "../lib/map/playback";
@@ -342,14 +348,11 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
       const base = (theme: "light" | "dark"): string =>
         scale.field === "value"
           ? MAP_COLOURS[theme].reanalysisBase
-          : PALETTES[scale.palette][theme][1];
+          : middleColour(PALETTES[scale.palette][theme]);
       legendDots?.style.setProperty("--dot-base", pair(base("light"), base("dark")));
       if (legendTitle) legendTitle.textContent = title;
       legendTicks.forEach((tick, i) => (tick.textContent = ticks[i] ?? ""));
-      const { light, dark } = PALETTES[scale.palette];
-      ["--low", "--middle", "--high"].forEach((name, i) =>
-        legendBar?.style.setProperty(name, pair(light[i] ?? "", dark[i] ?? "")),
-      );
+      legendBar?.style.setProperty("--ramp", rampGradient(scale.palette));
     };
 
     // Another measurement loading, or failing to: the message covers the map, so its old
@@ -940,7 +943,7 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
   }
 
   .bar {
-    background: linear-gradient(90deg, var(--low), var(--middle), var(--high));
+    background: var(--ramp);
   }
 
   .ticks {
@@ -952,7 +955,7 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
     font-size: 0.8rem;
   }
 
-  .no-data,
+  .no-records,
   .reanalysis {
     display: flex;
     align-items: center;

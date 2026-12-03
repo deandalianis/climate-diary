@@ -204,8 +204,11 @@ the home page applies to the map scene whatever the theme.
   globe is not a sheet of pale pink:
   `#7fc4ff #4a9be0 #2f6fae #28466a #262f3b #2a2f37 #4a2f33 #8a3b35 #c9533f #f2794f #ffb38a`
   (warmer palette; the colder palette is the same reversed; the wetter one uses the BrBG
-  hues on the same lightness steps). The value view's sequential ramp keeps rising
-  lightness on the dark sea, in five stops.
+  hues on the same lightness steps:
+  `#eab380 #c48951 #8f632c #51431e #332e21 #2a2f37 #1b3c38 #005f55 #00877f #00afa2 #67d8bb`).
+  The value view's sequential ramp keeps rising lightness on the dark sea, in five stops
+  (`#4a3426 #874e30 #c7693a #ea8d57 #ffb27a`; by day
+  `#fbe3cf #f4b98f #e98c4f #bb5c28 #8c2d04`).
 - **The colour-blind test of [map controls](map-controls.md) still applies** to every
   new ramp, in both scenes: ends and middle apart under the three simulations, and the
   sequential ramp's lightness only rising. The build adjusts stops until it passes.
@@ -213,7 +216,8 @@ the home page applies to the map scene whatever the theme.
   `#d4ccbb` on `#ebe6da`. Its average tone still sits between the sea and the ramp's
   middle, as [world map](world-map.md) ("No data") requires, so it is never read as a
   normal year or as sea; it is just no longer louder than the data. The legend calls it
-  "No records for this year".
+  "No records for this year". Until the map is always night, the day map's sea is
+  `#ccd9e3`: against the former `#d6e0e8` the day hatch would be no lighter than the sea.
 - **Borders** are the sea colour at 0.6 px, so countries read as shapes, not as a mesh.
   A selected or linked country is outlined in white, 2 px.
 - **Stripes** (country pages, the timeline, the card) keep the

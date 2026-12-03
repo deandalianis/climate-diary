@@ -1,7 +1,7 @@
 // What the legend says about a scale (docs/design/map-controls.md, "Legend"). The unit is
 // the measurement's own (review F8).
 import { formatNumber, formatSigned } from "../format";
-import { PERCENT_OF_NORMAL, type ColourScale } from "./colour";
+import { PALETTES, PERCENT_OF_NORMAL, type ColourScale, type PaletteName } from "./colour";
 import type { MeasurementInfo } from "./describe";
 
 export interface Legend {
@@ -43,4 +43,14 @@ export function legendFor(scale: ColourScale, info: MeasurementInfo): Legend {
       `≥ ${label(scale.high)}`,
     ],
   };
+}
+
+/**
+ * The colour bar of a palette as a CSS gradient: the ramp's stops, evenly spaced as the
+ * map's, in `light-dark()` pairs so the bar follows the theme.
+ */
+export function rampGradient(palette: PaletteName): string {
+  const { light, dark } = PALETTES[palette];
+  const stops = light.map((colour, i) => `light-dark(${colour}, ${dark[i]})`);
+  return `linear-gradient(90deg, ${stops.join(", ")})`;
 }

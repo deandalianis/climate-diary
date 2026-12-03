@@ -82,11 +82,14 @@ function readPng(bytes: Uint8Array) {
 }
 
 describe("the stripe colours", () => {
-  it("shares its ends and middle with the map's temperature palette, and reaches 2 °C", () => {
-    const [low, centre, high] = PALETTES.warmer.light;
-    expect(STRIPE_RAMP[0]).toBe(low);
-    expect(STRIPE_RAMP[4]).toBe(centre);
-    expect(STRIPE_RAMP[8]).toBe(high);
+  it("is the nine inner stops of the map's temperature ramp, and reaches 2 °C", () => {
+    expect(STRIPE_RAMP).toEqual(PALETTES.warmer.light.slice(1, -1));
+    // ColorBrewer's nine-step RdBu, which the redesign leaves as it was.
+    expect([STRIPE_RAMP[0], STRIPE_RAMP[4], STRIPE_RAMP[8]]).toEqual([
+      "#2166ac",
+      "#f7f7f7",
+      "#b2182b",
+    ]);
     expect(STRIPE_RAMP).toHaveLength(9);
     expect(STRIPE_SPREAD).toBe(2);
   });
@@ -228,7 +231,7 @@ describe("the PNG", () => {
     });
   });
 
-  it("hatches a gap with the map's two greys", () => {
+  it("hatches a gap with the map's two tones", () => {
     const edges = stripeEdges(stripes.values.length);
     const i = 1984 - stripes.first;
     const seen = new Set<string>();

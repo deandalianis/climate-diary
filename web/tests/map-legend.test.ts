@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { scaleFor } from "../src/lib/map/colour";
+import { PALETTES, scaleFor } from "../src/lib/map/colour";
 import type { MeasurementInfo } from "../src/lib/map/describe";
-import { legendFor } from "../src/lib/map/legend";
+import { rampGradient, legendFor } from "../src/lib/map/legend";
 
 const info = (name: string, unit: string, anomalyUnit: string): MeasurementInfo => ({
   name,
@@ -54,5 +54,18 @@ describe("legendFor", () => {
       "10",
       "≥ 30",
     ]);
+  });
+});
+
+describe("rampGradient", () => {
+  it("draws every stop of the ramp, evenly, for both themes", () => {
+    for (const name of ["warmer", "sequential"] as const) {
+      const { light, dark } = PALETTES[name];
+      expect(rampGradient(name)).toBe(
+        `linear-gradient(90deg, ${light.map((c, i) => `light-dark(${c}, ${dark[i]})`).join(", ")})`,
+      );
+    }
+    expect(rampGradient("warmer").match(/light-dark/g)).toHaveLength(11);
+    expect(rampGradient("sequential").match(/light-dark/g)).toHaveLength(5);
   });
 });

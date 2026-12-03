@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import method from "../../pipeline/src/climate_diary/aggregate/method.json";
-import { colourStops, PALETTES, paletteFor, SCALE_DOMAINS, scaleFor } from "../src/lib/map/colour";
+import {
+  colourStops,
+  HATCH_TILE,
+  MAP_COLOURS,
+  middleColour,
+  PALETTES,
+  paletteFor,
+  SCALE_DOMAINS,
+  scaleFor,
+} from "../src/lib/map/colour";
 
 describe("paletteFor", () => {
   it("follows what more of a measurement means", () => {
@@ -78,15 +87,54 @@ describe("scaleFor", () => {
   });
 });
 
+describe("PALETTES", () => {
+  it("has 11 stops for an anomaly and 5 for a value, by day and by night", () => {
+    for (const [name, palette] of Object.entries(PALETTES))
+      for (const ramp of [palette.light, palette.dark]) {
+        expect(ramp, name).toHaveLength(name === "sequential" ? 5 : 11);
+        for (const colour of ramp) expect(colour, name).toMatch(/^#[0-9a-f]{6}$/);
+        expect(new Set(ramp).size, name).toBe(ramp.length);
+      }
+  });
+
+  it("turns the temperature ramp round where more means colder", () => {
+    for (const theme of ["light", "dark"] as const)
+      expect(PALETTES.colder[theme]).toEqual([...PALETTES.warmer[theme]].reverse());
+  });
+});
+
 describe("colourStops", () => {
-  it("gives three ascending stops in the palette of the theme", () => {
+  it("spreads the ramp of the theme evenly, its middle on the centre", () => {
     const scale = scaleFor("temperature.mean", "°C", "anomaly");
-    expect(colourStops(scale, false)).toEqual([
-      [-3, PALETTES.warmer.light[0]],
-      [0, PALETTES.warmer.light[1]],
-      [3, PALETTES.warmer.light[2]],
+    const day = colourStops(scale, false);
+    expect(day.map(([, colour]) => colour)).toEqual(PALETTES.warmer.light);
+    expect(day.map(([at]) => Math.round(at * 10) / 10)).toEqual([
+      -3, -2.4, -1.8, -1.2, -0.6, 0, 0.6, 1.2, 1.8, 2.4, 3,
     ]);
+    expect(day[5]).toEqual([0, middleColour(PALETTES.warmer.light)]);
     expect(colourStops(scale, true).map(([, colour]) => colour)).toEqual(PALETTES.warmer.dark);
+  });
+
+  it("runs a value scale from end to end of its domain", () => {
+    const stops = colourStops(scaleFor("temperature.mean", "°C", "value"), false);
+    expect(stops.map(([at]) => at)).toEqual([-10, 0, 10, 20, 30]);
+  });
+
+  it("is ascending and centred for every measurement in both views", () => {
+    for (const [id, domain] of Object.entries(SCALE_DOMAINS))
+      for (const [unit, view] of [
+        ["days", "anomaly"],
+        ["% of normal", "anomaly"],
+        ["days", "value"],
+      ] as const) {
+        const scale = scaleFor(id, unit, view);
+        const stops = colourStops(scale, false);
+        expect(stops[0]![0], id).toBe(scale.low);
+        expect(stops.at(-1)![0], id).toBe(scale.high);
+        expect(stops[(stops.length - 1) / 2]![0], id).toBe(scale.centre);
+        for (let i = 1; i < stops.length; i++)
+          expect(stops[i]![0], `${id} ${domain.spread}`).toBeGreaterThan(stops[i - 1]![0]);
+      }
   });
 });
 
@@ -138,19 +186,57 @@ describe("colour-blind safety", () => {
     for (const theme of ["light", "dark"] as const) {
       for (const [sight, matrix] of Object.entries(SIGHT)) {
         it(`keeps ${name} (${theme}) readable with ${sight} vision`, () => {
-          const [low, middle, high] = palette[theme].map((c) => seen(c, matrix)) as [
-            Triple,
-            Triple,
-            Triple,
-          ];
+          const ramp = palette[theme].map((c) => seen(c, matrix));
+          const low = ramp[0]!;
+          const middle = ramp[(ramp.length - 1) / 2]!;
+          const high = ramp.at(-1)!;
           expect(distance(low, middle)).toBeGreaterThan(20);
           expect(distance(middle, high)).toBeGreaterThan(20);
           expect(distance(low, high)).toBeGreaterThan(20);
           // A sequential ramp must also read as one order: its lightness only rises or falls.
-          if (name === "sequential")
-            expect((middle[0] - low[0]) * (high[0] - middle[0])).toBeGreaterThan(0);
+          if (name === "sequential") {
+            const direction = Math.sign(high[0] - low[0]);
+            for (let i = 1; i < ramp.length; i++)
+              expect(direction * (ramp[i]![0] - ramp[i - 1]![0])).toBeGreaterThan(0);
+          }
         });
       }
     }
+  }
+});
+
+// The "no records" hatch is quiet: as a tone it lies between the sea and a normal year, so
+// it is read as neither (docs/design/world-map.md, "No data").
+describe("the no records hatch", () => {
+  const luminance = (hex: string) =>
+    [0.2126, 0.7152, 0.0722].reduce((sum, weight, i) => {
+      const c = parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) / 255;
+      return sum + weight * (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    }, 0);
+  // The share of the map's tile that its diagonal line covers.
+  const share = HATCH_TILE.line / (HATCH_TILE.size / Math.SQRT2);
+
+  it("uses the colours of the design note", () => {
+    expect([MAP_COLOURS.dark.hatchBase, MAP_COLOURS.dark.hatchLine]).toEqual([
+      "#161e27",
+      "#222c37",
+    ]);
+    expect([MAP_COLOURS.light.hatchBase, MAP_COLOURS.light.hatchLine]).toEqual([
+      "#ebe6da",
+      "#d4ccbb",
+    ]);
+  });
+
+  for (const theme of ["light", "dark"] as const) {
+    it(`averages to a tone between the sea and every anomaly ramp's middle (${theme})`, () => {
+      const colours = MAP_COLOURS[theme];
+      const tone =
+        (1 - share) * luminance(colours.hatchBase) + share * luminance(colours.hatchLine);
+      const sea = luminance(colours.sea);
+      for (const name of ["warmer", "colder", "wetter"] as const) {
+        const middle = luminance(middleColour(PALETTES[name][theme]));
+        expect((tone - sea) * (middle - tone), name).toBeGreaterThan(0);
+      }
+    });
   }
 });

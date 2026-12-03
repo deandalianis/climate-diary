@@ -62,11 +62,12 @@ sequenceDiagram
   per measurement ([map controls](map-controls.md), "Colour scales"); the palettes and
   domains are in `src/lib/map/colour.ts`.
 - **No data.** A country without a shown value for the year in the array the map colours
-  by (the anomaly, or the value without anomalies) is drawn with a grey diagonal hatch,
-  except an ERA5 country in the value view ("ERA5" below).
-  Its stripes are in no scale, and its average tone sits between the sea's cool tint and
-  the palettes' near-white (light theme) or mid-grey (dark theme) middle, so even a small
-  country without data does not pass for a normal year or for sea. The tooltip says "No
+  by (the anomaly, or the value without anomalies) is drawn with a quiet diagonal hatch,
+  "no records", except an ERA5 country in the value view ("ERA5" below).
+  Its lines are in no scale, and its average tone sits between the sea's and the anomaly
+  palettes' near-white (light theme) or dark neutral (dark theme) middle, so even a small
+  country without data does not pass for a normal year or for sea, yet is no louder than
+  the data. A test checks it. The tooltip says "No
   data" for exactly the hatched countries. The three ownerless areas of the boundary rule
   are not in the file and show the sea.
 - **ERA5.** A country whose series on the map is ERA5 (its `source` in the map file) is
@@ -81,7 +82,8 @@ sequenceDiagram
   ([methodology](methodology.md#mean-temperature-from-era5)). The sample set holds one
   such country (Chad), and tests cover its colouring, tooltip and legend in both views.
 - **Theme.** The map's own colours (sea, borders, outline, hatch, dots) are a light and a dark
-  set in `colour.ts`; the map switches sets when the page's theme changes (the toggle or
+  set in `colour.ts` (borders take the sea's colour; the outline of a selected or linked
+  country is 2 px, white on the dark map); the map switches sets when the page's theme changes (the toggle or
   the system setting), without reloading.
 
 ## Using it

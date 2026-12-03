@@ -22,30 +22,39 @@ of the 2023 site are checked by tests so they cannot come back (the
 
 Every mapped measurement has one entry in `SCALE_DOMAINS` in `lib/map/colour.ts`: the
 reach of its anomaly scale each side of the normal, and the ends of its value scale. The
-palettes are in the same file. Scales never depend on the data, so a colour means the same
+palettes are in the same file: ramps of colours spread evenly over a scale, with the
+middle one on its centre. Scales never depend on the data, so a colour means the same
 number in every year, range and data version (F8). These are display settings chosen from
 the spread of the run of 3 December 2026 (about its 5th to 95th percentile), not climate
 numbers; values beyond an end take the end colour, and the legend marks such an end with
 "≤" or "≥".
 
-- **Anomaly view:** diverging, centred on 0, or on 100 for a share of the normal, which is
-  its "no difference". Blue to red where more means warmer, red to blue where more means
-  colder, brown to blue-green for precipitation.
-- **Value view:** one sequential scale, light to dark on a light page and dark to light on
-  a dark one.
-- **Colour-blind safety:** the palettes are ColorBrewer's RdBu and BrBG ends and a
-  single-hue sequential ramp. A test simulates protanopia, deuteranopia and tritanopia and
-  checks that the two ends and the middle stay apart, and that the sequential ramp's
-  lightness only rises or only falls.
+- **Anomaly view:** diverging, in 11 stops, centred on 0, or on 100 for a share of the
+  normal, which is its "no difference". Blue to red where more means warmer, red to blue
+  where more means colder, brown to blue-green for precipitation. So a moderate anomaly is
+  already clearly coloured.
+- **Value view:** one sequential scale in five stops, light to dark by day and dark to
+  light by night.
+- **Day and night** ([visual design](visual-design.md), "Map colours"): a light page takes
+  ColorBrewer's RdBu and BrBG. A dark one takes night ramps that are dark in the middle,
+  so a normal year is a dark neutral and warm and cold years glow; the precipitation ramp
+  puts BrBG's hues on the lightness of the night temperature ramp.
+- **Colour-blind safety:** a test simulates protanopia, deuteranopia and tritanopia and
+  checks every ramp by day and by night: the two ends and the middle stay apart, and the
+  sequential ramp's lightness only rises or only falls from stop to stop.
 - A test keeps the entries of `SCALE_DOMAINS` equal to the measurements the pipeline
   combines into country values (`aggregate/method.json`), so a new one needs its scale
   first. The build also stops on a mapped measurement without one.
-- The country charts take their colours from the same palettes.
+- The country charts take their colours from the same palettes (`seriesColour`): the
+  value ramp's end, and one step in from the "more" end of an anomaly ramp, whose last
+  colour is too deep by day and too pale by night to stand for a series. The
+  [warming stripes](warming-stripes.md) are the nine inner stops of the day RdBu.
 
 ## Legend
 
 Under the map: what is coloured and its unit (the measurement's own, F8), the colour bar
-with its ends and middle, and the hatched "No data" swatch. Zero is a value: it has a
+with every stop of the ramp and the labels of its ends and middle, and the hatched swatch
+"No records for this year". Zero is a value: it has a
 colour of the scale, never the hatch (F5, tested against MapLibre's expression engine).
 Where the map holds an ERA5 country, a dotted swatch explains its dots
 ([world map](world-map.md), "Drawing").
@@ -95,3 +104,5 @@ stateDiagram-v2
 - 2026-12-03, CLIMATEDIARY-21: scales are fixed per measurement in the site instead of
   being derived from each data set; station counts reach the tooltip through a file the
   site build writes, leaving the data contract unchanged.
+- 2026-12-03, CLIMATEDIARY-86: multi-stop ramps, night ramps on a dark page and a quiet
+  "no records" hatch, of the [night globe design](visual-design.md).

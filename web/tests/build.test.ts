@@ -295,10 +295,10 @@ describe("the built site", () => {
     expect(text("")).toContain("Atmospheric CO2 (sample): World");
   });
 
-  it("has a legend with the unit and the no-data swatch, and a retry for a failed load", () => {
+  it("has a legend with the unit and the no records swatch, and a retry for a failed load", () => {
     const page = text("");
     expect(page).toContain("Difference from the 1991–2020 normal (°C)");
-    expect(page).toContain("No data");
+    expect(page).toContain("No records for this year");
     expect(html("")).toMatch(/<button[^>]*data-map-retry[^>]*hidden/);
     expect(html("")).toMatch(/<button[^>]*data-error-retry[^>]*hidden/);
   });

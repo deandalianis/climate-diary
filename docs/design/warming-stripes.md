@@ -24,8 +24,8 @@ flowchart LR
 - Stripes run from the first year with an anomaly to the last year of the series, one per
   year, all equally wide.
 - A year after the first without a value (it fails the
-  [coverage rule](methodology.md#when-a-country-year-is-shown)) is a gap: the grey hatch
-  the map uses for "no data". Nothing is interpolated.
+  [coverage rule](methodology.md#when-a-country-year-is-shown)) is a gap: the quiet hatch
+  the map uses for "no records". Nothing is interpolated.
 - A country gets stripes when it has a shown mean temperature series with anomalies,
   from the weather stations or, where they give no series, from ERA5, named as such. A
   shown series without anomalies gets a sentence saying why there are none.
@@ -35,8 +35,8 @@ flowchart LR
 One scale for every country, so two pictures can be compared:
 
 - ColorBrewer RdBu, nine steps, blue below the 1991–2020 mean and red above it, with a
-  straight blend between steps. Its ends and middle are the colours of the map's
-  temperature scale (`STRIPE_RAMP` in `src/lib/map/colour.ts`).
+  straight blend between steps: the nine inner stops of the map's 11-step day temperature
+  ramp (`STRIPE_RAMP` in `src/lib/map/colour.ts`).
 - It reaches 2 °C each side (`STRIPE_SPREAD`), tighter than the map's 3 °C: a country's
   yearly mean seldom goes further (about one station country-year in fifteen in the data of
   2026-12-02), and at 3 °C most stripes would be pale. A year further out takes the end

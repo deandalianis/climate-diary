@@ -15,7 +15,7 @@ import stylesUrl from "maplibre-gl/dist/maplibre-gl.css?url";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { FeatureCollection } from "geojson";
 import type { MapState } from "../lib/map-state";
-import { MAP_COLOURS, scaleFor, type ColourScale } from "../lib/map/colour";
+import { HATCH_TILE, MAP_COLOURS, scaleFor, type ColourScale } from "../lib/map/colour";
 import { describeValue, type MeasurementInfo } from "../lib/map/describe";
 import { BOUNDARIES_CREDIT } from "../lib/map/boundaries";
 import { loadMeasurementFiles, type MeasurementFiles } from "../lib/map/files";
@@ -26,7 +26,7 @@ import { countryPath } from "../lib/paths";
 setWorkerUrl(workerUrl);
 
 const SOURCE = "countries";
-const HATCH = "no-data-hatch";
+const HATCH = "no-records-hatch";
 const DOTS = "reanalysis-dots";
 const TOUCH_HINT = "Use two fingers to move the map";
 /** The world, less the empty south of Antarctica's coast and the Arctic Ocean. */
@@ -67,9 +67,9 @@ function isDark(container: HTMLElement): boolean {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128;
 }
 
-/** A 6×6 tile of fine diagonal lines: "no data", unlike any colour of a scale. */
+/** A tile of fine diagonal lines: "no records", quieter than any year with some. */
 function hatch(background: string, line: string): ImageData {
-  const size = 6;
+  const size = HATCH_TILE.size;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const context = canvas.getContext("2d");
@@ -77,7 +77,7 @@ function hatch(background: string, line: string): ImageData {
   context.fillStyle = background;
   context.fillRect(0, 0, size, size);
   context.strokeStyle = line;
-  context.lineWidth = 1.5;
+  context.lineWidth = HATCH_TILE.line;
   context.beginPath();
   // One diagonal and its two wrapped halves, so tiles join seamlessly.
   for (const offset of [-size, 0, size]) {
@@ -189,7 +189,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
           source: SOURCE,
           paint: {
             "line-color": colours.outline,
-            "line-width": 1.75,
+            "line-width": 2,
             "line-opacity": [
               "case",
               [

@@ -10,7 +10,7 @@ import { drawChart, roundAttributes, tickLabel } from "../src/lib/charts/render"
 import { openDataSet } from "../src/lib/data/load";
 import type { Measurements } from "../src/lib/data/schema";
 import { readoutOf, xOfYear, yearAtX } from "../src/islands/chart-readout";
-import { PALETTES } from "../src/lib/map/colour";
+import { PALETTES, seriesColour, type PaletteName } from "../src/lib/map/colour";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
 
 const sample = sampleFiles();
@@ -182,11 +182,16 @@ describe("chartModel", () => {
     const frost = model("days.min_at_most_0c", temperature, measurements["temperature.mean"]!);
     expect(frost.palette).toBe("colder");
     const css = readFileSync(new URL("../src/styles/chart.css", import.meta.url), "utf8");
-    for (const [name, palette] of Object.entries(PALETTES)) {
+    for (const name of Object.keys(PALETTES) as PaletteName[]) {
       expect(css).toContain(
-        `--chart-${name}: light-dark(${palette.light[2]}, ${palette.dark[2]});`,
+        `--chart-${name}: light-dark(${seriesColour(name, "light")}, ${seriesColour(name, "dark")});`,
       );
     }
+    // Not the very ends of an anomaly ramp, which are too dark for a line on a page.
+    expect(seriesColour("warmer", "light")).toBe("#b2182b");
+    expect(seriesColour("colder", "light")).toBe("#2166ac");
+    expect(seriesColour("wetter", "light")).toBe("#01665e");
+    expect(seriesColour("sequential", "light")).toBe("#8c2d04");
   });
 
   it("measures a share of the normal from 100, without a sign", () => {

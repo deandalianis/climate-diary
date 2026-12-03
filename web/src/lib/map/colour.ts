@@ -11,50 +11,141 @@ export type View = "anomaly" | "value";
 
 export type PaletteName = "warmer" | "colder" | "wetter" | "sequential";
 
-/** Low, middle and high colour. */
-export type Ramp = readonly [low: string, middle: string, high: string];
+/**
+ * Colours from the low end to the high, evenly spaced over a scale: an odd number of them,
+ * so the middle one lies on the scale's centre.
+ */
+export type Ramp = readonly string[];
 
-/** Low, middle and high colour of a palette, for a light and a dark page. */
-export const PALETTES: Readonly<Record<PaletteName, { light: Ramp; dark: Ramp }>> = {
-  // More means warmer: blue below the normal, red above (ColorBrewer RdBu).
-  warmer: { light: ["#2166ac", "#f7f7f7", "#b2182b"], dark: ["#4393c3", "#5a626c", "#e0644f"] },
-  // More means colder (frost days, heating degree days): red below, blue above.
-  colder: { light: ["#b2182b", "#f7f7f7", "#2166ac"], dark: ["#e0644f", "#5a626c", "#4393c3"] },
-  // Precipitation: brown below the normal, blue-green above (ColorBrewer BrBG).
-  wetter: { light: ["#8c510a", "#f7f7f7", "#01665e"], dark: ["#c98a3b", "#5a626c", "#3db8aa"] },
-  // The value view: one ramp of rising contrast with the page.
-  sequential: { light: ["#fbe3cf", "#e98c4f", "#8c2d04"], dark: ["#4a3426", "#c7693a", "#ffb27a"] },
-};
+interface Palette {
+  light: Ramp;
+  dark: Ramp;
+}
+
+/** ColorBrewer's 11-step RdBu, blue to red. */
+const RD_BU: Ramp = [
+  "#053061",
+  "#2166ac",
+  "#4393c3",
+  "#92c5de",
+  "#d1e5f0",
+  "#f7f7f7",
+  "#fddbc7",
+  "#f4a582",
+  "#d6604d",
+  "#b2182b",
+  "#67001f",
+];
+
+/** The night temperature ramp: dark in the middle, so warm and cold years glow. */
+const NIGHT_RD_BU: Ramp = [
+  "#7fc4ff",
+  "#4a9be0",
+  "#2f6fae",
+  "#28466a",
+  "#262f3b",
+  "#2a2f37",
+  "#4a2f33",
+  "#8a3b35",
+  "#c9533f",
+  "#f2794f",
+  "#ffb38a",
+];
+
+const reversed = (ramp: Ramp): Ramp => [...ramp].reverse();
 
 /**
- * The map's other colours. "No data" is a grey hatch whose average tone sits between the
- * sea and the palettes' near-normal middle, and whose stripes no scale has; the sea is a
- * cool tint, so neither is taken for a value. A country on ERA5 carries dots, each with a
- * ring of the other tone so they show on every colour, over `reanalysisBase` where the
+ * The palettes by day (a light page) and by night (a dark one), as
+ * docs/design/visual-design.md, "Map colours", sets them.
+ */
+export const PALETTES: Readonly<Record<PaletteName, Palette>> = {
+  // More means warmer: blue below the normal, red above.
+  warmer: { light: RD_BU, dark: NIGHT_RD_BU },
+  // More means colder (frost days, heating degree days): red below, blue above.
+  colder: { light: reversed(RD_BU), dark: reversed(NIGHT_RD_BU) },
+  // Precipitation: brown below the normal, blue-green above. By day ColorBrewer's BrBG,
+  // by night its hues on the lightness of the night temperature ramp.
+  wetter: {
+    light: [
+      "#543005",
+      "#8c510a",
+      "#bf812d",
+      "#dfc27d",
+      "#f6e8c3",
+      "#f5f5f5",
+      "#c7eae5",
+      "#80cdc1",
+      "#35978f",
+      "#01665e",
+      "#003c30",
+    ],
+    dark: [
+      "#eab380",
+      "#c48951",
+      "#8f632c",
+      "#51431e",
+      "#332e21",
+      "#2a2f37",
+      "#1b3c38",
+      "#005f55",
+      "#00877f",
+      "#00afa2",
+      "#67d8bb",
+    ],
+  },
+  // The value view: one ramp of rising contrast with the page.
+  sequential: {
+    light: ["#fbe3cf", "#f4b98f", "#e98c4f", "#bb5c28", "#8c2d04"],
+    dark: ["#4a3426", "#874e30", "#c7693a", "#ea8d57", "#ffb27a"],
+  },
+};
+
+/** The middle colour of a ramp: on the anomaly scale, the colour of a normal year. */
+export function middleColour(ramp: Ramp): string {
+  return ramp[(ramp.length - 1) / 2]!;
+}
+
+/**
+ * The colour of a palette's "more" for a line or bar on a page of the theme: the end of the
+ * value ramp, and one step in from the end of an anomaly ramp, whose last colour is too
+ * deep by day and too pale by night to stand for the series.
+ */
+export function seriesColour(palette: PaletteName, theme: keyof Palette): string {
+  return PALETTES[palette][theme].at(palette === "sequential" ? -1 : -2)!;
+}
+
+/**
+ * The map's other colours. "No records" is a quiet hatch whose average tone sits between
+ * the sea and the palettes' near-normal middle, so it is read as neither; the borders are
+ * the sea's colour, so countries read as shapes. A country on ERA5 carries dots, each with
+ * a ring of the other tone so they show on every colour, over `reanalysisBase` where the
  * view has no value for it.
  */
 export const MAP_COLOURS = {
   light: {
-    sea: "#d6e0e8",
-    border: "#ffffff",
+    sea: "#ccd9e3",
+    border: "#ccd9e3",
     outline: "#1b2129",
-    hatchBase: "#e4e4e2",
-    hatchLine: "#8a8f94",
+    hatchBase: "#ebe6da",
+    hatchLine: "#d4ccbb",
     reanalysisBase: "#ece8f4",
     dot: "#1b2129",
     dotRing: "#ffffff",
   },
   dark: {
-    sea: "#0b1016",
-    border: "#0b1016",
-    outline: "#e6e9ed",
-    hatchBase: "#1b2128",
-    hatchLine: "#6b7682",
+    sea: "#0b141e",
+    border: "#0b141e",
+    outline: "#ffffff",
+    hatchBase: "#161e27",
+    hatchLine: "#222c37",
     reanalysisBase: "#3b3550",
     dot: "#f2f4f6",
-    dotRing: "#0b1016",
+    dotRing: "#0b141e",
   },
 } as const;
+
+/** The map's hatch: a square tile in pixels, crossed by one diagonal line of this width. */
+export const HATCH_TILE = { size: 6, line: 1.5 } as const;
 
 /** The palette of a measurement with anomalies, by what "more" means for it. */
 export function paletteFor(measurement: string): Exclude<PaletteName, "sequential"> {
@@ -97,19 +188,9 @@ export const SCALE_DOMAINS: Readonly<Record<string, Domain>> = {
 
 /**
  * The warming stripes' colours (docs/design/warming-stripes.md, "Colours"): ColorBrewer
- * RdBu in nine steps, whose ends and middle are the light "warmer" ramp of the map.
+ * RdBu in nine steps, which are the inner nine of the day temperature ramp of the map.
  */
-export const STRIPE_RAMP: readonly string[] = [
-  PALETTES.warmer.light[0],
-  "#4393c3",
-  "#92c5de",
-  "#d1e5f0",
-  PALETTES.warmer.light[1],
-  "#fddbc7",
-  "#f4a582",
-  "#d6604d",
-  PALETTES.warmer.light[2],
-];
+export const STRIPE_RAMP: readonly string[] = RD_BU.slice(1, -1);
 
 /**
  * How far the stripe colours reach each side of the normal, in °C. Tighter than the map's:
@@ -167,10 +248,9 @@ export function scaleFor(measurement: string, anomalyUnit: string | null, view: 
 
 /** The scale's stops as `[number, colour]` pairs, ascending, for a light or dark page. */
 export function colourStops(scale: ColourScale, dark: boolean): [number, string][] {
-  const [low, centre, high] = PALETTES[scale.palette][dark ? "dark" : "light"];
-  return [
-    [scale.low, low],
-    [scale.centre, centre],
-    [scale.high, high],
-  ];
+  const ramp = PALETTES[scale.palette][dark ? "dark" : "light"];
+  const step = (scale.high - scale.low) / (ramp.length - 1);
+  const middle = (ramp.length - 1) / 2;
+  // Counted from the centre, which is then exact: it is the normal itself.
+  return ramp.map((colour, i) => [scale.centre + (i - middle) * step, colour]);
 }

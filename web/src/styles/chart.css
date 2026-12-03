@@ -1,12 +1,12 @@
 /* The country charts (docs/design/country-charts.md). Chart colours live here, in one
-   place. A series takes the "more" end of its measurement's map palette
-   (src/lib/map/colour.ts, PALETTES and paletteFor), so a warmer year is the same red on the
-   map and on the chart; tests/charts.test.ts checks the two agree. */
+   place. A series takes the "more" colour of its measurement's map palette
+   (src/lib/map/colour.ts, seriesColour and paletteFor), so a warmer year is the same red on
+   the map and on the chart; tests/charts.test.ts checks the two agree. */
 
 :root {
-  --chart-warmer: light-dark(#b2182b, #e0644f);
-  --chart-colder: light-dark(#2166ac, #4393c3);
-  --chart-wetter: light-dark(#01665e, #3db8aa);
+  --chart-warmer: light-dark(#b2182b, #f2794f);
+  --chart-colder: light-dark(#2166ac, #4a9be0);
+  --chart-wetter: light-dark(#01665e, #00afa2);
   --chart-sequential: light-dark(#8c2d04, #ffb27a);
   --chart-era5: light-dark(#5e3c99, #b9a3e3);
   --chart-compare: light-dark(#5a6470, #9aa5b1);

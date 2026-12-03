@@ -199,6 +199,15 @@ const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
         no trend mixes the two.
       </li>
       <li>
+        Beside a station series, ERA5 is a comparison line with trends of its own. Where the two
+        trends since 1971 differ by more than the sum of their intervals, the country page says so
+        and gives both.
+      </li>
+      <li>
+        On the map, countries shown from ERA5 are dotted. ERA5 gives them anomalies only, so the
+        value view has no number for them.
+      </li>
+      <li>
         Only anomalies are compared. ERA5 averages the whole area of a country, while stations stand
         where people live and measure, often lower and nearer the coast.
       </li>
@@ -316,11 +325,10 @@ const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
 
     <h2 id="coming">Not on the site yet</h2>
     <p>
-      The pipeline already works out ERA5 anomalies and trends, the smoothed line and temperature
-      projections (from the CMIP6 climate models, under five scenarios of future emissions), but the
-      data this site reads does not carry them yet. Until it does, the country charts draw no
-      smoothed line and no ERA5 line beside the station series. Projections are model results about
-      the future, not observations.
+      The pipeline already works out the smoothed line and temperature projections (from the CMIP6
+      climate models, under five scenarios of future emissions), but the data this site reads does
+      not carry them yet. Until it does, the country charts draw no smoothed line. Projections are
+      model results about the future, not observations.
     </p>
   </div>
 </Base>

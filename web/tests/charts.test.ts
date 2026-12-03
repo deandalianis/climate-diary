@@ -119,7 +119,7 @@ describe("chartModel", () => {
     expect(row.note).toBeNull();
     expect(m.table.rows.find((r) => r.year === 1984)?.note).toBe("Not shown: too few stations");
     expect(m.table.rows).toHaveLength(2025 - 1959 + 1);
-    expect(m.table.comparisons).toEqual(["Sample gridded data, made up for development and tests"]);
+    expect(m.table.comparisons).toEqual(["ERA5 reanalysis (Copernicus, via the World Bank)"]);
   });
 
   it("marks the decades and draws the comparison line", () => {
@@ -132,9 +132,9 @@ describe("chartModel", () => {
     });
     expect(m.decadeRows.length).toBe(temperature.decades.length);
     expect(m.comparisons).toHaveLength(1);
-    expect(m.comparisons[0]!.era5).toBe(false);
+    expect(m.comparisons[0]!.era5).toBe(true);
     expect(m.summary.at(-1)).toBe(
-      "The dotted line is Sample gridded data, made up for development and tests, for comparison.",
+      "The dashed line is ERA5 reanalysis (Copernicus, via the World Bank), for comparison.",
     );
   });
 
@@ -326,7 +326,7 @@ describe("drawChart", () => {
     }
     const path = svg.querySelector(".c-line path")?.getAttribute("d") ?? "";
     expect(path.match(/M/g)?.length).toBeGreaterThan(1);
-    expect(svg.querySelector(".c-era5")).toBeNull();
+    expect(svg.querySelector(".c-era5")).not.toBeNull();
   });
 
   it("stops a decade that reaches past the years drawn at the frame", () => {

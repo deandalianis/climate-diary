@@ -187,6 +187,58 @@ describe("countryPage", () => {
     expect(countryMeta(page).title).toContain("ERA5 reanalysis");
   });
 
+  it("gives both trends where the station and ERA5 trends differ", () => {
+    const differs = countryPage(open(), "GRC").temperature?.differs;
+    expect(differs?.map((s) => s.source)).toEqual([
+      expect.stringContaining("Sample data"),
+      "ERA5 reanalysis (Copernicus, via the World Bank)",
+    ]);
+    const line = greece.comparison![0]!;
+    for (const [i, trends] of [greece.trends, line.trends!].entries()) {
+      const since = trends.find((t) => t.period === "since_1971")!;
+      expect(differs?.[i]?.trend).toBe(
+        `+${since.rate!.toFixed(2)} °C per decade, 1971–2025 ` +
+          `(95 % interval +${since.rate_low!.toFixed(2)} to +${since.rate_high!.toFixed(2)})`,
+      );
+    }
+  });
+
+  it("says nothing of two trends the set does not call different", () => {
+    for (const differ of [false, null]) {
+      const files = sampleFiles();
+      const entry = files["series/GRC.json"].measurements["temperature.mean"];
+      entry.comparison[0].trends_differ = differ;
+      expect(countryPage(open(files), "GRC").temperature?.differs).toBeNull();
+    }
+    expect(countryPage(open(), "ISL").temperature).toMatchObject({
+      differs: null,
+      stationRecords: null,
+    });
+  });
+
+  it("says which station years an ERA5 headline stands in for, and why they are not shown", () => {
+    const temperature = countryPage(open(), "TCD").temperature!;
+    expect(temperature.reanalysis).toBe(true);
+    expect(temperature.stationRecords?.text).toBe(
+      "Sample data, made up for development and tests have values in 43 years: " +
+        "1951–1978, 1990–2004, with at most 4 stations in a year. A station series needs a " +
+        "1991–2020 baseline and at least 30 shown years; none of these years can be shown.",
+    );
+    expect(temperature.stationRecords?.reasons).toEqual([
+      { reason: "too few stations", years: 24 },
+      { reason: "no 1991–2020 baseline", years: 19 },
+    ]);
+  });
+
+  it("says when an ERA5 headline has no station values at all", () => {
+    const files = sampleFiles();
+    delete files["series/TCD.json"].measurements["temperature.mean"].station_series;
+    expect(countryPage(open(files), "TCD").temperature?.stationRecords).toEqual({
+      text: "This data version lists no weather station values of it here.",
+      reasons: [],
+    });
+  });
+
   it("says why another source stands in for the primary one", () => {
     const files = sampleFiles();
     const entry = files["series/GRC.json"].measurements["temperature.mean"];

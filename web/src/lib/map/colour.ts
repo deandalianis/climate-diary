@@ -29,7 +29,9 @@ export const PALETTES: Readonly<Record<PaletteName, { light: Ramp; dark: Ramp }>
 /**
  * The map's other colours. "No data" is a grey hatch whose average tone sits between the
  * sea and the palettes' near-normal middle, and whose stripes no scale has; the sea is a
- * cool tint, so neither is taken for a value.
+ * cool tint, so neither is taken for a value. A country on ERA5 carries dots, each with a
+ * ring of the other tone so they show on every colour, over `reanalysisBase` where the
+ * view has no value for it.
  */
 export const MAP_COLOURS = {
   light: {
@@ -38,6 +40,9 @@ export const MAP_COLOURS = {
     outline: "#1b2129",
     hatchBase: "#e4e4e2",
     hatchLine: "#8a8f94",
+    reanalysisBase: "#ece8f4",
+    dot: "#1b2129",
+    dotRing: "#ffffff",
   },
   dark: {
     sea: "#0b1016",
@@ -45,6 +50,9 @@ export const MAP_COLOURS = {
     outline: "#e6e9ed",
     hatchBase: "#1b2128",
     hatchLine: "#6b7682",
+    reanalysisBase: "#3b3550",
+    dot: "#f2f4f6",
+    dotRing: "#0b1016",
   },
 } as const;
 

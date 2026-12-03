@@ -301,8 +301,9 @@ so it does not take the place of the station series where that series stands up.
   ("ERA5 reanalysis"), with one sentence why: "The weather station records here do not make
   a country series; this is the ERA5 reanalysis, a model reconstruction of the weather
   from observations."
-- On the map, a country whose value comes from ERA5 is drawn with a hatch pattern, and
-  the legend explains it. Tooltips name the source.
+- On the map, a country whose value comes from ERA5 is drawn with a pattern of dots, and
+  the legend explains it. Tooltips name the source. In the value view, where ERA5 gives
+  no number, the legend and the tooltip say that it gives anomalies only.
 - Where the two trends since 1971 differ by more than the sum of their intervals, the
   country page says so next to the trend.
 

@@ -6,14 +6,13 @@ import { writeMapState } from "./map-state";
 import { DEFAULT_MEASUREMENT, mapStateOptions } from "./data/site";
 import type { DataSet } from "./data/load";
 import type { Countries, Manifest, Measurements, Series } from "./data/schema";
+import { ERA5 } from "./era5";
 import { countrySlug } from "./paths";
 import { valueIn, yearAt } from "./years";
 
 export type SeriesEntry = Series["measurements"][string];
 type Measurement = Measurements[string];
 type Status = Countries[string]["measurements"][string]["status"];
-
-const ERA5 = "cckp_era5";
 
 const SOURCE_LABELS: Readonly<Record<string, string>> = {
   gsoy: "Weather stations (NOAA GSOY)",
@@ -143,6 +142,102 @@ function sourceNote(entry: SeriesEntry, sources: Manifest["sources"]): string | 
         "too few for a series.";
 }
 
+/** One series' trend since 1971, in a note that sets two side by side. */
+export interface SeriesTrend {
+  source: string;
+  trend: string;
+}
+
+/**
+ * Both trends since 1971, where the set says the station series shown and ERA5 differ by
+ * more than the sum of their intervals (`trends_differ`); else `null`.
+ */
+export function differingTrends(
+  entry: SeriesEntry,
+  measurement: Measurement,
+  sources: Manifest["sources"],
+): SeriesTrend[] | null {
+  const era5 = entry.comparison?.find((line) => line.source === ERA5);
+  if (!era5?.trends_differ) return null;
+  const since = (trends: readonly Trend[] | undefined) =>
+    trends?.find((t) => t.period === "since_1971");
+  const both = [
+    { source: entry.source, trend: since(entry.trends) },
+    { source: ERA5, trend: since(era5.trends) },
+  ];
+  const [station, reanalysis] = both;
+  // The pipeline compares only trends it gives; without both there is nothing to set side by side.
+  if (!given(station!.trend) || !given(reanalysis!.trend)) return null;
+  const digits = Math.max(...both.map((s) => trendDigits(s.trend!, measurement)));
+  const unit = entry.anomaly_unit ?? entry.unit;
+  return both.map(({ source, trend }) => {
+    const { rate, rate_low: low, rate_high: high, first_year, last_year } = trend!;
+    return {
+      source: sourceLabel(source, sources),
+      trend:
+        `${formatSigned(rate!, digits)} ${unit} per decade, ${first_year}–${last_year} ` +
+        `(95 % interval ${formatSigned(low!, digits)} to ${formatSigned(high!, digits)})`,
+    };
+  });
+}
+
+/** The station years behind an ERA5 headline, and why they make no series. */
+export interface StationRecords {
+  text: string;
+  /** Why years of the station records are left out, and how many each reason takes. */
+  reasons: { reason: string; years: number }[];
+}
+
+const years = (n: number) => `${n} ${n === 1 ? "year" : "years"}`;
+
+/** `1951–1953, 1960`: the runs of consecutive years in an ascending list. */
+function yearRuns(list: readonly number[]): string {
+  const runs: [number, number][] = [];
+  for (const year of list) {
+    const run = runs.at(-1);
+    if (run && run[1] === year - 1) run[1] = year;
+    else runs.push([year, year]);
+  }
+  return runs.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(", ");
+}
+
+/** For an ERA5 headline: which years the station records have, from `station_series`. */
+export function stationRecords(
+  entry: SeriesEntry,
+  sources: Manifest["sources"],
+): StationRecords | null {
+  if (entry.source !== ERA5) return null;
+  const facts = entry.station_series;
+  // A row of the station series has a station count, 0 included; a year without one, none.
+  const listed = (facts?.stations ?? []).flatMap((count, i) =>
+    count === null ? [] : [{ year: yearAt(facts!.first_year, i), count, reason: facts!.reason[i] }],
+  );
+  if (!facts || listed.length === 0) {
+    return { text: "This data version lists no weather station values of it here.", reasons: [] };
+  }
+  const most = Math.max(...listed.map((row) => row.count));
+  const reasons = new Map<string, number>();
+  for (const { reason } of listed) {
+    if (reason) reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
+  }
+  const why =
+    facts.status === "not_applicable"
+      ? "The measurement does not apply to them."
+      : "A station series needs a 1991–2020 baseline and at least 30 shown years; " +
+        `${facts.shown_years === 0 ? "none of these years" : `${years(facts.shown_years)} of these`} ` +
+        "can be shown.";
+  return {
+    text:
+      `${sourceLabel(facts.source, sources)} have values in ${years(listed.length)}: ` +
+      `${yearRuns(listed.map((row) => row.year))}` +
+      `${most > 0 ? `, with at most ${most} ${most === 1 ? "station" : "stations"} in a year` : ""}. ` +
+      why,
+    reasons: [...reasons]
+      .map(([reason, count]) => ({ reason, years: count }))
+      .sort((a, b) => b.years - a.years || a.reason.localeCompare(b.reason, "en")),
+  };
+}
+
 export interface Temperature {
   name: string;
   source: string;
@@ -155,6 +250,10 @@ export interface Temperature {
   /** First and last shown year of the series. */
   years: { first: number; last: number } | null;
   change: string | null;
+  /** Set where the station and ERA5 trends differ: both of them. */
+  differs: SeriesTrend[] | null;
+  /** Set under an ERA5 headline. */
+  stationRecords: StationRecords | null;
 }
 
 export interface LatestValue {
@@ -282,6 +381,8 @@ export function countryPage(data: DataSet, code: string): CountryPage {
             ? { first: index.first_year, last: index.last_year }
             : null,
         change: normalsChangeText(entry, measurement),
+        differs: differingTrends(entry, measurement, sources),
+        stationRecords: stationRecords(entry, sources),
       };
     }
     const anomaly = valueIn(entry.anomaly, entry.first_year, last.year);

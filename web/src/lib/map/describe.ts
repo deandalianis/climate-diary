@@ -2,21 +2,26 @@
 // that names the selected country to keyboard and screen-reader users. Numbers are the
 // set's, formatted with the decimals of measurements.json.
 import type { Support } from "../data/support";
+import { ERA5 } from "../era5";
 import { formatSigned, formatValue } from "../format";
 import { valueIn } from "../years";
 import { PERCENT_OF_NORMAL, type View } from "./colour";
 
-/** What the browser needs of a measurement to describe its values. */
+/** What the browser needs of a measurement to describe its values and its legend. */
 export interface MeasurementInfo {
   name: string;
   unit: string;
   decimals: number;
   anomaly_unit: string | null;
   anomaly_decimals: number | null;
+  /** Some country on its map shows ERA5. */
+  reanalysis?: boolean;
 }
 
 /** One country's arrays from a map file. */
 export interface MapEntry {
+  /** Source ID of the series. */
+  source?: string;
   value: readonly (number | null)[];
   anomaly: readonly (number | null)[];
 }
@@ -46,7 +51,8 @@ export function describeSupport(
  * The value and anomaly of a country in a year and the stations behind them
  * (`8.1 °C, +1.4 °C against 1991–2020, 12 stations in 5 grid boxes`), or `No data` when
  * the array the map colours by (`field`) has nothing for it, so the text and the hatching
- * agree.
+ * agree. A country on ERA5 is named as such; it has anomalies only, which the value view
+ * says instead of "No data".
  */
 export function describeValue(
   entry: MapEntry | undefined,
@@ -58,12 +64,19 @@ export function describeValue(
 ): string {
   const value = entry ? valueIn(entry.value, firstYear, year) : null;
   const anomaly = entry ? valueIn(entry.anomaly, firstYear, year) : null;
-  if ((field === "anomaly" ? anomaly : value) === null) return "No data";
+  const reanalysis = entry?.source === ERA5;
+  if ((reanalysis || field === "anomaly" ? anomaly : value) === null) return "No data";
+  const against =
+    anomaly === null || info.anomaly_unit === null
+      ? null
+      : `${formatAnomaly(anomaly, info.anomaly_unit, info.anomaly_decimals ?? info.decimals)} against 1991–2020`;
+  if (reanalysis) {
+    return field === "value"
+      ? `ERA5 reanalysis gives anomalies only, no value: ${against}`
+      : `${against}, ERA5 reanalysis`;
+  }
   const parts = value === null ? [] : [formatValue(value, info.unit, info.decimals)];
-  if (anomaly !== null && info.anomaly_unit !== null)
-    parts.push(
-      `${formatAnomaly(anomaly, info.anomaly_unit, info.anomaly_decimals ?? info.decimals)} against 1991–2020`,
-    );
+  if (against !== null) parts.push(against);
   const behind = describeSupport(support, firstYear, year);
   if (behind) parts.push(behind);
   return parts.join(", ");

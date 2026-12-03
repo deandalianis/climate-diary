@@ -5,9 +5,9 @@ import {
   type StylePropertySpecification,
 } from "@maplibre/maplibre-gl-style-spec";
 import { describe, expect, it } from "vitest";
-import { PALETTES, scaleFor } from "../src/lib/map/colour";
+import { MAP_COLOURS, PALETTES, scaleFor } from "../src/lib/map/colour";
 import { describeValue } from "../src/lib/map/describe";
-import { fillColour, VALUE_OPACITY } from "../src/lib/map/paint";
+import { countryState, fillColour, REANALYSIS_OPACITY, VALUE_OPACITY } from "../src/lib/map/paint";
 
 function evaluate(expression: unknown, property: unknown, state: Record<string, unknown>) {
   const compiled = createExpression(expression, "paint", property as StylePropertySpecification);
@@ -68,5 +68,58 @@ describe("fillColour", () => {
   it("gives values past an end the end colour", () => {
     expect(hex({ v: 99 }, "anomaly")).toBe(PALETTES.warmer.light[2]);
     expect(hex({ v: -99 }, "anomaly")).toBe(PALETTES.warmer.light[0]);
+  });
+});
+
+describe("a country on ERA5", () => {
+  // ERA5 gives anomalies only: `value` is null throughout.
+  const entry = { source: "cckp_era5", value: [null, null], anomaly: [0.8, null] };
+  const dots = (state: Record<string, unknown>) =>
+    evaluate(REANALYSIS_OPACITY, latest.paint_fill["fill-opacity"], state) as number;
+  const info = {
+    name: "Mean temperature",
+    unit: "°C",
+    decimals: 2,
+    anomaly_unit: "°C",
+    anomaly_decimals: 2,
+  };
+
+  it("takes the scale's colour and dots in the difference view", () => {
+    const state = countryState(entry, "anomaly", 2000, 2000);
+    expect(state).toEqual({ v: 0.8, era5: true });
+    expect(opacity(state)).toBe(1);
+    expect(dots(state)).toBe(1);
+  });
+
+  it("takes a tone of no scale and dots in the value view, not the no-data hatch", () => {
+    const state = countryState(entry, "value", 2000, 2000);
+    expect(state).toEqual({ v: null, era5: true });
+    expect(opacity(state)).toBe(1);
+    expect(dots(state)).toBe(1);
+    expect(hex(state, "value")).toBe(MAP_COLOURS.light.reanalysisBase);
+  });
+
+  it("is hatched as no data in a year without an anomaly", () => {
+    for (const view of ["anomaly", "value"] as const) {
+      const state = countryState(entry, view, 2000, 2001);
+      expect(opacity(state)).toBe(0);
+      expect(dots(state)).toBe(0);
+      expect(describeValue(entry, undefined, 2000, 2001, info, view)).toBe("No data");
+    }
+  });
+
+  it("is named in the tooltip, which says why the value view has no number", () => {
+    expect(describeValue(entry, undefined, 2000, 2000, info, "anomaly")).toBe(
+      "+0.80 °C against 1991–2020, ERA5 reanalysis",
+    );
+    expect(describeValue(entry, undefined, 2000, 2000, info, "value")).toBe(
+      "ERA5 reanalysis gives anomalies only, no value: +0.80 °C against 1991–2020",
+    );
+  });
+
+  it("leaves a station country without dots", () => {
+    const station = { source: "ghcnm", value: [10], anomaly: [0.5] };
+    expect(dots(countryState(station, "anomaly", 2000, 2000))).toBe(0);
+    expect(dots({})).toBe(0);
   });
 });

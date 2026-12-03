@@ -8,6 +8,8 @@ export interface Legend {
   title: string;
   /** The labels of the low, middle and high colour. */
   ticks: [low: string, middle: string, high: string];
+  /** What the dots mean, where some country on the map shows ERA5. */
+  reanalysis: string | null;
 }
 
 /** The decimals a scale's own numbers need: none for whole ones. */
@@ -30,6 +32,11 @@ export function legendFor(scale: ColourScale, info: MeasurementInfo): Legend {
   const floor = scale.field === "value" && scale.low === 0;
   return {
     title,
+    reanalysis: !info.reanalysis
+      ? null
+      : scale.field === "value"
+        ? "ERA5 reanalysis: anomalies only, no value"
+        : "ERA5 reanalysis, a model, not stations",
     ticks: [
       floor ? label(scale.low) : `≤ ${label(scale.low)}`,
       label(scale.centre),

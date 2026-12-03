@@ -54,21 +54,30 @@ sequenceDiagram
 
 ## Drawing
 
-- **Layers.** A plain background (the sea), a "no data" layer, a value layer
-  and the borders. The source is GeoJSON with `promoteId: "iso3"`, so each country's
+- **Layers.** A plain background (the sea), a "no data" layer, a value layer, the ERA5
+  dots and the borders. The source is GeoJSON with `promoteId: "iso3"`, so each country's
   value is a feature state: a new year sets 249 numbers and the GPU recolours, with no
   re-parse or new source.
 - **Colour.** By the difference from the 1991–2020 normal or by value, on a fixed scale
   per measurement ([map controls](map-controls.md), "Colour scales"); the palettes and
   domains are in `src/lib/map/colour.ts`.
 - **No data.** A country without a shown value for the year in the array the map colours
-  by (the anomaly, or the value without anomalies) is drawn with a grey diagonal hatch.
+  by (the anomaly, or the value without anomalies) is drawn with a grey diagonal hatch,
+  except an ERA5 country in the value view ("ERA5" below).
   Its stripes are in no scale, and its average tone sits between the sea's cool tint and
   the palettes' near-white (light theme) or mid-grey (dark theme) middle, so even a small
   country without data does not pass for a normal year or for sea. The tooltip says "No
   data" for exactly the hatched countries. The three ownerless areas of the boundary rule
   are not in the file and show the sea.
-- **Theme.** The map's own colours (sea, borders, outline, hatch) are a light and a dark
+- **ERA5.** A country whose series on the map is ERA5 (its `source` in the map file) is
+  covered with a pattern of ringed dots, unlike the "no data" stripes, in every year it
+  has an anomaly; a year without one is hatched like any other. ERA5 gives anomalies
+  only, so in the value view such a country is not hatched: it takes a plain tone that is
+  in no scale, under the dots. The tooltip names the source ("ERA5 reanalysis") and, in
+  the value view, says that ERA5 gives anomalies only and gives the anomaly. The legend
+  explains the dots for a measurement whose map holds an ERA5 country, in each view's
+  words ([methodology](methodology.md#mean-temperature-from-era5)).
+- **Theme.** The map's own colours (sea, borders, outline, hatch, dots) are a light and a dark
   set in `colour.ts`; the map switches sets when the page's theme changes (the toggle or
   the system setting), without reloading.
 

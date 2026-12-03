@@ -17,14 +17,14 @@ import { MAP_COLOURS, scaleFor, type ColourScale } from "../lib/map/colour";
 import { describeValue, type MeasurementInfo } from "../lib/map/describe";
 import { BOUNDARIES_CREDIT } from "../lib/map/boundaries";
 import { loadMeasurementFiles, type MeasurementFiles } from "../lib/map/files";
-import { fillColour, VALUE_OPACITY } from "../lib/map/paint";
+import { countryState, fillColour, REANALYSIS_OPACITY, VALUE_OPACITY } from "../lib/map/paint";
 import { countryPath } from "../lib/paths";
-import { valueIn } from "../lib/years";
 
 setWorkerUrl(workerUrl);
 
 const SOURCE = "countries";
 const HATCH = "no-data-hatch";
+const DOTS = "reanalysis-dots";
 /** The world, less the empty south of Antarctica's coast and the Arctic Ocean. */
 const WORLD: [[number, number], [number, number]] = [
   [-180, -58],
@@ -81,6 +81,25 @@ function hatch(background: string, line: string): ImageData {
     context.lineTo(offset + size, 0);
   }
   context.stroke();
+  return context.getImageData(0, 0, size, size);
+}
+
+/** A 6×6 tile of one ringed dot on nothing: ERA5, over whatever colour lies under it. */
+function dots(dot: string, ring: string): ImageData {
+  const size = 6;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("No 2D canvas");
+  for (const [colour, radius] of [
+    [ring, 2.2],
+    [dot, 1.3],
+  ] as const) {
+    context.fillStyle = colour;
+    context.beginPath();
+    context.arc(size / 2, size / 2, radius, 0, 2 * Math.PI);
+    context.fill();
+  }
   return context.getImageData(0, 0, size, size);
 }
 
@@ -141,6 +160,12 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
           paint: { "fill-color": "#888888", "fill-opacity": VALUE_OPACITY },
         },
         {
+          id: "reanalysis",
+          type: "fill",
+          source: SOURCE,
+          paint: { "fill-pattern": DOTS, "fill-opacity": REANALYSIS_OPACITY },
+        },
+        {
           id: "borders",
           type: "line",
           source: SOURCE,
@@ -173,6 +198,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   map.keyboard.disableRotation();
   map.addControl(new AttributionControl({ compact: true }), "bottom-right");
   map.addImage(HATCH, hatch(colours.hatchBase, colours.hatchLine));
+  map.addImage(DOTS, dots(colours.dot, colours.dotRing));
 
   await new Promise<void>((resolve, reject) => {
     const failed = (event: ErrorEvent) => reject(event.error);
@@ -239,7 +265,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     const first = files?.map.first_year;
     if (!files || !scale || !state || first == null) return;
     for (const [code, entry] of Object.entries(files.map.countries))
-      setState(code, { v: valueIn(entry[scale.field], first, state.year) });
+      setState(code, countryState(entry, scale.field, first, state.year));
     if (selected) live.textContent = describe(selected);
     // A tooltip still over the map follows the year, even when the mouse rests.
     const named = hovered ?? selected;
@@ -335,6 +361,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     map.setPaintProperty("borders", "line-color", colours.border);
     map.setPaintProperty("highlight", "line-color", colours.outline);
     map.updateImage(HATCH, hatch(colours.hatchBase, colours.hatchLine));
+    map.updateImage(DOTS, dots(colours.dot, colours.dotRing));
     paint();
   };
   new MutationObserver(retheme).observe(document.documentElement, {

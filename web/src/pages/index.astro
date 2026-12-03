@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import { dataSet } from "../lib/data/load";
+import { ERA5 } from "../lib/era5";
 import { websiteLd } from "../lib/jsonld";
 import { mapStateOptions } from "../lib/data/site";
 import { BOUNDARIES_URL } from "../lib/map/boundaries";
@@ -31,6 +32,9 @@ const mapData = {
                 decimals: m.decimals,
                 anomaly_unit: m.anomaly_unit,
                 anomaly_decimals: m.anomaly_decimals,
+                reanalysis: Object.values(data.map(id)?.countries ?? {}).some(
+                  (c) => c.source === ERA5,
+                ),
               },
             ],
           ]
@@ -201,6 +205,10 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
           <span class="swatch" data-legend-hatch aria-hidden="true" />
           No data
         </p>
+        <p class="reanalysis" data-legend-reanalysis hidden={legend.reanalysis === null}>
+          <span class="swatch dots" data-legend-dots aria-hidden="true" />
+          <span data-legend-reanalysis-text>{legend.reanalysis}</span>
+        </p>
       </div>
     </div>
     <p class="map-note muted">
@@ -286,6 +294,11 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
     const legendBar = document.querySelector<HTMLElement>("[data-legend-bar]");
     const legendTicks = document.querySelectorAll<HTMLElement>("[data-legend-tick]");
     const legendHatch = document.querySelector<HTMLElement>("[data-legend-hatch]");
+    const legendDots = document.querySelector<HTMLElement>("[data-legend-dots]");
+    const legendReanalysis = document.querySelector<HTMLElement>("[data-legend-reanalysis]");
+    const legendReanalysisText = document.querySelector<HTMLElement>(
+      "[data-legend-reanalysis-text]",
+    );
     const nameOf = (id: string): string => mapData.measurements[id]?.name ?? id;
 
     let state: MapState = readMapState(location.search, options);
@@ -311,9 +324,21 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
       "--hatch-line",
       pair(MAP_COLOURS.light.hatchLine, MAP_COLOURS.dark.hatchLine),
     );
+    for (const [name, colour] of [
+      ["--dot-base", "reanalysisBase"],
+      ["--dot", "dot"],
+      ["--dot-ring", "dotRing"],
+    ] as const) {
+      legendDots?.style.setProperty(
+        name,
+        pair(MAP_COLOURS.light[colour], MAP_COLOURS.dark[colour]),
+      );
+    }
     const showLegend = (info: MeasurementInfo): void => {
       const scale = scaleFor(state.measurement, info.anomaly_unit, state.view ?? "anomaly");
-      const { title, ticks } = legendFor(scale, info);
+      const { title, ticks, reanalysis } = legendFor(scale, info);
+      if (legendReanalysis) legendReanalysis.hidden = reanalysis === null;
+      if (legendReanalysisText) legendReanalysisText.textContent = reanalysis;
       if (legendTitle) legendTitle.textContent = title;
       legendTicks.forEach((tick, i) => (tick.textContent = ticks[i] ?? ""));
       const { light, dark } = PALETTES[scale.palette];
@@ -908,7 +933,8 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
     font-size: 0.8rem;
   }
 
-  .no-data {
+  .no-data,
+  .reanalysis {
     display: flex;
     align-items: center;
     gap: 0.4rem;
@@ -923,6 +949,18 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
       var(--hatch-base) 0 3px,
       var(--hatch-line) 3px 4.25px
     );
+  }
+
+  .reanalysis[hidden] {
+    display: none;
+  }
+
+  .swatch.dots {
+    flex: none;
+    background:
+      radial-gradient(circle, var(--dot) 0 1.2px, var(--dot-ring) 1.3px 2.1px, transparent 2.2px) 0
+        0 / 6px 6px,
+      var(--dot-base);
   }
 
   .map-note ul {

@@ -2,6 +2,7 @@
 // number is the pipeline's, picked from a series entry and formatted; the one thing
 // worked out here is where the trend line sits (`trendLine`), which is drawn but never
 // shown as a number.
+import { ERA5 } from "../era5";
 import { sourceLabel, trendText, type SeriesEntry } from "../country";
 import type { Manifest, Measurements } from "../data/schema";
 import { formatAnomaly, formatNumber, formatSigned, formatValue } from "../format";
@@ -12,7 +13,6 @@ import { groupOf, isTemperature, type ChartGroupId } from "./groups";
 type Measurement = Measurements[string];
 type Trend = SeriesEntry["trends"][number];
 
-const ERA5 = "cckp_era5";
 export const BASE_PERIOD = "1991–2020";
 
 /** One year of the series the chart draws: `y` is the anomaly, or the value without one. */

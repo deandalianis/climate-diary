@@ -109,7 +109,7 @@ describe("a country's dataset", () => {
       "https://example.org/nc",
     ]);
     expect(object["description"]).toContain("may not be used commercially");
-    expect(object["citation"]).toEqual(["Cite station", "Cite station_gridded"]);
+    expect(object["citation"]).toEqual(["Cite station", "Cite cckp_era5"]);
   });
 
   it("says ERA5 reanalysis where the numbers are its", () => {

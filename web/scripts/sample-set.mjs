@@ -11,8 +11,9 @@ import { fileURLToPath } from "node:url";
 export const SAMPLE_DIR = fileURLToPath(new URL("../sample-data/", import.meta.url));
 export const SAMPLE_SOURCE = "sample";
 export const SAMPLE_LICENCE = "mit";
-// A second made-up source, for a comparison line.
-const SAMPLE_COMPARISON = "sample_gridded";
+// A second made-up source under ERA5's ID, since the site treats that source in its own
+// way: a comparison line, and the headline of a country whose stations make no series.
+const SAMPLE_ERA5 = "cckp_era5";
 const VERSION = "2000.01.01";
 const FIRST = 1950;
 const LAST = 2025;
@@ -84,6 +85,15 @@ const COUNTRIES = {
   },
   ISL: { name: "Iceland", stations: 20, temperature: 4, precipitation: 1100, from: 1950 },
   KEN: { name: "Kenya", stations: 14, temperature: 24, precipitation: null, from: 1975 },
+  // Chad's stations make no series, so ERA5 is its headline.
+  TCD: {
+    name: "Chad",
+    stations: 4,
+    temperature: null,
+    precipitation: null,
+    from: null,
+    reanalysis: 28,
+  },
   ATA: { name: "Antarctica", stations: 31, temperature: null, precipitation: null, from: null },
 };
 
@@ -186,6 +196,52 @@ function madeUpNormals(base) {
   ].map((n) => ({ ...n, years: 30, value: round(base + n.anomaly, 2) }));
 }
 
+/** ERA5 beside Greece's stations, with a faster trend than theirs, so the two differ. */
+function comparisonLine(own, base) {
+  const m = MEASUREMENTS["temperature.mean"];
+  const anomaly = years.map((y, i) =>
+    y < 1960 ? null : round((own[i] ?? 0) * 0.8 + 0.1 * Math.cos(y), 2),
+  );
+  const values = anomaly.map((a) => (a === null ? null : round(base - 0.8 + a, 2)));
+  return {
+    source: SAMPLE_ERA5,
+    first_year: FIRST,
+    anomaly,
+    normal: round(base - 0.8, 2),
+    decades: madeUpDecades(values, anomaly, m),
+    normals: madeUpNormals(base - 0.8),
+    trends: ["since_1971", "record"].map((period) => madeUpTrend(period, 1960, 0.42)),
+    trends_differ: true,
+  };
+}
+
+/** ERA5 as a headline: no bands or station counts, and the station years it stands in for. */
+function reanalysisSeries(base, phase) {
+  const series = stationSeries("temperature.mean", base, FIRST, phase);
+  for (const key of ["stations", "boxes", "reason"]) delete series[key];
+  const empty = years.map(() => null);
+  // Made-up station records: a few years, with a gap, none of which can be shown.
+  const record = (y) => y >= 1951 && y <= 2004 && !(y >= 1979 && y <= 1989);
+  const own = years.filter((y) => y >= 1951 && y <= 2004);
+  const reason = (y) => (y < 1970 ? "no 1991–2020 baseline" : "too few stations");
+  return {
+    ...series,
+    source: SAMPLE_ERA5,
+    anomaly_low: empty,
+    anomaly_high: empty,
+    uncertainty: empty,
+    station_series: {
+      source: SAMPLE_SOURCE,
+      status: "not_enough_data",
+      shown_years: 0,
+      first_year: own[0],
+      stations: own.map((y) => (record(y) ? 1 + (y % 4) : null)),
+      boxes: own.map((y) => (record(y) ? 1 + (y % 2) : null)),
+      reason: own.map((y) => (record(y) ? reason(y) : null)),
+    },
+  };
+}
+
 function notEnoughData(measurement) {
   const m = MEASUREMENTS[measurement];
   const empty = years.map(() => null);
@@ -235,15 +291,8 @@ export function sampleFiles() {
         c.gap,
       );
       if (c.gap) {
-        const own = measurements["temperature.mean"].anomaly;
         measurements["temperature.mean"].comparison = [
-          {
-            source: SAMPLE_COMPARISON,
-            first_year: FIRST,
-            anomaly: years.map((y, i) =>
-              y < 1960 ? null : round((own[i] ?? 0) * 0.8 + 0.1 * Math.cos(y), 2),
-            ),
-          },
+          comparisonLine(measurements["temperature.mean"].anomaly, c.temperature),
         ];
       }
     }
@@ -258,12 +307,20 @@ export function sampleFiles() {
     } else if (c.from !== null) {
       measurements["precipitation.total"] = notEnoughData("precipitation.total");
     }
+    if (c.reanalysis) {
+      measurements["temperature.mean"] = reanalysisSeries(c.reanalysis, code.charCodeAt(0));
+    }
     countries[code] = {
       name: c.name,
       kind: "country",
       stations: c.stations,
       measurements: Object.fromEntries(
-        Object.entries(measurements).map(([id, e]) => [id, shownYears(e)]),
+        Object.entries(measurements).map(([id, e]) => [
+          id,
+          e.comparison?.[0].trends_differ
+            ? { ...shownYears(e), trends_differ: true }
+            : shownYears(e),
+        ]),
       ),
     };
     if (Object.keys(measurements).length === 0) continue;
@@ -276,8 +333,10 @@ export function sampleFiles() {
       measurements,
     };
     for (const [id, e] of Object.entries(measurements)) {
-      if (e.status === "shown")
-        maps[id][code] = { source: e.source, anomaly: e.anomaly, value: e.value };
+      if (e.status !== "shown") continue;
+      // An ERA5 country is on the map with its anomalies only.
+      const value = e.source === SAMPLE_ERA5 ? e.value.map(() => null) : e.value;
+      maps[id][code] = { source: e.source, anomaly: e.anomaly, value };
     }
   }
 
@@ -369,8 +428,8 @@ export function manifestOf(bytes, schemaVersion = 1) {
         files: [],
       },
       {
-        id: SAMPLE_COMPARISON,
-        name: "Sample gridded data, made up for development and tests",
+        id: SAMPLE_ERA5,
+        name: "Sample reanalysis standing in for ERA5, made up for development and tests",
         licence: "MIT, as the rest of the repository",
         licences: [SAMPLE_LICENCE],
         restricted_licences: [],
@@ -395,9 +454,9 @@ export function manifestOf(bytes, schemaVersion = 1) {
         path,
         bytes: b.length,
         sha256: createHash("sha256").update(b).digest("hex"),
-        // A file with a comparison line holds the comparison source's values too.
-        sources: b.toString("utf8").includes(`"source":"${SAMPLE_COMPARISON}"`)
-          ? [SAMPLE_SOURCE, SAMPLE_COMPARISON]
+        // A file with ERA5 in it, as a line or a headline, holds that source's values too.
+        sources: b.toString("utf8").includes(`"source":"${SAMPLE_ERA5}"`)
+          ? [SAMPLE_SOURCE, SAMPLE_ERA5]
           : [SAMPLE_SOURCE],
         restricted: [],
         licences: [SAMPLE_LICENCE],

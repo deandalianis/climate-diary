@@ -32,7 +32,13 @@ In this order, all rendered at build time:
 2. **Mean temperature:** the series the set holds (the pipeline has already picked it,
    [which series the site shows](methodology.md#mean-temperature-from-era5)), named by its
    source, with the trend in words and the change between the two normals.
-   - An ERA5 headline says why in one sentence.
+   - An ERA5 headline says why in one sentence, and which years the station records it
+     stands in for have values, with the most stations in a year, how many years can be
+     shown and, for each reason, the number of years it leaves out (`station_series`).
+     Where the set lists no station rows, it says that.
+   - Where the station and ERA5 trends since 1971 differ (`trends_differ` on the ERA5
+     comparison line), a note under the trend sentence says so and gives both rates with
+     their years and 95 % intervals.
    - A GSOY series standing in for GHCN-Monthly (`primary_missing`) says why.
 3. **Warming stripes:** the mean temperature anomalies as a picture, with downloads and
    an embed snippet ([warming stripes](warming-stripes.md)).
@@ -81,16 +87,15 @@ shown measurement whose map does), within the map's years.
   one; the other would have to come from the pipeline.
 - **Station lists** for countries without enough data (methodology, "When a country-year is
   shown"): the set's JSON has only the count; the list is in `stations.parquet`.
-- **Whether the station and ERA5 trends differ**, and the station years under an ERA5
-  headline: in the set (`trends_differ`, `station_series`); the page shows them with
-  CLIMATEDIARY-75.
 
 ## Tests
 
 Unit tests cover the page model (every row of the trend table above, the latest values, the
 map link) and the search. A build test runs `astro build` on the sample set and checks that
 pages exist for a sample of countries, one without data included, and not for an unknown
-code. The sample set gains made-up trends and normals, so CI renders the sentences.
+code. The sample set gains made-up trends and normals, so CI renders the sentences, and
+the ERA5 cases: a comparison line whose trend differs from the station series' and a
+country whose headline is ERA5, with its station years.
 
 ## Decisions
 

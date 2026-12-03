@@ -2,16 +2,17 @@
   "data_version": "2000.01.01",
   "files": [
     {
-      "bytes": 1145,
+      "bytes": 1346,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "countries.json",
       "restricted": [],
-      "sha256": "ff2001e8c95f2810a355809d0d670271a2cc29c4724f8d77fdea55f62d1933b0",
+      "sha256": "6f252501f1063b218ed614f7a09b0773033dc877f9a757137ac5fde1d0f51c2e",
       "sources": [
-        "sample"
+        "sample",
+        "cckp_era5"
       ]
     },
     {
@@ -28,16 +29,17 @@
       ]
     },
     {
-      "bytes": 2763,
+      "bytes": 3602,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "map/temperature.mean.json",
       "restricted": [],
-      "sha256": "69bbfa157033b18d3adcee9fc7a0a9a7f9a6b8a479b56980b24f018c5551da84",
+      "sha256": "22c5ee9b2851039cbcc5261deeac174524f4ffb54bff78db1f441385ba703ec0",
       "sources": [
-        "sample"
+        "sample",
+        "cckp_era5"
       ]
     },
     {
@@ -54,17 +56,17 @@
       ]
     },
     {
-      "bytes": 8231,
+      "bytes": 9274,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/GRC.json",
       "restricted": [],
-      "sha256": "5ffce68c38607cf7e5928d2e2f1712a9205a1eedeb76bace9adbe6cc295a7c31",
+      "sha256": "32176480a6029f1fb6cb1d5a94b6e7070f3e0ff7bd0839985880e919aa926b9e",
       "sources": [
         "sample",
-        "sample_gridded"
+        "cckp_era5"
       ]
     },
     {
@@ -91,6 +93,20 @@
       "sha256": "6e74029855c21489141d45065c564271e79fe155201caff2df76b6473836e79a",
       "sources": [
         "sample"
+      ]
+    },
+    {
+      "bytes": 4811,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "series/TCD.json",
+      "restricted": [],
+      "sha256": "020c0e9c544849a0a51ffd01ff86cc00d9b643e0b2e5f56d40f024e898ebb00b",
+      "sources": [
+        "sample",
+        "cckp_era5"
       ]
     },
     {
@@ -172,12 +188,12 @@
       "credit": "Sample data made up by a formula; these are not climate records",
       "date": null,
       "files": [],
-      "id": "sample_gridded",
+      "id": "cckp_era5",
       "licence": "MIT, as the rest of the repository",
       "licences": [
         "mit"
       ],
-      "name": "Sample gridded data, made up for development and tests",
+      "name": "Sample reanalysis standing in for ERA5, made up for development and tests",
       "restricted_licences": [],
       "suppliers": []
     }

@@ -109,7 +109,14 @@ afterAll(() => {
 
 describe("the built site", () => {
   it("has a page for every country and region of the set, and no other", () => {
-    expect(readdirSync(join(out, "country")).sort()).toEqual(["ata", "grc", "isl", "ken", "wld"]);
+    expect(readdirSync(join(out, "country")).sort()).toEqual([
+      "ata",
+      "grc",
+      "isl",
+      "ken",
+      "tcd",
+      "wld",
+    ]);
     expect(existsSync(join(out, "country", "zzz", "index.html"))).toBe(false);
   });
 
@@ -162,6 +169,8 @@ describe("the built site", () => {
       "isl.svg",
       "ken.png",
       "ken.svg",
+      "tcd.png",
+      "tcd.svg",
     ]);
     expect(readFileSync(join(out, "stripes", "grc.svg"), "utf8")).toMatch(/^<svg xmlns=/);
     expect(readFileSync(join(out, "stripes", "grc.png")).toString("latin1", 1, 4)).toBe("PNG");
@@ -176,6 +185,27 @@ describe("the built site", () => {
     );
     const bytes = gzipSync([...inline, ...files].join("\n")).length;
     expect(bytes).toBeLessThan(80 * 1024);
+  });
+
+  it("says where the station and ERA5 trends differ, and gives both", () => {
+    const page = text("country/grc");
+    expect(page).toContain("differ on the trend since 1971");
+    expect(page).toMatch(/ERA5 reanalysis \(Copernicus, via the World Bank\): \+0\.42 °C/);
+    expect(text("country/isl")).not.toContain("differ on the trend");
+  });
+
+  it("says which station years an ERA5 headline stands in for", () => {
+    const page = text("country/tcd");
+    expect(page).toContain("ERA5 reanalysis");
+    expect(page).toContain("have values in 43 years: 1951–1978, 1990–2004");
+    expect(page).toContain("Why station years are left out:");
+    expect(page).toMatch(/too few stations: 24 years/);
+  });
+
+  it("explains the ERA5 dots in the map's legend", () => {
+    expect(html("")).toContain("ERA5 reanalysis, a model, not stations");
+    expect(text("methodology")).not.toContain("no ERA5 line");
+    expect(text("about")).toContain("as a comparison line with its own trends");
   });
 
   it("says when a country has not enough data", () => {
@@ -468,6 +498,7 @@ describe("structured data", () => {
       "/country/grc/": ["Dataset", "BreadcrumbList"],
       "/country/isl/": ["Dataset", "BreadcrumbList"],
       "/country/ken/": ["Dataset", "BreadcrumbList"],
+      "/country/tcd/": ["Dataset", "BreadcrumbList"],
       "/country/wld/": ["Dataset", "BreadcrumbList"],
       // No series, so no data to describe.
       "/country/ata/": ["BreadcrumbList"],

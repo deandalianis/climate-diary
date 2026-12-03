@@ -89,8 +89,41 @@ const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
             {temperature.name} <span class="source">{temperature.source}</span>
           </h2>
           <p class="trend">{temperature.sentence}</p>
+          {temperature.differs && (
+            <div class="differs">
+              <p>
+                The weather stations and the ERA5 reanalysis differ on the trend since 1971 by more
+                than their two 95 % intervals allow:
+              </p>
+              <ul>
+                {temperature.differs.map((s) => (
+                  <li>
+                    {s.source}: <span class="num">{s.trend}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           {temperature.change && <p>{temperature.change}</p>}
           {temperature.note && <p class="muted">{temperature.note}</p>}
+          {temperature.stationRecords && (
+            <div class="records muted">
+              <p>{temperature.stationRecords.text}</p>
+              {temperature.stationRecords.reasons.length > 0 && (
+                <>
+                  <p>Why station years are left out:</p>
+                  <ul>
+                    {temperature.stationRecords.reasons.map((r) => (
+                      <li>
+                        {r.reason}: <span class="num">{r.years}</span>{" "}
+                        {r.years === 1 ? "year" : "years"}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+          )}
         </section>
       )}
       {!temperature && page.kind === "country" && (
@@ -248,6 +281,12 @@ const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
 
   .headline p {
     margin: 0.5rem 0 0;
+    max-width: 46rem;
+  }
+
+  .headline ul {
+    margin: 0.35rem 0 0;
+    padding-left: 1.25rem;
     max-width: 46rem;
   }
 

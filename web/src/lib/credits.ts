@@ -58,7 +58,7 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
   {
     id: "cckp_era5",
     name: "ERA5 reanalysis, through the World Bank Climate Change Knowledge Portal",
-    use: "Mean temperature on a grid, shown for countries whose stations give no series.",
+    use: "Mean temperature on a grid: shown for countries whose stations give no series, and beside a station series as a comparison line with its own trends.",
     credit:
       "Contains modified Copernicus Climate Change Service information 2026. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains. ERA5 from ECMWF, Copernicus Climate Data Store, accessed through the World Bank Climate Change Knowledge Portal. Country averages are calculated by Climate Diary over Natural Earth country shapes; they are not World Bank products, and the World Bank does not endorse this site.",
     terms:

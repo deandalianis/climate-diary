@@ -113,9 +113,8 @@ describe("a country's card", () => {
 
   it("says ERA5 reanalysis where the numbers are its", () => {
     const manifest = structuredClone(data.manifest);
-    manifest.sources.push({
-      ...manifest.sources[0]!,
-      id: "cckp_era5",
+    const reanalysis = manifest.sources.find((s) => s.id === "cckp_era5")!;
+    Object.assign(reanalysis, {
       credit:
         "Contains modified Copernicus information. The Commission is not responsible. More words.",
       citation: "Hersbach, H. (2020), doi:10.1002/qj.3803.",

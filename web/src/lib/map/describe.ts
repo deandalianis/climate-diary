@@ -1,7 +1,7 @@
 // What the map says about one country in one year, for its tooltip and for the live region
 // that names the selected country to keyboard and screen-reader users. Numbers are the map
 // file's, formatted with the decimals of measurements.json.
-import { formatValue } from "../format";
+import { formatSigned, formatValue } from "../format";
 import { valueIn } from "../years";
 import { PERCENT_OF_NORMAL } from "./colour";
 
@@ -23,8 +23,7 @@ export interface MapEntry {
 /** An anomaly as text: signed (`+0.8 °C`), or as a share of the normal (`87.0 % of normal`). */
 export function formatAnomaly(anomaly: number, unit: string, digits: number): string {
   if (unit === PERCENT_OF_NORMAL) return formatValue(anomaly, unit, digits);
-  const text = formatValue(anomaly, unit, digits);
-  return Number(anomaly.toFixed(digits)) > 0 ? `+${text}` : text;
+  return `${formatSigned(anomaly, digits)} ${unit}`;
 }
 
 /**

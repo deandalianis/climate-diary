@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import { dataSet } from "../lib/data/load";
 import { mapStateOptions } from "../lib/data/site";
 import { BOUNDARIES_URL } from "../lib/map/boundaries";
+import { COUNTRIES_PATH } from "../lib/paths";
 import type { MeasurementInfo } from "../lib/map/describe";
 
 const data = dataSet();
@@ -131,7 +132,7 @@ const defaultSpan = options.spans[options.defaultMeasurement];
     </div>
     <p class="map-note muted">
       Hatched countries have no value to compare for the year. Select a country to open its page, or
-      browse the <a href="/country/">list of countries</a>.
+      browse the <a href={COUNTRIES_PATH}>list of countries</a>.
     </p>
   </section>
 </Base>
@@ -144,6 +145,7 @@ const defaultSpan = options.spans[options.defaultMeasurement];
     type MapStateOptions,
   } from "../lib/map-state";
   import { loadJson, loadMapFile } from "../lib/map/files";
+  import { COUNTRIES_PATH } from "../lib/paths";
   import { nextPlayState, PLAY_STEP_MS, playStart, stepYear } from "../lib/map/playback";
   import type { MeasurementInfo } from "../lib/map/describe";
   import type { FeatureCollection } from "geojson";
@@ -243,10 +245,20 @@ const defaultSpan = options.spans[options.defaultMeasurement];
       urlTimer = setTimeout(writeUrl, 250);
     };
 
+    // A new state from the controls keeps the country a country page linked with.
+    const keepCountry = (next: MapState): MapState =>
+      state.country ? { ...next, country: state.country } : next;
     const fromForm = (): MapState =>
-      readMapState(
-        new URLSearchParams({ m: select.value, year: year.value, from: from.value, to: to.value }),
-        options,
+      keepCountry(
+        readMapState(
+          new URLSearchParams({
+            m: select.value,
+            year: year.value,
+            from: from.value,
+            to: to.value,
+          }),
+          options,
+        ),
       );
 
     // Play: one year per step on a fixed timer, stopping at the end of the range.
@@ -274,7 +286,7 @@ const defaultSpan = options.spans[options.defaultMeasurement];
     // A new measurement starts on its own years.
     select.addEventListener("change", () => {
       stop();
-      write(readMapState(new URLSearchParams({ m: select.value }), options));
+      write(keepCountry(readMapState(new URLSearchParams({ m: select.value }), options)));
     });
     year.addEventListener("input", () => write(fromForm()));
     from.addEventListener("change", () => write(fromForm()));
@@ -331,7 +343,7 @@ const defaultSpan = options.spans[options.defaultMeasurement];
           ? "The map could not be loaded; reloading the page may help. Every country is on the "
           : "The map cannot be drawn in this browser, as it needs WebGL. Every country is on the ";
         const link = document.createElement("a");
-        link.href = "/country/";
+        link.href = COUNTRIES_PATH;
         link.textContent = "Countries page";
         status.append(link, ".");
       }

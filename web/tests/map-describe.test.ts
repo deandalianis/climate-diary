@@ -12,7 +12,7 @@ const temperature: MeasurementInfo = {
 describe("formatAnomaly", () => {
   it("signs a departure from the normal", () => {
     expect(formatAnomaly(0.72, "°C", 2)).toBe("+0.72 °C");
-    expect(formatAnomaly(-1.4, "°C", 1)).toBe("-1.4 °C");
+    expect(formatAnomaly(-1.4, "°C", 1)).toBe("−1.4 °C");
     expect(formatAnomaly(0, "°C", 1)).toBe("0.0 °C");
     expect(formatAnomaly(-0.01, "°C", 1)).toBe("0.0 °C");
   });

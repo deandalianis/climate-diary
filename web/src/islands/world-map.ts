@@ -171,6 +171,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
                 "any",
                 ["boolean", ["feature-state", "hover"], false],
                 ["boolean", ["feature-state", "selected"], false],
+                ["boolean", ["feature-state", "pointed"], false],
               ],
               1,
               0,
@@ -216,6 +217,8 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   let state: MapState | null = null;
   let hovered: string | null = null;
   let selected: string | null = null;
+  // The country a country page linked with (`country` in the URL), kept outlined.
+  let pointed: string | null = null;
   let request = 0;
 
   const info = (): MeasurementInfo | undefined =>
@@ -353,6 +356,12 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
         paint();
       }
       state = next;
+      const country = next.country ?? null;
+      if (changed || country !== pointed) {
+        if (pointed && !changed) setState(pointed, { pointed: false });
+        pointed = country;
+        if (pointed) setState(pointed, { pointed: true });
+      }
       applyYear();
     },
   };

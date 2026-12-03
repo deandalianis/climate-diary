@@ -85,6 +85,8 @@ sequenceDiagram
 
 - **Hover** shows the country's name, value and anomaly for the year in a tooltip, which
   follows the year while the mouse rests.
+- **A linked country.** A country page links to the map with `country=<code>` in the URL
+  (CLIMATEDIARY-22); the map outlines that country, and the controls keep it in the URL.
 - **Click** opens the country's page (`/country/<code>/`), from the `iso3` of the
   feature; no reverse-geocoding service is called (F13). Only codes the set lists get a
   link and a pointer cursor.
@@ -93,7 +95,7 @@ sequenceDiagram
   of the map is selected, outlined and named with its value in a live region, and Enter
   opens its page. Enter only opens a country already named: after a mouse click on the
   map, the first Enter selects. A crosshair marks the
-  centre while the map has keyboard focus. The Countries page lists every country for
+  centre while the map has keyboard focus. The Countries page (`/countries/`) lists every country for
   anyone who prefers a list.
 - **Slider.** Beside the year slider: step back, play/pause and step forward buttons.
   Playing starts from the first year of the range when it is at the last, advances one

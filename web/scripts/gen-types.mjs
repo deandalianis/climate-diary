@@ -15,6 +15,7 @@ export const SCHEMAS = [
   ["countries.schema.json", "Countries"],
   ["series.schema.json", "Series"],
   ["map.schema.json", "MapFile"],
+  ["comparison.schema.json", "Comparison"],
 ];
 
 export async function generateTypes() {

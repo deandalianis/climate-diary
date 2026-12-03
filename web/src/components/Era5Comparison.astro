@@ -1,0 +1,91 @@
+---
+// "How the two compare" on the Methodology page: the station and ERA5 figures of the
+// reference countries, from the set the site is built from.
+import type { ComparisonTable } from "../lib/comparison";
+import { DATA_PATH } from "../lib/paths";
+
+interface Props {
+  table: ComparisonTable;
+}
+
+const { table } = Astro.props;
+const { rows, unit, source, window, firstYear, differing, bothGiven, credits, commercialUse } =
+  table;
+const names = new Intl.ListFormat("en-GB", { type: "conjunction" }).format(differing);
+const trendHeading = `Trend ${window ?? `since ${firstYear}`}`;
+---
+
+<h3 id="comparison">How the two compare</h3>
+<p>
+  The countries the method was tested on, with each country's station series beside ERA5, as this
+  data version has them.{source ? ` The station series of each is: ${source}.` : ""}
+</p>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Country</th>
+        {!source && <th scope="col">Station series</th>}
+        <th scope="col">Years compared</th>
+        <th scope="col">Correlation</th>
+        <th scope="col">RMS difference ({unit})</th>
+        <th scope="col">
+          {trendHeading}, stations ({unit} per decade)
+        </th>
+        <th scope="col">
+          {trendHeading}, ERA5 ({unit} per decade)
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((row) => (
+        <tr>
+          <td>{row.href ? <a href={row.href}>{row.name}</a> : row.name}</td>
+          {!source && <td>{row.source}</td>}
+          <td>{row.years}</td>
+          <td>{row.correlation}</td>
+          <td>{row.difference}</td>
+          <td>
+            {row.station ?? "not enough data"}
+            {!window && ` (${row.window})`}
+          </td>
+          <td>
+            {row.reanalysis ?? "not enough data"}
+            {!window && ` (${row.window})`}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+<ul>
+  <li>
+    <strong>Years compared</strong> are those where both series have a value, whether or not the
+    station year is shown.
+  </li>
+  <li>
+    The <strong>correlation</strong> says how closely the two rise and fall together; 1 is perfectly
+    in step.
+  </li>
+  <li>
+    The <strong>RMS difference</strong> is the typical gap between the two in a year, after each has
+    its own mean over the compared years taken away, so a constant offset does not count.
+  </li>
+  <li>
+    A <strong>trend</strong> is the change per decade, with its 95 % interval in brackets.
+    {differing.length > 0
+      ? ` The two differ by more than the sum of the half widths of their intervals in ${names}.`
+      : bothGiven
+        ? " Where both are given, they differ by no more than the sum of the half widths of their intervals."
+        : ""}
+  </li>
+</ul>
+<p>
+  Data: {credits.join("; ")}.
+  {!commercialUse && (
+    <>
+      These figures are not for commercial use; the <a href={DATA_PATH}>data page</a> gives the
+      terms.
+    </>
+  )}
+</p>

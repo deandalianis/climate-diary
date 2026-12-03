@@ -31,7 +31,10 @@ const given = (trend: Trend | undefined): trend is Trend =>
   trend != null && trend.rate !== null && trend.rate_low !== null && trend.rate_high !== null;
 
 /** The decimals of a trend: the usual ones, or the trend's own where those would lose it. */
-function trendDigits(trend: Trend, measurement: Measurement): number {
+export function trendDigits(
+  trend: Pick<Trend, "rate" | "rate_low" | "rate_high">,
+  measurement: Measurement,
+): number {
   const usual = measurement.anomaly_decimals ?? measurement.decimals;
   // A small trend takes the pipeline's trend decimals, so no number rounds away to zero.
   const lost = [trend.rate, trend.rate_low, trend.rate_high].some(

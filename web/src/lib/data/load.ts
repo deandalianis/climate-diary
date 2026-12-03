@@ -6,12 +6,13 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import type { ValidateFunction } from "ajv";
+import comparisonSchema from "../../../../pipeline/schema/comparison.schema.json";
 import countriesSchema from "../../../../pipeline/schema/countries.schema.json";
 import manifestSchema from "../../../../pipeline/schema/manifest.schema.json";
 import mapSchema from "../../../../pipeline/schema/map.schema.json";
 import measurementsSchema from "../../../../pipeline/schema/measurements.schema.json";
 import seriesSchema from "../../../../pipeline/schema/series.schema.json";
-import type { Countries, Manifest, MapFile, Measurements, Series } from "./schema";
+import type { Comparison, Countries, Manifest, MapFile, Measurements, Series } from "./schema";
 
 /** Schema versions this build of the site can read. */
 export const SUPPORTED_SCHEMA_VERSIONS: readonly number[] = [1];
@@ -32,6 +33,7 @@ const validators = {
   countries: ajv.compile<Countries>(countriesSchema as Schema),
   series: ajv.compile<Series>(seriesSchema as Schema),
   map: ajv.compile<MapFile>(mapSchema as Schema),
+  comparison: ajv.compile<Comparison>(comparisonSchema as Schema),
 };
 
 function sha256(bytes: Buffer): string {
@@ -55,6 +57,8 @@ export interface DataSet {
   series(code: string): Series | null;
   /** The map file of a measurement, or `null` when the set has none for it. */
   map(measurement: string): MapFile | null;
+  /** The station and ERA5 comparison, or `null` when the set has none. */
+  comparison(): Comparison | null;
 }
 
 /**
@@ -130,6 +134,7 @@ export function openDataSet(dir: string): DataSet {
     countries: () => required("countries.json", validators.countries),
     series: (code) => read(`series/${code}.json`, validators.series),
     map: (measurement) => read(`map/${measurement}.json`, validators.map),
+    comparison: () => read("comparison-era5.json", validators.comparison),
   };
 }
 

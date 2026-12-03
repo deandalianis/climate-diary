@@ -611,3 +611,126 @@ export interface MapFile {
     };
   };
 }
+
+/**
+ * comparison-era5.json: how the station and ERA5 mean temperature series of the reference countries compare (docs/design/published-outputs.md). Absent from a set that compares none
+ */
+export interface Comparison {
+  schema_version: 1;
+  data_version: string;
+  measurement: "temperature.mean";
+  /**
+   * Of the differences, and of the trends per decade
+   */
+  unit: string;
+  /**
+   * The gridded source the station series are compared with
+   */
+  source: "cckp_era5";
+  /**
+   * First year of both trends
+   */
+  trend_first_year: number;
+  /**
+   * The reference countries that have both series, in the methodology's order
+   *
+   * @minItems 1
+   */
+  countries: [
+    {
+      code: string;
+      name: string;
+      /**
+       * The source of the station series compared
+       */
+      station_source: string;
+      all_years: Closeness;
+      /**
+       * Over the station series' shown years only; null where fewer than 10
+       */
+      shown_years: Closeness1 | null;
+      /**
+       * Last year of the window of both trends
+       */
+      trend_end_year: number | null;
+      trend_since_1971: {
+        /**
+         * null where there is not enough data
+         */
+        station: ComparedTrend | null;
+        era5: ComparedTrend | null;
+      };
+      /**
+       * Whether the two trends are further apart than the sum of their half-intervals; null where one has no trend
+       */
+      trends_differ: boolean | null;
+    },
+    ...{
+      code: string;
+      name: string;
+      /**
+       * The source of the station series compared
+       */
+      station_source: string;
+      all_years: Closeness;
+      /**
+       * Over the station series' shown years only; null where fewer than 10
+       */
+      shown_years: Closeness1 | null;
+      /**
+       * Last year of the window of both trends
+       */
+      trend_end_year: number | null;
+      trend_since_1971: {
+        /**
+         * null where there is not enough data
+         */
+        station: ComparedTrend | null;
+        era5: ComparedTrend | null;
+      };
+      /**
+       * Whether the two trends are further apart than the sum of their half-intervals; null where one has no trend
+       */
+      trends_differ: boolean | null;
+    }[],
+  ];
+}
+/**
+ * Over every year where both have a value, shown or not
+ */
+export interface Closeness {
+  years: number;
+  first_year: number;
+  last_year: number;
+  correlation: number | null;
+  /**
+   * After each series has its own mean over these years removed
+   */
+  rms_difference: number;
+  /**
+   * Station mean minus ERA5 mean over these years
+   */
+  mean_offset: number;
+}
+export interface Closeness1 {
+  years: number;
+  first_year: number;
+  last_year: number;
+  correlation: number | null;
+  /**
+   * After each series has its own mean over these years removed
+   */
+  rms_difference: number;
+  /**
+   * Station mean minus ERA5 mean over these years
+   */
+  mean_offset: number;
+}
+export interface ComparedTrend {
+  per_decade: number;
+  /**
+   * Of the 95 % interval
+   */
+  low: number;
+  high: number;
+}

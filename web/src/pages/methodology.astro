@@ -4,8 +4,11 @@
 // needs is typed here. No climate value is written here.
 import aggregate from "../../../pipeline/src/climate_diary/aggregate/method.json";
 import trends from "../../../pipeline/src/climate_diary/trends/method.json";
+import Era5Comparison from "../components/Era5Comparison.astro";
 import StripesKey from "../components/StripesKey.astro";
 import Base from "../layouts/Base.astro";
+import { comparisonTable } from "../lib/comparison";
+import { dataSet } from "../lib/data/load";
 import { STRIPE_SPREAD } from "../lib/map/colour";
 import { REPOSITORY } from "../lib/paths";
 import { CONCEPT_AUTHOR, CONCEPT_URL } from "../lib/stripes/model";
@@ -16,6 +19,7 @@ const early = trends.normals[0];
 if (!early) throw new Error("trends/method.json lists no normal periods");
 const percent = (share: number) => `${Math.round(share * 100)} %`;
 const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
+const comparison = comparisonTable(dataSet());
 ---
 
 <Base
@@ -215,9 +219,11 @@ const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
     </ul>
     <p>
       ERA5 follows the stations closely where there are many of them, and can differ more where they
-      are few. The figures are in{" "}
-      <a href={doc("design/methodology.md#mean-temperature-from-era5")}>the ERA5 comparison</a>.
+      are few. The comparison is described in{" "}
+      <a href={doc("design/methodology.md#mean-temperature-from-era5")}>the ERA5 section</a> of the
+      methodology note.
     </p>
+    {comparison && <Era5Comparison table={comparison} />}
     <p>
       The method was also tested against Berkeley Earth, an independent analysis whose licence does
       not allow its values to be shown here: the two agreed well where stations are many and stable,

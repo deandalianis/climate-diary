@@ -10,6 +10,7 @@ import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { releaseBuildProblems } from "../scripts/check-release-build.mjs";
 import { SAMPLE_DIR, sampleFiles, setBytes, writeSet } from "../scripts/sample-set.mjs";
+import { sampleComparison } from "./helpers/comparison";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const astro = join(root, "node_modules", "astro", "bin", "astro.mjs");
@@ -49,8 +50,9 @@ function text(path: string): string {
 async function writeReleasedSet(dir: string): Promise<void> {
   const rename = (bytes: Buffer) =>
     Buffer.from(bytes.toString("utf8").replaceAll('"sample"', '"gsoy"'), "utf8");
+  const set = { ...sampleFiles(), "comparison-era5.json": sampleComparison() };
   const files = Object.fromEntries(
-    Object.entries(setBytes(sampleFiles())).map(([path, bytes]) => [path, rename(bytes)]),
+    Object.entries(setBytes(set)).map(([path, bytes]) => [path, rename(bytes)]),
   );
   const manifest = JSON.parse(files["manifest.json"]!.toString("utf8")) as {
     sources: { credit: string }[];
@@ -109,6 +111,17 @@ afterAll(() => {
 });
 
 describe("the built site", () => {
+  it("shows the station and ERA5 comparison only where the set holds one", () => {
+    expect(html("methodology")).not.toContain('id="comparison"');
+    const page = html("methodology", releasedOut);
+    expect(page).toContain('id="comparison"');
+    expect(page).toContain("+0.21 (+0.14 to +0.28)");
+    expect(page).toContain("76 (1950–2025)");
+    expect(page).toContain("not enough data");
+    expect(page).toMatch(/half widths of their intervals in Greece\./);
+    expect(page).toContain('href="/country/grc/"');
+  });
+
   it("has a page for every country and region of the set, and no other", () => {
     expect(readdirSync(join(out, "country")).sort()).toEqual([
       "ata",

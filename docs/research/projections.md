@@ -259,7 +259,11 @@ Wording the site would use (to be refined with the page design):
 
 ## Decision
 
-Pending.
+- 2026-12-03, CLIMATEDIARY-43: Dean chose as recommended. The site shows published CMIP6
+  projections from CCKP, never its own forecasts. The site shows SSP1-2.6, SSP2-4.5 and
+  SSP3-7.0; all five scenarios go in the downloads. The first release has mean temperature
+  only. Follow-up items: CLIMATEDIARY-54 (pipeline adapter), CLIMATEDIARY-55 (country pages)
+  and CLIMATEDIARY-56 (research on global warming levels).
 
 ## Sources
 

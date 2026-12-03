@@ -131,6 +131,18 @@ describe("the stripes of a country", () => {
     expect(page.stripes.gaps.at(-1)).toEqual({ first: 2025, last: 2025 });
   });
 
+  it("draws a source's own series, such as ERA5, which gives no stations or reasons", () => {
+    const page = changed((entry) => {
+      entry["source"] = "sample_gridded";
+      for (const key of ["reason", "stations", "boxes", "comparison"]) delete entry[key];
+      entry["uncertainty"] = (entry["value"] as unknown[]).map(() => null);
+    });
+    if (!page || !("stripes" in page)) throw new Error("no stripes");
+    expect(page.stripes.source).toContain("Sample gridded data");
+    expect(page.stripes.gapReasons).toEqual([]);
+    expect(page.stripes.values[0]).toBe(-0.72);
+  });
+
   it("is missing, with the reason, for a series without anomalies", () => {
     const page = changed((entry) => {
       entry["anomaly_unit"] = null;

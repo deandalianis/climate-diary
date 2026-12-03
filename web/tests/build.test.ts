@@ -315,7 +315,7 @@ describe("the built site", () => {
     const csv = readFileSync(join(out, "data", "latest", "country", "grc.csv"), "utf8");
     const [header, ...rows] = csv.trimEnd().split(/\n/);
     expect(header).toBe(
-      "country,measurement,line,source,year,value,unit,anomaly,anomaly_low,anomaly_high,anomaly_unit,uncertainty,stations,boxes,reason",
+      "country,measurement,line,source,year,value,unit,anomaly,anomaly_low,anomaly_high,anomaly_unit,uncertainty,stations,boxes,reason,land_share",
     );
     const series = JSON.parse(readFileSync(join(SAMPLE_DIR, "series", "GRC.json"), "utf8")) as {
       measurements: Record<

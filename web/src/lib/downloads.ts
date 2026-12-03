@@ -188,6 +188,14 @@ export const COUNTRY_CSV_COLUMNS: readonly ColumnDoc[] = [
     unit: null,
     description: "Why a year of a station series is not shown; empty where shown.",
   },
+  {
+    name: "land_share",
+    type: "number",
+    unit: "fraction",
+    description:
+      "The world's mean of the countries with records only: the share of the world's land " +
+      "those countries cover (docs/design/world-series.md); empty otherwise.",
+  },
 ];
 
 type Cell = string | number | null | undefined;
@@ -234,6 +242,7 @@ export function countryCsv(series: Series): string | null {
           entry.stations?.[i],
           entry.boxes?.[i],
           entry.reason?.[i],
+          entry.land_share?.[i],
         ]),
       );
     });
@@ -252,6 +261,7 @@ export function countryCsv(series: Series): string | null {
             null,
             null,
             entry.anomaly_unit,
+            null,
             null,
             null,
             null,

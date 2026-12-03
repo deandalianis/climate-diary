@@ -154,6 +154,11 @@ export function normalsChangeText(entry: SeriesEntry, measurement: Measurement):
   );
 }
 
+/** What a region's ERA5 series is, in a sentence (docs/design/world-series.md). */
+const REGION_ERA5_NOTE =
+  "This is the ERA5 reanalysis, a model reconstruction of the weather from observations, " +
+  "averaged over all land, Antarctica included: the world's land, not land and ocean.";
+
 /** Why the series shown is not the usual one, in a sentence, or `null`. */
 function sourceNote(entry: SeriesEntry, sources: Manifest["sources"]): string | null {
   if (entry.source === ERA5) {
@@ -426,7 +431,11 @@ export function countryPage(data: DataSet, code: string): CountryPage {
         name: measurement.name,
         source,
         reanalysis: entry.source === ERA5,
-        note: sourceNote(entry, sources),
+        // A region's ERA5 series is not standing in for stations (the world: world-series.md)
+        note:
+          country.kind === "region" && entry.source === ERA5
+            ? REGION_ERA5_NOTE
+            : sourceNote(entry, sources),
         sentence: trendText(entry, measurement),
         summary: trendSummary(entry, measurement),
         years:
@@ -435,7 +444,7 @@ export function countryPage(data: DataSet, code: string): CountryPage {
             : null,
         change: normalsChangeText(entry, measurement),
         differs: differingTrends(entry, measurement, sources),
-        stationRecords: stationRecords(entry, sources),
+        stationRecords: country.kind === "region" ? null : stationRecords(entry, sources),
       };
     }
     const anomaly = valueIn(entry.anomaly, entry.first_year, last.year);

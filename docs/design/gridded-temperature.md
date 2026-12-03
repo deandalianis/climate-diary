@@ -94,6 +94,7 @@ station series after `aggregate` and `trends` of both station sources.
 - **The world.** The run also writes the world's series (`WLD`): each year, every country's
   mean weighted by the area of its cells inside it, so every land cell counts once, Antarctica
   included ([world series](world-series.md)). A year with a missing country-year has none.
+  The report gives the number of the world's years (`world_years`).
 - **Missing cells.** A country-year with any missing cell is left out and listed in the
   report, rather than averaged over the rest. ERA5 has none, so this only guards against
   a broken file.

@@ -362,7 +362,7 @@ The `WLD` entry gives the world's series of each mapped measurement
   colours, weighted by land area, re-based on its own 1991–2020 mean like a country's. A year
   is shown only when those countries cover at least 25 % of the world's land; the share is
   published with it, and the site calls it "countries with records". On GSOY data they cover at
-  most about 47 % of the land (22 % in 2024), so the series leans on North America, Europe and
+  most 43.5 % of the land (about 21 % in 2024), so the series leans on North America, Europe and
   Australia, and the site says what it stands on.
 
 ## What we do not do, and say so

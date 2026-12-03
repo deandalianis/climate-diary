@@ -16,6 +16,7 @@ from typing import NamedTuple
 import polars as pl
 
 from climate_diary import __version__
+from climate_diary.country_series import WORLD
 from climate_diary.headline import SHOWN_YEARS_FOR_A_PAGE, headline_source, station_order
 from climate_diary.measurements import load_measurements
 from climate_diary.sources.cckp_cmip6 import API_URL, CITATION, CREDIT, LICENCE, SOURCE
@@ -111,6 +112,8 @@ def headline_offsets(
         years = table.filter(mean).group_by("country").agg(pl.col("shown").sum())
         for country, count in years.iter_rows():
             shown.setdefault(country, {})[source] = count
+    # The world's ERA5 series (world-series.md) is land only and no country: no offset
+    era5 = era5.filter(pl.col("country") != WORLD)
     gridded = set(era5.filter(mean)["country"])
     by_source = {source: offsets(table) for source, table in stations.items()}
     by_source[ERA5_SOURCE] = offsets(era5)

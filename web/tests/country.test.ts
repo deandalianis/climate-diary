@@ -187,6 +187,23 @@ describe("countryPage", () => {
     expect(countryMeta(page).title).toContain("ERA5 reanalysis");
   });
 
+  it("says what the world's ERA5 series is, not why it stands in for stations", () => {
+    // docs/design/world-series.md: the world's mean temperature is ERA5 over all land
+    const files = sampleFiles();
+    const entry = structuredClone(files["series/KEN.json"].measurements["temperature.mean"]);
+    for (const key of ["stations", "boxes", "reason", "comparison"]) delete entry[key];
+    Object.assign(entry, { source: "cckp_era5", uncertainty: entry.anomaly.map(() => null) });
+    files["series/WLD.json"].measurements["temperature.mean"] = entry;
+    files["countries.json"]["WLD"].measurements["temperature.mean"] = structuredClone(
+      files["countries.json"]["KEN"].measurements["temperature.mean"],
+    );
+    files["countries.json"]["WLD"].measurements["temperature.mean"].source = "cckp_era5";
+    const page = countryPage(open(files), "WLD");
+    expect(page.temperature?.note).toMatch(/averaged over all land, Antarctica included/);
+    expect(page.temperature?.note).not.toMatch(/country series/);
+    expect(page.temperature?.stationRecords).toBeNull();
+  });
+
   it("gives both trends where the station and ERA5 trends differ", () => {
     const differs = countryPage(open(), "GRC").temperature?.differs;
     expect(differs?.trends.map((s) => s.source)).toEqual([

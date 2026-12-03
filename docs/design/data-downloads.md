@@ -75,6 +75,7 @@ measurement, line and year:
 | `uncertainty` | The source's own uncertainty (NOAA GML), else empty |
 | `stations`, `boxes` | Stations and grid boxes behind the value (station-derived series) |
 | `reason` | Why a year of a station-derived series is not shown |
+| `land_share` | `WLD`'s mean of the countries with records only: the share of the world's land they cover ([world series](world-series.md)) |
 
 Only measurements whose series is shown are in it; the tables have the others. The file
 is the series file's: its licences and `restricted` are those of `series/<CODE>.json` in

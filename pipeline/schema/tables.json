@@ -37,7 +37,7 @@
           "name": "value",
           "type": "number",
           "unit": "unit",
-          "description": "The country value of the year. For a station series, the country normal plus the anomaly; for ERA5, the mean over the country's area, not comparable with station values."
+          "description": "The country value of the year. For a station series, the country normal plus the anomaly; for ERA5, the mean over the country's area, not comparable with station values. Empty for WLD's station series, a mean of country anomalies (docs/design/world-series.md)."
         },
         {
           "name": "unit",
@@ -67,19 +67,19 @@
           "name": "anomaly_low",
           "type": "number",
           "unit": "anomaly_unit",
-          "description": "Lower end of the 95 % bootstrap band of the anomaly (station series)."
+          "description": "Lower end of the 95 % bootstrap band of the anomaly (station series; empty for WLD)."
         },
         {
           "name": "anomaly_high",
           "type": "number",
           "unit": "anomaly_unit",
-          "description": "Upper end of the 95 % bootstrap band of the anomaly (station series)."
+          "description": "Upper end of the 95 % bootstrap band of the anomaly (station series; empty for WLD)."
         },
         {
           "name": "normal",
           "type": "number",
           "unit": "unit",
-          "description": "The country's 1991–2020 normal; empty when the series has no baseline, and for WLD's station series, a mean of country anomalies with no absolute value."
+          "description": "The country's 1991–2020 normal; empty when the series has no baseline, and for WLD's station series, which has no absolute value."
         },
         {
           "name": "stations",
@@ -173,7 +173,7 @@
           "name": "value",
           "type": "number",
           "unit": "unit",
-          "description": "Mean of the shown values of the period."
+          "description": "Mean of the shown values of the period; empty for WLD's station series, which has no values."
         },
         {
           "name": "unit",

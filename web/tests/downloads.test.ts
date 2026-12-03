@@ -55,9 +55,9 @@ describe("the CSV of a country", () => {
     const csv = countryCsv(series({ "temperature.mean": entry({}) }))!;
     expect(csv.split("\n")).toEqual([
       HEADER,
-      "GRC,temperature.mean,shown,gsoy,2000,17.1,°C,-0.4,-0.6,-0.2,°C,,12,5,",
-      "GRC,temperature.mean,shown,gsoy,2001,,°C,,,,°C,,2,1,too few stations",
-      "GRC,temperature.mean,shown,gsoy,2002,18.25,°C,0.75,0.5,1,°C,,13,6,",
+      "GRC,temperature.mean,shown,gsoy,2000,17.1,°C,-0.4,-0.6,-0.2,°C,,12,5,,",
+      "GRC,temperature.mean,shown,gsoy,2001,,°C,,,,°C,,2,1,too few stations,",
+      "GRC,temperature.mean,shown,gsoy,2002,18.25,°C,0.75,0.5,1,°C,,13,6,,",
       "",
     ]);
   });
@@ -68,10 +68,17 @@ describe("the CSV of a country", () => {
       series({ "temperature.mean": entry({ comparison } as Partial<Entry>) }),
     )!;
     expect(csv.split("\n").slice(4, 6)).toEqual([
-      "GRC,temperature.mean,comparison,cckp_era5,2001,,,0.3,,,°C,,,,",
+      "GRC,temperature.mean,comparison,cckp_era5,2001,,,0.3,,,°C,,,,,",
       // never in exponent form
-      "GRC,temperature.mean,comparison,cckp_era5,2002,,,0.000001,,,°C,,,,",
+      "GRC,temperature.mean,comparison,cckp_era5,2002,,,0.000001,,,°C,,,,,",
     ]);
+  });
+
+  it("gives the land share of the world's mean of countries with records", () => {
+    const world = entry({ land_share: [0.384, 0.1, 0.4] } as Partial<Entry>);
+    const rows = countryCsv(series({ "temperature.mean": world }))!.split("\n");
+    expect(rows[1]).toMatch(/,0\.384$/);
+    expect(rows[2]).toMatch(/,too few stations,0\.1$/);
   });
 
   it("leaves out series that are not shown, and is null when none is", () => {

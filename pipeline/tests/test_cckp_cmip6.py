@@ -270,7 +270,8 @@ def headline_case() -> tuple[dict[str, pl.DataFrame], pl.DataFrame]:
     ]
     gridded = [
         row
-        for country in ("AAA", "BBB", "CCC", "EEE", "GGG")
+        # WLD: the world's ERA5 series (world-series.md), which gives no country an offset
+        for country in ("AAA", "BBB", "CCC", "EEE", "GGG", "WLD")
         for row in span(country, 1950, 2025, 0.4, "cckp_era5")
     ]
     stations = {"ghcnm": pl.DataFrame(primary), "gsoy": pl.DataFrame(second)}
@@ -346,7 +347,8 @@ def test_the_offset_series_is_the_one_publish_shows() -> None:
     looked_at = {country: offset.source for country, offset in found.items()}
     looked_at |= {country: why["series"] for country, why in without.items()}
     looked_at |= {country: why["series"] for country, why in era5_in_place.items()}
-    assert looked_at == dict(shown)
+    # Every country's, and not the world's, which has no projections
+    assert looked_at == {code: source for code, source in shown if code != "WLD"}
 
 
 def test_writes_the_rebased_table_and_report(tmp_path: Path) -> None:

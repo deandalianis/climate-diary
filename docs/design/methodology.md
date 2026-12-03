@@ -74,8 +74,10 @@ flowchart TD
 - **Source code `S`** (values derived from synoptic reports, which the GSOY readme
   tells users to treat with caution, especially for precipitation): kept for
   temperature, dropped for precipitation totals and precipitation day counts.
-- **Assignment to a country** is by station coordinates (CLIMATEDIARY-6). A station
-  without coordinates is not used.
+- **Assignment to a country** is by station coordinates (CLIMATEDIARY-6, rule in
+  [boundaries](../research/boundaries.md)): inside a country, else the nearest one,
+  flagged offshore beyond 25 km, with sign errors in the coordinates corrected when the
+  station ID's country proves them. A station without coordinates is not used.
 
 ### Station normals and anomalies
 

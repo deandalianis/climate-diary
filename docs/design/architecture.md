@@ -94,17 +94,20 @@ flowchart LR
 ### 4. Map: MapLibre GL JS with Natural Earth boundaries
 
 - **Choice.** The world map uses MapLibre GL JS. Country shapes come from Natural Earth
-  Admin 0 (1:50m), simplified with mapshaper and shipped as a static GeoJSON file
-  (gzip/brotli by the host), loaded after first paint. Countries are keyed by ISO 3166-1
-  alpha-3, subject to CLIMATEDIARY-6. No third-party basemap tiles at launch: the map
-  is the country layer on a plain background, so no visitor request leaves the site.
+  Admin 0 at 1:10m, ISO point of view, with disputed areas filled as
+  [the boundaries note](../research/boundaries.md) says, simplified with mapshaper to 2%
+  (about 84 KiB gzip) and shipped as a static GeoJSON file (gzip/brotli by the host),
+  loaded after first paint. Countries are keyed by ISO 3166-1 alpha-3, one entry per code
+  (249). The pipeline uses the same file unsimplified. No third-party basemap tiles at
+  launch: the map is the country layer on a plain background, so no visitor request
+  leaves the site.
   Country outlines for page thumbnails and social images are drawn at build time with
   d3-geo.
 - **Why.** WebGL keeps panning, zooming and recolouring smooth when the time slider
   plays, and it scales to the tens of thousands of station points CLIMATEDIARY-35 adds.
   Natural Earth is public domain and has the territory and dispute handling the old
-  hand-written FIPS table lacked (F7). A simplified file is about a tenth of the 753 KB
-  bundled today (F20). Clicking a country already identifies it from the feature, so
+  hand-written FIPS table lacked (F7). The simplified file is 250 KiB, a third of the
+  753 KB bundled today, and 84 KiB compressed (F20). Clicking a country already identifies it from the feature, so
   the Nominatim and restcountries calls go away (F13).
 - **Main alternative.** An SVG map drawn with d3-geo. Lighter and renders without
   JavaScript, but zooming to small countries and showing many stations is slow in SVG.
@@ -252,5 +255,8 @@ removes it in one change and the old home-server deployment is shut down.
   adapters (decision 8).
 - 2026-12-03, CLIMATEDIARY-4: decision 6 settled. The host is Cloudflare Pages at its
   free `pages.dev` address ([hosting](hosting.md)).
+- 2026-12-03, CLIMATEDIARY-6: decision 4 settled. Boundaries are Natural Earth 1:10m
+  (ISO view), not 1:50m, and stations are assigned by coordinates
+  ([boundaries](../research/boundaries.md)).
 
 Later changes are added here with their date and work item.

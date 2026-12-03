@@ -48,8 +48,10 @@ Each project has its own README file with more detailed documentation.
 
 ### Available measurements
 
-The project uses NOAA's Global Summary of the Year(GSOY) data, directly from
-the [NOAA GSOY archive](https://www.ncei.noaa.gov/data/gsoy/archive/gsoy-latest.tar.gz).
+The project uses NOAA's Global Summary of the Year (GSOY) data, directly from
+the [NOAA GSOY archive](https://www.ncei.noaa.gov/data/global-summary-of-the-year/archive/gsoy-latest.tar.gz)
+(NOAA NCEI, [doi:10.7289/JWPF-Y430](https://doi.org/10.7289/JWPF-Y430)). What the archive
+holds is described in [docs/research/gsoy-archive.md](docs/research/gsoy-archive.md).
 
 It currently supports a limited set of measurements and it currently doesn't store information about the stations , due
 to memory constraints, but it can be easily extended to support more measurements and information.

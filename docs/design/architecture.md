@@ -1,0 +1,204 @@
+# Architecture
+
+Status: **proposed**, waiting for Dean's decision (CLIMATEDIARY-2).
+
+This note fixes the shape of the rebuilt Climate Diary. Every build item from
+CLIMATEDIARY-8 onwards follows it; a change to it is a new decision recorded below.
+The reasons for leaving the 2023 stack are in
+[the codebase review](../research/2026-12-03-codebase-review.md).
+
+## What the system has to do
+
+Climate Diary is read-only. It shows yearly climate values per country on a world map
+and in charts, and it lets people download the numbers. The source, NOAA's Global
+Summary of the Year (GSOY), changes at most a few times a month. Nothing a visitor does
+changes any data.
+
+So the whole system is a batch job that turns the GSOY archive into files, and a site
+built from those files. There is no database, no API server and no process that has
+to stay alive between refreshes.
+
+```
+NOAA GSOY archive ──► pipeline/ ──► published outputs ──► web/ build ──► static host
+ + station inventory   (Python)     (JSON + Parquet,       (Astro)        (HTTPS, CDN)
+ + country boundaries               versioned)
+```
+
+## Decisions
+
+### 1. Pipeline: Python with uv and Polars
+
+- **Choice.** `pipeline/` is a Python package managed with `uv` (lock file committed,
+  Python version pinned in `.python-version`). Data work uses Polars. Linting and
+  formatting with ruff, tests with pytest against small fixture archives.
+- **Why.** The data is at most a few million station-year rows (CLIMATEDIARY-5
+  measures it): one machine handles it in minutes, so no distributed tools are needed. Polars reads the GSOY CSVs, whose
+  columns differ from station to station, and its transforms are plain functions that
+  are easy to test one by one. Python keeps the climate method readable for people who
+  check it, and has the geospatial tools for station-to-country assignment
+  (shapely / geopandas or DuckDB spatial; CLIMATEDIARY-6 picks).
+- **Main alternative.** DuckDB as the engine, with the method written in SQL. Equally
+  fast and it writes Parquet natively, but long SQL is harder to unit-test and review
+  step by step. DuckDB stays available for one-off analysis and for the spatial join
+  if CLIMATEDIARY-6 finds it simpler.
+
+### 2. Storage and output formats: files, versioned
+
+- **Choice.** The pipeline keeps no state between runs except a download cache. Each
+  run writes one output set:
+  - `manifest.json`: output version, schema version, run time, the source archive's
+    date and checksum, the pipeline commit, and the checksum of every file below;
+  - small JSON files for the site (shapes in "How the site reads the outputs");
+  - Parquet files with the full per-station and per-country tables, for downloads and
+    analysis (CLIMATEDIARY-38).
+
+  The schema of every output is written as JSON Schema in `pipeline/schema/`, and both
+  projects test against it. Output sets are published as GitHub release assets, one
+  release per data version (CLIMATEDIARY-18), never committed to the repository.
+- **Why.** Files are the cheapest thing to host, cache and keep forever. Versioned
+  releases make every number on the site traceable to a source archive and a pipeline
+  commit, which the project's "traceable numbers" rule asks for. Parquet is the
+  standard open format for tabular data; JSON is what the browser reads without extra
+  code.
+- **Main alternative.** A database (InfluxDB as today, or Postgres) behind an API.
+  It adds a server to run, secure and upgrade, for data that changes monthly and that
+  every visitor reads in the same few shapes.
+
+### 3. Site framework: Astro, TypeScript, no UI framework
+
+- **Choice.** `web/` is an Astro site in strict TypeScript, built to static files. Each
+  country and each measurement gets its own pre-rendered page. Interactive parts (the
+  map, the time slider, chart tooltips) are small TypeScript islands written as plain
+  scripts or custom elements, without React or another UI framework. npm is the
+  package manager, Vitest runs unit tests, Playwright runs end-to-end tests
+  (CLIMATEDIARY-34).
+- **Why.** Pre-rendered pages are what search engines and link previews read
+  (review F27, F28), and they load fast on phones. Astro ships no JavaScript to a page
+  unless an island needs it. The map and chart libraries below are framework-free, so
+  a UI framework would only add weight and one more major version to keep up with
+  (F24).
+- **Main alternative.** A React single-page app (Vite, as in 2023) or Next.js. Familiar
+  from the old code, but a single-page app is what made the site unindexable, and a
+  server-rendered framework brings back a server.
+
+### 4. Map: MapLibre GL JS with Natural Earth boundaries
+
+- **Choice.** The world map uses MapLibre GL JS. Country shapes come from Natural Earth
+  Admin 0 (1:50m), simplified with mapshaper and shipped as a static GeoJSON file
+  (gzip/brotli by the host), loaded after first paint. Countries are keyed by ISO 3166-1
+  alpha-3, subject to CLIMATEDIARY-6. No third-party basemap tiles at launch: the map
+  is the country layer on a plain background, so no visitor request leaves the site.
+  Country outlines for page thumbnails and social images are drawn at build time with
+  d3-geo.
+- **Why.** WebGL keeps panning, zooming and recolouring smooth when the time slider
+  plays, and it scales to the tens of thousands of station points CLIMATEDIARY-35 adds.
+  Natural Earth is public domain and has the territory and dispute handling the old
+  hand-written FIPS table lacked (F7). A simplified file is about a tenth of the 753 KB
+  bundled today (F20). Clicking a country already identifies it from the feature, so
+  the Nominatim and restcountries calls go away (F13).
+- **Main alternative.** An SVG map drawn with d3-geo. Lighter and renders without
+  JavaScript, but zooming to small countries and showing many stations is slow in SVG.
+  Leaflet (today's library) is also possible, but it draws GeoJSON as SVG or canvas
+  without WebGL and needs plugins for what MapLibre does natively.
+
+### 5. Charts: Observable Plot, rendered at build time
+
+- **Choice.** Country and measurement charts use Observable Plot. Each chart is
+  rendered to SVG during the Astro build (Plot accepts a server-side `document`), so it
+  shows without JavaScript; an island adds tooltips and range selection on top.
+- **Why.** Plot's grammar fits the charts this site needs (yearly series, trend lines,
+  anomaly bars, warming stripes) in a few lines each. SVG output is crisp, styleable
+  with CSS, readable by screen readers with titles and descriptions, and indexable.
+  It replaces Grafana iframes, each of which loaded a whole Grafana app (F23).
+- **Main alternative.** Apache ECharts: richer built-in interactions, but canvas
+  output (no server rendering, weaker accessibility) and a much larger bundle.
+
+### 6. Hosting: static files on a CDN
+
+- **Choice.** The built site is static files served over HTTPS from a CDN-backed static
+  host, with security headers (CSP, HSTS, Referrer-Policy) set in the host's config.
+  Which host and which domain is decided in CLIMATEDIARY-4; Cloudflare Pages is the
+  default proposal, GitHub Pages the fallback.
+- **Why.** Nothing to keep alive or patch, so the site cannot silently die as the
+  home-server version did. Free tiers cover the traffic, and a CDN keeps it fast
+  worldwide.
+- **Main alternative.** Keep self-hosting on the home server behind nginx. It costs
+  maintenance, exposes the home network and depends on one machine being up.
+
+### 7. Data refresh: scheduled GitHub Actions
+
+- **Choice.** A scheduled GitHub Actions workflow (weekly; CLIMATEDIARY-27) checks the
+  GSOY archive's `Last-Modified`/ETag. If the archive changed, it runs the pipeline,
+  validates the outputs against the schema and sanity checks (country count, year
+  range, no large unexplained jumps from the last version), publishes a new release,
+  rebuilds the site and deploys it. A failed check stops the deploy and the live site
+  keeps the last good data. Pull requests run the pipeline on fixtures only.
+- **Why.** The refresh is visible (every run has a log), reproducible (pinned
+  dependencies, recorded source checksum) and needs no machine of our own. It replaces
+  the cron container whose script no longer exists (F3).
+- **Main alternative.** A cron job on a server or a cloud function. Either brings back
+  a machine or a cloud account to maintain, for a job that runs a few times a month.
+
+## Folder layout
+
+```
+pipeline/            Python package (uv)
+  src/climate_diary/   download, parse, quality, assign, aggregate, publish
+  schema/              JSON Schema for every output file
+  tests/               pytest, with fixture archives in tests/fixtures/
+web/                 Astro site (npm)
+  src/pages/           index, country/[iso3], measurement/[id], about, methodology, data
+  src/islands/         map, time slider, chart interactions
+  src/lib/             data loading and types, checked against pipeline/schema
+  public/              boundaries, icons
+  tests/               Vitest; e2e/ for Playwright
+docs/design/         decisions (this note, methodology, data contract notes)
+docs/research/       findings
+tools/               repository tooling (run_tests.py)
+.github/workflows/   CI, refresh and deploy
+```
+
+`tools/run_tests.py` already finds `pipeline/tests` and `web`'s `npm test` on its own.
+
+## How the site reads the outputs
+
+The site never computes a climate number; it only displays what the pipeline wrote.
+
+1. **At build time** the site reads one output set: a local folder in development
+   (`DATA_DIR`, written by a local pipeline run), or the GitHub release named in
+   `web/data-version.txt` in CI. The build fails if the manifest's schema version is
+   not one the site supports or a file's checksum does not match.
+2. **Pages** are rendered from `countries.json` (the country index with names, ISO
+   codes and coverage), `series/<ISO3>.json` (every measurement's yearly and decadal
+   values, trends and station counts for one country) and `measurements.json`
+   (names, units, descriptions).
+3. **The map** fetches `map/<measurement>.json` from the site itself when a visitor
+   picks a measurement: one country-by-year table per measurement, small enough to
+   load whole, so the slider never waits on the network.
+4. The **Data** page links to the Parquet files and the release they come from.
+
+Exact file shapes are written in `pipeline/schema/` by CLIMATEDIARY-18 and may differ
+in detail from the names above; the rule that the site reads only these files does
+not.
+
+## What is removed, and when
+
+| Part | Replaced by | Removed |
+|---|---|---|
+| InfluxDB 2 and Flux queries | pipeline output files | CLIMATEDIARY-32 |
+| `diary_api/` (Flask, Flask-RESTX) | static JSON files | CLIMATEDIARY-32 |
+| Grafana and its dashboards | Observable Plot charts | CLIMATEDIARY-32 |
+| `gsoy_importer/` and its cron container | `pipeline/` and the refresh workflow | CLIMATEDIARY-32 |
+| `nginx/` | the static host's config | CLIMATEDIARY-32 |
+| `docker-compose.yml` and the Dockerfiles | nothing (no services to run) | CLIMATEDIARY-32 |
+| `diary/` (React, Mantine, Leaflet) | `web/` | CLIMATEDIARY-32 |
+| `flow_chart/`, `proposal/`, `geoDataCleaner/` | nothing | CLIMATEDIARY-10 |
+
+The legacy stack stays in the repository, unchanged and without new features, until
+the new site is deployed and reaches parity (CLIMATEDIARY-28). CLIMATEDIARY-32 then
+removes it in one change and the old home-server deployment is shut down.
+
+## Decision
+
+Pending. When Dean decides, record it here: the date, "accepted" or what changed, and
+the work item.

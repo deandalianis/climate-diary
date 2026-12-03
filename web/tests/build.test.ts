@@ -64,6 +64,7 @@ async function writeReleasedSet(dir: string): Promise<void> {
   }
   // The sample has no tables; a release lists them, and the loader reads none.
   manifest.files.push({ ...manifest.files[0]!, path: "tables/country-series.parquet" });
+  manifest.files.push({ ...manifest.files[0]!, path: "tables/country-series.csv" });
   files["manifest.json"] = Buffer.from(JSON.stringify(manifest), "utf8");
   await writeSet(dir, files);
 }
@@ -247,6 +248,47 @@ describe("the built site", () => {
     expect(Object.keys(support.countries)).toContain("GRC");
   });
 
+  it("links each country's CSV, which holds the numbers of its series file", () => {
+    expect(html("country/grc")).toContain('href="/data/latest/country/grc.csv"');
+    const csv = readFileSync(join(out, "data", "latest", "country", "grc.csv"), "utf8");
+    const [header, ...rows] = csv.trimEnd().split(/\n/);
+    expect(header).toBe(
+      "country,measurement,line,source,year,value,unit,anomaly,anomaly_low,anomaly_high,anomaly_unit,uncertainty,stations,boxes,reason",
+    );
+    const series = JSON.parse(readFileSync(join(SAMPLE_DIR, "series", "GRC.json"), "utf8")) as {
+      measurements: Record<
+        string,
+        { status: string; first_year: number; value: (number | null)[] }
+      >;
+    };
+    const [id, entry] = Object.entries(series.measurements).find(([, e]) => e.status === "shown")!;
+    const shown = rows.filter((row) => row.startsWith(`GRC,${id},shown,`));
+    expect(shown).toHaveLength(entry.value.length);
+    expect(shown.map((row) => row.split(",")[5])).toEqual(
+      entry.value.map((v) => (v === null ? "" : String(v))),
+    );
+    expect(shown[0]!.split(",")[4]).toBe(String(entry.first_year));
+  });
+
+  it("describes every column of every download table on the Data page", () => {
+    const tables = JSON.parse(
+      readFileSync(join(root, "..", "pipeline", "schema", "tables.json"), "utf8"),
+    ) as { tables: { name: string; columns: { name: string }[] }[] };
+    const page = html("data");
+    for (const table of tables.tables) {
+      const start = page.indexOf(`id="table-${table.name}"`);
+      expect(start).toBeGreaterThan(-1);
+      const section = page.slice(start, page.indexOf("</section>", start));
+      for (const column of table.columns) {
+        expect(section).toMatch(
+          new RegExp(`<th scope="row"[^>]*><code[^>]*>${column.name}</code>`),
+        );
+      }
+    }
+    expect(page).toContain('href="/methodology/"');
+    expect(page).toContain('href="/data/latest/country/grc.csv"');
+  });
+
   it("asks no third party for anything", () => {
     for (const path of ["countries", "country/grc"]) {
       // The canonical link names the page; the browser fetches nothing for it.
@@ -270,6 +312,21 @@ describe("a build from a released set", () => {
     expect(html("data", releasedOut)).toContain(
       `releases/download/data-${version()}/country-series.parquet`,
     );
+  });
+
+  it("sends the stable URL of every download to its release", () => {
+    const rules = readFileSync(join(releasedOut, "_redirects"), "utf8").split(/\n/);
+    const release = `https://github.com/deandalianis/climate-diary/releases/download/data-${version()}`;
+    for (const name of [
+      "manifest.json",
+      "site-data.zip",
+      "country-series.parquet",
+      "country-series.csv",
+    ]) {
+      expect(rules).toContain(`/data/latest/${name} ${release}/${name} 302`);
+    }
+    expect(html("data", releasedOut)).toContain('href="/data/latest/country-series.csv"');
+    expect(existsSync(join(out, "_redirects"))).toBe(false);
   });
 
   it("is told apart from the sample, which may not be deployed", () => {

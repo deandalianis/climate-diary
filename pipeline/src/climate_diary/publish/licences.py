@@ -15,6 +15,15 @@ from climate_diary.publish.restricted import listed_suppliers
 BOUNDARIES = "naturalearth"  # country shapes and names
 GRIDDED = "cckp_era5"  # averaged over the country shapes
 RESTRICTED_TABLE = "-restricted.parquet"  # the tables that hold restricted rows
+TABLE_FORMATS = (".parquet", ".csv")  # a table and its CSV version (data-downloads.md)
+
+
+def is_free_table(path: str) -> bool:
+    """A table, Parquet or CSV, that may hold no restricted row."""
+    return any(
+        path.endswith(suffix) and not path.endswith(f"-restricted{suffix}")
+        for suffix in TABLE_FORMATS
+    )
 
 
 @cache
@@ -131,8 +140,7 @@ def stale(manifest: Mapping[str, object]) -> str | None:
                 restricted_licences=held,
             )
             path = entry["path"]
-            free_table = path.endswith(".parquet") and not path.endswith(RESTRICTED_TABLE)
-            if free_table and entry["restricted"]:
+            if is_free_table(path) and entry["restricted"]:
                 return f"{path} holds restricted values but is not a restricted table"
             if any(
                 entry[key] != value or type(entry[key]) is not type(value)

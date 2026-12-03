@@ -13,6 +13,10 @@ each field, the rounding, the data version and the release are in
 | `map.schema.json`          | `map/<measurement>.json`  |
 | `projections.schema.json`  | `projections/<CODE>.json` |
 
+`tables.json` is not a JSON Schema: it describes every column of the Parquet and CSV
+tables, for the site's Data page ([data downloads](../../docs/design/data-downloads.md)),
+and the tests keep it equal to the tables the publish stage writes.
+
 The pipeline's tests validate a published set against these files; the site reads its
 types from them (CLIMATEDIARY-19). A change that an older site build cannot read raises
 `schema_version` in all of them.

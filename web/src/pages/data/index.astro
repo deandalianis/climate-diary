@@ -1,0 +1,542 @@
+---
+// The Data page (docs/design/data-downloads.md, "The Data page"): every download with its
+// terms and URLs, the columns of every table, and how to cite the data.
+import { statSync } from "node:fs";
+import { join } from "node:path";
+import Base from "../../layouts/Base.astro";
+import { anyRestricted, fileTerms } from "../../lib/data/licences";
+import { dataSet, isSample } from "../../lib/data/load";
+import {
+  COUNTRY_CSV_COLUMNS,
+  TABLES,
+  bytesOf,
+  contentsOf,
+  countryCsv,
+  formatOf,
+  isZip,
+  type ColumnDoc,
+} from "../../lib/downloads";
+import { dataVersionLd } from "../../lib/jsonld";
+import {
+  DATA_PATH,
+  REPOSITORY,
+  countryCsvPath,
+  countryPath,
+  latestAssetPath,
+  releaseUrl,
+} from "../../lib/paths";
+import { releaseAssets } from "../../lib/release";
+import { dataMeta, siteUrl } from "../../lib/seo";
+import { utcDay } from "../../lib/years";
+
+const data = dataSet();
+const { manifest } = data;
+const version = manifest.data_version;
+const commit = manifest.pipeline.commit;
+const sample = isSample(manifest);
+const restricted = anyRestricted(manifest);
+const termsOf = fileTerms(manifest);
+const published = utcDay(manifest.generated_at);
+const year = manifest.generated_at.slice(0, 4);
+const assets = releaseAssets(manifest);
+const manifestBytes = statSync(join(data.dir, "manifest.json")).size;
+const site = siteUrl(Astro.site);
+
+type FileEntry = (typeof manifest.files)[number];
+
+/** The terms of an asset: every licence of the files it holds, and whether all allow commerce. */
+function assetTerms(files: FileEntry[]) {
+  const all = files.map(termsOf);
+  const licences = [...new Map(all.flatMap((t) => t.licences).map((l) => [l.id, l])).values()];
+  return { licences, commercialUse: all.every((t) => t.commercialUse) };
+}
+
+const countries = data.countries();
+const countryCsvs = Object.keys(countries)
+  .filter((code) => {
+    const series = data.series(code);
+    return series !== null && countryCsv(series) !== null;
+  })
+  .map((code) => ({ code, name: countries[code]!.name }))
+  .sort((a, b) => a.name.localeCompare(b.name, "en"));
+
+// The schemas and the contract at the commit that made the set.
+const ref = commit ?? "main";
+const schemaUrl = (name: string) => `${REPOSITORY}/blob/${ref}/pipeline/schema/${name}`;
+const JSON_FILES = [
+  ["manifest.json", "manifest.schema.json", "the version, sources, licences and every file"],
+  ["measurements.json", "measurements.schema.json", "every measurement with its units"],
+  ["countries.json", "countries.schema.json", "every country and region with its series"],
+  ["series/<CODE>.json", "series.schema.json", "the series a country page shows"],
+  ["map/<measurement>.json", "map.schema.json", "every country's anomalies of a measurement"],
+] as const;
+
+function size(bytes: number): string {
+  const units = ["B", "KB", "MB", "GB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000;
+    unit += 1;
+  }
+  return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
+}
+
+/** The columns that hold a row's unit. */
+const UNIT_COLUMNS = ["unit", "anomaly_unit"];
+
+/** A unit given by a column (`unit`, `anomaly_unit per decade`) shows that column as code. */
+function unitParts(unit: string | null, columns: readonly ColumnDoc[]): [string | null, string] {
+  if (unit === null) return [null, ""];
+  const [first = "", ...rest] = unit.split(" ");
+  const named = UNIT_COLUMNS.includes(first) && columns.some((c) => c.name === first);
+  return named ? [first, rest.join(" ")] : [null, unit];
+}
+
+const columnTables = [
+  ...TABLES.map((table) => ({
+    id: table.name,
+    title: table.title,
+    rows: table.rows,
+    files: table.files,
+    formats: table.formats.map((f) => formatOf(`x.${f}`)),
+    key: table.key,
+    columns: table.columns,
+  })),
+  {
+    id: "country-csv",
+    title: "Country CSV",
+    rows: "One per measurement, line and year of the series a country page shows.",
+    files: ["<code>"],
+    formats: ["CSV"],
+    key: ["measurement", "line", "source", "year"],
+    columns: COUNTRY_CSV_COLUMNS,
+  },
+];
+
+const citation = `Climate Diary (${year}). Climate Diary data, version ${version}. ${releaseUrl(version)}`;
+---
+
+<Base {...dataMeta(data)} structuredData={[dataVersionLd(data, site, DATA_PATH)]}>
+  <h1>Data</h1>
+  <p class="lead">
+    Everything on this site comes from one published data set. Download it as Parquet, CSV or JSON:
+    below are every file, its terms and what each column means.
+  </p>
+
+  <dl class="facts card">
+    <div>
+      <dt>Data version</dt>
+      <dd class="num">{sample ? version : <a href={releaseUrl(version)}>{version}</a>}</dd>
+    </div>
+    <div>
+      <dt>Published</dt>
+      <dd>
+        <time datetime={manifest.generated_at}>{published}</time> (UTC)
+      </dd>
+    </div>
+    <div>
+      <dt>Pipeline</dt>
+      <dd>
+        <span class="num">{manifest.pipeline.version}</span>
+        {commit && (
+          <>
+            {" "}
+            at commit{" "}
+            <a class="num" href={`${REPOSITORY}/tree/${commit}`}>
+              {commit.slice(0, 7)}
+            </a>
+          </>
+        )}
+      </dd>
+    </div>
+  </dl>
+
+  <h2 id="use">Using the data</h2>
+  <p>
+    The values are calculated by Climate Diary from the sources below; the{" "}
+    <a href="/methodology/">Methodology</a> page says how, and what they can and cannot tell. The
+    code of Climate Diary is MIT licensed. The data has no single licence: each file follows the
+    terms of the sources it is made from, and every licence listed for a file applies to it.
+    {restricted && <strong> Some files may not be used commercially.</strong>}
+  </p>
+  <h3 id="cite">How to cite</h3>
+  {sample ? (
+    <p class="muted">The sample data is made up and cannot be cited.</p>
+  ) : (
+    <blockquote class="card citation">
+      <p>{citation}</p>
+    </blockquote>
+  )}
+  <p>
+    Cite the sources as well, as their terms ask: their citations are under{" "}
+    <a href="#sources">Sources</a>.
+  </p>
+
+  <h2 id="downloads">Downloads</h2>
+  {sample ? (
+    <p class="muted">The sample data has no downloads.</p>
+  ) : (
+    <>
+      <p>
+        Every file of data version <span class="num">{version}</span> is an asset of the release{" "}
+        <a href={releaseUrl(version)}>data-{version}</a>. The file's own link is versioned: it keeps
+        serving the same bytes, and a later version is a new release. The "latest" link,{" "}
+        <code>{`${site.origin}${latestAssetPath("<file>")}`}</code>, always leads to the file of the
+        version this site shows. <a href={latestAssetPath("manifest.json")}>manifest.json</a> gives
+        the SHA-256 of every file.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <caption>
+            Data version <span class="num">{version}</span>, published {published}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">File</th>
+              <th scope="col">Format</th>
+              <th scope="col">Holds</th>
+              <th scope="col">Size</th>
+              <th scope="col">Licences</th>
+              <th scope="col">Latest</th>
+            </tr>
+          </thead>
+          <tbody>
+            {assets.map((asset) => {
+              const terms = assetTerms(asset.files);
+              return (
+                <tr>
+                  <td>
+                    <a href={asset.url}>
+                      {asset.name.split(/(?<=[-.])/).map((part, i) => (
+                        <>
+                          {i > 0 && <wbr />}
+                          {part}
+                        </>
+                      ))}
+                    </a>
+                  </td>
+                  <td>{formatOf(asset.name)}</td>
+                  <td>{contentsOf(asset)}</td>
+                  <td class="num value">
+                    {size(bytesOf(asset, manifestBytes))}
+                    {isZip(asset) && <span class="muted"> unzipped</span>}
+                  </td>
+                  <td>
+                    {asset.files.length === 0 && <span class="muted">–</span>}
+                    {!terms.commercialUse && <strong class="flag">Not for commercial use.</strong>}
+                    <ul class="licences">
+                      {terms.licences.map((licence) => (
+                        <li>
+                          <a href={`#licence-${licence.id}`}>{licence.name}</a>
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                  <td>
+                    <a href={latestAssetPath(asset.name)} aria-label={`Latest ${asset.name}`}>
+                      latest
+                    </a>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {!assets.some((asset) => asset.name.endsWith(".csv")) && (
+        <p class="muted">
+          This version has no CSV tables yet: they come with the next release. Each country's CSV
+          below already has the series the site shows.
+        </p>
+      )}
+    </>
+  )}
+
+  <h3 id="country-csv">One country as CSV</h3>
+  <p>
+    Each country page links a CSV of the series it shows, made from the published series file: the
+    same numbers, one row per measurement, line and year. It carries the licences of that country's
+    series file, and its address stays the same from version to version.
+  </p>
+  <details class="countries">
+    <summary>The CSV of every country and region ({countryCsvs.length})</summary>
+    <ul>
+      {countryCsvs.map(({ code, name }) => (
+        <li>
+          <a href={countryCsvPath(code)}>{name}</a>{" "}
+          <a class="page" href={countryPath(code)}>
+            page
+          </a>
+        </li>
+      ))}
+    </ul>
+  </details>
+
+  <h2 id="columns">Columns</h2>
+  <p>
+    Rows are sorted by their key, and an empty cell is a missing value. Values are rounded by unit,
+    the same in every format; the bands and station counts say how far a value can be trusted. Where
+    the unit is a column, such as <code>unit</code>, each row gives its own; the measurements and
+    their units are listed below.
+  </p>
+  {columnTables.map((table) => (
+    <section class="table-doc" aria-labelledby={`table-${table.id}`}>
+      <h3 id={`table-${table.id}`}>{table.title}</h3>
+      <p>
+        {table.rows} Files:{" "}
+        {table.files.map((file, i) => (
+          <>
+            {i > 0 && ", "}
+            <code>{file}</code>
+          </>
+        ))}
+        , as {table.formats.join(" and ")}. Key: <code>{table.key.join(", ")}</code>.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Column</th>
+              <th scope="col">Type</th>
+              <th scope="col">Unit</th>
+              <th scope="col">Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            {table.columns.map((column) => {
+              const [code, rest] = unitParts(column.unit, table.columns);
+              return (
+                <tr>
+                  <th scope="row">
+                    <code>{column.name}</code>
+                  </th>
+                  <td>{column.type}</td>
+                  <td>
+                    {code && (
+                      <>
+                        in <code>{code}</code>
+                      </>
+                    )}
+                    {rest && ` ${rest}`}
+                  </td>
+                  <td>{column.description}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  ))}
+
+  <h3 id="measurements">Measurements</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">ID</th>
+          <th scope="col">Measurement</th>
+          <th scope="col">Unit</th>
+          <th scope="col">Anomaly unit</th>
+          <th scope="col">Decimals</th>
+        </tr>
+      </thead>
+      <tbody>
+        {manifest.measurements.map((m) => (
+          <tr>
+            <th scope="row">
+              <code>{m.id}</code>
+            </th>
+            <td>{m.name}</td>
+            <td>{m.unit}</td>
+            <td>{m.anomaly_unit ?? "–"}</td>
+            <td class="num">
+              {m.decimals}
+              {m.anomaly_unit !== null && ` / ${m.anomaly_decimals} / ${m.trend_decimals}`}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted note">
+    Decimals of the value; where there are anomalies, then of the anomaly and of a trend rate per
+    decade.
+  </p>
+
+  <h3 id="json">JSON files</h3>
+  <p>
+    The site reads these files, which the two zips hold. A JSON Schema describes each, and{" "}
+    <a href={`${REPOSITORY}/blob/${ref}/docs/design/published-outputs.md`}>published outputs</a>{" "}
+    explains every field.
+  </p>
+  <ul class="json">
+    {JSON_FILES.map(([file, schema, holds]) => (
+      <li>
+        <code>{file}</code>: {holds}. Schema: <a href={schemaUrl(schema)}>{schema}</a>
+      </li>
+    ))}
+  </ul>
+
+  <h2 id="sources">Sources</h2>
+  <div class="sources">
+    {manifest.sources.map((source) => (
+      <article class="card source">
+        <h3>{source.name}</h3>
+        <dl>
+          <dt>Credit</dt>
+          <dd>{source.credit}</dd>
+          <dt>Licence</dt>
+          <dd>{source.licence}</dd>
+          {source.citation && (
+            <>
+              <dt>Citation</dt>
+              <dd>{source.citation}</dd>
+            </>
+          )}
+          {source.date && (
+            <>
+              <dt>Newest file</dt>
+              <dd class="num">{source.date}</dd>
+            </>
+          )}
+        </dl>
+      </article>
+    ))}
+  </div>
+
+  <h2 id="licences">Licences</h2>
+  <p>
+    Every licence listed for a file applies to it.
+    {restricted && <strong> Some files may not be used commercially.</strong>}
+  </p>
+  <div class="sources">
+    {manifest.licences.map((licence) => (
+      <article class="card source" id={`licence-${licence.id}`}>
+        <h3>
+          <a href={licence.url}>{licence.name}</a>
+        </h3>
+        <p class="terms">{licence.conditions}</p>
+        {!licence.commercial_use && <p class="restricted">Not for commercial use.</p>}
+      </article>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 3rem;
+    margin: 0;
+  }
+
+  .facts dt,
+  .source dt {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+
+  .facts dd {
+    margin: 0.2rem 0 0;
+    font-size: 1.1rem;
+  }
+
+  .citation {
+    margin: 0 0 1rem;
+    max-width: 46rem;
+    overflow-wrap: anywhere;
+  }
+
+  .citation p {
+    margin: 0;
+  }
+
+  caption {
+    caption-side: top;
+    padding: 0 0 0.5rem;
+    text-align: left;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .value {
+    white-space: nowrap;
+  }
+
+  .countries ul {
+    columns: 14rem;
+    margin: 0.75rem 0 0;
+    padding-left: 1.1rem;
+  }
+
+  .countries .page {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .table-doc h3 {
+    margin-top: 2rem;
+  }
+
+  tbody th {
+    font-size: inherit;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .note {
+    font-size: 0.9rem;
+  }
+
+  .json {
+    padding-left: 1.1rem;
+  }
+
+  .sources {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  }
+
+  .source h3 {
+    margin: 0 0 0.75rem;
+    font-size: 1.05rem;
+  }
+
+  .source dl {
+    margin: 0;
+    font-size: 0.92rem;
+  }
+
+  .source dd {
+    margin: 0.1rem 0 0.75rem;
+    overflow-wrap: anywhere;
+  }
+
+  .terms {
+    margin: 0;
+    font-size: 0.92rem;
+  }
+
+  .restricted {
+    margin: 0.5rem 0 0;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .flag {
+    color: var(--accent);
+  }
+
+  .licences {
+    margin: 0.25rem 0 0;
+    padding-left: 1.1rem;
+    font-size: 0.85rem;
+  }
+</style>

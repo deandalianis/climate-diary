@@ -184,3 +184,10 @@ def station_years(inputs: Inputs) -> pl.DataFrame:
 def write_parquet(table: pl.DataFrame, path, metadata: dict[str, str] | None = None) -> None:
     """Write a table; `metadata` (its terms) goes into the file's key-value metadata."""
     table.write_parquet(path, **PARQUET, metadata=metadata or None)
+
+
+def csv_bytes(table: pl.DataFrame) -> bytes:
+    """A table as CSV (docs/design/data-downloads.md, "CSV tables"): a header row, UTF-8,
+    `\\n` line ends, quotes only where needed, an empty field for a missing value, and
+    numbers as rounded, never in exponent form."""
+    return table.write_csv(null_value="", float_scientific=False).encode("utf-8")

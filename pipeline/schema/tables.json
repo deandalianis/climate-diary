@@ -1,0 +1,547 @@
+{
+  "$comment": "The columns of every downloadable table of an output set (docs/design/data-downloads.md, \"Column documentation\"). The pipeline's tests keep it equal to the tables the publish stage writes; the site's Data page shows it. Types: string, integer, number, boolean. An empty cell (null) is a missing value.",
+  "tables": [
+    {
+      "name": "country-series",
+      "title": "Country series",
+      "files": ["country-series", "country-series-restricted"],
+      "formats": ["parquet", "csv"],
+      "rows": "One per source, country or region, measurement and year: every yearly series of every source, shown or not.",
+      "key": ["country", "measurement", "source", "year"],
+      "columns": [
+        {
+          "name": "source",
+          "type": "string",
+          "unit": null,
+          "description": "Source ID: a station source (gsoy, ghcnm) for a series averaged from stations, else the source of the series itself (noaa_gml, nsidc_sea_ice, cckp_era5)."
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "unit": null,
+          "description": "ISO 3166-1 alpha-3 code, or WLD (world), XAR (Arctic), XAN (Antarctic)."
+        },
+        {
+          "name": "measurement",
+          "type": "string",
+          "unit": null,
+          "description": "Measurement ID, as listed under Measurements."
+        },
+        {
+          "name": "year",
+          "type": "integer",
+          "unit": "year",
+          "description": "Calendar year (degree days: the heating or cooling year that ends in it)."
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "unit": "unit",
+          "description": "The country value of the year. For a station series, the country normal plus the anomaly; for ERA5, the mean over the country's area, not comparable with station values."
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "unit": null,
+          "description": "Unit of value, uncertainty and normal."
+        },
+        {
+          "name": "uncertainty",
+          "type": "number",
+          "unit": "unit",
+          "description": "The source's own uncertainty of the value (NOAA GML CO2); empty for other sources."
+        },
+        {
+          "name": "anomaly",
+          "type": "number",
+          "unit": "anomaly_unit",
+          "description": "Difference from the 1991–2020 normal (or ratio to it, in % of normal, for precipitation totals and the wettest day)."
+        },
+        {
+          "name": "anomaly_unit",
+          "type": "string",
+          "unit": null,
+          "description": "Unit of the anomaly and its band: the measurement's unit, or % of normal; empty where there are no anomalies."
+        },
+        {
+          "name": "anomaly_low",
+          "type": "number",
+          "unit": "anomaly_unit",
+          "description": "Lower end of the 95 % bootstrap band of the anomaly (station series)."
+        },
+        {
+          "name": "anomaly_high",
+          "type": "number",
+          "unit": "anomaly_unit",
+          "description": "Upper end of the 95 % bootstrap band of the anomaly (station series)."
+        },
+        {
+          "name": "normal",
+          "type": "number",
+          "unit": "unit",
+          "description": "The country's 1991–2020 normal; empty when the series has no baseline."
+        },
+        {
+          "name": "stations",
+          "type": "integer",
+          "unit": "stations",
+          "description": "Stations taking part with a value this year (station series only)."
+        },
+        {
+          "name": "boxes",
+          "type": "integer",
+          "unit": "grid boxes",
+          "description": "Grid boxes of the country with a value this year (station series only)."
+        },
+        {
+          "name": "boxes_ever",
+          "type": "integer",
+          "unit": "grid boxes",
+          "description": "Grid boxes the series ever uses (station series only)."
+        },
+        {
+          "name": "coverage",
+          "type": "number",
+          "unit": "fraction",
+          "description": "boxes divided by boxes_ever, 0 when there are none (station series only)."
+        },
+        {
+          "name": "shown",
+          "type": "boolean",
+          "unit": null,
+          "description": "Whether the site shows the value of this year."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "unit": null,
+          "description": "Why a year of a station series is not shown (too few stations, too few boxes, no 1991–2020 baseline and others; see the Methodology page); empty where shown."
+        }
+      ]
+    },
+    {
+      "name": "country-decadal",
+      "title": "Decades and normals",
+      "files": ["country-decadal", "country-decadal-restricted", "cckp_era5-country-decadal"],
+      "formats": ["parquet", "csv"],
+      "rows": "One per source, country or region, measurement and period: each decade (1991–2000 style) and the 30-year normals 1961–1990 and 1991–2020, given or not. The station series are in country-decadal, ERA5's in cckp_era5-country-decadal.",
+      "key": ["country", "measurement", "source", "kind", "first_year"],
+      "columns": [
+        {
+          "name": "source",
+          "type": "string",
+          "unit": null,
+          "description": "Source ID of the series."
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "unit": null,
+          "description": "ISO 3166-1 alpha-3 code, or WLD, XAR, XAN."
+        },
+        {
+          "name": "measurement",
+          "type": "string",
+          "unit": null,
+          "description": "Measurement ID."
+        },
+        {
+          "name": "kind",
+          "type": "string",
+          "unit": null,
+          "description": "decade, or normal for a 30-year period."
+        },
+        {
+          "name": "first_year",
+          "type": "integer",
+          "unit": "year",
+          "description": "First year of the period."
+        },
+        {
+          "name": "last_year",
+          "type": "integer",
+          "unit": "year",
+          "description": "Last year of the period."
+        },
+        {
+          "name": "years",
+          "type": "integer",
+          "unit": "years",
+          "description": "Shown years in the period."
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "unit": "unit",
+          "description": "Mean of the shown values of the period."
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "unit": null,
+          "description": "Unit of value."
+        },
+        {
+          "name": "anomaly",
+          "type": "number",
+          "unit": "anomaly_unit",
+          "description": "Mean of the shown anomalies of the period, against 1991–2020."
+        },
+        {
+          "name": "anomaly_unit",
+          "type": "string",
+          "unit": null,
+          "description": "Unit of anomaly and change."
+        },
+        {
+          "name": "change",
+          "type": "number",
+          "unit": "anomaly_unit",
+          "description": "The anomaly minus that of the period before (for 1991–2020, minus that of 1961–1990)."
+        },
+        {
+          "name": "given",
+          "type": "boolean",
+          "unit": null,
+          "description": "Whether the period has enough shown years: 7 of 10 for a decade, 21 of 30 for a normal."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "unit": null,
+          "description": "Why the period is not given; empty where it is."
+        }
+      ]
+    },
+    {
+      "name": "country-trends",
+      "title": "Trends",
+      "files": ["country-trends", "country-trends-restricted", "cckp_era5-country-trends"],
+      "formats": ["parquet", "csv"],
+      "rows": "One per source, country or region, measurement and window: since_1971 and record. The station series are in country-trends, ERA5's in cckp_era5-country-trends.",
+      "key": ["country", "measurement", "source", "period"],
+      "columns": [
+        {
+          "name": "source",
+          "type": "string",
+          "unit": null,
+          "description": "Source ID of the series."
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "unit": null,
+          "description": "ISO 3166-1 alpha-3 code, or WLD, XAR, XAN."
+        },
+        {
+          "name": "measurement",
+          "type": "string",
+          "unit": null,
+          "description": "Measurement ID."
+        },
+        {
+          "name": "period",
+          "type": "string",
+          "unit": null,
+          "description": "since_1971: from 1971 to the last year shown in any country for the measurement; record: the series' first to last shown year."
+        },
+        {
+          "name": "first_year",
+          "type": "integer",
+          "unit": "year",
+          "description": "First year of the window; empty when nothing is shown."
+        },
+        {
+          "name": "last_year",
+          "type": "integer",
+          "unit": "year",
+          "description": "Last year of the window; empty when nothing is shown."
+        },
+        {
+          "name": "years",
+          "type": "integer",
+          "unit": "years",
+          "description": "Shown years in the window."
+        },
+        {
+          "name": "anomaly_unit",
+          "type": "string",
+          "unit": null,
+          "description": "Unit of the anomalies the trend is fitted to; rates are this unit per decade."
+        },
+        {
+          "name": "rate",
+          "type": "number",
+          "unit": "anomaly_unit per decade",
+          "description": "Least-squares (OLS) trend of the anomalies; empty when the trend is not given."
+        },
+        {
+          "name": "rate_low",
+          "type": "number",
+          "unit": "anomaly_unit per decade",
+          "description": "Lower end of the 95 % interval of rate, allowing for year-to-year persistence."
+        },
+        {
+          "name": "rate_high",
+          "type": "number",
+          "unit": "anomaly_unit per decade",
+          "description": "Upper end of the 95 % interval of rate."
+        },
+        {
+          "name": "theil_sen",
+          "type": "number",
+          "unit": "anomaly_unit per decade",
+          "description": "Theil–Sen trend (the median of the slopes between pairs of years), a check on rate."
+        },
+        {
+          "name": "r1",
+          "type": "number",
+          "unit": null,
+          "description": "Lag-1 autocorrelation of the residuals of the fit."
+        },
+        {
+          "name": "n_eff",
+          "type": "number",
+          "unit": "years",
+          "description": "Effective sample size: shown years corrected for r1."
+        },
+        {
+          "name": "given",
+          "type": "boolean",
+          "unit": null,
+          "description": "Whether the trend is given (enough shown years, spread over the window)."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "unit": null,
+          "description": "Why the trend is not given; empty where it is."
+        }
+      ]
+    },
+    {
+      "name": "stations",
+      "title": "Stations",
+      "files": ["stations"],
+      "formats": ["parquet"],
+      "rows": "One per station source and station (join on both: the two sources share many station IDs). Names and places, no values.",
+      "key": ["source", "station"],
+      "columns": [
+        {
+          "name": "source",
+          "type": "string",
+          "unit": null,
+          "description": "Station source: gsoy or ghcnm."
+        },
+        {
+          "name": "station",
+          "type": "string",
+          "unit": null,
+          "description": "Station ID as the source gives it (USW00012979)."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "unit": null,
+          "description": "Station name as the source gives it."
+        },
+        {
+          "name": "latitude",
+          "type": "number",
+          "unit": "degrees north",
+          "description": "Latitude used, after any sign correction."
+        },
+        {
+          "name": "longitude",
+          "type": "number",
+          "unit": "degrees east",
+          "description": "Longitude used, after any sign correction."
+        },
+        {
+          "name": "elevation",
+          "type": "number",
+          "unit": "m",
+          "description": "Elevation; empty when the source has none."
+        },
+        {
+          "name": "first_year",
+          "type": "integer",
+          "unit": "year",
+          "description": "First year with a value, before the quality rules; empty for a station with no value of a measurement the pipeline reads."
+        },
+        {
+          "name": "last_year",
+          "type": "integer",
+          "unit": "year",
+          "description": "Last year with a value, before the quality rules."
+        },
+        {
+          "name": "country_iso3",
+          "type": "string",
+          "unit": null,
+          "description": "Country the station is assigned to, ISO 3166-1 alpha-3; empty for an unassigned station."
+        },
+        {
+          "name": "country_iso2",
+          "type": "string",
+          "unit": null,
+          "description": "That country's ISO 3166-1 alpha-2 code."
+        },
+        {
+          "name": "country_name",
+          "type": "string",
+          "unit": null,
+          "description": "That country's name."
+        },
+        {
+          "name": "distance_km",
+          "type": "number",
+          "unit": "km",
+          "description": "Distance from the station to the assigned country, 0 inside it."
+        },
+        {
+          "name": "offshore",
+          "type": "boolean",
+          "unit": null,
+          "description": "Whether the station is more than 25 km outside the assigned country."
+        },
+        {
+          "name": "coordinates_corrected",
+          "type": "string",
+          "unit": null,
+          "description": "longitude, latitude or both when a sign was flipped to put the station in its source's country; else empty."
+        },
+        {
+          "name": "published_latitude",
+          "type": "number",
+          "unit": "degrees north",
+          "description": "Latitude as the source gives it."
+        },
+        {
+          "name": "published_longitude",
+          "type": "number",
+          "unit": "degrees east",
+          "description": "Longitude as the source gives it."
+        },
+        {
+          "name": "source_country_code",
+          "type": "string",
+          "unit": null,
+          "description": "Country code the source gives (the FIPS prefix of the station ID)."
+        },
+        {
+          "name": "source_country_iso3",
+          "type": "string",
+          "unit": null,
+          "description": "That code as ISO 3166-1 alpha-3."
+        },
+        {
+          "name": "source_country_km",
+          "type": "number",
+          "unit": "km",
+          "description": "Distance from the station to that country, 0 inside it."
+        },
+        {
+          "name": "unassigned_reason",
+          "type": "string",
+          "unit": null,
+          "description": "Why the station has no country (no coordinates); else empty."
+        }
+      ]
+    },
+    {
+      "name": "station-years",
+      "title": "Station values",
+      "files": ["station-years", "station-years-restricted"],
+      "formats": ["parquet"],
+      "rows": "One per station source, station, year and measurement: every yearly value the sources give, with the quality rule that dropped it, if one did.",
+      "key": ["station", "year", "measurement", "source"],
+      "columns": [
+        {
+          "name": "source",
+          "type": "string",
+          "unit": null,
+          "description": "Station source: gsoy or ghcnm."
+        },
+        {
+          "name": "station",
+          "type": "string",
+          "unit": null,
+          "description": "Station ID; join to the stations table on source and station."
+        },
+        {
+          "name": "year",
+          "type": "integer",
+          "unit": "year",
+          "description": "Year the source labels the value with."
+        },
+        {
+          "name": "measurement",
+          "type": "string",
+          "unit": null,
+          "description": "Measurement ID."
+        },
+        {
+          "name": "source_measurement",
+          "type": "string",
+          "unit": null,
+          "description": "The source's own code for the measurement (TAVG)."
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "unit": "unit",
+          "description": "The station's yearly value."
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "unit": null,
+          "description": "Unit of value."
+        },
+        {
+          "name": "measurement_flag",
+          "type": "string",
+          "unit": null,
+          "description": "GSOY measurement flag: T for a trace total."
+        },
+        {
+          "name": "source_flag",
+          "type": "string",
+          "unit": null,
+          "description": "Source flag: the supplier of most of the days or months behind the value (the Sources section lists them with their terms)."
+        },
+        {
+          "name": "extreme_month",
+          "type": "integer",
+          "unit": "month",
+          "description": "Month of an extreme value (highest or lowest temperature, wettest or snowiest day, greatest snow depth)."
+        },
+        {
+          "name": "extreme_day",
+          "type": "integer",
+          "unit": "day of month",
+          "description": "Day of that extreme; empty where the source does not know it."
+        },
+        {
+          "name": "extreme_repeated",
+          "type": "boolean",
+          "unit": null,
+          "description": "true when the extreme happened on more than one day."
+        },
+        {
+          "name": "attributes",
+          "type": "string",
+          "unit": null,
+          "description": "The source's raw attribute string, unchanged."
+        },
+        {
+          "name": "quality",
+          "type": "string",
+          "unit": null,
+          "description": "used, or the rule that dropped the value: out_of_bounds, synoptic_source, partial_year or implausible_zero."
+        }
+      ]
+    }
+  ]
+}

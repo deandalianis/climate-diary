@@ -28,7 +28,7 @@ visits only for visitors who accept; a fork or a local build has no analytics
 ```mermaid
 flowchart LR
   sources["Data sources"] --> pipeline["pipeline/<br/>Python"]
-  pipeline --> outputs["Versioned outputs<br/>JSON + Parquet"]
+  pipeline --> outputs["Versioned outputs<br/>JSON, Parquet, CSV"]
   outputs --> web["web/<br/>Astro static site"]
   web --> host["Cloudflare Pages<br/>HTTPS, CDN"]
 ```
@@ -100,6 +100,10 @@ restricted. Credits and terms are in [NOTICE.md](NOTICE.md). The data is publish
 [releases](https://github.com/deandalianis/climate-diary/releases) named `data-<version>`;
 the site shows the newest. They are refreshed twice a week by a
 [scheduled workflow](docs/design/refresh.md).
+The site's [Data page](https://climate-diary.pages.dev/data/) lists every file, Parquet, CSV
+and JSON, with its terms and columns; `https://climate-diary.pages.dev/data/latest/<asset>`
+always leads to that release asset of the version the site shows
+([how](docs/design/data-downloads.md)).
 
 ## Contributing
 

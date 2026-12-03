@@ -7,11 +7,13 @@ import WarmingStripes from "../../components/WarmingStripes.astro";
 import Base from "../../layouts/Base.astro";
 import { countryCharts } from "../../lib/charts/page";
 import { countryPage } from "../../lib/country";
+import { fileTerms } from "../../lib/data/licences";
 import { dataSet } from "../../lib/data/load";
+import { countryCsv } from "../../lib/downloads";
 import { STATUS_LABELS } from "../../lib/data/site";
 import { countryLd } from "../../lib/jsonld";
 import { countryImage } from "../../lib/og";
-import { COUNTRIES_PATH, countrySlug } from "../../lib/paths";
+import { COUNTRIES_PATH, DATA_PATH, countryCsvPath, countrySlug } from "../../lib/paths";
 import { countryMeta, siteUrl } from "../../lib/seo";
 import { stripesPage } from "../../lib/stripes/model";
 
@@ -26,6 +28,13 @@ const page = countryPage(dataSet(), code);
 const { name, stations, years, temperature, latest, notShown } = page;
 const stripes = stripesPage(dataSet(), code);
 const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
+// The CSV of the series shown here, under the terms of its series file.
+const seriesFile = dataSet().manifest.files.find((f) => f.path === `series/${code}.json`);
+const seriesData = dataSet().series(code);
+const csv =
+  seriesFile && seriesData && countryCsv(seriesData)
+    ? fileTerms(dataSet().manifest)(seriesFile)
+    : null;
 ---
 
 <Base
@@ -205,6 +214,16 @@ const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
     </>
   )}
 
+  {csv && (
+    <p class="download">
+      <a href={countryCsvPath(code)}>Download these series as CSV</a>
+      {!csv.commercialUse && <strong class="flag"> Not for commercial use.</strong>}{" "}
+      <a class="muted" href={`${DATA_PATH}#country-csv`}>
+        Columns and licences
+      </a>
+    </p>
+  )}
+
   {notShown.length > 0 && (
     <>
       <h2 id="not-shown">Not shown</h2>
@@ -339,6 +358,21 @@ const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
   #charts h3 {
     margin: 2rem 0 0.75rem;
     font-size: 1.2rem;
+  }
+
+  .download {
+    margin: 2rem 0 0;
+    font-weight: 600;
+  }
+
+  .download .muted {
+    margin-left: 0.5rem;
+    font-weight: 400;
+    font-size: 0.9rem;
+  }
+
+  .flag {
+    color: var(--accent);
   }
 
   .not-shown {

@@ -13,7 +13,12 @@ export type JsonLd = Record<string, unknown>;
 type FileEntry = Manifest["files"][number];
 
 const CONTEXT = "https://schema.org";
-const COUNTRY_TABLES = ["country-series.parquet", "country-series-restricted.parquet"];
+const COUNTRY_TABLES = [
+  "country-series.parquet",
+  "country-series-restricted.parquet",
+  "country-series.csv",
+  "country-series-restricted.csv",
+];
 const NOT_COMMERCIAL = "Some of these values may not be used commercially.";
 const SAMPLE = "This is made-up sample data, not climate records.";
 

@@ -65,7 +65,9 @@ build another.
   so no install script or build step sees the Cloudflare secrets.
 - **The check** refuses a build where a page says it shows sample data, a page other than
   the 404 page is `noindex`, a page does not link the release, the Data page links no
-  download of it, or two pages share a title or a description. So a push to `main` cannot
+  download of it, `_redirects` does not send `/data/latest/` to it
+  ([data downloads](data-downloads.md), "URLs"), or two pages share a title or a
+  description. So a push to `main` cannot
   deploy a build from the sample.
 - **A new release.** The [data refresh](refresh.md) publishes it and starts CI on
   `main` with its version, which deploys it. A release made by hand goes live with the

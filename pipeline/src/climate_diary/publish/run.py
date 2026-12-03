@@ -132,6 +132,11 @@ def restricted_path(path: str) -> str:
     return path.removesuffix(".parquet") + RESTRICTED_SUFFIX
 
 
+def csv_path(path: str) -> str:
+    """The CSV version of a Parquet table (docs/design/data-downloads.md)."""
+    return path.removesuffix(".parquet") + ".csv"
+
+
 def build(inputs: Inputs, version: str) -> Build:
     """Every file of the set and the sources it is made from. A file is JSON as bytes, a table
     as a frame, or, for the station-years tables (the largest), a
@@ -181,10 +186,17 @@ def build(inputs: Inputs, version: str) -> Build:
         sources[path] = made_from
         restricted_in[path] = set(held)
 
+    def add_table(
+        path: str, table: pl.DataFrame, made_from: set[str], held: set[str] = frozenset()
+    ):
+        """A table, and its CSV version from the same rows, with the same terms."""
+        add(path, table, made_from, held)
+        add(csv_path(path), tables.csv_bytes(table), made_from, held)
+
     def add_split(path: str, table: pl.DataFrame, made_from: set[str]) -> None:
         free, kept = restricted.split(table, keys)
-        add(path, free, made_from)
-        add(restricted_path(path), kept, made_from, set(kept["source"].unique()))
+        add_table(path, free, made_from)
+        add_table(restricted_path(path), kept, made_from, set(kept["source"].unique()))
 
     add(
         "measurements.json",
@@ -260,7 +272,7 @@ def build(inputs: Inputs, version: str) -> Build:
     for source, own in gridded.items():
         made_from = {source, licences.BOUNDARIES}
         for role, table in own.items():
-            add(GRIDDED_TABLES[role].format(source=source), table, made_from)
+            add_table(GRIDDED_TABLES[role].format(source=source), table, made_from)
     if "scenarios" in inputs.projections:
         _add_projections(inputs, version, countries, keys, add)
     return Build(out, sources, restricted_in, info)

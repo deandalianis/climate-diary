@@ -102,15 +102,16 @@ def site_zip(folder: Path, paths: list[str], target: Path) -> Path:
 
 
 def assets(folder: Path, manifest: dict, zips: list[Path]) -> list[Path]:
-    parquet = [
+    """The manifest, the zips, then every table, Parquet or CSV, as an asset of its own."""
+    tables = [
         folder / PurePosixPath(e["path"])
         for e in manifest["files"]
-        if e["path"].endswith(".parquet")
+        if e["path"].endswith(licences.TABLE_FORMATS)
     ]
-    names = [p.name for p in parquet]
+    names = [p.name for p in tables]
     if len(set(names)) != len(names):
-        raise PublishError("two Parquet files share a name; release assets need unique names")
-    return [folder / MANIFEST, *zips, *sorted(parquet)]
+        raise PublishError("two tables share a name; release assets need unique names")
+    return [folder / MANIFEST, *zips, *sorted(tables)]
 
 
 def _asset_licences(manifest: dict) -> list[str]:
@@ -140,7 +141,7 @@ RESTRICTED_NOTE = (
     "Restricted values. Values from the European Climate Assessment & Dataset (ECA&D), and "
     "from synoptic summaries of stations outside the United States, may not be used "
     "commercially. They, and every series, decade, trend and projection computed from one, are "
-    "only in the assets marked restricted: the Parquet tables whose names end in "
+    "only in the assets marked restricted: the Parquet and CSV tables whose names end in "
     "`-restricted`, and `site-data-restricted.zip` with the JSON files `manifest.json` marks "
     "so (`restricted`). Those files carry the licences below for these values as well; "
     "ECA&D's asks for its citation. Each Parquet table also states its licences and terms "
@@ -199,7 +200,7 @@ def notes(manifest: dict) -> str:
         "",
         "`manifest.json` lists every file with its SHA-256; `site-data.zip` and "
         "`site-data-restricted.zip` hold the JSON files the site reads; the Parquet tables "
-        "are for downloads. Values are calculated by "
+        "and their CSV versions are for downloads. Values are calculated by "
         "Climate Diary and are not products of the data sources.",
     ]
     return "\n".join(lines) + "\n"

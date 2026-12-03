@@ -276,7 +276,7 @@
         "properties": {
           "path": {
             "type": "string",
-            "pattern": "^[a-z]+([/-][A-Za-z0-9_.\\-]+)*\\.(json|parquet)$"
+            "pattern": "^[a-z]+([/-][A-Za-z0-9_.\\-]+)*\\.(json|parquet|csv)$"
           },
           "bytes": {
             "type": "integer",

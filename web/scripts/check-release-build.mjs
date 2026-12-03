@@ -1,9 +1,10 @@
 // Checks a site built from a data release, before it is deployed
 // (docs/design/deploy.md, "Data"): not the made-up sample, indexable apart from the 404
 // page, every page naming and linking the release of the set it was built from (DATA_DIR,
-// by default .data/release), and no title or description shared between pages.
+// by default .data/release), and no title or description shared between pages. It also
+// checks the stable download URLs in _redirects.
 // Usage: node scripts/check-release-build.mjs [dist]
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -51,6 +52,13 @@ export function releaseBuildProblems(dist, version) {
   if (!pages.includes("data/index.html")) problems.push("there is no Data page");
   else if (!readFileSync(join(dist, "data/index.html"), "utf8").includes(asset)) {
     problems.push("the Data page links no download of the release");
+  }
+  // The stable URLs of the downloads (docs/design/data-downloads.md, "URLs").
+  const redirects = join(dist, "_redirects");
+  const latest = `/data/latest/manifest.json ${asset} 302`;
+  const rules = existsSync(redirects) ? readFileSync(redirects, "utf8").split(/\r?\n/) : [];
+  if (!rules.includes(latest)) {
+    problems.push("_redirects does not send /data/latest/ to the release");
   }
   return problems;
 }

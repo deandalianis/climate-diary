@@ -23,6 +23,10 @@ data pipeline.
 - A [logo](docs/design/logo.md): a diary whose cover is the warming stripes, in the site
   header, the preview images, the README and every favicon, which a script now draws
   from the hand-written mark.
+- A [Data page](docs/design/data-downloads.md) that lists every download with its size,
+  licences and stable and versioned URLs, describes every column with its unit and says how
+  to cite the data; CSV versions of the country series, decade and trend tables; and a CSV
+  of every country page's series.
 - schema.org structured data for the site, the data version and every country page, and a
   [preview image](docs/design/structured-data.md) of every country for shared links,
   drawn at build time.

@@ -26,6 +26,19 @@ export const SITE_IMAGE_PATH = "/og/site.png";
 /** The data page. */
 export const DATA_PATH = "/data/";
 
+/**
+ * The stable URL of a release asset: it redirects to the asset of the version the site is
+ * built from (docs/design/data-downloads.md, "URLs").
+ */
+export function latestAssetPath(name: string): string {
+  return `${DATA_PATH}latest/${name}`;
+}
+
+/** The CSV of the series a country or region page shows. */
+export function countryCsvPath(code: string): string {
+  return `${DATA_PATH}latest/country/${countrySlug(code)}.csv`;
+}
+
 /** The list of every country and region. */
 export const COUNTRIES_PATH = "/countries/";
 

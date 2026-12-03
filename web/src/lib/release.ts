@@ -28,6 +28,7 @@ export function assetNameOf(file: FileEntry): string {
 function mediaType(name: string): string {
   if (name.endsWith(".zip")) return "application/zip";
   if (name.endsWith(".json")) return "application/json";
+  if (name.endsWith(".csv")) return "text/csv";
   return "application/vnd.apache.parquet";
 }
 

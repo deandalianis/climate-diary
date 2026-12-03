@@ -226,8 +226,8 @@ The sources of a file:
 
 The site's Data page lists the manifest's `licences` and, for each download, its entry's
 `licences`, looked up by ID, with `commercial_use` false marked "Not for commercial use"
-(`web/src/lib/data/licences.ts`). CLIMATEDIARY-38, which builds the full Data page, keeps
-that.
+(`web/src/lib/data/licences.ts`; [data downloads](data-downloads.md)). A CSV table has the
+sources, `restricted` and licences of its Parquet partner.
 
 ## The output set
 
@@ -241,17 +241,17 @@ data/publish/2026.11.28/
   tables/stations.parquet
   tables/station-years.parquet
   tables/station-years-restricted.parquet
-  tables/country-series.parquet
-  tables/country-series-restricted.parquet
-  tables/country-decadal.parquet
-  tables/country-decadal-restricted.parquet
-  tables/country-trends.parquet
-  tables/country-trends-restricted.parquet
-  tables/country-smoothed.parquet
-  tables/country-smoothed-restricted.parquet
-  tables/cckp_era5-country-decadal.parquet
-  tables/cckp_era5-country-trends.parquet
-  tables/cckp_era5-country-smoothed.parquet
+  tables/country-series.parquet       and .csv
+  tables/country-series-restricted.parquet   and .csv
+  tables/country-decadal.parquet      and .csv
+  tables/country-decadal-restricted.parquet  and .csv
+  tables/country-trends.parquet       and .csv
+  tables/country-trends-restricted.parquet   and .csv
+  tables/country-smoothed.parquet     and .csv
+  tables/country-smoothed-restricted.parquet and .csv
+  tables/cckp_era5-country-decadal.parquet   and .csv
+  tables/cckp_era5-country-trends.parquet    and .csv
+  tables/cckp_era5-country-smoothed.parquet  and .csv
   projections/<CODE>.json   one per country with projections; only when they were made
   tables/cckp_cmip6-country-projections.parquet
   tables/cckp_cmip6-country-projections-restricted.parquet
@@ -406,9 +406,11 @@ from `countries.json`.
 
 ### Parquet tables
 
-For downloads and analysis (CLIMATEDIARY-38). All are sorted by their key and rounded as
-above. The rows that hold or are computed from restricted values are in the
-`-restricted` table of the same columns ("Restricted values").
+For downloads and analysis ([data downloads](data-downloads.md)). All are sorted by their
+key and rounded as above. The rows that hold or are computed from restricted values are in
+the `-restricted` table of the same columns ("Restricted values"). The country series,
+decadal and trend tables also have a CSV version of the same rows (`<table>.csv`), and
+`pipeline/schema/tables.json` describes every column of every table.
 
 | File | Rows | Columns |
 |---|---|---|
@@ -508,8 +510,8 @@ releases). It:
    missing release;
 4. refuses a set built from uncommitted pipeline changes (`dirty`), since the release is
    tagged at the manifest's commit, which must be on GitHub;
-5. creates the release with the assets `manifest.json`, the two zips and each Parquet
-   table, and notes listing the sources and their versions, the licences of each asset
+5. creates the release with the assets `manifest.json`, the two zips and each Parquet and
+   CSV table, and notes listing the sources and their versions, the licences of each asset
    (a zip those of all its JSON files), which assets are not for commercial use
    and which hold restricted values, every supplier of the station sources with its
    terms, and what each licence asks.
@@ -520,8 +522,9 @@ assets are limited to 2 GiB each, with no stated limit on total size or bandwidt
 
 The site build (CLIMATEDIARY-19) downloads `manifest.json` and both zips of the
 newest data release, checks each JSON file against the manifest and fails on
-a mismatch or an unsupported `schema_version`. Downloads link the Parquet assets of the
-release.
+a mismatch or an unsupported `schema_version`. Downloads link the Parquet and CSV assets of
+the release. A release that went out is never deleted or replaced, so its asset URLs stay
+valid ([data downloads](data-downloads.md), "URLs").
 
 ## Decisions
 
@@ -533,6 +536,10 @@ release.
   in files of their own, only when they were made; a country whose offset comes from a
   restricted series has its projections in the restricted files. The new files and the
   manifest's `fetched` are optional and `schema_version` stays 1.
+- 2026-12-03, CLIMATEDIARY-38: the country series, decadal and trend tables get CSV versions,
+  released beside the Parquet tables; `manifest.json` lists them (its `path` pattern takes
+  `.csv`, an optional widening that leaves `schema_version` at 1). Their columns, and those
+  of every table, are described in `pipeline/schema/tables.json`.
 - 2026-12-03, CLIMATEDIARY-61: ERA5's anomalies, decades and trends are published. Its
   decades and trends get tables of their own under CC BY 4.0; its comparison line carries
   its own trends and `trends_differ`. The new fields are optional and `schema_version`

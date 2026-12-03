@@ -575,13 +575,20 @@ def test_files_holding_station_values_are_not_free_for_commercial_use(published:
         "cocorahs",
         "ecad",
         "eccc",
+        "ghcnm-unchecked",
         "ncei",
         "ncei-synoptic",
     ]
     sources = {s["id"]: s for s in read(published, "manifest.json")["sources"]}
     assert sources["gsoy"]["licences"] == ["cocorahs", "ecad", "eccc", "ncei", "ncei-synoptic"]
     # GHCN-Monthly's flag S is the Global Summary of the Day too; it has no CoCoRaHS values
-    assert sources["ghcnm"]["licences"] == ["ecad", "eccc", "ncei", "ncei-synoptic"]
+    assert sources["ghcnm"]["licences"] == [
+        "ecad",
+        "eccc",
+        "ghcnm-unchecked",
+        "ncei",
+        "ncei-synoptic",
+    ]
     assert "Free to use" not in sources["gsoy"]["licence"]
     # A GHCN-Monthly-only file is restricted as well
     assert files["series/SML.json"]["commercial_use"] is False

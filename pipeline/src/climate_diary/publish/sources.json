@@ -8,8 +8,8 @@
   },
   "ghcnm": {
     "name": "Global Historical Climatology Network Monthly (GHCN-Monthly) v4, adjusted mean temperature, NOAA National Centers for Environmental Information",
-    "licence": "No licence stated by NCEI, which asks for a citation. Values from some suppliers carry their own terms: those from ECA&D and from synoptic summaries of stations outside the United States are for non-commercial use only; Environment Canada asks for its credit",
-    "licences": ["ecad", "eccc", "ncei", "ncei-synoptic"],
+    "licence": "No licence stated by NCEI, which asks for a citation. Values from some suppliers carry their own terms: those from ECA&D and from synoptic summaries of stations outside the United States are for non-commercial use only; Environment Canada asks for its credit; the terms of its other collections, most from the ISTI databank, have not been checked",
+    "licences": ["ecad", "eccc", "ghcnm-unchecked", "ncei", "ncei-synoptic"],
     "credit": "NOAA National Centers for Environmental Information (NCEI)"
   },
   "noaa_gml": {

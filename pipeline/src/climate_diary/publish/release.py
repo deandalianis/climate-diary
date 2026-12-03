@@ -43,16 +43,19 @@ def read_manifest(folder: Path) -> dict:
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise PublishError(f"{folder / MANIFEST} is missing or unreadable") from error
     try:
-        known = {licence["id"] for licence in manifest["licences"]}
+        commercial = {licence["id"]: licence["commercial_use"] for licence in manifest["licences"]}
         stated = all(
-            entry["licences"] and set(entry["licences"]) <= known and "commercial_use" in entry
+            entry["licences"]
+            and set(entry["licences"]) <= commercial.keys()
+            and entry["commercial_use"] is all(commercial[i] for i in entry["licences"])
             for entry in manifest["files"]
         )
     except KeyError, TypeError:
         stated = False
     if not stated:
         raise PublishError(
-            f"{folder / MANIFEST} does not state the licence of every file; publish again"
+            f"{folder / MANIFEST} does not state the licence of every file, or a file's "
+            "commercial_use does not follow its licences; publish again"
         )
     return manifest
 
@@ -209,7 +212,8 @@ def release(
 
     existing = _existing(tag, repo, runner)
     if existing is not None:
-        if existing.get("files") == manifest["files"]:
+        same = ("files", "licences", "sources")
+        if all(existing.get(key) == manifest[key] for key in same):
             return Release(tag, title, files, text, "exists", command)
         raise PublishError(
             f"release {tag} exists with other data; publish again with "

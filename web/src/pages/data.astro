@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import { anyRestricted, fileTerms } from "../lib/data/licences";
 import { dataSet, isSample } from "../lib/data/load";
 import { REPOSITORY } from "../lib/paths";
 import { utcDay } from "../lib/years";
@@ -9,6 +10,7 @@ const version = manifest.data_version;
 const tables = manifest.files.filter((f) => f.path.endsWith(".parquet"));
 const commit = manifest.pipeline.commit;
 const sample = isSample(manifest);
+const restricted = anyRestricted(manifest);
 
 function size(bytes: number): string {
   const units = ["B", "KB", "MB", "GB"];
@@ -87,6 +89,24 @@ function size(bytes: number): string {
     ))}
   </div>
 
+  <h2>Licences</h2>
+  <p>
+    The code of Climate Diary is MIT licensed; the data is not. Each file follows the terms of the
+    sources it is made from, and every licence listed for a file applies to it.
+    {restricted && <strong> Some files may not be used commercially.</strong>}
+  </p>
+  <div class="sources">
+    {manifest.licences.map((licence) => (
+      <article class="card source" id={`licence-${licence.id}`}>
+        <h3>
+          <a href={licence.url}>{licence.name}</a>
+        </h3>
+        <p class="terms">{licence.conditions}</p>
+        {!licence.commercial_use && <p class="restricted">Not for commercial use.</p>}
+      </article>
+    ))}
+  </div>
+
   <h2>Downloads</h2>
   {sample ? (
     <p class="muted">The sample data has no downloads.</p>
@@ -102,6 +122,7 @@ function size(bytes: number): string {
             <tr>
               <th scope="col">File</th>
               <th scope="col">Size</th>
+              <th scope="col">Licences</th>
               <th scope="col">SHA-256</th>
             </tr>
           </thead>
@@ -110,6 +131,15 @@ function size(bytes: number): string {
               <tr>
                 <td>{file.path.split("/").at(-1) ?? file.path}</td>
                 <td class="num">{size(file.bytes)}</td>
+                <td>
+                  {fileTerms(manifest, file).licences.map((licence, i) => (
+                    <>
+                      {i > 0 && ", "}
+                      <a href={`#licence-${licence.id}`}>{licence.name}</a>
+                    </>
+                  ))}
+                  {!file.commercial_use && <span class="restricted"> Not for commercial use.</span>}
+                </td>
                 <td class="num hash">{file.sha256}</td>
               </tr>
             ))}
@@ -161,6 +191,17 @@ function size(bytes: number): string {
   .source dd {
     margin: 0.1rem 0 0.75rem;
     overflow-wrap: anywhere;
+  }
+
+  .terms {
+    margin: 0;
+    font-size: 0.92rem;
+  }
+
+  .restricted {
+    margin: 0.5rem 0 0;
+    font-weight: 600;
+    color: var(--accent);
   }
 
   .hash {

@@ -57,7 +57,7 @@ Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md), the
 
 The code is [MIT](LICENSE) licensed. The data is not: each published file follows the terms
 of the sources it is made from, which `manifest.json` states file by file and the release
-notes asset by asset, and some may not be used commercially
+notes asset by asset; some may not be used commercially, and some not passed on
 ([how it is worked out](docs/design/published-outputs.md#licences)). Data and boundary
 credits and terms are in [NOTICE.md](NOTICE.md).
 

@@ -103,7 +103,8 @@ for every file (CLIMATEDIARY-49).
 |---|---|---|
 | `ncei` (no licence stated) | `gsoy`, `ghcnm` | yes |
 | `ecad` (non-commercial research and education; flag `E`) | `gsoy`, `ghcnm` | no |
-| `ncei-synoptic` (WMO Resolution 40 notice; GSOY flags `S` and `2`, GHCN-Monthly flag `S`, stations outside the United States) | `gsoy`, `ghcnm` | no |
+| `ncei-synoptic` (WMO Resolution 40 notice: not for commercial use or passing on; GSOY flags `S` and `2`, GHCN-Monthly flag `S`, stations outside the United States) | `gsoy`, `ghcnm` | no |
+| `ghcnm-unchecked` (GHCN-Monthly collections whose terms have not been checked) | `ghcnm` | no |
 | `eccc` (Environment Canada end-use licence; flag `C`) | `gsoy`, `ghcnm` | yes |
 | `cocorahs` (CC BY 4.0; flag `N`) | `gsoy` | yes |
 | `noaa-gml` (public domain) | `noaa_gml` | yes |
@@ -121,8 +122,15 @@ values it holds ([station source terms](../research/station-source-terms.md)): i
 GHCN-Monthly, flag `S` is the Global Summary of the Day as in GSOY (NCEI's
 `ghcnm-flags.txt`), so its non-US values carry the synoptic notice too, while its flag `2`
 is an Argentine collection, not a synoptic one; an earlier full run held no CoCoRaHS
-(`N`) values in GHCN-Monthly. Suppliers whose terms were not found carry no licence of
+(`N`) values in GHCN-Monthly. GSOY suppliers whose terms were not found carry no licence of
 their own: they are published on NOAA's statement (`ncei`).
+
+GHCN-Monthly's other collections (about 80 source flags, most from the ISTI databank) have
+not been checked the way GSOY's were. Some of them offer their data for non-commercial
+research only (HISTALP, flag `h`; SACA&D, flag `:`), so until they are checked,
+CLIMATEDIARY-68, `ghcnm` carries `ghcnm-unchecked`, which forbids commercial use. That is a
+default of this item, not Dean's decision; it keeps every GHCN-Monthly file restricted even
+once CLIMATEDIARY-62 has moved the ECA&D and synoptic values out.
 
 The release notes give each source's citation beside its licence, since several licences
 ask for one.
@@ -141,9 +149,10 @@ The sources of a file:
 
 `manifest.json` itself is the list of the set and has no entry in it.
 
-On the site's Data page (CLIMATEDIARY-38) the licences come from the manifest: for each
-file or download its entry's `licences`, looked up in `licences` by ID, with
-`commercial_use` false marked as "not for commercial use".
+The site's Data page lists the manifest's `licences` and, for each download, its entry's
+`licences`, looked up by ID, with `commercial_use` false marked "Not for commercial use"
+(`web/src/lib/data/licences.ts`). CLIMATEDIARY-38, which builds the full Data page, keeps
+that.
 
 ## The output set
 
@@ -191,8 +200,8 @@ still says which set it belongs to.
 Sources are the station sources `gsoy` (NOAA NCEI GSOY) and `ghcnm` (NOAA NCEI
 GHCN-Monthly), both required, every source with a `<source>-country-series.parquet`
 (now `noaa_gml`, `nsidc_sea_ice` and `cckp_era5`) and `naturalearth` (the boundaries the
-station assignment used). Licence, credit and citation come from each source's run report,
-or from `publish/sources.json` where the report has none; they are those of `NOTICE.md`.
+station assignment used). Licence, credit and citation come from `publish/sources.json`,
+or from the source's run report where that file has none; they are those of `NOTICE.md`.
 `licences` come from `publish/sources.json` alone.
 The site's credits come from this list (architecture, decision 8).
 

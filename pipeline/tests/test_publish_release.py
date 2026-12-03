@@ -138,6 +138,27 @@ def test_a_set_without_licences_is_not_released(published: Path, tmp_path: Path)
     assert gh.commands == []
 
 
+def test_a_file_marked_free_despite_a_restricting_licence_is_not_released(
+    published: Path, tmp_path: Path
+) -> None:
+    folder = copy_of(published, tmp_path)
+    manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
+    entry = next(e for e in manifest["files"] if "ecad" in e["licences"])
+    entry["commercial_use"] = True
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(PublishError, match="commercial_use"):
+        release(folder, runner=FakeGh(), work_dir=tmp_path / "w")
+
+
+def test_changed_licence_terms_are_not_taken_for_the_same_release(
+    published: Path, tmp_path: Path
+) -> None:
+    manifest = json.loads((published / "manifest.json").read_text("utf-8"))
+    manifest["licences"][0]["conditions"] = "Older wording."
+    with pytest.raises(PublishError, match="exists with other data"):
+        release(published, runner=FakeGh(existing=manifest), work_dir=tmp_path)
+
+
 def test_site_zip_holds_every_json_file_and_repeats_byte_for_byte(
     published: Path, tmp_path: Path
 ) -> None:

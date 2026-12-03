@@ -23,6 +23,12 @@
     "commercial_use": true,
     "conditions": "Covers the values of Environment Canada (source flag C): use, including commercial use, is allowed with the credit \"Data Source: Environment and Climate Change Canada\"."
   },
+  "ghcnm-unchecked": {
+    "name": "GHCN-Monthly suppliers whose terms have not been checked (not for commercial use until they are)",
+    "url": "https://www.ncei.noaa.gov/pub/data/ghcn/v4/ghcnm-flags.txt",
+    "commercial_use": false,
+    "conditions": "GHCN-Monthly takes values from about 80 collections (its source flags), most of them through the ISTI databank. Their terms have not been checked yet; some are offered for non-commercial research only, such as HISTALP (flag h) and SACA&D (flag :). Until they are checked, values from GHCN-Monthly are not offered for commercial use. Cite GHCN-Monthly as its source entry says."
+  },
   "natural-earth": {
     "name": "Natural Earth, public domain",
     "url": "https://www.naturalearthdata.com/about/terms-of-use/",
@@ -36,7 +42,7 @@
     "conditions": "NCEI states no licence for these station records and asks for a citation; NOAA distributes GHCN-Daily, from which GSOY and much of GHCN-Monthly are taken, with the words \"There are no restrictions on the use of the data.\" Credit NOAA NCEI and do not suggest that NOAA endorses your work. Values from suppliers with terms of their own also carry those terms (the file's other licences); suppliers whose own terms were not found are published on NOAA's statement."
   },
   "ncei-synoptic": {
-    "name": "NCEI notice on synoptic summaries, WMO Resolution 40 (non-commercial)",
+    "name": "NCEI notice on synoptic summaries of stations outside the United States, WMO Resolution 40 (not for commercial use or passing on)",
     "url": "https://www.ncei.noaa.gov/data/global-summary-of-the-day/doc/readme.txt",
     "commercial_use": false,
     "conditions": "Covers values from synoptic reports, the Global Summary of the Day, of stations outside the United States (GSOY source flags S and 2, GHCN-Monthly source flag S): not for commercial use. NCEI's notice also says that the data and derived products are not to be provided to other users."

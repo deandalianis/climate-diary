@@ -45,7 +45,10 @@ Monthly, version 4, adjusted. NCEI states no licence for it and asks for this ci
 > [doi:10.7289/V5XW4GTH](https://doi.org/10.7289/V5XW4GTH)
 
 GHCN-Monthly also holds ECA&D values and synoptic summaries of stations outside the United
-States (its source flag `S`), under the same terms as those in GSOY.
+States (its source flag `S`), under the same terms as those in GSOY. The terms of its other
+collections, most of them from the ISTI databank, have not been checked yet; some are
+offered for non-commercial research only, so values from GHCN-Monthly are not offered for
+commercial use until they are.
 
 The test sample in `pipeline/tests/fixtures/reference/` holds GSOY values that GHCN-Daily
 takes mostly from the European Climate Assessment & Dataset (ECA&D). It is not under the

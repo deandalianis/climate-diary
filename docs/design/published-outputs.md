@@ -136,7 +136,9 @@ An object keyed by measurement ID. Each entry has `name`, `unit`, `anomaly_unit`
 `decimals`, `anomaly_decimals` and `trend_decimals` (so the site formats numbers without its
 own copy of the rounding table), `sources` (every source with a series of it), `kind` (`difference`, `ratio` or `count` for station-derived country series, as in
 `aggregate/method.json`; `series` for a source's own series) and `map` (whether a map file
-exists).
+exists). `kind` describes the station-derived series; a series entry whose own
+`anomaly_unit` is `null` (a source's own series without anomalies, such as ERA5 for now) has
+no anomalies, and the site draws its values instead.
 
 ### `countries.json`
 
@@ -160,12 +162,14 @@ when they have no rows, so the site can name every country on the map.
 
 One file per code with at least one series row. `code`, `name`, `kind`, `data_version`, and
 `measurements`, keyed by ID. Each measurement has one series here, the one the site shows
-(methodology, "Which series the site shows"): the station-derived series where the code
-has one, otherwise a source's own series (ERA5 mean temperature for a country without
-station rows). Every series of every source stays in `country-series.parquet`. ERA5's
-anomalies, decades and trends, and ERA5 as a comparison line or as the headline where the
-station series has too little data, come with CLIMATEDIARY-57: an optional field, so
-`schema_version` stays 1. Each entry:
+(methodology, "Which series the site shows"): the station-derived series where its status
+is `shown`; otherwise a source's own series where there is one (ERA5 mean temperature, the
+headline where the station series has too little data or none); otherwise the
+station-derived series, whose page says why it is not shown. Two sources besides the
+station series for one code and measurement stop the run. Every series of every source
+stays in `country-series.parquet`. ERA5's anomalies, decades and trends, and ERA5 as a
+comparison line beside a shown station series, come with CLIMATEDIARY-57: an optional
+field, so `schema_version` stays 1. Each entry:
 
 | Field | Meaning |
 |---|---|
@@ -193,8 +197,10 @@ station-derived series have them.
 
 One per measurement that has station-derived country series. `measurement`, `unit`,
 `anomaly_unit`, `data_version`, `first_year`, `last_year`, and `countries`: for every
-country whose status is `shown`, `anomaly` and `value` arrays from `first_year` to
-`last_year` of the file (`null` where not shown). Countries without a shown series and the
+country whose status is `shown`, the series the site shows for it (as in its series file):
+`source`, and `anomaly` and `value` arrays from `first_year` to `last_year` of the file
+(`null` where not shown; `anomaly` all `null` for a source's own series without
+anomalies). Countries without a shown series and the
 reserved codes are left out; the map colours them "not enough data" from `countries.json`.
 
 ### Parquet tables

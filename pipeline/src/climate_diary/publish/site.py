@@ -63,31 +63,39 @@ def _derived(rows: pl.DataFrame) -> bool:
 
 
 def site_series(series: pl.DataFrame) -> pl.DataFrame:
-    """The one series the site shows per code and measurement: the station-derived one
-    where it exists, else the source's own (methodology, "Which series the site shows").
-    Every series stays in the Parquet table."""
-    derived = (
-        series.filter(pl.col("stations").is_not_null())
-        .select("country", "measurement", "source")
-        .unique()
-    )
-    if derived.select("country", "measurement").is_duplicated().any():
+    """The one series the site shows per code and measurement (methodology, "Which series
+    the site shows"): the station-derived one where its status is `shown`, else a source's
+    own series where there is one, else the station-derived one (whose page then says why
+    it is not shown). Every series stays in the Parquet table."""
+    keys = ["country", "measurement"]
+    derived = series.filter(pl.col("stations").is_not_null())
+    if derived.select(*keys, "source").unique().select(keys).is_duplicated().any():
         raise PublishError("two station sources give the same country and measurement")
-    kept = series.join(
-        derived.select("country", "measurement"), on=["country", "measurement"], how="anti"
-    )
-    alone = kept.select("country", "measurement", "source").unique()
-    if alone.select("country", "measurement").is_duplicated().any():
-        row = alone.filter(alone.select("country", "measurement").is_duplicated()).row(
-            0, named=True
-        )
+    own = series.filter(pl.col("stations").is_null())
+    alone = own.select(*keys, "source").unique()
+    if alone.select(keys).is_duplicated().any():
+        row = alone.filter(alone.select(keys).is_duplicated()).row(0, named=True)
         raise PublishError(
-            f"two sources give {row['measurement']} for {row['country']} without a station "
+            f"two sources give {row['measurement']} for {row['country']} besides the station "
             "series; the methodology must say which one the site shows"
         )
-    return pl.concat(
-        [series.join(derived, on=["country", "measurement", "source"], how="semi"), kept]
-    ).sort("country", "measurement", "source", "year")
+    standing = {
+        key: _status(rows, derived=True)[0] == SHOWN
+        for key, rows in derived.group_by(*keys, maintain_order=True)
+    }
+    with_own = {tuple(key) for key in alone.select(keys).iter_rows()}
+    chosen = [
+        rows
+        for key, rows in derived.group_by(*keys, maintain_order=True)
+        if standing[key] or key not in with_own
+    ] + [
+        rows
+        for key, rows in own.group_by(*keys, maintain_order=True)
+        if not standing.get(key, False)
+    ]
+    if not chosen:
+        return series.clear()
+    return pl.concat(chosen).sort("country", "measurement", "source", "year")
 
 
 def measurement_info(series: pl.DataFrame) -> dict[str, MeasurementInfo]:
@@ -313,7 +321,8 @@ def map_documents(
     countries_doc: dict[str, dict],
     data_version: str,
 ) -> dict[str, dict[str, object]]:
-    """One document per measurement with station-derived country series."""
+    """One document per measurement with station-derived country series, holding the
+    series the site shows for every country whose status is `shown`."""
     documents = {}
     for measurement, m in info.items():
         if not m.map:
@@ -327,7 +336,6 @@ def map_documents(
         rows = series.filter(
             (pl.col("measurement") == measurement)
             & pl.col("shown")
-            & pl.col("stations").is_not_null()  # a source's own series is not on the map
             & pl.col("country").is_in(codes)
         )
         document: dict[str, object] = {
@@ -347,6 +355,7 @@ def map_documents(
             for (code,), country_rows in rows.group_by("country", maintain_order=True):
                 by_year = {row["year"]: row for row in country_rows.iter_rows(named=True)}
                 document["countries"][code] = {
+                    "source": country_rows["source"][0],
                     "anomaly": _column(by_year, years, "anomaly", m.anomaly_decimals),
                     "value": _column(by_year, years, "value", m.decimals),
                 }

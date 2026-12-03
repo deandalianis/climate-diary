@@ -158,14 +158,15 @@ flowchart LR
 Network codes in the archive: `N` national meteorological service 27,152 files, `C` US
 Cooperative Observer 19,999, `1` CoCoRaHS volunteer rain gauges 13,914, `0` unspecified
 13,097, `E` ECA&D 4,983, `M` WMO number 2,596, `W` WBAN 2,138, `R` RAWS 1,475, `S` SNOTEL 858,
-`P` 3. The readme lists all but `P`.
+`P` 3. The GSOY readme lists all but `P`, which the GHCN-Daily readme defines as "Pre-Coop".
 
 There are 198 country prefixes, all of them in `ghcnd-countries.txt` (219 codes). The
 largest are US 37,473 files, AS (Australia) 15,973, CA 6,583, BR 5,913, MX 4,965 and IN 3,792.
 
 **How countries appear.** Only as FIPS codes: in the ID, and at the end of `NAME`
 (`"MARGATE, SF"`, or `"WHARTON REGIONAL AIRPORT, TX US"` with a US state or Canadian
-province first). The name suffix matches the ID prefix in 86,010 files. The other 205 are
+province first). Taking the suffix as the last two characters after `, ` (or after `, XX `
+when a state code comes first), it matches the ID prefix in 86,010 files. The other 205 are
 territories and oddities: Puerto Rico stations have ID prefix `RQ` but names ending
 `PR US`, `UKW00015027` is `"WARRINGTON, ENG UK"`, and `POW00013201` is `"LAJES AB, Y3"`. FIPS is
 not ISO (FIPS `AS` is Australia, ISO `AS` is American Samoa). The 2023 importer's
@@ -176,8 +177,9 @@ the same on every row of a file (no file has more than one set), and no file lac
 latitude or longitude. The values are decimal degrees and metres, written with 1 to 13
 decimals. The datum is not stated. `ELEVATION` is empty in 4,098 files. All 86,215 stations
 are in `ghcnd-stations.txt` (GHCN-Daily 3.35-upd-2026112918, 133,041 stations). Coordinates
-agree to 0.0001° for 80,731 stations and to 0.01° for another 5,244. 240 differ by more,
-nearly a degree for `AQC00914188` (American Samoa).
+agree to within 0.0001° (the last digit of the 4-decimal station list) for 84,240 stations and
+to within 0.01° for another 1,735. 240 differ by more than 0.01°, nearly a degree for
+`AQC00914188` (American Samoa).
 
 **Is a separate inventory needed?** Not for location: each file carries ID, name,
 coordinates and elevation, and first and last years follow from the rows. Use the
@@ -199,7 +201,9 @@ alphabetical order:
 "AEM00041218","1996","24.262","55.609","264.9","AL AIN INTERNATIONAL, AE","         0","S","       339","S",...
 ```
 
-- **Every field is quoted**, and empty fields are `""`. **Values are right-aligned with
+- **Every field is quoted except an empty `ELEVATION`**, which is written as nothing
+  between two commas (`"-158.48444",,"NUSHAGAK, AK US"`, 4,098 files). All other empty
+  fields are `""`. **Values are right-aligned with
   spaces inside the quotes** (`"     35.93"`). 80% of non-empty values are padded, so strip
   before parsing numbers.
 - `DATE` is the year only (`"1996"`), never `YYYY-MM`. The readme's `YYYY-MM` describes
@@ -233,7 +237,7 @@ service. The value ranges in the archive confirm metric throughout (for example 
 | Snow day counts | `DSNW` snowfall ≥ 25.4 mm, `DSND` depth ≥ 25.4 mm | days | 26,579 / 23,642 | 0 to 366 |
 | Freeze | `FZF0` to `FZF4` first autumn freeze at 0, -2.2, -4.4, -6.7, -8.9 °C; `FZF5` to `FZF9` last spring freeze at the same thresholds | °C, date in attributes | 24,000 to 30,000 | -35.6 to 0 |
 | Weather days | `DYTS` thunder, `DYFG` fog, `DYHF` heavy fog | days | 16,188 / 16,725 / 1,263 | 1 to 355 |
-| Wind | `AWND` mean speed; `WSF1`, `WSF2`, `WSF5`, `WSFG`, `WSFM`, `WSFI` fastest speeds; `WDF*` their directions | m/s, degrees | up to 1,676 | 0 to 113.1 m/s |
+| Wind | `AWND` mean speed; `WSF1`, `WSF2`, `WSF5`, `WSFG`, `WSFM` fastest speeds (the readme also lists `WSFI`, which does not occur); `WDF*` their directions | m/s, degrees | up to 1,676 | 0 to 113.1 m/s |
 | Sunshine | `TSUN` total, `PSUN` % of possible | minutes, % | 206 / 194 | |
 | Evaporation | `EVAP`, `WDMV` pan wind movement, `MNPN`/`MXPN` pan water temperature | mm, km, °C | up to 421 | |
 | Soil temperature | `HNyz`, `HXyz`, `LNyz`, `LXyz`, `MNyz`, `MXyz` (y = ground cover, z = depth code) | °C | up to 371 | |
@@ -340,9 +344,12 @@ not settled here.
 Six real station files from this archive, copied unchanged, are in
 [`pipeline/tests/fixtures/gsoy/`](../../pipeline/tests/fixtures/gsoy/README.md). Their README
 says what each one covers. All six come only from NOAA or other US government sources (and
-the GTS synoptic summaries NOAA compiles), so none carries a partner's data policy. The
-archive has no malformed rows and no non-CSV entries. Tests for those cases (CLIMATEDIARY-13)
-have to build them, for example by truncating a fixture's row or adding a text file to a
+the synoptic summaries NOAA compiles from reports exchanged on the WMO Global
+Telecommunication System). One of them, `SFM00068591`, is South African weather service data
+reaching NOAA that way, so the partner question above applies to it in principle. The
+archive has no malformed rows and no non-CSV entries, and the undocumented CoCoRaHS `EMXP`
+form (33 rows) was left out to keep the fixtures to NOAA and US government data. Tests for
+those cases (CLIMATEDIARY-13) have to build them, for example by truncating a fixture's row or adding a text file to a
 test archive.
 
 ## What this changes for later items
@@ -350,13 +357,14 @@ test archive.
 - **CLIMATEDIARY-13 (download and parse).** Strip padding inside quotes. Parse the header
   per file (alphabetical, 8 to 180 columns). Parse attributes per measurement by the layout
   table above, keeping the raw string too. Do not read `HDSD_ATTRIBUTES` as an attribute.
-  Treat the undocumented CoCoRaHS `EMXP` form as valid. Check the download against
+  Treat the undocumented CoCoRaHS `EMXP` form as valid. Read an unquoted empty field as
+  empty (`ELEVATION`, 4,098 files). Check the download against
   `Content-Length`. Expect a flat archive of regular `.csv` files and reject anything else.
   `DATE` is a year.
 - **CLIMATEDIARY-14 (inventory and country).** Coordinates are in every file and constant
   per station. The country is only a FIPS prefix, with territory quirks (`RQ` vs `PR US`).
-  4,098 stations have no elevation. Coordinates differ from `ghcnd-stations.txt` for 5,484
-  stations, so use the GSOY values.
+  4,098 stations have no elevation. Coordinates differ from `ghcnd-stations.txt` by more than
+  0.01° for 240 stations, so use the GSOY values.
 - **CLIMATEDIARY-15 (quality rules) and CLIMATEDIARY-7 (method).** There is no per-year
   days-missing count to threshold. GSOY has already dropped any year with an incomplete
   month (more than 5 days or 3 in a row missing). Stricter or different completeness rules

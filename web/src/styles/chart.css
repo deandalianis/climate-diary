@@ -9,9 +9,9 @@
   --chart-wetter: light-dark(#01665e, #00afa2);
   --chart-sequential: light-dark(#8c2d04, #ffb27a);
   --chart-era5: light-dark(#5e3c99, #b9a3e3);
-  --chart-compare: light-dark(#5a6470, #9aa5b1);
-  --chart-decade: light-dark(#1b2129, #e6e9ed);
-  --chart-trend: light-dark(#1b2129, #e6e9ed);
+  --chart-compare: light-dark(#5a6470, #93a1b0);
+  --chart-decade: light-dark(#1b2129, #eef2f6);
+  --chart-trend: light-dark(#1b2129, #eef2f6);
   --chart-grid: light-dark(#e6e1d6, #26303a);
   --chart-axis: var(--muted);
   /* The emission scenarios of the projections: apart from each other for all colour
@@ -305,7 +305,7 @@
 .chart-table tbody th {
   color: var(--text);
   font-size: inherit;
-  font-weight: 500;
+  font-weight: 400;
   text-transform: none;
   letter-spacing: 0;
 }

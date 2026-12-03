@@ -148,9 +148,9 @@ in its tokens, font, header and footer.
   is unchanged; no request leaves the site. Only 400 Latin is preloaded. Until it
   arrives (`font-display: swap`), Arial or Roboto stands in, scaled to Inter's width and
   given its ascent and descent, so the swap does not move the text. Bold text is set in
-  600 or 800, never a weight that is not loaded. All text uses tabular figures, so
-  values line up; the monospace number style is gone. Long words such as addresses
-  break rather than widen a phone's page.
+  600 or 800 and other text in 400, never a weight that is not loaded. All text uses
+  tabular figures, so values line up; the monospace number style is gone. Long words
+  such as addresses break rather than widen a phone's page.
 - **Favicon.** An SVG in `public/`, which Astro copies as is (the 2023 build lost its
   favicon and SVGs, F28), drawn from the [logo](logo.md). The header shows the logo's
   mark inline, so its ink follows the theme. The other icons, the web manifest and the

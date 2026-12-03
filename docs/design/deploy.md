@@ -91,7 +91,7 @@ there ([analytics](analytics.md)); the table shows the policy without them.
 
 | Header | Value | Why |
 |---|---|---|
-| `Content-Security-Policy` | `default-src 'none'`, then `'self'` for scripts (plus inline script hashes), styles, images, fonts, fetches, workers and the web app manifest; `data:` and `blob:` images for MapLibre (its controls use `data:` icons); `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `upgrade-insecure-requests` | Only the site's own origin; there are no basemap tiles, fonts or third-party scripts ([site shell](site-shell.md)) apart from analytics after consent. The map (CLIMATEDIARY-20) loads MapLibre's worker from its own file, so workers need no `blob:`. |
+| `Content-Security-Policy` | `default-src 'none'`, then `'self'` for scripts (plus inline script hashes), styles, images, fonts, fetches, workers and the web app manifest; `data:` and `blob:` images for MapLibre (its controls use `data:` icons); `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `upgrade-insecure-requests` | Only the site's own origin; there are no basemap tiles, third-party fonts or third-party scripts (the site serves its own Inter, [site shell](site-shell.md)) apart from analytics after consent. The map (CLIMATEDIARY-20) loads MapLibre's worker from its own file, so workers need no `blob:`. |
 | `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` | HTTPS only for a year, previews included. `.dev` names are HSTS-preloaded in browsers already. |
 | `X-Content-Type-Options` | `nosniff` | |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` | Other sites see only the origin. |

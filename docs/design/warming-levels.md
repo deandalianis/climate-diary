@@ -41,8 +41,8 @@ timeseries-tas-annual-mean_cmip6-x0.25_<model>-<variant>-<experiment>_timeseries
 1950–2014 for `historical` (270 MB) and 2015–2100 for each scenario (357 MB). They are
 classic NetCDF on the 0.25° grid of the ERA5 file (721 × 1440 cells, centres from −90° to
 90° and −180° to 179.75°), read with the `cckp_era5` reader. On 2026-12-03 the bucket had
-29 models (the `ensemble-*` folders are not models and are skipped), but TaiESM1's
-folders have no yearly file, which leaves 28. A model is used when it has a yearly
+30 models (the `ensemble-*` folders are not models and are skipped), but TaiESM1's
+folders have no yearly file, which leaves 29. A model is used when it has a yearly
 `historical` file and one for at least one scenario of SSP1-2.6, SSP2-4.5, SSP3-7.0 and
 SSP5-8.5 (`--scenarios` can narrow this; SSP1-1.9 has no per-model files). The report
 lists the folders without a yearly file and the models left out.
@@ -173,6 +173,17 @@ temporary files first, the old report is removed and the new one moved in last.
 The crossing years are not in the table: they are dates from single models, which carry
 the hot-model problem the scenarios answer better (the research, "Comparison with the
 scenario values").
+
+## First run
+
+On 2026-12-03 the run read 138 files (about 57 GB, one at a time) in about 2½ hours of
+downloading. All 29 models reach +1.5, +2 and +3 °C; 21 reach +4 °C. 244 countries have
+values; Antarctica, Western Sahara, the Falkland Islands, South Georgia and Ireland have
+none, because the scenario table gives them no offset. Against the research note's
+table (CCKP's anomaly against 1995–2014) the medians for Greece, Argentina, Chad, Norway
+and India agree within 0.15 °C. The 10th and 90th percentiles mostly agree within 0.2 °C;
+Norway's 90th percentile is up to 0.47 °C higher, as expected from 29 models instead of
+the research's 20, which add more spread in the Arctic.
 
 ## Credit
 

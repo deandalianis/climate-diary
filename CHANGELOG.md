@@ -5,8 +5,7 @@ Notable changes to Climate Diary are listed here. The format follows
 
 ## [Unreleased]
 
-The revamp: the 2023 stack is being replaced by a static site fed by a reproducible
-data pipeline.
+The revamp: a static site fed by a reproducible data pipeline replaces the 2023 stack.
 
 ### Changed
 
@@ -135,3 +134,8 @@ data pipeline.
 ### Removed
 
 - Leftover folders of the 2023 project that nothing used.
+- The 2023 stack: the React frontend (`diary/`), the Flask API (`diary_api/`), the
+  InfluxDB importer (`gsoy_importer/`), Grafana, nginx and the Docker Compose file.
+  [The last commit with them](https://github.com/deandalianis/climate-diary/tree/2ed55da7d343cad3c1faae2cf2a804d47d7bd771)
+  is the place to read them. They have known security holes
+  ([review](docs/research/2026-12-03-codebase-review.md)), so do not deploy them.

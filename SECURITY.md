@@ -14,5 +14,4 @@ You will get a reply on the report, and credit in the fix if you want it.
 ## What is covered
 
 The code on the `main` branch: the data pipeline, the site and the repository's
-workflows. The 2023 stack (`diary/`, `diary_api/`, `gsoy_importer/`, `grafana/`,
-`nginx/`) is being replaced and is not fixed; do not deploy it on a public network.
+workflows. The 2023 stack in older commits is not fixed; do not deploy it.

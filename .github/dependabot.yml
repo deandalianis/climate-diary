@@ -1,8 +1,5 @@
 # Weekly version updates. Minor and patch releases arrive as one pull request per
 # project; each major release gets its own.
-#
-# The 2023 folders (diary/, diary_api/, gsoy_importer/) are left out on purpose:
-# they get no version updates and are removed once the new site replaces them.
 version: 2
 
 updates:

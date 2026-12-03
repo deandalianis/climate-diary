@@ -1,4 +1,0 @@
-flask
-Flask-RESTX
-python-dateutil
-influxdb-client[ciso]

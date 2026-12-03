@@ -138,10 +138,6 @@ in the [public domain](https://www.naturalearthdata.com/about/terms-of-use/). Ma
 with Natural Earth. The new site's map draws a simplified copy of the pipeline's boundary
 file, `web/public/boundaries/` ([how](docs/design/world-map.md)).
 
-The map data of the 2023 site, `diary/src/utils/geoData.js`, is derived from Natural
-Earth Admin 0 countries with changes, described in
-[this note](docs/research/2026-12-03-geodata-cleaner.md).
-
 ## Map library
 
 The new site's map is drawn with [MapLibre GL JS](https://maplibre.org/), which is under
@@ -156,21 +152,3 @@ The new site sets its text in [Inter](https://rsms.me/inter/) by Rasmus Andersso
 the [SIL Open Font License 1.1](https://openfontlicense.org/). The site serves its font
 files itself, from the `@fontsource/inter` package; the About page names it with the
 licence text. The logo's wordmark and the preview images are drawn from Inter too.
-
-## Logo and icon of the 2023 site
-
-The origin of the logo (`diary/src/components/Logo.jsx`) and the icon
-(`diary/favicon.ico`) is not recorded. They are not offered under the MIT licence and
-will be removed with the 2023 site.
-
-## Services used by the 2023 site
-
-The 2023 frontend in `diary/` loads these at run time; none of their data is stored
-in this repository:
-
-- Map tiles: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors,
-  © [CARTO](https://carto.com/attributions).
-- Reverse geocoding: [Nominatim](https://nominatim.org/), with OpenStreetMap data
-  under the [ODbL](https://opendatacommons.org/licenses/odbl/).
-- Country details and flags: [REST Countries](https://restcountries.com/).
-- An embedded video on the About page: [YouTube](https://www.youtube.com/).

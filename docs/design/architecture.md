@@ -70,7 +70,7 @@ flowchart LR
   commit, which the project's "traceable numbers" rule asks for. Parquet is the
   standard open format for tabular data; JSON is what the browser reads without extra
   code.
-- **Main alternative.** A database (InfluxDB as today, or Postgres) behind an API.
+- **Main alternative.** A database (InfluxDB as in 2023, or Postgres) behind an API.
   It adds a server to run, secure and upgrade, for data that changes monthly and that
   every visitor reads in the same few shapes.
 
@@ -107,11 +107,11 @@ flowchart LR
   plays, and it scales to the tens of thousands of station points CLIMATEDIARY-35 adds.
   Natural Earth is public domain and has the territory and dispute handling the old
   hand-written FIPS table lacked (F7). The simplified file is 250 KiB, a third of the
-  753 KB bundled today, and 84 KiB compressed (F20). Clicking a country already identifies it from the feature, so
-  the Nominatim and restcountries calls go away (F13).
+  753 KB the 2023 site bundled, and 84 KiB compressed (F20). Clicking a country already
+  identifies it from the feature, so the Nominatim and restcountries calls go away (F13).
 - **Main alternative.** An SVG map drawn with d3-geo. Lighter and renders without
   JavaScript, but zooming to small countries and showing many stations is slow in SVG.
-  Leaflet (today's library) is also possible, but it draws GeoJSON as SVG or canvas
+  Leaflet (the 2023 library) is also possible, but it draws GeoJSON as SVG or canvas
   without WebGL and needs plugins for what MapLibre does natively.
 
 ### 5. Charts: Observable Plot, rendered at build time
@@ -244,7 +244,7 @@ Exact file shapes are in `pipeline/schema/`, described in
 `manifest.json`, the site's JSON files in `site-data.zip` and `site-data-restricted.zip`,
 and each Parquet table.
 
-## What is removed, and when
+## What was removed, and when
 
 | Part | Replaced by | Removed |
 |---|---|---|
@@ -257,9 +257,9 @@ and each Parquet table.
 | `diary/` (React, Mantine, Leaflet) | `web/` | CLIMATEDIARY-32 |
 | `flow_chart/`, `proposal/`, `geoDataCleaner/` | nothing | CLIMATEDIARY-10 |
 
-The legacy stack stays in the repository, unchanged and without new features, until
-the new site is deployed and reaches parity (CLIMATEDIARY-28). CLIMATEDIARY-32 then
-removes it in one change and the old home-server deployment is shut down.
+The 2023 stack stayed in the repository, unchanged and without new features, until the
+new site was deployed (CLIMATEDIARY-28). CLIMATEDIARY-32 then removed it in one change;
+older commits still hold it.
 
 ## Decision
 

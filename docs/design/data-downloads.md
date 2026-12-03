@@ -1,7 +1,7 @@
 # Data downloads
 
 Design for CLIMATEDIARY-38: the Data page, the files people can download and the URLs they
-live at. In 2023 the Flask API was the only way to get the numbers, and it is being removed
+live at. In 2023 the Flask API was the only way to get the numbers; it has been removed
 (CLIMATEDIARY-32). Published files do the same job for free: they can be cached, cited and
 listed by dataset search engines. The set itself is described in
 [published outputs](published-outputs.md); this note adds what people download.

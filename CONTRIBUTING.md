@@ -12,9 +12,6 @@ work lands. Before starting anything bigger than a small fix, open an issue or c
 on an existing one, so the approach can be agreed first. Design decisions are written in
 [`docs/design/`](docs/design/architecture.md) before they are built.
 
-The 2023 stack (`diary/`, `diary_api/`, `gsoy_importer/`, `grafana/`, `nginx/`) will
-be removed once the new site replaces it, so it takes no new features.
-
 ## Setup
 
 The data pipeline needs [uv](https://docs.astral.sh/uv/), which installs the right

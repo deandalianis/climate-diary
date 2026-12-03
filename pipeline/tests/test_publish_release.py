@@ -165,7 +165,12 @@ def test_a_file_whose_licences_leave_out_a_source_is_not_released(
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        (lambda m: m["sources"][0].update(licence="Free for any use"), "licence of the source"),
+        (
+            lambda m: next(s for s in m["sources"] if s["id"] == "gsoy").update(
+                licence="Free for any use"
+            ),
+            "licence of the source gsoy",
+        ),
         (lambda m: m["sources"].append(dict(m["sources"][0])), "a source twice"),
         (
             lambda m: m["files"][0].update(commercial_use=int(m["files"][0]["commercial_use"])),

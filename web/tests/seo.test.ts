@@ -72,6 +72,16 @@ describe("page metadata", () => {
     expect(meta.description).toMatch(/^Greece, \d{4}–2025: Mean temperature warmed by about/);
   });
 
+  it("says ERA5 reanalysis with every number taken from it", () => {
+    const page = countryPage(data, "GRC");
+    const temperature = { ...page.temperature!, reanalysis: true };
+    const meta = countryMeta({ ...page, temperature });
+    expect(meta.title).toMatch(/^Greece: ERA5 reanalysis mean temperature \d{4}–2025, \+/);
+    // Early enough that a cut-off snippet keeps it.
+    expect(meta.description).toMatch(/^Greece, ERA5 reanalysis, \d{4}–2025: Mean temperature/);
+    expect(countryMeta(page).title).not.toContain("ERA5");
+  });
+
   it("does not say the same years twice", () => {
     const page = countryPage(data, "GRC");
     const temperature = {
@@ -93,8 +103,9 @@ describe("page metadata", () => {
   it("counts what the set holds for the other pages", () => {
     expect(homeMeta(data).title).toMatch(/^World climate map \d{4}–2025$/);
     expect(homeMeta(data).description).toContain("mean temperature and 1 more measurement");
-    expect(countriesMeta(data).description).toContain("4 countries and 1 region");
+    expect(countriesMeta(data).description).toContain("Pages for 4 countries and 1 region");
     expect(dataMeta(data).title).toBe("Data version 2000.01.01: sources and downloads");
+    expect(dataMeta(data).description).toContain("2 sources and their licences");
   });
 });
 

@@ -35,9 +35,9 @@ export function countriesMeta(data: DataSet): PageText {
   return {
     title: "Countries and regions",
     description:
-      `Yearly climate records for ${count(countries, "country", "countries")} and ` +
-      `${count(all.length - countries, "region", "regions")}: pick one for its trend and ` +
-      "latest values.",
+      `Pages for ${count(countries, "country", "countries")} and ` +
+      `${count(all.length - countries, "region", "regions")}, with yearly climate records ` +
+      "where the data allows.",
   };
 }
 
@@ -47,7 +47,7 @@ export function dataMeta(data: DataSet): PageText {
     title: `Data version ${version}: sources and downloads`,
     description:
       `What Climate Diary is built from: data version ${version}, ` +
-      `${count(sources.length, "source", "sources")} with licences and citations, ` +
+      `${count(sources.length, "source and its", "sources and their")} licences, ` +
       "and the files of the set.",
   };
 }
@@ -56,14 +56,16 @@ export function countryMeta(page: CountryPage): PageText {
   const { name, temperature, years } = page;
   if (temperature) {
     const span = temperature.years ? `${temperature.years.first}–${temperature.years.last}` : null;
-    const subject = [temperature.name.toLowerCase(), span].filter(Boolean).join(" ");
+    // The methodology has every number from the reanalysis say so ("ERA5 reanalysis").
+    const model = temperature.reanalysis ? "ERA5 reanalysis" : null;
+    const subject = [model, temperature.name.toLowerCase(), span].filter(Boolean).join(" ");
     // A trend over the whole series would name the title's years a second time.
     const { first, last } = temperature.years ?? {};
     const summary = temperature.summary?.replace(` from ${first} to ${last}`, "");
     return {
       title: `${name}: ${[subject, summary].filter(Boolean).join(", ")}`,
       description:
-        `${[name, span].filter(Boolean).join(", ")}: ${temperature.sentence} ` +
+        `${[name, model, span].filter(Boolean).join(", ")}: ${temperature.sentence} ` +
         `Source: ${temperature.source}.`,
     };
   }

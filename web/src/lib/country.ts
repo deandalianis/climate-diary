@@ -146,6 +146,8 @@ function sourceNote(entry: SeriesEntry, sources: Manifest["sources"]): string | 
 export interface Temperature {
   name: string;
   source: string;
+  /** The series is the ERA5 reanalysis, which every number taken from it has to say. */
+  reanalysis: boolean;
   note: string | null;
   sentence: string;
   /** The trend in a few words, as `trendSummary` gives it. */
@@ -271,6 +273,7 @@ export function countryPage(data: DataSet, code: string): CountryPage {
       temperature = {
         name: measurement.name,
         source,
+        reanalysis: entry.source === ERA5,
         note: sourceNote(entry, sources),
         sentence: trendText(entry, measurement),
         summary: trendSummary(entry, measurement),

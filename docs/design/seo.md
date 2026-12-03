@@ -21,7 +21,7 @@ description; those that depend on the data are put together in `src/lib/seo.ts`.
 |---|---|---|
 | `/` | World climate map and the years of the default map | Those years and how many measurements the map has |
 | `/countries/` | Countries and regions | How many of each |
-| Country with mean temperature | "Greece: mean temperature 1959–2025, +0.35 °C per decade since 1971" | The page's trend sentence, with its interval and source |
+| Country with mean temperature | "Greece: mean temperature 1959–2025, +0.35 °C per decade since 1971"; from the reanalysis "…: ERA5 reanalysis mean temperature …" | The page's trend sentence, with its interval and source; "ERA5 reanalysis" also before the sentence ([methodology](methodology.md): every number from it says so) |
 | Country without it | "…: climate records 1959–2025" | The measurements it shows |
 | Country without any series | "…: no climate series yet" | The same in a sentence |
 | `/data/` | The data version | The version and the number of sources |

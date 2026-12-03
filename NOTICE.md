@@ -63,7 +63,9 @@ redistribution should be accompanied by a similar
 British Crown Copyright, Met Office. These values, and everything computed from them, are
 only in the files marked restricted.
 
-Other values of GHCN-Monthly under open terms are credited to: the Norwegian
+Other values of GHCN-Monthly under open terms are United States government data or are
+credited to: Environment and Climate Change Canada (Data Source: Environment and Climate
+Change Canada), CoCoRaHS (CC BY 4.0), the Norwegian
 Meteorological Institute (MET Norway; CC BY 4.0), Deutscher Wetterdienst (CC BY 4.0), the
 Japan Meteorological Agency (source: JMA website; edited by Climate Diary), the Met Office
 (Open Government Licence), MeteoSwiss (CC BY 4.0), SMHI (CC BY 4.0 SE), SCAR READER (Open

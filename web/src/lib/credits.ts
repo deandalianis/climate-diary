@@ -186,8 +186,7 @@ export const SUPPLIER_CREDITS: readonly { name: string; terms: string; links: Li
   },
   {
     name: "Southeast Asian Climate Assessment & Dataset (SACA&D)",
-    terms:
-      "For non-commercial research and education only, acknowledging SACA&D and its data providers.",
+    terms: "For non-commercial research and education only. Source: SACA&D.",
     links: [
       {
         label: "SACA&D data policy (archived)",

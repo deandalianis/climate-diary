@@ -109,7 +109,7 @@ def test_creates_the_release_with_manifest_zip_and_tables(published: Path, tmp_p
     assert command[command.index("--title") + 1] == "Data 2026.11.28"
     assert command[command.index("--repo") + 1] == "owner/repo"
     assert command[command.index("--target") + 1] == "a" * 40
-    notes = command[command.index("--notes") + 1]
+    notes = Path(command[command.index("--notes-file") + 1]).read_text("utf-8")
     assert "Global Summary of the Year" in notes and "files of 2026-11-28" in notes
 
 
@@ -150,6 +150,7 @@ def test_notes_name_each_station_supplier_with_its_terms(published: Path) -> Non
             assert f"  - {supplier['name']} (" in text and supplier["terms"] in text
     assert "European Climate Assessment & Dataset (ECA&D) (flags `E`)" in text
     assert "None found; published on NOAA's statement" in text
+    assert "`` ` ``" in text  # the flag that is a backtick
 
 
 def test_a_set_whose_free_table_holds_restricted_values_is_not_released(

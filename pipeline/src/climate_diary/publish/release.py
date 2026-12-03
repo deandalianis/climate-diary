@@ -18,6 +18,7 @@ from climate_diary.publish.run import MANIFEST
 
 SITE_ZIP = "site-data.zip"
 RESTRICTED_ZIP = "site-data-restricted.zip"  # the JSON files that hold restricted values
+NOTES_FILE = "release-notes.md"
 TAG_PREFIX = "data-"
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)  # the earliest a zip entry can hold; fixed so zips repeat
 
@@ -156,11 +157,16 @@ RESTRICTED_NOTE = (
 )
 
 
+def _code(flag: str) -> str:
+    """A flag as Markdown code; the backtick, itself a flag, needs a double fence."""
+    return "`` ` ``" if flag == "`" else f"`{flag}`"
+
+
 def _suppliers(source: dict) -> list[str]:
     """One line per supplier of a station source: its flags and its terms."""
     lines = []
     for supplier in source.get("suppliers", []):
-        flags = " ".join(f"`{flag}`" for flag in supplier["flags"])
+        flags = " ".join(_code(flag) for flag in supplier["flags"])
         flags = f"flags {flags}" if flags else "no flag of its own"
         lines.append(f"  - {supplier['name']} ({flags}): {supplier['terms']}.")
     if lines:
@@ -257,7 +263,11 @@ def release(
     work.mkdir(parents=True, exist_ok=True)
     files = assets(folder, manifest, site_zips(folder, manifest, work))
     text = notes(manifest)
-    command = ["gh", "release", "create", tag, *map(str, files), "--title", title, "--notes", text]
+    # A file, not an argument: the notes outgrow the longest command line Windows takes
+    notes_file = work / NOTES_FILE
+    notes_file.write_text(text, encoding="utf-8", newline="\n")
+    command = ["gh", "release", "create", tag, *map(str, files), "--title", title]
+    command += ["--notes-file", str(notes_file)]
     if manifest["pipeline"].get("commit"):
         command += ["--target", manifest["pipeline"]["commit"]]
     if repo:

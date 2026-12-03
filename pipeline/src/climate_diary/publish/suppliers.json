@@ -173,10 +173,10 @@
       "terms": "UK Open Government Licence v3.0, crediting SCAR READER"
     },
     {
-      "name": "Antarctic Meteorological Research Center (automatic weather stations and Palmer Station)",
+      "name": "Antarctic Meteorological Research Center, now the Antarctic Meteorological Research and Data Center (AMRDC): automatic weather stations and Palmer Station",
       "flags": ["#", "$"],
       "licences": ["amrc"],
-      "terms": "CC BY 4.0, crediting the AMRC"
+      "terms": "CC BY 4.0, crediting the AMRDC"
     },
     {
       "name": "National Snow and Ice Data Center, Central Asia data set",

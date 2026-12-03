@@ -234,8 +234,8 @@ puts accuracy first:
 - **Both are always in the downloads**, each with its source and licence. So every
   source the site shows or publishes must have a licence that lets anyone reuse our
   outputs, commercial use included (see the licence table in
-  [the datasets research](../research/datasets.md)). The one exception is the station
-  values inside GSOY under "Station sources and their terms".
+  [the datasets research](../research/datasets.md)). The exceptions are the station
+  values inside GSOY and GHCN-Monthly under "Station sources and their terms".
 - **Berkeley Earth is a check, not a published source.** Its data is CC BY-NC 4.0
   (non-commercial only), which would carry over to our outputs. The pipeline may
   read Berkeley Earth's country series during its own checks, and the Methodology

@@ -3,7 +3,7 @@
     "name": "Antarctic Meteorological Research data, Creative Commons Attribution 4.0 (CC BY 4.0)",
     "url": "https://amrdcdata.ssec.wisc.edu/about",
     "commercial_use": true,
-    "conditions": "Covers the values of the Antarctic Meteorological Research Center's automatic weather stations and Palmer Station (GHCN-Monthly source flags # and $): credit the Antarctic Meteorological Research and Data Center (AMRDC), link the licence (https://creativecommons.org/licenses/by/4.0/) and say what was changed."
+    "conditions": "Covers the values of the Antarctic Meteorological Research Center's automatic weather stations and Palmer Station (GHCN-Monthly source flags # and $), under the licence the center's data repository gives for what it holds today: credit the Antarctic Meteorological Research and Data Center (AMRDC), link the licence (https://creativecommons.org/licenses/by/4.0/) and say what was changed."
   },
   "cc-by-4.0": {
     "name": "Creative Commons Attribution 4.0 (CC BY 4.0)",
@@ -39,7 +39,7 @@
     "name": "Environment and Climate Change Canada Data Server End-use Licence",
     "url": "https://eccc-msc.github.io/open-data/licence/readme_en",
     "commercial_use": true,
-    "conditions": "Covers the values of Environment Canada (GSOY source flag C, GHCN-Monthly source flags C and 8): use, including commercial use, is allowed with the credit \"Data Source: Environment and Climate Change Canada\"."
+    "conditions": "Covers the values of Environment Canada (GSOY source flag C, GHCN-Monthly source flags C and 8): use, including commercial use, is allowed with the credit \"Data Source: Environment and Climate Change Canada\". No separate terms were found for the raw monthly files behind flag 8."
   },
   "hadisd": {
     "name": "Met Office HadISD, Non-Commercial Government Licence (non-commercial use only)",
@@ -111,7 +111,7 @@
     "name": "SACA&D data policy (non-commercial research and education only)",
     "url": "https://web.archive.org/web/20250329060416id_/https://sacad.bmkg.go.id/documents/SACAD_DataPolicy.pdf",
     "commercial_use": false,
-    "conditions": "Covers the values of the Southeast Asian Climate Assessment & Dataset (GHCN-Monthly source flag :): for use in non-commercial research and education projects only. Acknowledge SACA&D and its data providers. The policy was read in the Internet Archive's copy, since https://sacad.bmkg.go.id/ was under maintenance."
+    "conditions": "Covers the values of the Southeast Asian Climate Assessment & Dataset (GHCN-Monthly source flag :): for use in non-commercial research and education projects only. Credit SACA&D as the source. The policy was read in the Internet Archive's copy, since https://sacad.bmkg.go.id/ was under maintenance."
   },
   "scar-reader": {
     "name": "SCAR READER, UK Open Government Licence v3.0",

@@ -242,7 +242,7 @@ Saint Helena and the **United States** (HadISD values at US stations). 72,590
 station-years carry one of the four flags.
 
 Restricting removes nothing: the site shows restricted series as it shows the others, and
-only their reuse is limited. Today `ghcnm-unchecked` already keeps every GHCN-Monthly
+only their reuse is limited. Before the decision, `ghcnm-unchecked` already kept every GHCN-Monthly
 file from commercial use.
 
 ## What leaving them out would cost
@@ -285,6 +285,12 @@ Dean, 2026-12-03:
 - `a` and the unsettled flags are **published on NCEI's distribution**, named, with the
   note that their own terms were not found, and `ghcnm-unchecked` is removed, though the
   basis is weaker than for GSOY (above).
+
+For the licence texts, CLIMATEDIARY-80 also read, the same day: HadISD's terms in full
+(Crown copyright, WMO Resolution 40, owners' restrictions), HISTALP's condition that
+sources be acknowledged, MeteoSwiss's CC BY 4.0 with no implied endorsement, JMA's rule
+that edited content be said to be edited, the citation of NSIDC G02174, and the name
+Antarctic Meteorological Research and Data Center.
 
 The pipeline applies this since CLIMATEDIARY-80
 ([published outputs](../design/published-outputs.md#licences)). What stays open, as for

@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { tooltipPosition } from "../src/lib/map/tooltip";
+
+const frame = { width: 360, height: 240 };
+const tip = { width: 200, height: 60 };
+
+describe("tooltipPosition", () => {
+  it("sits below and to the right of a point in the left half", () => {
+    expect(tooltipPosition({ x: 50, y: 40 }, tip, frame)).toEqual({ x: 62, y: 52 });
+  });
+
+  it("sits to the left of a point in the right half", () => {
+    expect(tooltipPosition({ x: 300, y: 40 }, tip, frame)).toEqual({ x: 88, y: 52 });
+  });
+
+  it("stays inside a narrow frame when neither side has room", () => {
+    expect(tooltipPosition({ x: 190, y: 40 }, { width: 288, height: 60 }, frame).x).toBe(0);
+    expect(tooltipPosition({ x: 170, y: 40 }, { width: 288, height: 60 }, frame).x).toBe(72);
+  });
+
+  it("goes above a point near the bottom edge", () => {
+    expect(tooltipPosition({ x: 50, y: 220 }, tip, frame).y).toBe(148);
+  });
+
+  it("never starts above the frame", () => {
+    expect(tooltipPosition({ x: 50, y: 40 }, { width: 200, height: 230 }, frame).y).toBe(0);
+  });
+});

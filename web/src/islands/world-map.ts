@@ -3,7 +3,9 @@
 import {
   AttributionControl,
   type ErrorEvent,
+  type LngLat,
   Map as MapLibreMap,
+  type MapMouseEvent,
   setWorkerUrl,
   type MapLayerMouseEvent,
 } from "maplibre-gl";
@@ -18,6 +20,7 @@ import { describeValue, type MeasurementInfo } from "../lib/map/describe";
 import { BOUNDARIES_CREDIT } from "../lib/map/boundaries";
 import { loadMeasurementFiles, type MeasurementFiles } from "../lib/map/files";
 import { countryState, fillColour, REANALYSIS_OPACITY, VALUE_OPACITY } from "../lib/map/paint";
+import { tooltipPosition } from "../lib/map/tooltip";
 import { countryPath } from "../lib/paths";
 
 setWorkerUrl(workerUrl);
@@ -25,6 +28,7 @@ setWorkerUrl(workerUrl);
 const SOURCE = "countries";
 const HATCH = "no-data-hatch";
 const DOTS = "reanalysis-dots";
+const TOUCH_HINT = "Use two fingers to move the map";
 /** The world, less the empty south of Antarctica's coast and the Arctic Ocean. */
 const WORLD: [[number, number], [number, number]] = [
   [-180, -58],
@@ -40,7 +44,7 @@ export interface WorldMapOptions {
   measurements: Readonly<Record<string, MeasurementInfo>>;
   /** Name of every code that has a page, from countries.json. */
   countryNames: Readonly<Record<string, string>>;
-  /** Text shown on hover. */
+  /** Text shown on hover or tap. */
   tooltip: HTMLElement;
   /** Polite live region naming the country selected with the keyboard. */
   live: HTMLElement;
@@ -138,6 +142,14 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     pitchWithRotate: false,
     touchPitch: false,
     attributionControl: false,
+    // A finger scrolls the page; moving the map takes two ("Touch" in the design note).
+    // A mouse over the map switches this off, see `useMouse` below.
+    cooperativeGestures: true,
+    locale: {
+      // Only a finger is ever told how to move the map, even where the mouse is primary.
+      "CooperativeGesturesHandler.WindowsHelpText": TOUCH_HINT,
+      "CooperativeGesturesHandler.MacHelpText": TOUCH_HINT,
+    },
     // No fonts or tiles: the map is the country layer on a plain background.
     style: {
       version: 8,
@@ -195,6 +207,11 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     },
   });
   map.touchZoomRotate.disableRotation();
+  // A tap followed by a drag would zoom with one finger, where one finger scrolls the
+  // page. MapLibre has no public switch for this handler alone.
+  map.touchZoomRotate._tapDragZoom.disable();
+  // A second tap opens a country, so a quick one must not zoom (and swallow the click).
+  map.doubleClickZoom.disable();
   map.keyboard.disableRotation();
   map.addControl(new AttributionControl({ compact: true }), "bottom-right");
   map.addImage(HATCH, hatch(colours.hatchBase, colours.hatchLine));
@@ -229,7 +246,10 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   let files: MeasurementFiles | null = null;
   let scale: ColourScale | null = null;
   let state: MapState | null = null;
+  // The country under the mouse, or the one a finger tapped.
   let hovered: string | null = null;
+  // Where it was tapped; null while a mouse hovers.
+  let tapped: LngLat | null = null;
   let selected: string | null = null;
   // The country a country page linked with (`country` in the URL), kept outlined.
   let pointed: string | null = null;
@@ -269,45 +289,119 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     if (selected) live.textContent = describe(selected);
     // A tooltip still over the map follows the year, even when the mouse rests.
     const named = hovered ?? selected;
-    if (named && !tooltip.hidden) tooltip.textContent = describe(named);
+    if (named && !tooltip.hidden) showTooltip(named, tooltipPoint);
   };
 
   // The tooltip, beside a point of the map's own box.
+  let tooltipPoint = { x: 0, y: 0 };
   const showTooltip = (code: string, point: { x: number; y: number }) => {
+    tooltipPoint = point;
     tooltip.textContent = describe(code);
     tooltip.hidden = false;
     // The tooltip sits beside the map in its frame.
     const box = container.getBoundingClientRect();
-    const frame = (tooltip.offsetParent ?? container).getBoundingClientRect();
-    const x = point.x + box.left - frame.left;
-    const y = point.y + box.top - frame.top;
-    const flip = point.x > container.clientWidth / 2;
-    tooltip.style.transform = `translate(${flip ? `calc(${x - 12}px - 100%)` : `${x + 12}px`}, ${y + 12}px)`;
+    const outer = tooltip.offsetParent ?? container;
+    const around = outer.getBoundingClientRect();
+    const { x, y } = tooltipPosition(
+      { x: point.x + box.left - around.left, y: point.y + box.top - around.top },
+      { width: tooltip.offsetWidth, height: tooltip.offsetHeight },
+      { width: outer.clientWidth, height: outer.clientHeight },
+    );
+    tooltip.style.transform = `translate(${x}px, ${y}px)`;
   };
 
-  // Hover and click.
+  // The country at a point of the map's own box.
+  const countryAt = (point: Parameters<MapLibreMap["queryRenderedFeatures"]>[0]) => {
+    const code = map.queryRenderedFeatures(point, { layers: ["no-data"] })[0]?.id;
+    return typeof code === "string" ? code : null;
+  };
+  const hasPage = (code: string) => Object.hasOwn(options.countryNames, code);
+
+  // Mouse and touch. The last pointer tells them apart: a tap also sends the mouse events
+  // a browser makes up for it, after its own pointer events.
+  let touching = false;
+  let mouseOver = false;
+  // With a mouse over the map the wheel zooms it and a double click zooms in, as ever.
+  // Otherwise the map stands ready for a finger: what a swipe does is settled by the CSS
+  // in force when it starts, too late to change then.
+  const useMouse = (mouse: boolean) => {
+    if (mouse === mouseOver) return;
+    mouseOver = mouse;
+    if (mouse) {
+      map.cooperativeGestures.disable();
+      map.doubleClickZoom.enable();
+    } else {
+      map.cooperativeGestures.enable();
+      map.doubleClickZoom.disable();
+    }
+  };
+  const pointer = (event: PointerEvent) => {
+    touching = event.pointerType === "touch";
+    useMouse(event.pointerType === "mouse");
+  };
+  for (const type of ["pointerover", "pointerdown", "pointermove"] as const)
+    container.addEventListener(type, pointer, { capture: true });
+  container.addEventListener("pointerleave", () => useMouse(false));
+  // A wheel is never a finger, and may turn over a map the mouse has not moved on yet.
+  // Heard on the way down, before MapLibre decides what to do with it.
+  container.addEventListener("wheel", () => useMouse(true), { capture: true, passive: true });
+
+  const hover = (code: string) => {
+    if (code === hovered) return;
+    if (hovered) setState(hovered, { hover: false });
+    hovered = code;
+    setState(code, { hover: true });
+  };
   const hideTooltip = () => {
     if (hovered) setState(hovered, { hover: false });
     hovered = null;
+    tapped = null;
     tooltip.hidden = true;
     map.getCanvas().style.cursor = "";
   };
   map.on("mousemove", "no-data", (event: MapLayerMouseEvent) => {
+    if (touching) return;
     const code = event.features?.[0]?.id;
     if (typeof code !== "string") return hideTooltip();
-    if (code !== hovered) {
-      if (hovered) setState(hovered, { hover: false });
-      hovered = code;
-      setState(code, { hover: true });
-    }
+    tapped = null;
+    hover(code);
     showTooltip(code, event.point);
-    map.getCanvas().style.cursor = Object.hasOwn(options.countryNames, code) ? "pointer" : "";
+    map.getCanvas().style.cursor = hasPage(code) ? "pointer" : "";
   });
-  map.on("mouseleave", "no-data", hideTooltip);
-  map.on("click", "no-data", (event: MapLayerMouseEvent) => {
-    const code = event.features?.[0]?.id;
-    if (typeof code === "string" && Object.hasOwn(options.countryNames, code))
-      location.assign(countryPath(code));
+  map.on("mouseleave", "no-data", () => {
+    if (!touching) hideTooltip();
+  });
+  // A click opens the country's page. A first tap only names and outlines it, as the mouse
+  // does on its way to a click; a second tap on the country so named opens it.
+  map.on("click", (event: MapMouseEvent) => {
+    const code = countryAt(event.point);
+    if (!touching) {
+      if (code && hasPage(code)) location.assign(countryPath(code));
+      return;
+    }
+    const again = code === hovered && tapped !== null && !tooltip.hidden;
+    if (code && again) {
+      if (hasPage(code)) location.assign(countryPath(code));
+      return;
+    }
+    unselect();
+    if (!code) return hideTooltip();
+    hover(code);
+    tapped = event.lngLat;
+    showTooltip(code, event.point);
+    live.textContent = describe(code);
+  });
+  // The tooltip of a tap stays on its place while two fingers move the map under it.
+  map.on("move", () => {
+    if (!tapped || !hovered) return;
+    const point = map.project(tapped);
+    const inside =
+      point.x >= 0 &&
+      point.y >= 0 &&
+      point.x <= container.clientWidth &&
+      point.y <= container.clientHeight;
+    if (inside) showTooltip(hovered, point);
+    else hideTooltip();
   });
 
   // Keyboard: the country under the centre is selected; Enter opens its page.
@@ -317,9 +411,9 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     "World map. Arrow keys move the map, plus and minus zoom. The country at the centre is selected; Enter opens its page.",
   );
   const select = () => {
+    if (tapped) hideTooltip();
     const center = map.project(map.getCenter());
-    const code = map.queryRenderedFeatures(center, { layers: ["no-data"] })[0]?.id;
-    const next = typeof code === "string" ? code : null;
+    const next = countryAt(center);
     if (selected && selected !== next) setState(selected, { selected: false });
     selected = next;
     if (selected) {
@@ -381,6 +475,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
         if (ticket !== request) return;
         map.removeFeatureState({ source: SOURCE });
         hovered = selected = null;
+        tapped = null;
         tooltip.hidden = true;
         files = loaded;
       }

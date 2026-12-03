@@ -843,6 +843,19 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
     outline-offset: -3px;
   }
 
+  /* MapLibre's hint for a single finger, white text on a veil: dark enough to read over
+     the light theme's pale sea, which its own 40 % is not. */
+  .map-frame :global(.maplibregl-cooperative-gesture-screen) {
+    background: rgb(0 0 0 / 0.7);
+    text-align: center;
+  }
+
+  /* A tapped country's tooltip makes way for the hint, and returns as the hint fades. */
+  .map-frame:has(:global(.maplibregl-cooperative-gesture-screen.maplibregl-show)) .tooltip {
+    opacity: 0;
+    transition: opacity 0.05s;
+  }
+
   .tooltip {
     position: absolute;
     left: 0;
@@ -858,6 +871,7 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
     box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
     pointer-events: none;
     z-index: 2;
+    transition: opacity 1s ease 1s;
   }
 
   /* Covers the map while another measurement loads or has failed to. */

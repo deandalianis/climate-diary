@@ -68,7 +68,8 @@ Countries (not regions) link to the map at that country and year:
 `/?country=grc&year=2022`, plus `m` for a measurement other than the default. `country` is
 a new [map state](site-shell.md#map-state-in-the-url) parameter, the page's slug; the map
 (CLIMATEDIARY-20) decides how to mark the country. The year is the latest shown year of the
-linked measurement (mean temperature where the map has it), within the map's years.
+linked measurement (mean temperature where the map holds the country, else the first
+shown measurement whose map does), within the map's years.
 
 ## Not here
 

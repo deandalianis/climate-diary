@@ -103,6 +103,26 @@ describe("countryPage", () => {
     expect(countryPage(open(files), "GRC").mapHref).toBe("/?year=2024&country=grc");
   });
 
+  it("links to a map that holds the country", () => {
+    const files = sampleFiles();
+    delete files["map/temperature.mean.json"].countries["GRC"];
+    expect(countryPage(open(files), "GRC").mapHref).toBe("/?m=precipitation.total&country=grc");
+  });
+
+  it("asks for the degree-day and day-count notes only where such values are shown", () => {
+    expect(countryPage(open(), "GRC").notes).toEqual({ degreeDays: false, dayCounts: false });
+    const files = sampleFiles();
+    const series = files["series/GRC.json"].measurements;
+    for (const id of ["degree_days.heating", "days.min_at_most_0c"]) {
+      files["measurements.json"][id] = { ...files["measurements.json"]["temperature.mean"] };
+      files["measurements.json"][id].map = false;
+      series[id] = series["temperature.mean"];
+      files["countries.json"]["GRC"].measurements[id] =
+        files["countries.json"]["GRC"].measurements["temperature.mean"];
+    }
+    expect(countryPage(open(files), "GRC").notes).toEqual({ degreeDays: true, dayCounts: true });
+  });
+
   it("says why a series is not shown", () => {
     const page = countryPage(open(), "KEN");
     expect(page.notShown).toEqual([

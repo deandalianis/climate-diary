@@ -99,7 +99,8 @@ function sourceNote(entry: SeriesEntry, sources: Manifest["sources"]): string | 
   const shown = sourceLabel(entry.source, sources);
   const primary = sourceLabel(missing.source, sources);
   return missing.reason
-    ? `Shown from ${shown}: ${primary} has no series here (${missing.reason}).`
+    ? `Shown from ${shown}: ${primary} has no series here; the reason in most of its years: ` +
+        `${missing.reason}.`
     : `Shown from ${shown}: ${primary} has only ${missing.shown_years} shown ` +
         `${missing.shown_years === 1 ? "year" : "years"} here, ` +
         "too few for a series.";
@@ -166,7 +167,11 @@ function lastValue(entry: SeriesEntry): { year: number; value: number } | null {
 function mapHref(data: DataSet, code: string, latest: LatestValue[]): string {
   const options = mapStateOptions(data);
   const country = countrySlug(code);
-  const row = latest.find((r) => Object.hasOwn(options.spans, r.id));
+  // Mean temperature first, as `latest` is ordered; only a map that holds this country.
+  const row = latest.find(
+    (r) =>
+      Object.hasOwn(options.spans, r.id) && Object.hasOwn(data.map(r.id)?.countries ?? {}, code),
+  );
   const span = row && options.spans[row.id];
   if (!row || !span) return `/?country=${country}`;
   const year = Math.min(Math.max(row.year, span.first), span.last);
@@ -216,6 +221,8 @@ export function countryPage(data: DataSet, code: string): CountryPage {
     }
     const entry = series[id];
     if (!entry) throw new Error(`${code} shows ${id} but series/${code}.json lacks it`);
+    const last = lastValue(entry);
+    if (!last) continue;
     if (index.first_year !== null) firsts.push(index.first_year);
     if (index.last_year !== null) lasts.push(index.last_year);
     const source = sourceLabel(entry.source, sources);
@@ -228,8 +235,6 @@ export function countryPage(data: DataSet, code: string): CountryPage {
         change: normalsChangeText(entry, measurement),
       };
     }
-    const last = lastValue(entry);
-    if (!last) continue;
     const anomaly = valueIn(entry.anomaly, entry.first_year, last.year);
     const unit = entry.anomaly_unit;
     const digits = measurement.anomaly_decimals ?? measurement.decimals;

@@ -9,7 +9,7 @@ const all = sortedCountries(dataSet().countries());
 const regions = all.filter((c) => c.kind === "region");
 const countries = all.filter((c) => c.kind === "country");
 const hasData = (entry: CountryEntry) =>
-  Object.values(entry.measurements).some((m) => m.status === "shown");
+  Object.values(entry.measurements).some((m) => m.status === "shown" && m.shown_years > 0);
 
 // Group countries by the first letter of their name, without accents (Åland under A).
 const groups = new Map<string, typeof countries>();

@@ -58,8 +58,8 @@ flowchart TB
   that is the series), or the years with values, or "No climate series yet"; then the
   number of weather stations, and for a region "Region with series of its own".
 - **Locator:** a 150 px night globe turned to the middle of the country's largest
-  polygon, with the country in the accent (a ring around one too small to see), linking
-  to the map at the country. It is `/locator/<code>.svg`, drawn at build time with
+  polygon, with the country in the accent (a ring around one under 6°, too small to see),
+  linking to the map at the country. It is `/locator/<code>.svg`, drawn at build time with
   Observable Plot's orthographic projection from the map's boundary file, rounded to
   whole pixels and simplified to within 0.75 px (about 15 KB). The boundary file's rings
   run anticlockwise, as GeoJSON has them, and are turned round for d3-geo. Only countries

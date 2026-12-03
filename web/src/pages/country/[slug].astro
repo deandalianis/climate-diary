@@ -64,60 +64,68 @@ const sections = [
 >
   <CountryHero slot="top" page={page} stripes={shownStripes} />
 
-  <section class="glance" aria-label="At a glance">
-    <FactTiles tiles={page.facts} />
+  {(page.facts.length > 0 || page.hasData) && (
+    <section class="glance" aria-label="At a glance">
+      {temperature && (
+        <p class="headline">
+          <span class="label">{temperature.name}</span>
+          <span class="muted">{temperature.source}</span>
+        </p>
+      )}
+      <FactTiles tiles={page.facts} />
 
-    {page.hasData && (
-      <div class="notes">
-        {temperature && !trendInTiles && <p class="trend">{temperature.sentence}</p>}
-        {temperature && !trendInTiles && temperature.change && <p>{temperature.change}</p>}
-        {temperature?.differs && (
-          <div class="differs">
+      {page.hasData && (
+        <div class="notes">
+          {temperature && !trendInTiles && <p class="trend">{temperature.sentence}</p>}
+          {temperature && !trendInTiles && temperature.change && <p>{temperature.change}</p>}
+          {temperature?.differs && (
+            <div class="differs">
+              <p>
+                The weather stations and the ERA5 reanalysis differ on the trend since 1971: the gap
+                is larger than their two 95 % margins of error added together.
+              </p>
+              <ul>
+                {temperature.differs.trends.map((s) => (
+                  <li>
+                    {s.source}: <span class="num">{s.trend}</span>
+                  </li>
+                ))}
+              </ul>
+              {temperature.differs.unequalYears && (
+                <p>The two were compared over the same years, those of the weather stations.</p>
+              )}
+            </div>
+          )}
+          {temperature?.note && <p class="muted">{temperature.note}</p>}
+          {temperature?.stationRecords && (
+            <div class="records muted">
+              <p>{temperature.stationRecords.text}</p>
+              {temperature.stationRecords.reasons.length > 0 && (
+                <>
+                  <p>Why station years are left out:</p>
+                  <ul>
+                    {temperature.stationRecords.reasons.map((r) => (
+                      <li>
+                        {r.reason}: <span class="num">{r.years}</span>{" "}
+                        {r.years === 1 ? "year" : "years"}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+          )}
+          {!temperature && page.kind === "country" && (
             <p>
-              The weather stations and the ERA5 reanalysis differ on the trend since 1971: the gap
-              is larger than their two 95 % margins of error added together.
+              {page.temperatureMissing === "not_applicable"
+                ? "Mean temperature: not applicable here."
+                : `Not enough data for a mean temperature series of ${name}.`}
             </p>
-            <ul>
-              {temperature.differs.trends.map((s) => (
-                <li>
-                  {s.source}: <span class="num">{s.trend}</span>
-                </li>
-              ))}
-            </ul>
-            {temperature.differs.unequalYears && (
-              <p>The two were compared over the same years, those of the weather stations.</p>
-            )}
-          </div>
-        )}
-        {temperature?.note && <p class="muted">{temperature.note}</p>}
-        {temperature?.stationRecords && (
-          <div class="records muted">
-            <p>{temperature.stationRecords.text}</p>
-            {temperature.stationRecords.reasons.length > 0 && (
-              <>
-                <p>Why station years are left out:</p>
-                <ul>
-                  {temperature.stationRecords.reasons.map((r) => (
-                    <li>
-                      {r.reason}: <span class="num">{r.years}</span>{" "}
-                      {r.years === 1 ? "year" : "years"}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-        )}
-        {!temperature && page.kind === "country" && (
-          <p>
-            {page.temperatureMissing === "not_applicable"
-              ? "Mean temperature: not applicable here."
-              : `Not enough data for a mean temperature series of ${name}.`}
-          </p>
-        )}
-      </div>
-    )}
-  </section>
+          )}
+        </div>
+      )}
+    </section>
+  )}
 
   <SectionBar sections={sections} />
 
@@ -271,6 +279,16 @@ const sections = [
     margin-top: var(--step-2);
   }
 
+  /* Which series the trend and the latest year are of, and its source. */
+  .headline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--step-3);
+    margin: 0 0 var(--step-3);
+    font-size: var(--type-small);
+  }
+
   .notes {
     max-width: 46rem;
     margin-top: var(--step-4);
@@ -338,6 +356,12 @@ const sections = [
     grid-template-columns: minmax(0, 1fr);
     gap: 0 1.25rem;
     align-items: start;
+  }
+
+  /* In one column below 1024 px the drawing made for a column of two would grow too
+     large; it stops at a width where its labels are still body size. */
+  .chart-grid :global(.chart-wide) {
+    max-width: 40rem;
   }
 
   @media (min-width: 64rem) {

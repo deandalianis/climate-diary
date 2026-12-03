@@ -57,6 +57,11 @@ const { sections } = Astro.props;
     white-space: nowrap;
   }
 
+  /* The bar scrolls sideways and would cut an outer focus ring. */
+  a:focus-visible {
+    outline-offset: -3px;
+  }
+
   a:hover {
     color: var(--text);
   }

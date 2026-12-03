@@ -111,6 +111,11 @@ const line = [
     padding-top: var(--top);
   }
 
+  /* A flex item would not shrink below its longest word; this one may, and wraps. */
+  .words {
+    min-width: 0;
+  }
+
   .crumbs {
     display: flex;
     gap: var(--step-2);
@@ -118,9 +123,12 @@ const line = [
     color: var(--text);
   }
 
+  /* Small enough on a phone for the longest one-word names (Turkmenistan), and hyphens
+     for anything longer. */
   h1 {
     margin: var(--step-1) 0 var(--step-2);
-    font-size: var(--type-country);
+    font-size: min(var(--type-country), 12.5vw);
+    hyphens: auto;
   }
 
   .line {

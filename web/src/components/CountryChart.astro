@@ -15,6 +15,8 @@ const wide = drawChart(model, "wide");
 const narrow = drawChart(model, "narrow");
 const key = `chart-${model.id.replaceAll(/[^a-z0-9]+/gi, "-")}`;
 const { columns, comparisons, rows } = model.table;
+// The summary but its finding, which stays in view.
+const method = model.summary.filter((line) => line !== model.finding);
 ---
 
 <figure class={`chart chart--${model.palette}`} aria-labelledby={`${key}-title`}>
@@ -69,16 +71,16 @@ const { columns, comparisons, rows } = model.table;
 
   <p class="chart-finding">{model.finding}</p>
 
-  <details class="chart-more">
-    <summary>How this is made</summary>
-    <div class="chart-summary">
-      {model.summary
-        .filter((line) => line !== model.finding)
-        .map((line) => (
+  {method.length > 0 && (
+    <details class="chart-more">
+      <summary>How this is made</summary>
+      <div class="chart-summary">
+        {method.map((line) => (
           <p>{line}</p>
         ))}
-    </div>
-  </details>
+      </div>
+    </details>
+  )}
 
   <details class="chart-table">
     <summary>Show as table</summary>

@@ -25,6 +25,10 @@
 /stripes/*
   Cache-Control: public, max-age=86400
 
+# Locator globes of the country pages: at most a day.
+/locator/*
+  Cache-Control: public, max-age=86400
+
 # Data files: at most a day.
 /files/*
   Cache-Control: public, max-age=86400

@@ -168,8 +168,9 @@ export function locatorSvg(code: string): string | null {
     Plot.geo(others, { fill: COLOURS.land, stroke: COLOURS.border, strokeWidth: 0.5 }),
     Plot.geo([country], { fill: COLOURS.country }),
   ];
-  // A country too small to see at this size gets a ring around it.
-  if (span < 3) {
+  // A country too small to see at this size, under 6° (about 8 px in the middle of the
+  // globe), gets a ring around it.
+  if (span < 6) {
     marks.push(
       Plot.dot([[lon, lat]], {
         x: (d: number[]) => d[0],
@@ -206,7 +207,8 @@ export function locatorSvg(code: string): string | null {
     }
     // Only lines and moves are rounded; anything else (an arc) stays as Plot drew it.
     if (/[^MLZ\d.,-]/.test(d)) continue;
-    // The country keeps every ring, however small.
+    // The country keeps every ring that is still a shape at whole pixels; a country with
+    // none left has its ring to show where it is.
     const own = path.closest(`[fill="${COLOURS.country}"]`) !== null;
     const whole = wholePixels(d, own ? 0 : 1);
     if (whole === "") path.remove();

@@ -40,6 +40,7 @@ describe("the locator globe", () => {
 
   it("rings a country too small to see", () => {
     expect(svg("SGP").root.querySelector('[stroke="#ff8a5c"] circle')).not.toBeNull();
+    expect(svg("BEL").root.querySelector('[stroke="#ff8a5c"] circle')).not.toBeNull();
     expect(svg("GRC").root.querySelector('[stroke="#ff8a5c"] circle')).toBeNull();
   });
 

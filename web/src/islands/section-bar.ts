@@ -27,8 +27,10 @@ export function initSectionBar(): void {
     queued = false;
     const line = bar.getBoundingClientRect().bottom + 16;
     const tops = sections.map((s) => s!.getBoundingClientRect().top);
-    // Before the first section, nothing is marked.
-    const index = tops[0]! > line ? -1 : currentSection(tops, line);
+    // Before the first section, nothing is marked; at the end of the page, the last
+    // sections cannot scroll up to the bar, so the last one is.
+    const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
+    const index = end ? links.length - 1 : tops[0]! > line ? -1 : currentSection(tops, line);
     if (index === marked) return;
     links[marked]?.removeAttribute("aria-current");
     marked = index;

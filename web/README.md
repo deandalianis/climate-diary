@@ -72,7 +72,9 @@ when it has one.
 
 Each country page shows warming stripes, and the build writes them to
 `/stripes/<code>.svg` and `.png` ([../docs/design/warming-stripes.md](../docs/design/warming-stripes.md)).
-Their colours are with the map's in `src/lib/map/colour.ts`.
+Their colours are with the map's in `src/lib/map/colour.ts`. The build also writes each
+country's locator globe, `/locator/<code>.svg`, from the map's boundary file
+([../docs/design/country-pages.md](../docs/design/country-pages.md)).
 
 ## Search engines
 

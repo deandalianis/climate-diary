@@ -17,7 +17,7 @@ const { code } = Astro.props;
 const page = countryPage(dataSet(), code);
 const { name, stations, years, temperature, latest, notShown } = page;
 const description = temperature
-  ? `${name}: ${temperature.sentence}`
+  ? `${name}, ${temperature.source}: ${temperature.sentence}`
   : `Yearly climate records for ${name}.`;
 ---
 
@@ -64,8 +64,8 @@ const description = temperature
           <>
             {" "}
             It lists <span class="num">{stations}</span> weather{" "}
-            {stations === 1 ? "station" : "stations"} there, with too few years of records for a
-            country series.
+            {stations === 1 ? "station" : "stations"} there, but no measurement meets the rules for
+            a country series.
           </>
         )}
       </p>
@@ -121,6 +121,20 @@ const description = temperature
         </table>
       </div>
 
+      {page.notes.degreeDays && (
+        <p class="muted note">
+          Degree days are summed over NOAA's heating and cooling years and named by the year they
+          end in: in the northern hemisphere a heating year runs from July to June, in the southern
+          hemisphere a cooling year does.
+        </p>
+      )}
+      {page.notes.dayCounts && (
+        <p class="muted note">
+          Day counts use the thresholds of the United States; they are not the international ETCCDI
+          indices.
+        </p>
+      )}
+
       <section id="charts" aria-labelledby="charts-heading">
         <h2 id="charts-heading">Charts</h2>
         <p class="placeholder">Charts of every measurement, with decades and trends, come next.</p>
@@ -131,14 +145,17 @@ const description = temperature
   {notShown.length > 0 && (
     <>
       <h2 id="not-shown">Not shown</h2>
-      <p class="muted">A country series is shown from 30 years with enough stations.</p>
+      <p class="muted">
+        A country series needs a 1991–2020 baseline and at least 30 years with enough stations.
+      </p>
       <ul class="not-shown" aria-labelledby="not-shown">
         {notShown.map((row) => (
           <li>
             <span>{row.name}</span>
             <span class="muted">
               {STATUS_LABELS[row.status]}
-              {row.status === "not_enough_data" && (
+              {row.noBaseline && ": no 1991–2020 baseline"}
+              {row.status === "not_enough_data" && !row.noBaseline && (
                 <>
                   : <span class="num">{row.shownYears}</span>{" "}
                   {row.shownYears === 1 ? "year" : "years"}
@@ -227,6 +244,11 @@ const description = temperature
     font-weight: 500;
     text-transform: none;
     letter-spacing: 0;
+  }
+
+  .note {
+    max-width: 46rem;
+    font-size: 0.9rem;
   }
 
   .value {

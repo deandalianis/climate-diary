@@ -67,6 +67,12 @@ describe("trendText", () => {
     );
   });
 
+  it("gives more decimals where fewer would round a clear trend to zero", () => {
+    expect(withTrends([trend("since_1971", 0.04, 0.004, 0.076)])).toBe(
+      "Mean temperature warmed by about 0.040 °C per decade since 1971 (95 % interval 0.004 to 0.076).",
+    );
+  });
+
   it("says the set gives no trend for a series without any", () => {
     expect(withTrends([])).toBe("This data version gives no trend for this series.");
   });
@@ -100,8 +106,15 @@ describe("countryPage", () => {
   it("says why a series is not shown", () => {
     const page = countryPage(open(), "KEN");
     expect(page.notShown).toEqual([
-      { name: "Total precipitation", status: "not_enough_data", shownYears: 0 },
+      { name: "Total precipitation", status: "not_enough_data", shownYears: 0, noBaseline: false },
     ]);
+  });
+
+  it("says a series lacks a baseline rather than counting no years", () => {
+    const files = sampleFiles();
+    const entry = files["series/KEN.json"].measurements["precipitation.total"];
+    entry.reason[entry.reason.length - 1] = "no 1991–2020 baseline";
+    expect(countryPage(open(files), "KEN").notShown[0]?.noBaseline).toBe(true);
   });
 
   it("has a page without data for a country with no series", () => {
@@ -152,6 +165,8 @@ describe("countryPage", () => {
       "Shown from Weather stations (NOAA GSOY): Weather stations (NOAA GHCN-Monthly) has only " +
         "12 shown years here, too few for a series.",
     );
+    entry.primary_missing.shown_years = 1;
+    expect(countryPage(open(files), "GRC").temperature?.note).toMatch(/only 1 shown year here/);
   });
 
   it("gives the change between the two normals", () => {

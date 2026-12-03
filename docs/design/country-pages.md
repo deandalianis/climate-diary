@@ -38,7 +38,12 @@ In this order, all rendered at build time:
    with its unit, the anomaly against 1991–2020 where the series has one, the stations
    behind that year and the source.
 4. **Charts:** an empty section, `#charts`, for CLIMATEDIARY-23.
-5. **Not shown:** the measurements without a series, each with its status.
+5. **Not shown:** the measurements without a series, each with its status, and either its
+   number of shown years or, where the series has no 1991–2020 baseline (which leaves every
+   year unshown), that.
+
+Under the latest values, a note says how degree days are summed (heating and cooling years,
+named by the year they end in) and that day counts use United States thresholds.
 
 A page with nothing shown says "Not enough data", with the station count, in place of
 sections 2 to 4.
@@ -46,7 +51,8 @@ sections 2 to 4.
 ### The trend sentence
 
 The wording follows the methodology ("Decades and trends"). Rates and bounds are formatted
-with the measurement's anomaly decimals; they are the pipeline's.
+with the measurement's anomaly decimals, or its trend decimals where fewer would round one
+of them to zero; they are the pipeline's.
 
 | The set holds | Sentence |
 |---|---|
@@ -68,6 +74,8 @@ linked measurement (mean temperature where the map has it), within the map's yea
 
 - **Flags.** None: they add nothing to the data, and bundling a set can come later without
   touching the pages' structure.
+- **Day-count thresholds in both units** (methodology): the measurement names hold only
+  one; the other would have to come from the pipeline.
 - **Station lists** for countries without enough data (methodology, "When a country-year is
   shown"): the set's JSON has only the count; the list is in `stations.parquet`.
 - **Charts, decades and comparison lines:** CLIMATEDIARY-23.

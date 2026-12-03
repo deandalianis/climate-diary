@@ -32,12 +32,15 @@ export function trendText(entry: SeriesEntry, measurement: Measurement): string 
   const record = entry.trends.find((t) => t.period === "record");
   if (!since && !record) return "This data version gives no trend for this series.";
 
-  const digits = measurement.anomaly_decimals ?? measurement.decimals;
+  const usual = measurement.anomaly_decimals ?? measurement.decimals;
   const unit = entry.anomaly_unit ?? entry.unit;
   const name = measurement.name;
   const sentence = (trend: SeriesEntry["trends"][number], when: string): string | null => {
     const { rate, rate_low: low, rate_high: high } = trend;
     if (rate === null || low === null || high === null) return null;
+    // A small trend takes the pipeline's trend decimals, so no number rounds away to zero.
+    const lost = [rate, low, high].some((n) => n !== 0 && Number(n.toFixed(usual)) === 0);
+    const digits = lost ? (measurement.trend_decimals ?? usual) : usual;
     if (low <= 0 && high >= 0) {
       return (
         `No clear trend in ${name.toLowerCase()} ${when} (95 % interval ` +
@@ -97,7 +100,8 @@ function sourceNote(entry: SeriesEntry, sources: Manifest["sources"]): string | 
   const primary = sourceLabel(missing.source, sources);
   return missing.reason
     ? `Shown from ${shown}: ${primary} has no series here (${missing.reason}).`
-    : `Shown from ${shown}: ${primary} has only ${missing.shown_years} shown years here, ` +
+    : `Shown from ${shown}: ${primary} has only ${missing.shown_years} shown ` +
+        `${missing.shown_years === 1 ? "year" : "years"} here, ` +
         "too few for a series.";
 }
 
@@ -125,6 +129,8 @@ export interface NotShown {
   name: string;
   status: Exclude<Status, "shown">;
   shownYears: number;
+  /** The series has no 1991–2020 baseline, so none of its years can be shown. */
+  noBaseline: boolean;
 }
 
 export interface CountryPage {
@@ -141,6 +147,8 @@ export interface CountryPage {
   /** Why there is no mean temperature series, when the set lists one that is not shown. */
   temperatureMissing: Exclude<Status, "shown"> | null;
   latest: LatestValue[];
+  /** Whether the latest values hold degree days or day counts, which need a note. */
+  notes: { degreeDays: boolean; dayCounts: boolean };
   notShown: NotShown[];
   /** The map at this country; `null` for a region, which the map does not draw. */
   mapHref: string | null;
@@ -201,6 +209,7 @@ export function countryPage(data: DataSet, code: string): CountryPage {
         name: measurement.name,
         status: index.status,
         shownYears: index.shown_years,
+        noBaseline: series[id]?.reason?.includes("no 1991–2020 baseline") ?? false,
       });
       if (id === DEFAULT_MEASUREMENT) temperatureMissing = index.status;
       continue;
@@ -252,6 +261,10 @@ export function countryPage(data: DataSet, code: string): CountryPage {
     temperature,
     temperatureMissing,
     latest,
+    notes: {
+      degreeDays: latest.some((r) => r.id.startsWith("degree_days.")),
+      dayCounts: latest.some((r) => r.id.startsWith("days.")),
+    },
     notShown,
     mapHref: country.kind === "country" ? mapHref(data, code, latest) : null,
   };

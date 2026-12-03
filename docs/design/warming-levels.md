@@ -176,14 +176,14 @@ scenario values").
 
 ## First run
 
-On 2026-12-03 the run read 138 files (about 57 GB, one at a time) in about 2½ hours of
-downloading. All 29 models reach +1.5, +2 and +3 °C; 21 reach +4 °C. 244 countries have
-values; Antarctica, Western Sahara, the Falkland Islands, South Georgia and Ireland have
-none, because the scenario table gives them no offset. Against the research note's
-table (CCKP's anomaly against 1995–2014) the medians for Greece, Argentina, Chad, Norway
-and India agree within 0.15 °C. The 10th and 90th percentiles mostly agree within 0.2 °C;
-Norway's 90th percentile is up to 0.47 °C higher, as expected from 29 models instead of
-the research's 20, which add more spread in the Arctic.
+On 2026-12-03 the run read 138 files (about 57 GB, one at a time) in about 4½ hours of
+downloading, resumed once from the cache. All 29 models reach +1.5, +2 and +3 °C; 21 reach
++4 °C. 244 countries have values; Antarctica, Western Sahara, the Falkland Islands, South
+Georgia and Ireland have none, because the scenario table has no row for them. Against
+the research note's table (CCKP's anomaly against 1995–2014) the medians for Greece,
+Argentina, Chad, Norway and India agree within 0.15 °C. The 10th and 90th percentiles
+mostly agree within 0.2 °C; Norway's 90th percentile is up to 0.47 °C higher, as expected
+from 29 models instead of the research's 20, which add more spread in the Arctic.
 
 ## Credit
 

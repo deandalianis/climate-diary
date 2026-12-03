@@ -32,7 +32,7 @@ Homogenised mean temperature comes from NOAA NCEI's Global Historical Climatolog
 Monthly, version 4, adjusted. NCEI states no licence for it and asks for this citation:
 
 > Menne, Matthew J.; Gleason, Byron E.; Lawrimore, Jay; Rennie, Jared; Williams, Claude N.
-> (2017). Global Historical Climatology Network - Monthly Temperature [subset used]. NOAA
+> (2017). Global Historical Climatology Network - Monthly Temperature, mean temperature, adjusted (QCF), version 4. NOAA
 > National Centers for Environmental Information.
 > [doi:10.7289/V5XW4GTH](https://doi.org/10.7289/V5XW4GTH)
 

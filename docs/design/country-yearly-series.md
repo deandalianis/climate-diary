@@ -123,7 +123,7 @@ baseline. Otherwise `reason` says why, the first that applies:
 
 | Column | Type | Meaning |
 |---|---|---|
-| `source` | string | `gsoy` |
+| `source` | string | The station source, `gsoy` or `ghcnm` |
 | `country` | string | ISO 3166-1 alpha-3 |
 | `measurement` | string | Measurement ID |
 | `year` | int16 | Year |

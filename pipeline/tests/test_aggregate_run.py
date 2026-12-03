@@ -135,6 +135,14 @@ def test_inputs_must_come_from_one_source_run(tmp_path: Path) -> None:
         run(tmp_path)
 
 
+def test_a_source_the_inventory_does_not_have_asks_for_assign(data: Path) -> None:
+    report = json.loads((data / "stations-report.json").read_text("utf-8"))
+    report["inputs"] = {"other": report["inputs"]["gsoy"]}
+    (data / "stations-report.json").write_text(json.dumps(report), encoding="utf-8")
+    with pytest.raises(AggregateError, match="has no gsoy stations; run `climate-diary assign`"):
+        run(data)
+
+
 def test_missing_report(data: Path) -> None:
     (data / "stations-report.json").unlink()
     with pytest.raises(AggregateError, match="climate-diary assign"):

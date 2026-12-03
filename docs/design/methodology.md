@@ -213,7 +213,8 @@ puts accuracy first:
   licence and asks for a citation), goes through exactly the same steps as GSOY
   (normals, anomalies, boxes, coverage, trends). It passed the three-country comparison
   ([results](../research/2026-12-03-country-series-comparison.md)) and is primary for
-  mean temperature; GSOY's mean temperature is the comparison line. Which months and
+  mean temperature; GSOY's mean temperature is the comparison line. The licences of data
+  inside both are CLIMATEDIARY-52. Which months and
   years of it count is in [the GHCN-Monthly adapter](ghcnm.md). The test showed that
   unadjusted station changes, not the averaging, cause the largest errors (Argentina).
 - **Where the primary station source has fewer than 30 shown years and the next one has
@@ -300,7 +301,9 @@ so it does not take the place of the station series where that series stands up.
 **How the two compare** (the run of 3 December 2026: GSOY archive of 28 November 2026,
 ERA5 1950–2025), for the reference countries. Years compared are those where both have a
 value, shown or not, each series with its own mean over them removed; trends are since
-1971, ending in the last year shown anywhere (2025), as in "Decades and trends":
+1971, ending in the last year shown anywhere (2025), as in "Decades and trends". The
+stations here are the GSOY series; comparing ERA5 with the primary source is
+CLIMATEDIARY-58:
 
 | Country | Years compared | Correlation | RMS difference (°C) | Trend since 1971, stations (°C/decade) | Trend since 1971, ERA5 (°C/decade) |
 |---|---|---|---|---|---|
@@ -309,7 +312,7 @@ value, shown or not, each series with its own mean over them removed; trends are
 | Chad | 25 (1950–1977) | 0.57 | 0.41 | not enough data | +0.35 (+0.28 to +0.42) |
 
 ERA5 follows the stations closely where they are many and stable, and gives Argentina and
-Chad a trend their stations cannot; over its window to 2025, each ERA5 trend is within the
+Chad a trend their GSOY stations cannot; over its window to 2025, each ERA5 trend is within the
 two intervals of Berkeley Earth's for 1971–2020 (above). Over all 134 countries that have both series, the
 median correlation is 0.89 and the median RMS difference 0.24 °C (0.97 and 0.21 °C over
 the shown years of the 47 countries with at least 10). The pipeline writes these numbers

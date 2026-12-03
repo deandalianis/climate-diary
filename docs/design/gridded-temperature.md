@@ -138,6 +138,9 @@ temperature series and an ERA5 series it writes:
   ([the ERA5 series](country-trends.md#the-era5-series)). The two **differ** when they are
   further apart than the sum of their half-intervals.
 
+GHCN-Monthly has since become the primary source of mean temperature (CLIMATEDIARY-51);
+comparing ERA5 with it is CLIMATEDIARY-58, and until then the station series here is GSOY.
+
 The three reference countries come first. On the first real run (the GSOY archive of
 28 November 2026, ERA5 1950–2025; trend window 1971–2025), over every year with a value:
 

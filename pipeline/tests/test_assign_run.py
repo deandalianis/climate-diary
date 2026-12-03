@@ -87,6 +87,7 @@ def test_run_writes_the_inventory_boundaries_and_report(out: Path, tmp_path: Pat
     written = json.loads((out / "stations-report.json").read_text("utf-8"))
     assert written["counts"]["unassigned"] == 1
     assert written["unassigned"][0]["station"] == "SPXXXXXXXXX"
+    assert [entry["source"] for entry in written["coordinates_corrected"]] == ["gsoy"]
     assert written["boundary_pieces"] == [{"feature": "X", "owner": None, "km2": 1}]
     assert set(written["outputs"]) == {"stations.parquet", "boundaries.geojson"}
     assert written["inputs"]["gsoy"]["status"] == "complete"

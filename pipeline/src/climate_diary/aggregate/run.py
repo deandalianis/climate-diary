@@ -90,7 +90,12 @@ def check_inputs(data_dir: Path, source: str) -> dict[str, object]:
             },
         }
         observations = quality_report["input"]["sha256"]
-        assigned_from = stations_report["inputs"][source]["files"][f"{source}-observations.parquet"]
+        assigned = stations_report["inputs"]
+        if source not in assigned:
+            raise AggregateError(
+                f"{INVENTORY} has no {source} stations; run `climate-diary assign` again"
+            )
+        assigned_from = assigned[source]["files"][f"{source}-observations.parquet"]
         status = quality_report["input"]["status"]
     except (KeyError, TypeError) as error:
         raise AggregateError(f"a run report in {data_dir} has an unexpected layout") from error

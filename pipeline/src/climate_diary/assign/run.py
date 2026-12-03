@@ -177,6 +177,7 @@ def inventory_report(inventory: pl.DataFrame, countries: Sequence[Country]) -> d
         ],
         "coordinates_corrected": [
             {
+                "source": r["source"],
                 "station": r["station"],
                 "name": r["name"],
                 "flipped": r["coordinates_corrected"],
@@ -188,6 +189,7 @@ def inventory_report(inventory: pl.DataFrame, countries: Sequence[Country]) -> d
         ],
         "offshore": [
             {
+                "source": r["source"],
                 "station": r["station"],
                 "name": r["name"],
                 "country": r["country_iso3"],
@@ -197,6 +199,7 @@ def inventory_report(inventory: pl.DataFrame, countries: Sequence[Country]) -> d
         ],
         "review": [
             {
+                "source": r["source"],
                 "station": r["station"],
                 "name": r["name"],
                 "country": r["country_iso3"],

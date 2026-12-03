@@ -155,9 +155,12 @@ percentile:
 offset) and citation (likewise); the station sources read and every yearly table's SHA-256
 (`inputs`); the number of countries per offset series (`offset_sources`); each answer's
 path, SHA-256 and time fetched (`files`); the date fetched (empty with `--files`); counts;
-the countries without a projection; and the table's SHA-256 (`outputs`). As in the other stages, the new table and
-report are written to temporary files first; the old report is then removed, and the new
-one moved in last.
+the countries without a projection, each with the series looked at and why it gave no
+offset (and ERA5's reason too where ERA5 was tried in its place and also fell short); the
+countries whose offset ERA5 gave in place of a short station series
+(`era5_offset_in_place_of_station_series`, whether or not CCKP has them); and the table's
+SHA-256 (`outputs`). As in the other stages, the new table and report are written to
+temporary files first; the old report is then removed, and the new one moved in last.
 
 ## First run
 

@@ -307,6 +307,30 @@ def test_an_era5_series_without_a_baseline_gives_no_offset() -> None:
     assert without == {"AAA": {"series": "cckp_era5", "reason": cmip6.NO_SHOWN, "shown_years": 0}}
 
 
+def test_no_offset_where_era5_also_has_too_few_years() -> None:
+    gridded = span("AAA", 1950, 2025, 0.4, "cckp_era5", hidden=tuple(range(1995, 2002)))
+
+    found, without, era5_in_place = cmip6.headline_offsets(
+        {
+            "ghcnm": pl.DataFrame(
+                span("AAA", 1950, 2014, 0.0, "ghcnm", hidden=tuple(range(1995, 2002)))
+            )
+        },
+        pl.DataFrame(gridded),
+    )
+
+    assert found == {}
+    assert era5_in_place == {}
+    assert without == {
+        "AAA": {
+            "series": "ghcnm",
+            "reason": cmip6.TOO_FEW,
+            "shown_years": 13,
+            "era5": {"reason": cmip6.TOO_FEW, "shown_years": 13},
+        }
+    }
+
+
 def test_the_offset_series_is_the_one_publish_shows() -> None:
     stations, gridded = headline_case()
     series = pl.DataFrame(

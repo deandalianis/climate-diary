@@ -117,6 +117,7 @@ def headline_offsets(
     found: dict[str, Offset] = {}
     without: dict[str, dict[str, object]] = {}
     era5_in_place: dict[str, dict[str, object]] = {}
+    era5_offset, era5_why = by_source[ERA5_SOURCE]
     for country in sorted(shown.keys() | gridded):
         counts = shown.get(country, {})
         source = headline_source(MEASUREMENT, counts)
@@ -127,16 +128,17 @@ def headline_offsets(
                 else next(name for name in station_order(MEASUREMENT) if name in counts)
             )
         offset, why = by_source[source]
-        era5_offset = by_source[ERA5_SOURCE][0]
         if country in offset:
             found[country] = Offset(*offset[country], source)
         elif source != ERA5_SOURCE and country in era5_offset:
-            # Too little of the station series in CCKP's baseline: ERA5 stands in (Dean,
-            # CLIMATEDIARY-77).
+            # The station series has too few shown years in 1995-2014: ERA5 stands in
+            # (Dean, CLIMATEDIARY-77).
             found[country] = Offset(*era5_offset[country], ERA5_SOURCE)
             era5_in_place[country] = {"series": source, **why[country]}
         else:
             without[country] = {"series": source, **why[country]}
+            if source != ERA5_SOURCE and country in era5_why:
+                without[country]["era5"] = era5_why[country]  # tried in its place
     return found, without, era5_in_place
 
 
@@ -334,8 +336,7 @@ def run(
         ],
         "countries_not_in_cckp": sorted(found.keys() - covered),
         "era5_offset_in_place_of_station_series": [
-            {"country": country, **era5_in_place[country]}
-            for country in sorted(covered & era5_in_place.keys())
+            {"country": country, **era5_in_place[country]} for country in sorted(era5_in_place)
         ],
     }
     return _write(data_dir, table, report)

@@ -1,14 +1,21 @@
-// The social preview images (docs/design/structured-data.md, "Preview images"), as SVG.
-// Words, numbers and bars are the output set's; nothing about the climate is computed here
+// The social preview images (docs/design/structured-data.md, "Preview images"), as SVG, in
+// the night scene of docs/design/visual-design.md whatever the visitor's theme. Words,
+// numbers and colours are the output set's; nothing about the climate is computed here
 // beyond placing them.
 import { countryPage, type SeriesEntry } from "./country";
+import { isSample, type DataSet } from "./data/load";
+import { mapStateOptions } from "./data/site";
+import { ERA5 } from "./era5";
 import { inSentence } from "./format";
 import { MARK_INSET, markSvg, WORDMARK } from "./logo";
-import { isSample, type DataSet } from "./data/load";
+import { colourStops, MAP_COLOURS, scaleFor, stripeColour } from "./map/colour";
+import { legendFor, type Legend } from "./map/legend";
+import { globeSvg, type GlobeFill } from "./og-globe";
 import { countryImagePath, SITE_IMAGE_PATH } from "./paths";
-import { FONT_FAMILY, textWidth, xml } from "./png";
+import { FONT_FAMILY, textWidth, xml, type Weight } from "./png";
 import { homeMeta, SITE_NAME, siteUrl } from "./seo";
-import { commercialUseOf } from "./stripes/model";
+import { BASELINE, commercialUseOf, CONCEPT_AUTHOR, CONCEPT_URL } from "./stripes/model";
+import { valueIn } from "./years";
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
@@ -21,18 +28,46 @@ export interface PreviewImage {
 
 const MARGIN = 64;
 const INNER = OG_WIDTH - 2 * MARGIN;
-const COLOURS = {
-  background: "#f8f6f1",
-  text: "#1b2129",
-  muted: "#5a6470",
-  accent: "#b3401d",
-  // The charts' warmer and colder (src/styles/chart.css, light theme).
-  warmer: "#b2182b",
-  colder: "#2166ac",
-  axis: "#5a6470",
+/** The night tokens of src/styles/global.css, which an image cannot read. */
+export const NIGHT = {
+  background: "#070b10",
+  spaceCentre: "#0d1826",
+  spaceEdge: "#04070b",
+  panel: "#0c1219",
+  line: "#ffffff",
+  lineOpacity: 0.12,
+  text: "#eef2f6",
+  muted: "#93a1b0",
+  accent: "#ff8a5c",
 } as const;
+/** The band a country's stripes fill, and where they start to fade into the page. */
+export const BAND = { top: 96, fade: 186, covered: 292, bottom: 398 } as const;
+const GLOBE = { x: 902, y: 272, r: 252 } as const;
+/** The home page's column of words beside the globe. */
+const COLUMN = 520;
+const STARS: readonly [x: number, y: number, r: number][] = [
+  [590, 38, 1.2],
+  [622, 214, 0.8],
+  [575, 452, 1],
+  [655, 96, 0.7],
+  [1165, 58, 1.1],
+  [1182, 260, 0.8],
+  [1140, 392, 1.3],
+  [600, 505, 0.7],
+  [488, 40, 0.9],
+  [352, 118, 0.7],
+  [540, 330, 0.8],
+  [1096, 22, 0.7],
+  [250, 28, 0.9],
+  [38, 244, 0.8],
+  [30, 450, 1],
+  [610, 142, 1],
+  [1178, 486, 0.9],
+  [420, 400, 0.7],
+];
 const SAMPLE_MARK = "Sample data: made up, not climate records";
 const NOT_COMMERCIAL = "Not for commercial use";
+const BOUNDARY_CREDIT = "Country shapes: Natural Earth.";
 
 export interface Years {
   first: number;
@@ -41,23 +76,38 @@ export interface Years {
   values: (number | null)[];
 }
 
-/** Bars of each year's anomaly, or, for a series without anomalies, a line of its values. */
-export type Graphic = Years & {
-  kind: "bars" | "line";
+/** A stripe per year's anomaly, or, for a series without anomalies, a line of its values. */
+export type SeriesGraphic = Years & {
+  kind: "stripes" | "line";
   /** The measurement drawn. */
   of: string;
 };
+
+/** The globe of the home page's image: one year of the measurement the map opens on. */
+export interface GlobeGraphic {
+  kind: "globe";
+  /** The measurement drawn. */
+  of: string;
+  year: number;
+  /** The countries of the map file, by code. */
+  fills: Record<string, GlobeFill>;
+  legend: Legend;
+  /** The colours of the legend's bar, low to high. */
+  ramp: readonly string[];
+}
+
+export type Graphic = SeriesGraphic | GlobeGraphic;
 
 export interface Card {
   title: string;
   /** What the headline is of. */
   label: string | null;
   headline: string | null;
-  /** Lines of further text, where there is no graphic. */
+  /** Lines of further text, on the home page's image. */
   text: string | null;
   graphic: Graphic | null;
   caption: string | null;
-  /** The credit of the drawn values' source, as the manifest words it. */
+  /** The credits of the drawn values' sources, as the manifest words them. */
   notice: string | null;
   /** False where the drawn values may not be used commercially. */
   commercialUse: boolean;
@@ -69,23 +119,23 @@ const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(
 const withVersion = (data: DataSet, path: string) => `${path}?v=${data.manifest.data_version}`;
 
 /**
- * The shown years of a series as its picture draws them: bars of anomalies where `bars`
- * and the series has them, else a line of its values.
+ * The shown years of a series as its picture draws them: stripes of anomalies where
+ * `stripes` and the series has them, else a line of its values.
  */
 function yearly(
   entry: SeriesEntry,
   shown: { first: number; last: number },
-  bars: boolean,
+  stripes: boolean,
   of: string,
-): Graphic {
+): SeriesGraphic {
   const pick = (values: readonly (number | null)[] | null | undefined) =>
     Array.from(
       { length: shown.last - shown.first + 1 },
       (_, i) => values?.[shown.first - entry.first_year + i] ?? null,
     );
   const anomalies = pick(entry.anomaly);
-  return bars && anomalies.some((v) => v !== null)
-    ? { ...shown, of, kind: "bars", values: anomalies }
+  return stripes && entry.anomaly_unit === "°C" && anomalies.some((v) => v !== null)
+    ? { ...shown, of, kind: "stripes", values: anomalies }
     : { ...shown, of, kind: "line", values: pick(entry.value) };
 }
 
@@ -115,8 +165,8 @@ export function countryCard(data: DataSet, code: string): Card {
       : null;
   const graphic = shown && yearly(entry, shown, temperature !== null, row.name);
   const drawn =
-    graphic?.kind === "bars"
-      ? "Each year against the 1991–2020 mean."
+    graphic?.kind === "stripes"
+      ? `One stripe per year against the ${BASELINE} mean.`
       : `Line: ${row.name}, one value per year.`;
   const terms = {
     graphic,
@@ -167,65 +217,124 @@ function sourceNotice(data: DataSet, id: string): string {
     .join(" ");
 }
 
+/**
+ * The latest year of the measurement the map opens on: every country of its map file in
+ * the night map's colour, with the credits of the sources whose values are coloured.
+ */
 export function siteCard(data: DataSet): Card {
   const { title, description } = homeMeta(data);
+  const { spans, defaultMeasurement: id } = mapStateOptions(data);
+  const year = spans[id]!.last;
+  const file = data.map(id)!;
+  const measurement = data.measurements()[id]!;
+  const scale = scaleFor(id, file.anomaly_unit, "anomaly");
+  const stops = colourStops(scale, true);
+  const sources = new Set<string>();
+  const fills: Record<string, GlobeFill> = {};
+  for (const [code, entry] of Object.entries(file.countries)) {
+    const value = valueIn(entry[scale.field], file.first_year!, year);
+    const reanalysis = entry.source === ERA5;
+    fills[code] = { colour: value === null ? null : colourAt(stops, value), reanalysis };
+    if (value !== null) sources.add(entry.source);
+  }
+  const drawn = [...sources].sort();
+  const legend = legendFor(scale, { ...measurement, reanalysis: sources.has(ERA5) });
   return {
-    title: SITE_NAME,
+    title,
     label: null,
-    headline: title,
+    headline: null,
     text: description,
-    graphic: null,
+    graphic: {
+      kind: "globe",
+      of: measurement.name,
+      year,
+      fills,
+      legend,
+      ramp: stops.map(([, colour]) => colour),
+    },
     caption: null,
-    notice: null,
-    commercialUse: true,
+    notice: [...drawn.map((source) => sourceNotice(data, source)), BOUNDARY_CREDIT].join(" "),
+    commercialUse: drawn.every((source) =>
+      commercialUseOf(data.manifest, `map/${id}.json`, source),
+    ),
     sample: isSample(data.manifest),
   };
+}
+
+/** The colour of a value on a scale's stops, blended as the map blends them. */
+export function colourAt(stops: readonly [number, string][], value: number): string {
+  const next = stops.findIndex(([at]) => at >= value);
+  if (next === 0) return stops[0]![1];
+  if (next < 0) return stops.at(-1)![1];
+  const [low, from] = stops[next - 1]!;
+  const [high, to] = stops[next]!;
+  const share = (value - low) / (high - low);
+  const channel = (colour: string, i: number) => parseInt(colour.slice(1 + 2 * i, 3 + 2 * i), 16);
+  const mixed = [0, 1, 2].map((i) =>
+    Math.round(channel(from, i) + (channel(to, i) - channel(from, i)) * share)
+      .toString(16)
+      .padStart(2, "0"),
+  );
+  return `#${mixed.join("")}`;
 }
 
 /** The preview image a country page names. */
 export function countryImage(data: DataSet, code: string): PreviewImage {
   const card = countryCard(data, code);
   const said = [card.label, card.headline].filter(Boolean).join(": ");
-  const graphic = card.graphic
-    ? card.graphic.kind === "bars"
-      ? " Bars show each year against the 1991–2020 mean."
-      : ` A line shows ${inSentence(card.graphic.of)}, year by year.`
-    : "";
-  const terms = card.commercialUse ? "" : ` ${NOT_COMMERCIAL}.`;
-  const sample = card.sample ? ` ${SAMPLE_MARK}.` : "";
   return {
     path: withVersion(data, countryImagePath(code)),
-    alt: `${card.title}. ${said}.${graphic}${terms}${sample}`,
+    alt: `${card.title}. ${said}.${graphicAlt(card.graphic)}${marksAlt(card)}`,
   };
 }
 
 /** The preview image of every other page. */
 export function siteImage(data: DataSet): PreviewImage {
   const card = siteCard(data);
-  const sample = card.sample ? ` ${SAMPLE_MARK}.` : "";
   return {
     path: withVersion(data, SITE_IMAGE_PATH),
-    alt: `${SITE_NAME}: ${card.headline}.${sample}`,
+    alt: `${SITE_NAME}: ${card.title}.${graphicAlt(card.graphic)}${marksAlt(card)}`,
   };
+}
+
+function graphicAlt(graphic: Graphic | null): string {
+  switch (graphic?.kind) {
+    case "stripes":
+      return ` A stripe per year shows its difference from the ${BASELINE} mean, blue below and red above.`;
+    case "line":
+      return ` A line shows ${inSentence(graphic.of)}, year by year.`;
+    case "globe":
+      return ` A globe coloured by each country's ${inSentence(graphic.of)} in ${graphic.year}.`;
+    default:
+      return "";
+  }
+}
+
+function marksAlt(card: Card): string {
+  const terms = card.commercialUse ? "" : ` ${NOT_COMMERCIAL}.`;
+  return card.sample ? `${terms} ${SAMPLE_MARK}.` : terms;
 }
 
 interface Line {
   y: number;
   size: number;
-  weight?: 400 | 700;
+  weight?: Weight;
   fill?: string;
   x?: number;
-  anchor?: "end";
+  anchor?: "middle" | "end";
+  /** Letter spacing, in em. */
+  tracking?: number;
 }
 
 function line(
   text: string,
-  { y, size, weight = 400, fill = COLOURS.text, x = MARGIN, anchor }: Line,
+  { y, size, weight = 400, fill = NIGHT.text, x = MARGIN, anchor, tracking }: Line,
 ) {
   const end = anchor ? ` text-anchor="${anchor}"` : "";
+  const spaced = tracking ? ` letter-spacing="${Number((tracking * size).toFixed(2))}"` : "";
   return (
-    `<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${fill}"${end}>` +
-    `${xml(text)}</text>`
+    `<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${fill}"` +
+    `${end}${spaced}>${xml(text)}</text>`
   );
 }
 
@@ -238,12 +347,18 @@ function fitted(text: string, options: Line, width = INNER): string {
 }
 
 /** Words put into at most `most` lines of the width; the last line takes what is left. */
-export function wrap(text: string, size: number, most: number, width = INNER): string[] {
+export function wrap(
+  text: string,
+  size: number,
+  most: number,
+  width = INNER,
+  weight: Weight = 400,
+): string[] {
   const lines: string[] = [];
   for (const word of text.split(" ")) {
     const current = lines.at(-1);
     const joined = current === undefined ? word : `${current} ${word}`;
-    if (current !== undefined && textWidth(joined, size, 400) <= width)
+    if (current !== undefined && textWidth(joined, size, weight) <= width)
       lines[lines.length - 1] = joined;
     else if (lines.length < most) lines.push(word);
     else lines[lines.length - 1] = joined;
@@ -251,27 +366,46 @@ export function wrap(text: string, size: number, most: number, width = INNER): s
   return lines;
 }
 
-/** A bar per shown year, up or down from the line of the 1991–2020 mean. */
-export function barsSvg(bars: Years, x: number, y: number, width: number, height: number): string {
-  const shown = bars.values.filter((v): v is number => v !== null);
-  const top = Math.max(0, ...shown);
-  const bottom = Math.min(0, ...shown);
-  const scale = top === bottom ? 0 : height / (top - bottom);
-  const zero = y + top * scale;
-  const step = width / bars.values.length;
-  const n = (value: number) => Number(value.toFixed(2));
-  const rects = bars.values.map((value, i) => {
-    if (value === null) return "";
-    const size = Math.abs(value) * scale;
-    return (
-      `<rect data-year="${bars.first + i}" x="${n(x + i * step)}" ` +
-      `y="${n(value > 0 ? zero - size : zero)}" width="${n(step * 0.8)}" height="${n(size)}" ` +
-      `fill="${value > 0 ? COLOURS.warmer : COLOURS.colder}"/>`
-    );
-  });
+const n = (value: number) => Number(value.toFixed(2));
+
+/** A stripe per shown year, in the warming stripes' colours; a year not shown is hatched. */
+export function stripesBandSvg(
+  stripes: Years,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): string {
+  const count = stripes.values.length;
+  const edge = (i: number) => x + Math.round((i * width) / count);
+  const { hatchBase, hatchLine } = MAP_COLOURS.dark;
+  const rects = stripes.values.map(
+    (value, i) =>
+      `<rect data-year="${stripes.first + i}" x="${edge(i)}" y="${y}" ` +
+      `width="${edge(i + 1) - edge(i)}" height="${height}" ` +
+      `fill="${value === null ? "url(#gap)" : stripeColour(value)}"/>`,
+  );
   return (
-    rects.join("") +
-    `<rect x="${x}" y="${n(zero - 0.75)}" width="${width}" height="1.5" fill="${COLOURS.axis}"/>`
+    `<defs><pattern id="gap" width="12" height="12" patternUnits="userSpaceOnUse" ` +
+    `patternTransform="rotate(45)"><rect width="12" height="12" fill="${hatchBase}"/>` +
+    `<rect width="4" height="12" fill="${hatchLine}"/></pattern></defs>` +
+    `<g shape-rendering="crispEdges">${rects.join("")}</g>`
+  );
+}
+
+/** The page colour laid over the stripes' lower part, as on a country page's top. */
+function fadeSvg(): string {
+  const height = BAND.bottom - BAND.top;
+  const stop = (y: number, opacity: number) =>
+    `<stop offset="${n((y - BAND.top) / height)}" stop-color="${NIGHT.background}" ` +
+    `stop-opacity="${opacity}"/>`;
+  return (
+    `<defs><linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">` +
+    stop(BAND.fade, 0) +
+    stop(BAND.covered, 0.86) +
+    stop(BAND.bottom, 1) +
+    `</linearGradient></defs>` +
+    `<rect y="${BAND.top}" width="${OG_WIDTH}" height="${height + 1}" fill="url(#fade)"/>`
   );
 }
 
@@ -281,7 +415,6 @@ export function lineSvg(line: Years, x: number, y: number, width: number, height
   const low = Math.min(...shown);
   const range = Math.max(...shown) - low;
   const step = width / line.values.length;
-  const n = (value: number) => Number(value.toFixed(2));
   let open = false;
   const path = line.values.map((value, i) => {
     if (value === null) {
@@ -294,7 +427,7 @@ export function lineSvg(line: Years, x: number, y: number, width: number, height
     return command;
   });
   return (
-    `<path d="${path.join("")}" fill="none" stroke="${COLOURS.text}" stroke-width="4" ` +
+    `<path d="${path.join("")}" fill="none" stroke="${NIGHT.text}" stroke-width="4" ` +
     `stroke-linecap="round" stroke-linejoin="round"/>`
   );
 }
@@ -304,56 +437,139 @@ export function lineSvg(line: Years, x: number, y: number, width: number, height
  * wordmark (scripts/logo.mjs), with the mark's cover on the margin.
  */
 function brand(): string[] {
-  const n = (value: number) => Number(value.toFixed(2));
   const size = 28;
   const mark = (size * 32) / WORDMARK.size;
   const x = MARGIN - mark * MARK_INSET;
-  const baseline = 70;
+  const baseline = 62;
   const y = baseline - (mark * WORDMARK.baseline) / 32;
   return [
-    markSvg(`x="${n(x)}" y="${n(y)}" width="${n(mark)}" height="${n(mark)}"`, COLOURS.text),
-    line(SITE_NAME, { x: n(x + (mark * WORDMARK.x) / 32), y: baseline, size, weight: 700 }),
+    markSvg(`x="${n(x)}" y="${n(y)}" width="${n(mark)}" height="${n(mark)}"`, NIGHT.text),
+    line(SITE_NAME, {
+      x: n(x + (mark * WORDMARK.x) / 32),
+      y: baseline,
+      size,
+      weight: 700,
+      tracking: WORDMARK.tracking / WORDMARK.size,
+    }),
   ];
 }
 
-/** The SVG of a card, 1200×630. `site` and `version` are named in its foot. */
-export function cardSvg(card: Card, site: URL | undefined, version: string): string {
-  const parts = [`<rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="${COLOURS.background}"/>`];
-  parts.push(`<rect width="${OG_WIDTH}" height="10" fill="${COLOURS.accent}"/>`);
+/** A country's name and figures under its stripes, or under the line of its values. */
+function countryParts(card: Card): string[] {
+  const parts = [`<rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="${NIGHT.background}"/>`];
+  if (card.graphic?.kind === "stripes") {
+    parts.push(
+      stripesBandSvg(card.graphic, 0, BAND.top, OG_WIDTH, BAND.bottom - BAND.top),
+      fadeSvg(),
+    );
+  } else if (card.graphic?.kind === "line") {
+    parts.push(lineSvg(card.graphic, MARGIN, 118, INNER, 144));
+  }
   parts.push(...brand());
   if (card.sample) {
     parts.push(
       line(SAMPLE_MARK, {
         x: OG_WIDTH - MARGIN,
-        y: 70,
+        y: 62,
         size: 24,
-        weight: 700,
-        fill: COLOURS.accent,
+        weight: 600,
+        fill: NIGHT.accent,
         anchor: "end",
       }),
     );
   }
-  parts.push(fitted(card.title, { y: 164, size: 76, weight: 700 }));
-  if (card.label) parts.push(fitted(card.label, { y: 218, size: 30, fill: COLOURS.muted }));
+  // The name in the hero's type (visual-design.md, "Type").
+  parts.push(fitted(card.title, { y: 368, size: 96, weight: 800, tracking: -0.045 }));
+  if (card.label) parts.push(fitted(card.label, { y: 420, size: 28, fill: NIGHT.muted }));
   if (card.headline) {
-    parts.push(fitted(card.headline, { y: card.label ? 276 : 256, size: 44, weight: 700 }));
+    // A warming figure takes the accent, as the page's tiles do.
+    const fill = card.headline.startsWith("+") ? NIGHT.accent : NIGHT.text;
+    const y = card.label ? 472 : 450;
+    parts.push(fitted(card.headline, { y, size: 40, weight: 800, tracking: -0.03, fill }));
   }
+  if (card.caption) parts.push(fitted(card.caption, { y: 516, size: 20, fill: NIGHT.muted }));
+  return parts;
+}
+
+/** The legend of the globe's colours, on a panel at its lower right. */
+function legendSvg({ legend, ramp }: GlobeGraphic): string {
+  const width = 320;
+  const x = OG_WIDTH - 24 - width;
+  const height = legend.reanalysis ? 118 : 96;
+  const y = 524 - height;
+  const left = x + 16;
+  const bar = width - 32;
+  const small = (text: string, options: Omit<Line, "size" | "fill">) =>
+    fitted(text, { ...options, size: 14, fill: NIGHT.muted }, bar);
+  const stops = ramp.map(
+    (colour, i) => `<stop offset="${n(i / (ramp.length - 1))}" stop-color="${colour}"/>`,
+  );
+  const [low, middle, high] = legend.ticks;
+  return [
+    `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="14" fill="${NIGHT.panel}" ` +
+      `fill-opacity="0.9" stroke="${NIGHT.line}" stroke-opacity="${NIGHT.lineOpacity}"/>`,
+    small(legend.title, { x: left, y: y + 26 }),
+    `<defs><linearGradient id="ramp">${stops.join("")}</linearGradient></defs>`,
+    `<rect x="${left}" y="${y + 40}" width="${bar}" height="12" rx="6" fill="url(#ramp)"/>`,
+    small(low, { x: left, y: y + 74 }),
+    small(middle, { x: left + bar / 2, y: y + 74, anchor: "middle" }),
+    small(high, { x: left + bar, y: y + 74, anchor: "end" }),
+    legend.reanalysis ? small(`Dots: ${legend.reanalysis}`, { x: left, y: y + 101 }) : "",
+  ].join("");
+}
+
+/** The home page's image: the globe in space, the year large, the page's words beside it. */
+function globeParts(card: Card, globe: GlobeGraphic): string[] {
+  const parts = [
+    `<defs><radialGradient id="space" gradientUnits="userSpaceOnUse" cx="${GLOBE.x}" ` +
+      `cy="${GLOBE.y}" r="880"><stop offset="0" stop-color="${NIGHT.spaceCentre}"/>` +
+      `<stop offset="0.7" stop-color="${NIGHT.spaceEdge}"/></radialGradient></defs>`,
+    `<rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="url(#space)"/>`,
+    ...STARS.map(
+      ([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${NIGHT.text}" opacity="0.6"/>`,
+    ),
+    globeSvg(globe.fills, GLOBE),
+    ...brand(),
+  ];
+  if (card.sample) {
+    parts.push(fitted(SAMPLE_MARK, { y: 104, size: 20, weight: 600, fill: NIGHT.accent }, COLUMN));
+  }
+  wrap(card.title, 48, 2, COLUMN, 800).forEach((text, i) => {
+    parts.push(fitted(text, { y: 166 + i * 52, size: 48, weight: 800, tracking: -0.03 }, COLUMN));
+  });
   if (card.text) {
-    wrap(card.text, 32, 4).forEach((text, i) => {
-      parts.push(fitted(text, { y: 340 + i * 46, size: 32, fill: COLOURS.muted }));
+    wrap(card.text, 22, 4, COLUMN - 40).forEach((text, i) => {
+      parts.push(fitted(text, { y: 264 + i * 31, size: 22, fill: NIGHT.muted }, COLUMN - 40));
     });
   }
-  if (card.graphic) {
-    const draw = card.graphic.kind === "bars" ? barsSvg : lineSvg;
-    parts.push(draw(card.graphic, MARGIN, 306, INNER, 188));
-  }
-  if (card.caption) parts.push(fitted(card.caption, { y: 529, size: 22, fill: COLOURS.muted }));
-  if (card.notice) {
-    wrap(card.notice, 16, 3).forEach((text, i) => {
-      parts.push(fitted(text, { y: 555 + i * 19, size: 16, fill: COLOURS.muted }));
+  parts.push(
+    fitted(
+      globe.of.toUpperCase(),
+      { y: 411, size: 18, weight: 600, tracking: 0.06, fill: NIGHT.muted },
+      COLUMN,
+    ),
+    line(String(globe.year), { x: MARGIN - 5, y: 512, size: 128, weight: 800, tracking: -0.05 }),
+    legendSvg(globe),
+  );
+  return parts;
+}
+
+/** The SVG of a card, 1200×630. `site` and `version` are named in its foot. */
+export function cardSvg(card: Card, site: URL | undefined, version: string): string {
+  const parts =
+    card.graphic?.kind === "globe" ? globeParts(card, card.graphic) : countryParts(card);
+  // An image goes where the page does not, so it points to the terms itself and credits
+  // the idea of the stripes (docs/design/warming-stripes.md, "Credit").
+  const concept =
+    card.graphic?.kind === "stripes"
+      ? `Stripes concept: ${CONCEPT_AUTHOR}, ${new URL(CONCEPT_URL).host}, CC BY 4.0.`
+      : null;
+  const credits = [card.notice, concept].filter(Boolean).join(" ");
+  if (credits) {
+    wrap(credits, 15, 4).forEach((text, i) => {
+      parts.push(fitted(text, { y: 543 + i * 18, size: 15, fill: NIGHT.muted }));
     });
   }
-  // An image goes where the page does not, so it points to the terms itself.
   const foot = [
     card.commercialUse ? null : NOT_COMMERCIAL,
     `Data terms: ${siteUrl(site).host}/data/`,
@@ -361,7 +577,7 @@ export function cardSvg(card: Card, site: URL | undefined, version: string): str
   ]
     .filter(Boolean)
     .join(" · ");
-  parts.push(fitted(foot, { y: 616, size: 20, fill: COLOURS.muted }));
+  parts.push(fitted(foot, { y: 618, size: 17, fill: NIGHT.muted }));
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" ` +
     `font-family="${FONT_FAMILY}">${parts.join("")}</svg>`

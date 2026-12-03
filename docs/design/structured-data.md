@@ -52,42 +52,70 @@ text alternative, and the Twitter card is `summary_large_image`.
 The address carries `?v=<data version>`, so that services which keep an image by its
 address fetch it again after a data update.
 
-A country's image holds its name, the headline trend of its mean temperature as the page
-title words it, the years and the source ("ERA5 reanalysis" where it is that), and a bar
-per year of the difference from the 1991–2020 mean: warmer above the line in the charts'
-red, colder below it in their blue, no bar for a year that is not shown. A series without
-anomalies (ERA5 in releases made before CLIMATEDIARY-61) is drawn as a line of its yearly values. Where the
-page names no rate, the image carries the page's sentence saying why. Without a mean
-temperature series the image holds the name, the years of its records and a line of the
-first shown series, or says that there is no series yet. Every number, bar and line is
-the pipeline's.
+Every image is the night scene of the [visual design](visual-design.md) (CLIMATEDIARY-93),
+whatever the visitor's theme: its night tokens, its night map colours and its type (Inter
+at 400, 600 and 800; the logo's wordmark keeps its bold).
+
+### A country's image
+
+The warming stripes of the country fill a band across the whole width, below the logo:
+one stripe per shown year of the mean temperature's difference from the 1991–2020 mean, in
+the [warming stripes](warming-stripes.md) colours and scale, hatched in the night "no
+records" tones for a year that is not shown. The band fades into the page colour, and the
+name sits on the part where that colour covers at least 85 % of the stripes, in the type of
+a country page's hero. Below come the years and the source ("ERA5 reanalysis" where it is
+that) and the headline trend as the page title words it, in the accent where it is a rise.
+A series without anomalies (ERA5 in releases made before CLIMATEDIARY-61) is drawn as a
+line of its yearly values instead. Where the page names no rate, the image carries the
+page's sentence saying why. Without a mean temperature series the image holds the name,
+the years of its records and a line of the first shown series, or says that there is no
+series yet.
+
+### The home page's image
+
+A globe in space, turned to 20° E, 30° N as the phone's first view is, shows the latest
+year of the measurement the map opens on: every country in the night map's colour for its
+value, "no records" hatched, ERA5 countries dotted. Beside it are the page's title and
+description, the measurement and that year in large type, and under the globe the legend
+with its unit, ends and middle, and what the dots mean. `src/lib/og-globe.ts` draws the
+globe at build time from the map's boundary file (an orthographic view; outlines that run
+over the horizon follow the rim) and the map file, so no MapLibre and no browser is
+involved.
+
+Every number, stripe, line and country colour is the pipeline's.
+
+### Credits and terms
 
 What a reader must know travels on the picture, since it goes where the page does not: an
 image from sample data says so across it; every image points to the terms on `/data/`, and
 says so where the drawn values may not be used commercially
 ([published outputs](published-outputs.md), "Licences"), as its text alternative does.
-Under the graphic it carries the drawn source's credit from the manifest (its first two
-sentences, which for ERA5 are the Copernicus notice and disclaimer), the DOI of its
-citation and, where the source has a single licence, that licence's name. The commercial
-mark is worked out per source of the series file, since the manifest does not say which of
-a file's series are the restricted ones.
+It carries the credit of each drawn source from the manifest (its first two sentences,
+which for ERA5 are the Copernicus notice and disclaimer), the DOI of its citation and,
+where the source has a single licence, that licence's name. An image with stripes credits
+Professor Ed Hawkins for the idea ([warming stripes](warming-stripes.md), "Credit"); the
+home page's image credits Natural Earth for the country shapes. The commercial mark is
+worked out per drawn source of the series file or map file, the same check as the stripes
+make, since the manifest does not say which of a file's series are the restricted ones.
 
 ### Drawing
 
 `src/lib/og.ts` writes the image as SVG and `src/lib/png.ts` turns it into a PNG with
 [resvg](https://github.com/thx/resvg-js) at build time, from two static endpoints under
-`src/pages/og/`. Text is drawn with the Inter font files of the
+`src/pages/og/`. The night tokens are written out in `og.ts`, since an image cannot read
+the stylesheet; a test keeps them equal to those of `global.css`. Text is drawn with the Inter font files of the
 `@expo-google-fonts/inter` package (SIL Open Font License) and no system fonts, so
 Windows and CI draw the same image. Long names are measured with resvg and shrunk to fit.
 
-About 260 images of some tens of kilobytes each stay far inside the Pages limits
+About 260 images of around 100 KB each (the home page's about 350 KB) stay far inside the Pages limits
 (20,000 files, 25 MiB a file), which the build checks.
 
 ## Tests
 
 `tests/build.test.ts` fails when a country page names no preview image or one that is not
 in the build, when an image is not 1200×630, or when a page lacks its structured data.
-`tests/jsonld.test.ts` and `tests/og.test.ts` cover the contents.
+`tests/jsonld.test.ts` and `tests/og.test.ts` cover the contents; the latter also checks
+that the images stay under 500 KB.
 
 The JSON-LD of sample pages was checked with the Schema.org validator and Google's Rich
 Results Test; the results are kept in the work item.

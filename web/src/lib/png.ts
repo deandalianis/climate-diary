@@ -5,12 +5,23 @@ import { Resvg, type ResvgRenderOptions } from "@resvg/resvg-js";
 
 export const FONT_FAMILY = "Inter";
 
+// The weights the images use: those of the site (docs/design/visual-design.md, "Type"),
+// and the bold of the logo's wordmark (docs/design/logo.md).
+const FACES = {
+  400: "400Regular",
+  600: "600SemiBold",
+  700: "700Bold",
+  800: "800ExtraBold",
+} as const;
+
+export type Weight = keyof typeof FACES;
+
 function options(): ResvgRenderOptions {
   const folder = join(__WEB_ROOT__, "node_modules", "@expo-google-fonts", "inter");
   return {
     font: {
       loadSystemFonts: false,
-      fontFiles: ["400Regular", "700Bold"].map((face) => join(folder, face, `Inter_${face}.ttf`)),
+      fontFiles: Object.values(FACES).map((face) => join(folder, face, `Inter_${face}.ttf`)),
       defaultFontFamily: FONT_FAMILY,
     },
   };
@@ -34,7 +45,7 @@ export function svgToPng(svg: string): Buffer {
 const widths = new Map<string, number>();
 
 /** The width a line of text takes at a size and weight, in pixels. */
-export function textWidth(text: string, size: number, weight: 400 | 700): number {
+export function textWidth(text: string, size: number, weight: Weight): number {
   const key = `${size} ${weight} ${text}`;
   let width = widths.get(key);
   if (width === undefined) {

@@ -1,18 +1,25 @@
 // The social preview images (docs/design/structured-data.md, "Preview images").
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SAMPLE_DIR } from "../scripts/sample-set.mjs";
 import { countryPage } from "../src/lib/country";
 import { openDataSet, type DataSet } from "../src/lib/data/load";
 import {
-  barsSvg,
+  BAND,
   cardSvg,
+  colourAt,
   countryCard,
   countryImage,
   lineSvg,
+  NIGHT,
   siteCard,
   siteImage,
+  stripesBandSvg,
   wrap,
+  type GlobeGraphic,
 } from "../src/lib/og";
+import { GLOBE_CENTRE, outline, project } from "../src/lib/og-globe";
+import { colourStops, MAP_COLOURS, scaleFor, stripeColour } from "../src/lib/map/colour";
 import { svgToPng, textWidth } from "../src/lib/png";
 
 const data = openDataSet(SAMPLE_DIR);
@@ -26,8 +33,25 @@ describe("a country's card", () => {
     expect(greece.label).toBe("Mean temperature, 1959–2025");
     expect(greece.headline).toMatch(/^\+\d\.\d\d °C per decade since 1971$/);
     expect(greece.caption).toContain(`Source: ${countryPage(data, "GRC").temperature!.source}.`);
-    expect(greece.graphic).toMatchObject({ kind: "bars", first: 1959, last: 2025 });
-    expect(greece.graphic!.values).toEqual(entry.anomaly!.slice(1959 - entry.first_year));
+    expect(greece.graphic).toMatchObject({ kind: "stripes", first: 1959, last: 2025 });
+    expect(greece.graphic).toHaveProperty("values", entry.anomaly!.slice(1959 - entry.first_year));
+  });
+
+  it("draws the stripes across the whole width, with the name in the hero's type below", () => {
+    const svg = cardSvg(greece, site, "x");
+    const stripes = [...svg.matchAll(/data-year="(\d+)" x="(\d+)" y="\d+" width="(\d+)"/g)];
+    expect(stripes).toHaveLength(2025 - 1959 + 1);
+    expect(stripes[0]![2]).toBe("0");
+    expect(Number(stripes.at(-1)![2]) + Number(stripes.at(-1)![3])).toBe(1200);
+    expect(svg).toMatch(
+      /y="368" font-size="96" font-weight="800" fill="#eef2f6" letter-spacing="-4.32">Greece</,
+    );
+    // The name's capitals lie where the page colour covers the stripes.
+    expect(368 - 96 * 0.73).toBeGreaterThan(BAND.covered);
+    const words = [...svg.matchAll(/>([^<>]+)<\/text>/g)].map((m) => m[1]).join(" ");
+    expect(words).toContain(
+      "Stripes concept: Professor Ed Hawkins (University of Reading), showyourstripes.info, CC BY 4.0.",
+    );
   });
 
   it("draws a line of the values where the series has no anomalies or trend", () => {
@@ -103,6 +127,10 @@ describe("a country's card", () => {
     });
   });
 
+  it("claims no stripes where it draws none", () => {
+    expect(cardSvg(countryCard(data, "WLD"), site, "x")).not.toContain("Stripes concept");
+  });
+
   it("marks sample data on the picture and in its text", () => {
     expect(greece.sample).toBe(true);
     expect(cardSvg(greece, site, "2000.01.01")).toContain("Sample data: made up");
@@ -138,20 +166,118 @@ describe("a country's card", () => {
   });
 });
 
-describe("the bars", () => {
-  const svg = barsSvg({ first: 2000, last: 2003, values: [1, null, -1, 2] }, 0, 0, 400, 300);
+describe("the stripes", () => {
+  const svg = stripesBandSvg({ first: 2000, last: 2003, values: [1, null, -1, 2] }, 0, 0, 400, 300);
 
-  it("draws a bar per shown year, warmer above the mean and colder below", () => {
-    const bars = [
-      ...svg.matchAll(
-        /data-year="(\d+)" x="[\d.]+" y="([\d.]+)" width="80" height="([\d.]+)" fill="(#\w+)"/g,
-      ),
-    ].map((m) => [Number(m[1]), Number(m[2]), Number(m[3]), m[4]]);
-    expect(bars).toEqual([
-      [2000, 100, 100, "#b2182b"],
-      [2002, 200, 100, "#2166ac"],
-      [2003, 0, 200, "#b2182b"],
+  it("draws a stripe per year in the stripes' colours, hatched where none is shown", () => {
+    const stripes = [...svg.matchAll(/data-year="(\d+)" x="(\d+)"[^>]*? fill="([^"]+)"/g)];
+    expect(stripes.map((m) => [Number(m[1]), Number(m[2]), m[3]])).toEqual([
+      [2000, 0, stripeColour(1)],
+      [2001, 100, "url(#gap)"],
+      [2002, 200, stripeColour(-1)],
+      [2003, 300, stripeColour(2)],
     ]);
+  });
+});
+
+describe("the home page's image", () => {
+  const card = siteCard(data);
+  const globe = card.graphic as GlobeGraphic;
+  const file = data.map("temperature.mean")!;
+
+  it("colours the globe with the night map's colours of the latest year, all the set's", () => {
+    expect(globe).toMatchObject({ kind: "globe", year: file.last_year, of: "Mean temperature" });
+    const stops = colourStops(scaleFor("temperature.mean", file.anomaly_unit, "anomaly"), true);
+    const value = file.countries.GRC!.anomaly.at(-1)!;
+    expect(globe.fills.GRC).toEqual({ colour: colourAt(stops, value), reanalysis: false });
+    expect(globe.fills.TCD).toMatchObject({ reanalysis: true });
+    expect(globe.legend.ticks).toEqual(["≤ −3", "0", "≥ +3"]);
+    const svg = cardSvg(card, site, "x");
+    expect(svg).toContain(`data-iso="GRC" d=`);
+    expect(svg).toContain(`fill="${globe.fills.GRC!.colour}"`);
+    // A country without a record is hatched, never given a colour.
+    expect(svg).toMatch(/data-iso="BRA" d="[^"]+" fill="url\(#none\)"/);
+  });
+
+  it("names the year, the legend, the dots and the credits of what it draws", () => {
+    const svg = cardSvg(card, site, "x");
+    expect(svg).toContain(`>${file.last_year}</text>`);
+    expect(svg).toContain("MEAN TEMPERATURE");
+    expect(svg).toContain("Difference from the 1991–2020 normal (°C)");
+    expect(svg).toContain("Dots: ERA5 reanalysis");
+    expect(card.notice).toContain("Country shapes: Natural Earth.");
+    expect(siteImage(data).alt).toContain(
+      `A globe coloured by each country's mean temperature in ${file.last_year}.`,
+    );
+  });
+
+  it("says where the coloured values may not be used commercially", () => {
+    const manifest = structuredClone(data.manifest);
+    manifest.licences.push({
+      id: "nc",
+      name: "Non-commercial",
+      url: "https://example.org/nc",
+      conditions: "Not for commercial use.",
+      commercial_use: false,
+    });
+    manifest.sources.find((s) => s.id === "sample")!.restricted_licences = ["nc"];
+    manifest.files.find((f) => f.path === "map/temperature.mean.json")!.restricted = ["sample"];
+    const restricted: DataSet = { ...data, manifest };
+    expect(siteCard(restricted).commercialUse).toBe(false);
+    expect(cardSvg(siteCard(restricted), site, "x")).toContain("Not for commercial use · ");
+    expect(siteImage(restricted).alt).toContain("Not for commercial use.");
+  });
+
+  it("blends between the stops and keeps the end colours beyond them", () => {
+    const stops: [number, string][] = [
+      [-1, "#000000"],
+      [1, "#ffffff"],
+    ];
+    expect([-9, -1, 0, 1, 9].map((v) => colourAt(stops, v))).toEqual([
+      "#000000",
+      "#000000",
+      "#808080",
+      "#ffffff",
+      "#ffffff",
+    ]);
+  });
+
+  it("turns the globe to its centre and keeps the far side at the rim", () => {
+    const disc = { x: 100, y: 100, r: 50 };
+    expect(project([GLOBE_CENTRE.lon, GLOBE_CENTRE.lat], disc)).toEqual({
+      x: 100,
+      y: 100,
+      near: true,
+    });
+    const far = project([GLOBE_CENTRE.lon + 150, 0], disc);
+    expect(far.near).toBe(false);
+    expect(Math.hypot(far.x - 100, far.y - 100)).toBeCloseTo(50);
+    const square = (lon: number): [number, number][] => [
+      [lon, 0],
+      [lon + 5, 0],
+      [lon + 5, 5],
+      [lon, 0],
+    ];
+    expect(outline({ type: "Polygon", coordinates: [square(20)] }, disc)).toMatch(/^M.+Z$/);
+    expect(outline({ type: "Polygon", coordinates: [square(-165)] }, disc)).toBe("");
+  });
+});
+
+describe("the night scene", () => {
+  it("uses the night tokens of the site's styles", () => {
+    const css = readFileSync(new URL("../src/styles/global.css", import.meta.url), "utf8");
+    const night = (token: string) =>
+      new RegExp(`--${token}: light-dark\\([^;]*?, (#\\w+)\\);`).exec(css)?.[1];
+    expect(night("bg")).toBe(NIGHT.background);
+    expect(night("text")).toBe(NIGHT.text);
+    expect(night("muted")).toBe(NIGHT.muted);
+    expect(night("accent")).toBe(NIGHT.accent);
+    expect(css).toContain(`--space-centre: ${NIGHT.spaceCentre};`);
+    expect(css).toContain(`--space-edge: ${NIGHT.spaceEdge};`);
+    expect(css).toContain(`--sea: ${MAP_COLOURS.dark.sea};`);
+    for (const image of [greece, siteCard(data)]) {
+      expect(cardSvg(image, site, "x")).not.toContain("#f8f6f1");
+    }
   });
 });
 
@@ -169,13 +295,17 @@ describe("drawing", () => {
     const lines = wrap("one two three four five six seven eight", 40, 2, 200);
     expect(lines).toHaveLength(2);
     expect(lines.join(" ")).toBe("one two three four five six seven eight");
-    const long = { ...siteCard(data), title: "South Georgia and the South Sandwich Islands" };
+    const long = { ...greece, title: "South Georgia and the South Sandwich Islands" };
     const size = /font-size="([\d.]+)"[^>]*>South Georgia/.exec(cardSvg(long, site, "x"))![1];
-    expect(Number(size)).toBeLessThan(76);
+    expect(Number(size)).toBeLessThan(96);
+    expect(textWidth("Greece", 76, 800)).toBeGreaterThan(textWidth("Greece", 76, 400));
   });
 
-  it("makes a 1200×630 PNG", () => {
-    const png = svgToPng(cardSvg(greece, site, "2000.01.01"));
-    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+  it("makes a 1200×630 PNG well inside the host's limit for a file", () => {
+    for (const card of [greece, siteCard(data)]) {
+      const png = svgToPng(cardSvg(card, site, "2000.01.01"));
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+      expect(png.length).toBeLessThan(500_000);
+    }
   });
 });

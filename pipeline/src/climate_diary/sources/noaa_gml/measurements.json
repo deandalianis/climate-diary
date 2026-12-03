@@ -1,11 +1,13 @@
 {
   "co2_annmean_gl.csv": {
     "measurement": "co2.concentration.global_marine_surface",
+    "first_year": 1979,
     "credit": "NOAA Global Monitoring Laboratory, Boulder, Colorado, USA",
     "citation": "Lan, Tans & Thoning, doi:10.15138/9N0H-ZH07"
   },
   "co2_annmean_mlo.csv": {
     "measurement": "co2.concentration.mauna_loa",
+    "first_year": 1959,
     "credit": "NOAA Global Monitoring Laboratory, Boulder, Colorado, USA, and Scripps Institution of Oceanography",
     "citation": null
   }

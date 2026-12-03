@@ -7,11 +7,15 @@ holds an ISO 3166-1 alpha-3 code, or a reserved code for a series that is not a 
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 
 import polars as pl
 
+from climate_diary.measurements import load_measurements
+
 WORLD = "WLD"  # a global series; not an ISO 3166-1 code
+AREA_CODE = re.compile(r"[A-Z]{3}")
 
 SCHEMA = pl.Schema(
     {
@@ -41,6 +45,14 @@ def _check(source: str, table: pl.DataFrame) -> None:
         raise ValueError(f"{source}: a value or uncertainty is not a finite number")
     if table["source"].unique().to_list() != [source]:
         raise ValueError(f"{source}: the source column holds another name")
+    if (table["uncertainty"].drop_nulls() < 0).any():
+        raise ValueError(f"{source}: an uncertainty is negative")
+    if not all(AREA_CODE.fullmatch(code) for code in table["country"].unique()):
+        raise ValueError(f"{source}: a country is not a three-letter code")
+    measurements = load_measurements()
+    for measurement, unit in table.select("measurement", "unit").unique().iter_rows():
+        if measurement not in measurements or measurements[measurement].unit != unit:
+            raise ValueError(f"{source}: unknown measurement or wrong unit: {measurement} {unit}")
     if table.select(KEY).is_duplicated().any():
         raise ValueError(f"{source}: an area, year and measurement appears twice")
 

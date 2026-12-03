@@ -30,6 +30,7 @@ class Series:
 
     file: str
     measurement: str
+    first_year: int
     credit: str
     citation: str | None
 
@@ -79,6 +80,10 @@ def run(
             parsed = parse_annual_file(data)
         except FileError as error:
             raise RunFailed(f"{series.file}: {error}") from error
+        if parsed[0][0] != series.first_year:
+            raise RunFailed(
+                f"{series.file}: the series starts in {parsed[0][0]}, not {series.first_year}"
+            )
         unit = measurements[series.measurement].unit
         rows.extend(
             (SOURCE, WORLD, year, series.measurement, mean, uncertainty, unit)

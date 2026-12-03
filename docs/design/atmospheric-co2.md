@@ -33,7 +33,9 @@ Every source that does not come per station writes this table, one file per sour
 | `unit` | string | Unit from `measurements.json` |
 
 One source, country, year and measurement is one row. The shared writer
-(`climate_diary/country_series.py`) refuses a table that breaks these rules.
+(`climate_diary/country_series.py`) refuses a table with other columns, no rows, a repeated
+row, a value that is not finite, a negative uncertainty, a code that is not three capital
+letters, or a measurement or unit that `measurements.json` does not have.
 
 ## Series that are not a country
 
@@ -68,7 +70,8 @@ too, so each run replaces the whole series.
   ([station-observations.md](station-observations.md), "Download"), now in
   `climate_diary/sources/download.py`, with a size limit of 1 MiB.
 - A file is `#` comment lines, the header `year,mean,unc`, then one row a year. The run
-  fails if the file is not ASCII, the header differs, a row has other than three fields,
+  fails if the file is not ASCII, the header differs, the series does not start in its
+  known first year (1979 global, 1959 Mauna Loa), a row has other than three fields,
   the years do not follow each other one by one, the mean is outside 200–1000 ppm, the
   uncertainty is outside 0–10 ppm, or the last line is not ended. GML writes missing
   values as negative numbers, which these rules refuse.

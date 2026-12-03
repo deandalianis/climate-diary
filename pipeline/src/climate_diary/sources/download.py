@@ -57,12 +57,12 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _metadata_path(cache_dir: Path, name: str) -> Path:
-    return cache_dir / f"{name.split('.')[0]}.json"
+def _metadata_path(cache_dir: Path, name: str, metadata_name: str | None) -> Path:
+    return cache_dir / (metadata_name or f"{name}.json")
 
 
-def _read_metadata(cache_dir: Path, name: str) -> CachedFile | None:
-    metadata_path = _metadata_path(cache_dir, name)
+def _read_metadata(cache_dir: Path, name: str, metadata_name: str | None) -> CachedFile | None:
+    metadata_path = _metadata_path(cache_dir, name, metadata_name)
     file_path = cache_dir / name
     if not metadata_path.is_file() or not file_path.is_file():
         return None
@@ -77,9 +77,9 @@ def _matches(info: CachedFile) -> bool:
     return info.path.stat().st_size == info.size and _sha256(info.path) == info.sha256
 
 
-def cached_file(cache_dir: Path, name: str) -> CachedFile:
+def cached_file(cache_dir: Path, name: str, *, metadata_name: str | None = None) -> CachedFile:
     """The copy of `name` already in the cache, checked against its recorded SHA-256."""
-    info = _read_metadata(Path(cache_dir), name)
+    info = _read_metadata(Path(cache_dir), name, metadata_name)
     if info is None:
         raise DownloadError(f"no cached copy of {name} in {cache_dir}")
     if not _matches(info):
@@ -120,6 +120,7 @@ def fetch_file(
     *,
     max_bytes: int,
     temp_prefix: str | None = None,
+    metadata_name: str | None = None,
     timeout: float = 60,
     deadline_seconds: float = DEADLINE_SECONDS,
     allowed_schemes: tuple[str, ...] = ("https",),
@@ -132,6 +133,7 @@ def fetch_file(
     _check_scheme(url, allowed_schemes)
     temp_prefix = temp_prefix or f".{name}-"
     cache_dir = Path(cache_dir)
+    metadata_path = _metadata_path(cache_dir, name, metadata_name)
     cache_dir.mkdir(parents=True, exist_ok=True)
     # Remove what a killed run left; a file younger than the deadline may be a running one.
     for stale in cache_dir.glob(f"{temp_prefix}*.part"):
@@ -141,7 +143,7 @@ def fetch_file(
         except OSError:
             pass
 
-    cached = _read_metadata(cache_dir, name)
+    cached = _read_metadata(cache_dir, name, metadata_name)
     if cached is not None and (cached.url != url or not _matches(cached)):
         cached = None
 
@@ -157,7 +159,8 @@ def fetch_file(
             if response.status != 200:
                 raise DownloadError(f"{url}: HTTP {response.status} instead of 200")
             deadline = time.monotonic() + deadline_seconds
-            return _store(response, url, cache_dir, name, temp_prefix, max_bytes, deadline)
+            path = cache_dir / name
+            return _store(response, url, path, metadata_path, temp_prefix, max_bytes, deadline)
     except urllib.error.HTTPError as error:
         if error.code == 304 and cached is not None:
             return cached
@@ -169,8 +172,8 @@ def fetch_file(
 def _store(
     response: http.client.HTTPResponse,
     url: str,
-    cache_dir: Path,
-    name: str,
+    path: Path,
+    metadata_path: Path,
     temp_prefix: str,
     max_bytes: int,
     deadline: float,
@@ -193,7 +196,7 @@ def _store(
     temporary_path: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(
-            dir=cache_dir, prefix=temp_prefix, suffix=".part", delete=False
+            dir=path.parent, prefix=temp_prefix, suffix=".part", delete=False
         ) as temporary:
             temporary_path = Path(temporary.name)
             try:
@@ -218,7 +221,7 @@ def _store(
                 f"{url}: received {received:,} bytes, Content-Length says {expected:,} bytes"
             )
         info = CachedFile(
-            path=cache_dir / name,
+            path=path,
             url=url,
             etag=headers.get("ETag"),
             last_modified=headers.get("Last-Modified"),
@@ -230,7 +233,7 @@ def _store(
         # File first: if this stops between the two, the old metadata no longer matches
         # the new file's checksum, and the next run downloads again.
         os.replace(temporary_path, info.path)
-        _write_json(_metadata_path(cache_dir, name), info.metadata())
+        _write_json(metadata_path, info.metadata())
         return info
     finally:
         if temporary_path is not None:

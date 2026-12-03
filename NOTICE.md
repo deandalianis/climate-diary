@@ -23,7 +23,7 @@ values and trends are calculated by Climate Diary and are not NOAA products.
 Atmospheric CO2 comes from the NOAA Global Monitoring Laboratory, Boulder, Colorado,
 USA; the Mauna Loa record is shared with the Scripps Institution of Oceanography. The
 data are in the [public domain](https://gml.noaa.gov/about/disclaimer.html), with
-credit asked. For the global marine-surface mean, cite:
+credit asked; the credit must not suggest that NOAA endorses Climate Diary. For the global marine-surface mean, cite:
 
 > Lan, Tans & Thoning, [doi:10.15138/9N0H-ZH07](https://doi.org/10.15138/9N0H-ZH07)
 

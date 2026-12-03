@@ -1,5 +1,8 @@
 import json
 import shutil
+import threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import polars as pl
@@ -8,7 +11,7 @@ import pytest
 from climate_diary.__main__ import main
 from climate_diary.country_series import WORLD
 from climate_diary.measurements import load_measurements
-from climate_diary.sources.download import CachedFile, DownloadError
+from climate_diary.sources.download import CachedFile, DownloadError, fetch_file
 from climate_diary.sources.noaa_gml import run as gml_run
 from climate_diary.sources.noaa_gml.parse import FileError, parse_annual_file
 from climate_diary.sources.noaa_gml.run import SERIES, RunFailed, run
@@ -131,6 +134,50 @@ def test_one_bad_file_writes_nothing_and_keeps_old_outputs(files: Path, tmp_path
     with pytest.raises(RunFailed, match="co2_annmean_mlo.csv: line 3"):
         run(out_dir=out, files_dir=files)
     assert {path.name: path.read_bytes() for path in out.iterdir()} == before
+
+
+@pytest.mark.parametrize("first", [1958, 1990])
+def test_a_series_that_starts_elsewhere_is_refused(first: int, files: Path, tmp_path: Path) -> None:
+    (files / "co2_annmean_mlo.csv").write_bytes(HEADER + f"{first},354.45,0.12\n".encode())
+    with pytest.raises(RunFailed, match="starts in"):
+        run(out_dir=tmp_path / "out", files_dir=files)
+    assert not (tmp_path / "out").exists()
+
+
+def test_two_files_share_the_cache(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Through the real downloader: a first run, an unchanged one and an offline one."""
+
+    class Handler(SimpleHTTPRequestHandler):
+        def log_message(self, format: str, *args: object) -> None:
+            pass
+
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(FIXTURES)))
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    monkeypatch.setattr(gml_run, "BASE_URL", f"http://127.0.0.1:{httpd.server_address[1]}/")
+    monkeypatch.setattr(gml_run, "fetch_file", partial(fetch_file, allowed_schemes=("http",)))
+    cache = tmp_path / "cache"
+    try:
+        first = run(out_dir=tmp_path / "out", cache_dir=cache)
+        second = run(out_dir=tmp_path / "out", cache_dir=cache)
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+    offline = run(out_dir=tmp_path / "out", cache_dir=cache, offline=True)
+
+    def changed(report: dict) -> list[bool]:
+        return [series["version"]["changed"] for series in report["series"]]
+
+    assert changed(first) == [True, True]
+    assert changed(second) == [False, False]
+    assert changed(offline) == [False, False]
+    assert offline["rows"] == 114
+    assert sorted(path.name for path in cache.iterdir()) == [
+        "co2_annmean_gl.csv",
+        "co2_annmean_gl.csv.json",
+        "co2_annmean_mlo.csv",
+        "co2_annmean_mlo.csv.json",
+    ]
 
 
 def test_run_downloads_both_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

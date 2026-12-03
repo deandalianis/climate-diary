@@ -51,10 +51,11 @@ and depths) are not combined; they stay station values.
    out. The remaining records are joined into groups that share at least one year,
    directly or through other records; only the group with the most values takes part, so
    every normal is tied to the others. A country with one record takes part with it.
-4. **Normals.** By alternating means until the error left is within 10⁻⁶, estimated
-   from how fast the steps shrink (a small step alone is not enough: records chained by
-   single shared years close in slowly). A series whose normals do not settle within
-   100,000 rounds is marked, not the whole run failed:
+4. **Normals.** By alternating means, starting from each record's mean, until the error
+   left is within 10⁻⁶ in two rounds running, estimated from how fast the steps shrink
+   from the second round on (a small step alone is not enough: records chained by single
+   shared years close in slowly). A series whose normals do not settle within 100,000
+   rounds is marked, not the whole run failed:
    - difference: value = normal + year effect; the normal is the mean of (value − year
      effect) over the record's years, the year effect the mean of (value − normal) over
      the records of that year;

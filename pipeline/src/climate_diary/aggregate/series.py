@@ -104,16 +104,18 @@ def fit_normals(
     Alternating means close in on the solution geometrically, so a small step can still
     leave a large error when the steps shrink slowly (records chained by single shared
     years). The fit stops when the error left, estimated from how fast the steps shrink,
-    is within the tolerance."""
+    is within the tolerance in two rounds running. Normals start at each record's mean, and
+    the first round's step, which carries the move from that start, gives no rate."""
     records = int(record_index.max()) + 1
     years = int(year_index.max()) + 1
     per_record = np.bincount(record_index, minlength=records)
     per_year = np.bincount(year_index, minlength=years)
     ratio = kind == "ratio"
     effect = np.ones(years) if ratio else np.zeros(years)
-    normal = np.zeros(records)
     record_totals = np.bincount(record_index, weights=values, minlength=records)
+    normal = record_totals / per_record
     previous = 0.0
+    settled = 0
     for rounds in range(1, method.fit_max_rounds + 1):
         if ratio:
             new_normal = record_totals / np.bincount(
@@ -132,10 +134,16 @@ def fit_normals(
             ) / np.maximum(per_year, 1)
         change = max(np.abs(new_normal - normal).max(), np.abs(new_effect - effect).max())
         normal, effect = new_normal, new_effect
-        shrink = change / previous if previous else np.inf  # no rate before round 2
+        shrink = change / previous if previous and rounds > 2 else np.inf
         previous = change
-        if change == 0 or (shrink < 1 and change * shrink / (1 - shrink) <= method.fit_tolerance):
+        if change == 0:
             return normal, rounds
+        if shrink < 1 and change * shrink / (1 - shrink) <= method.fit_tolerance:
+            settled += 1
+            if settled == 2:
+                return normal, rounds
+        else:
+            settled = 0
     return None, method.fit_max_rounds
 
 

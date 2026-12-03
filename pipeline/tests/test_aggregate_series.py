@@ -401,6 +401,7 @@ def test_series_without_1991_2020_values_keeps_its_values() -> None:
     early = year_row(rows, 1960)
     assert early["value"] == pytest.approx(26.0)
     assert early["anomaly"] is None and early["normal"] is None
+    assert early["anomaly_low"] is None and early["anomaly_high"] is None
     assert early["reason"] == "no 1991–2020 baseline"
 
 
@@ -439,20 +440,48 @@ def test_ratio_with_a_dry_year_everywhere() -> None:
     assert year_row(rows, 2000)["anomaly"] == pytest.approx(100 * 30 / 29)
 
 
-def chain(records: int) -> pl.DataFrame:
+def test_ratio_band_never_goes_below_zero_percent() -> None:
+    # A dry station alone in a heavy box and three wet ones in a light box: resamples
+    # without the dry station pull the band's lower end below 0 % unless it is floored.
+    dry = flat(BASE, 100.0)
+    dry[2000] = 0.0
+    wet = flat(BASE, 100.0)
+    wet[2000] = 300.0
+    values = table(station("A", 1, dry), *(station(name, 2, wet) for name in "BCD"))
+
+    def year_2000(floor: bool) -> dict[str, object]:
+        rows, _ = country_series(
+            values,
+            kind="ratio",
+            box_weights={1: 10.0, 2: 1.0},
+            small=True,
+            method=METHOD,
+            never_below_zero=floor,
+        )
+        return year_row(rows, 2000)
+
+    assert year_2000(floor=False)["anomaly_low"] < 0
+    floored = year_2000(floor=True)
+    assert floored["anomaly_low"] == 0.0
+    assert floored["anomaly"] == year_2000(floor=False)["anomaly"]
+
+
+def chain(records: int, offset: float = 0.0) -> pl.DataFrame:
     """Records that each share one year with the next, all in one box."""
     rng = np.random.default_rng(1)
     stations = []
     for i in range(records):
         years = range(1900 + 9 * i, 1910 + 9 * i)  # ten years, the last shared with the next
-        stations.append(station(f"S{i:03}", 1, {year: float(i + rng.normal()) for year in years}))
+        stations.append(station(f"S{i:03}", 1, {year: offset + i + rng.normal() for year in years}))
     return table(*stations)
 
 
-def test_fit_reaches_the_least_squares_solution_on_a_chain() -> None:
+@pytest.mark.parametrize("offset", [0.0, 1e5])
+def test_fit_reaches_the_least_squares_solution_on_a_chain(offset: float) -> None:
     # Single shared years make alternating means close in slowly; the fit must still end
-    # at the least-squares normals, not merely where its steps became small.
-    values = chain(20)
+    # at the least-squares normals, not merely where its steps became small. Large values
+    # must not make the first steps look like a fast-shrinking fit.
+    values = chain(20, offset)
     rows, info = country_series(
         values, kind="difference", box_weights={1: 1.0}, small=True, method=METHOD
     )

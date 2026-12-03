@@ -20,9 +20,11 @@ flowchart LR
 - **Which set.** The first of: `DATA_DIR`, a folder holding one output set (relative to
   `web/`); `web/.data/`, when it holds a set (a copy of a local pipeline run, ignored by
   Git); else `web/sample-data/`, the committed sample.
-- **The release.** `web/data-version.txt` names the data version CI builds and deploys
-  the site from. `npm run data` (`scripts/fetch-data.mjs`) downloads the assets of the
-  GitHub release `data-<version>`: `manifest.json`, `site-data.zip` and
+- **The release.** CI builds and deploys the site from the newest data release
+  ([deploy](deploy.md), "Data"), or the version in `DATA_VERSION`. `npm run data`
+  (`scripts/fetch-data.mjs`) finds it through the GitHub API (with `GH_TOKEN` or
+  `GITHUB_TOKEN` when set, for the rate limit) and downloads the assets of the GitHub
+  release `data-<version>`: `manifest.json`, `site-data.zip` and
   `site-data-restricted.zip` ([published outputs](published-outputs.md), "Restricted
   values"). Each zip must hold exactly the JSON files the manifest puts in it, with their
   size and SHA-256; the set is unpacked into `web/.data/release/`, which a build reads
@@ -129,3 +131,5 @@ map item wires them to its controls.
   was taken down).
 - 2026-12-03, CLIMATEDIARY-69: CI builds the site, previews included, from the release in
   `web/data-version.txt`, and refuses to upload a build from anything else for the deploy.
+- 2026-12-03, CLIMATEDIARY-27: `web/data-version.txt` is gone; CI builds from the newest
+  data release (Dean), so the data refresh deploys a new release without a commit.

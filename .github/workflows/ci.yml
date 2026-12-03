@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The data refresh starts this after publishing a release (docs/design/refresh.md).
+  workflow_dispatch:
+    inputs:
+      data_version:
+        description: Data version to build from (default the newest data release)
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -71,11 +78,14 @@ jobs:
       - name: Run tests
         run: python tools/run_tests.py
 
-      # The site is built from the data release web/data-version.txt names, never from
-      # the sample (docs/design/deploy.md, "Data").
+      # The site is built from the newest data release, never from the sample
+      # (docs/design/deploy.md, "Data").
       - name: Download the data release
         run: npm run data
         working-directory: web
+        env:
+          DATA_VERSION: ${{ inputs.data_version }}
+          GH_TOKEN: ${{ github.token }}
 
       - name: Type check and build web
         run: npm run build
@@ -84,9 +94,9 @@ jobs:
         # requests and in forks (docs/design/analytics.md).
         env:
           DATA_DIR: .data/release
-          PUBLIC_GA_MEASUREMENT_ID: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.PUBLIC_GA_MEASUREMENT_ID || '' }}
-          PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.PUBLIC_GOOGLE_SITE_VERIFICATION || '' }}
-          PUBLIC_BING_SITE_VERIFICATION: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.PUBLIC_BING_SITE_VERIFICATION || '' }}
+          PUBLIC_GA_MEASUREMENT_ID: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PUBLIC_GA_MEASUREMENT_ID || '' }}
+          PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PUBLIC_GOOGLE_SITE_VERIFICATION || '' }}
+          PUBLIC_BING_SITE_VERIFICATION: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PUBLIC_BING_SITE_VERIFICATION || '' }}
 
       # Nothing is uploaded for the deploy unless this passes.
       - name: Check the built site
@@ -109,7 +119,7 @@ jobs:
     # of this repository get a preview. Forks and Dependabot get no secrets, so no preview.
     # A branch named main or www would take the production or www address.
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name != 'pull_request' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'pull_request' &&
         github.event.pull_request.head.repo.full_name == github.repository &&
         github.actor != 'dependabot[bot]' &&
@@ -120,13 +130,13 @@ jobs:
       group: deploy-${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
       cancel-in-progress: false
     steps:
-      # A push whose CI finished after a later push's must not replace that deploy.
+      # A run of main whose CI finished after a later push's must not replace that deploy.
       - name: Check that the commit is still the tip of main
         id: tip
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = push ] &&
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] &&
             [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]; then
             echo "main has moved on from $GITHUB_SHA; its own run deploys." >> "$GITHUB_STEP_SUMMARY"
             echo "deploy=false" >> "$GITHUB_OUTPUT"

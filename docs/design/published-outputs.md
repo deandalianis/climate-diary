@@ -59,8 +59,8 @@ A data version names one output set and its release (Dean, 2026-12-03):
 - A rerun that changes the outputs without a new source file (a pipeline change) is given
   its version by hand: `--version 2026.11.28.1`, then `.2` and so on.
 - A source read from a local file has no `Last-Modified`; then the run needs `--version`.
-- The release tag is `data-<version>`; `web/data-version.txt` names the version the site
-  builds from.
+- The release tag is `data-<version>`; the site builds from the newest one
+  ([deploy](deploy.md), "Data").
 
 The **schema version** (`schema_version`, an integer, now `1`) is separate: it changes only
 when a file's shape changes in a way an older site build cannot read (a field removed,
@@ -511,7 +511,7 @@ assets are limited to 2 GiB each, with no stated limit on total size or bandwidt
 ([hosting](hosting.md)).
 
 The site build (CLIMATEDIARY-19) downloads `manifest.json` and both zips of the
-version in `web/data-version.txt`, checks each JSON file against the manifest and fails on
+newest data release, checks each JSON file against the manifest and fails on
 a mismatch or an unsupported `schema_version`. Downloads link the Parquet assets of the
 release.
 

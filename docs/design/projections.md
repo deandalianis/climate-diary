@@ -21,9 +21,9 @@ flowchart LR
 
 `uv run climate-diary cckp-cmip6 --data-dir <dir>` runs it after `aggregate` (with each
 station source of mean temperature, `ghcnm` and `gsoy`) and
-[`trends --source cckp_era5`](country-trends.md#the-era5-series). It is run by
-hand when needed, not by the scheduled refresh: CCKP changes only when the World Bank
-publishes a new version. The code is in `pipeline/src/climate_diary/sources/cckp_cmip6/`.
+[`trends --source cckp_era5`](country-trends.md#the-era5-series). The
+[data refresh](refresh.md) runs it again whenever the live release has projections, since
+its offsets come from the series it re-bases on. The code is in `pipeline/src/climate_diary/sources/cckp_cmip6/`.
 
 It is a source adapter (architecture, decision 8) with a table of its own: a projection
 has a scenario, a 20-year period and a percentile, which the two common tables have no

@@ -43,6 +43,10 @@ uv run climate-diary publish    # one versioned output set into data/publish/<ve
 uv run climate-diary release data/publish/<version>  # publish it as a GitHub release
 ```
 
+The [data refresh](../docs/design/refresh.md) runs these on a schedule, with two checks of
+its own: `check-sources` (did a source file change since the live release?) and
+`check-drop` (is the new set short of the live one?).
+
 The source commands download into `data/cache/`, so the first run takes a while and
 needs room: the ERA5 grid alone is about 315 MB, and `aggregate` takes some minutes on
 GSOY. `data/` is not committed. Each stage writes a run report beside its outputs and

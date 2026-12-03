@@ -18,7 +18,7 @@ npm run lint      # lint with ESLint
 npm run build     # type check (astro check), then build to dist/
 npm run types     # regenerate src/lib/data/schema.ts after a change in ../pipeline/schema/
 npm run sample    # regenerate the made-up sample set in sample-data/
-npm run data      # download the data release of data-version.txt into .data/release/
+npm run data      # download the newest data release (or DATA_VERSION) into .data/release/
 npm run boundaries  # regenerate the map's boundary file from a local pipeline run
 npm run logo      # regenerate the lockups, favicons and web manifest from the logo's mark
 ```
@@ -76,8 +76,8 @@ data and the social preview images, drawn at build time, in
 
 ## Deploy
 
-CI builds the site from the data release named in `data-version.txt` and deploys every
-push to `main` to <https://climate-diary.pages.dev> (Cloudflare Pages) and every pull
+CI builds the site from the newest data release and deploys every
+push to `main`, and every new release of the [data refresh](../docs/design/refresh.md), to <https://climate-diary.pages.dev> (Cloudflare Pages) and every pull
 request from this repository to a preview. The response headers (HSTS,
 caching and the rest) are in `deploy/_headers`; the CSP is built by
 `contentSecurityPolicy()` in `scripts/security-headers.mjs`. The build writes both to

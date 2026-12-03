@@ -10,6 +10,9 @@ data pipeline.
 
 ### Added
 
+- The data refreshes on its own twice a week: when a source changed, a
+  [scheduled workflow](docs/design/refresh.md) runs the pipeline, refuses a sudden drop
+  from the live data, publishes a release and deploys the site from it.
 - The CMIP6 projections, per scenario and at global warming levels, in the
   [published outputs](docs/design/published-outputs.md#projections) where they were made:
   a file per country and two tables, restricted where a country's offset comes from a

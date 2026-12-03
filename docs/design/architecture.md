@@ -140,14 +140,18 @@ flowchart LR
 
 ### 7. Data refresh: scheduled GitHub Actions
 
-- **Choice.** A scheduled GitHub Actions workflow (weekly; CLIMATEDIARY-27) checks each
+- **Choice.** A scheduled GitHub Actions workflow (twice a week; CLIMATEDIARY-27,
+  [data refresh](refresh.md)) checks each
   source's `Last-Modified`/ETag (GSOY's archive first). If any source changed, it runs the pipeline,
   validates the outputs against the schema and sanity checks (country count, year
   range, no large unexplained jumps from the last version), publishes a new release,
   rebuilds the site and deploys it. A failed check stops the deploy and the live site
   keeps the last good data. Pull requests run the pipeline on fixtures only.
-  Each run fits a standard runner (6-hour job limit), and the download cache uses the
-  free Actions cache.
+  Each run fits a standard runner (6-hour job limit).
+- **Storage between runs.** Raw downloads (and the CMIP6 answers and warming-level
+  summaries) are kept in the free Actions cache, which may be evicted at any time and then
+  costs only a new download; output sets are kept as release assets; nothing else is
+  kept. The site shows the newest data release, so a new release needs no commit.
 - **Staying alive.** GitHub disables scheduled workflows in a public repository after
   60 days without repository activity. The refresh workflow re-enables itself through
   the Actions API on every run (no commits), and the data-freshness check in
@@ -222,8 +226,8 @@ tools/               repository tooling (run_tests.py)
 The site never computes a climate number; it only displays what the pipeline wrote.
 
 1. **At build time** the site reads one output set: a local folder in development
-   (`DATA_DIR`, written by a local pipeline run), or the GitHub release named in
-   `web/data-version.txt` in CI. The build fails if the manifest's schema version is
+   (`DATA_DIR`, written by a local pipeline run), or the newest GitHub data release in
+   CI. The build fails if the manifest's schema version is
    not one the site supports or a file's checksum does not match.
 2. **Pages** are rendered from `countries.json` (the country index with names, ISO
    codes and coverage), `series/<ISO3>.json` (every measurement's yearly and decadal
@@ -281,5 +285,10 @@ removes it in one change and the old home-server deployment is shut down.
   source file (`2026.11.28`, with `.1` for a rerun without new source data), values are
   rounded by unit in JSON and Parquet alike, and a release holds the manifest, the site's
   JSON files in one zip, and each Parquet table.
+
+- 2026-12-03, CLIMATEDIARY-27: decision 7 made concrete in [data refresh](refresh.md).
+  The refresh runs twice a week and stores downloads in the Actions cache and output sets
+  as releases; the site builds from the newest data release (Dean), so no pinned version
+  and no workflow commits.
 
 Later changes are added here with their date and work item.

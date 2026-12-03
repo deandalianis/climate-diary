@@ -25,8 +25,9 @@ flowchart LR
 ```
 
 `uv run climate-diary cckp-cmip6-levels --data-dir <dir>` runs it after `assign` and
-`cckp-cmip6`. Like `cckp-cmip6` it is run by hand when CCKP publishes a new version, not by
-the scheduled refresh: one run downloads about 57 GB. The code is in
+`cckp-cmip6`. A first run downloads about 57 GB. The [data refresh](refresh.md) runs it
+again, with `cckp-cmip6`, whenever the live release has projections: with the summaries in
+its cache that reads only the bucket's listing and any new or changed grid. The code is in
 `pipeline/src/climate_diary/sources/cckp_cmip6/levels/`.
 
 ## What is read

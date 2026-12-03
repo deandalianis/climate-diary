@@ -98,7 +98,8 @@ release notes asset by asset; some may not be used commercially, and some not pa
 synoptic summaries of stations outside the United States are only in files marked
 restricted. Credits and terms are in [NOTICE.md](NOTICE.md). The data is published as
 [releases](https://github.com/deandalianis/climate-diary/releases) named `data-<version>`;
-[`web/data-version.txt`](web/data-version.txt) names the one the site shows.
+the site shows the newest. They are refreshed twice a week by a
+[scheduled workflow](docs/design/refresh.md).
 
 ## Contributing
 

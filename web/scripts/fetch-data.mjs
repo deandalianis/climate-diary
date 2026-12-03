@@ -1,6 +1,6 @@
 // Downloads the data release the site is built from (docs/design/site-shell.md, "The
-// release"): manifest.json and the site zips of the GitHub release data-<version>, where
-// <version> is in web/data-version.txt, unpacked into web/.data/release/.
+// release"): manifest.json and the site zips of the GitHub release data-<version>, the
+// newest data release or the one DATA_VERSION names, unpacked into web/.data/release/.
 // Run it with `npm run data`, then build with DATA_DIR=.data/release.
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -11,6 +11,8 @@ import { unzipSync } from "fflate";
 
 const WEB = fileURLToPath(new URL("..", import.meta.url));
 const RELEASES = "https://github.com/deandalianis/climate-diary/releases/download";
+const API = "https://api.github.com/repos/deandalianis/climate-diary/releases";
+const VERSION = /^\d{4}\.\d{2}\.\d{2}(\.\d+)?$/;
 
 export const SITE_ZIP = "site-data.zip";
 /** The JSON files that hold restricted values (docs/design/published-outputs.md). */
@@ -24,13 +26,58 @@ const isJson = (file) => file.path.endsWith(".json");
 const isInside = (path) =>
   path.split("/").every((part) => /^[A-Za-z0-9_.-]+$/.test(part) && !/^\.\.?$/.test(part));
 
-/** The version named in web/data-version.txt. */
-export async function releaseVersion(webRoot = WEB) {
-  const version = (await readFile(join(webRoot, "data-version.txt"), "utf8")).trim();
-  if (!/^\d{4}\.\d{2}\.\d{2}(\.\d+)?$/.test(version)) {
-    throw new Error(`data-version.txt names no data version: "${version}"`);
+/** Orders data versions: by date, then a rerun's number (2026.12.03 < 2026.12.03.1). */
+export function compareVersions(a, b) {
+  const [x, y] = [a, b].map((version) => version.split(".").map(Number));
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const difference = (x[i] ?? -1) - (y[i] ?? -1);
+    if (difference !== 0) return difference;
   }
-  return version;
+  return 0;
+}
+
+/**
+ * The newest data version among GitHub releases: tags `data-<version>`, leaving out drafts
+ * and pre-releases (marking a release as either takes it off the site).
+ */
+export function newestVersion(releases) {
+  const versions = releases
+    .filter((release) => !release.draft && !release.prerelease)
+    .map((release) => /^data-(.+)$/.exec(release.tag_name ?? "")?.[1])
+    .filter((version) => version !== undefined && VERSION.test(version))
+    .sort(compareVersions);
+  if (versions.length === 0) throw new Error("the repository has no data release");
+  return versions.at(-1);
+}
+
+/** Every release of the repository, through the GitHub API (a token raises the rate limit). */
+async function listReleases(env) {
+  const token = env.GITHUB_TOKEN || env.GH_TOKEN;
+  const headers = {
+    Accept: "application/vnd.github+json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+  const releases = [];
+  for (let url = `${API}?per_page=100`; url;) {
+    const response = await fetch(url, { headers });
+    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+    releases.push(...(await response.json()));
+    url = /<([^>]+)>;\s*rel="next"/.exec(response.headers.get("link") ?? "")?.[1];
+  }
+  return releases;
+}
+
+/**
+ * The data version the site is built from (docs/design/deploy.md, "Data"): `DATA_VERSION`
+ * when set, else the newest data release.
+ */
+export async function releaseVersion(env = process.env, list = () => listReleases(env)) {
+  const given = env.DATA_VERSION?.trim();
+  if (given) {
+    if (!VERSION.test(given)) throw new Error(`DATA_VERSION is no data version: "${given}"`);
+    return given;
+  }
+  return newestVersion(await list());
 }
 
 /** Whether `dir` holds the set of `version` with every JSON file its manifest lists. */

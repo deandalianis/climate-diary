@@ -11,6 +11,7 @@ from climate_diary.sources import STATION_SOURCES
 MAX_ERRORS_SHOWN = 20
 EXIT_FAILED = 1
 EXIT_PARTIAL = 2  # outputs written, but some archive files were rejected
+EXIT_UNCHANGED = 3  # `check-sources`: no source changed since the live release
 
 
 def _share(text: str) -> float:
@@ -455,6 +456,45 @@ def _release(args: argparse.Namespace) -> int:
     return 0
 
 
+def _check_sources(args: argparse.Namespace) -> int:
+    from climate_diary.refresh import RefreshError, changed_sources, read_json
+
+    try:
+        changes = changed_sources(args.data_dir, read_json(args.previous))
+    except RefreshError as error:
+        print(f"FAILED: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    for change in changes:
+        print(f"  {change.source}: {'changed' if change.changed else 'unchanged'}, {change.why}")
+    if any(change.changed for change in changes):
+        print("Sources changed since the live release.")
+        return 0
+    print("No source changed since the live release.")
+    return EXIT_UNCHANGED
+
+
+def _check_drop(args: argparse.Namespace) -> int:
+    from climate_diary.refresh import RefreshError, drop_problems, summary
+
+    try:
+        for line in summary(args.folder, args.previous):
+            print(f"  {line}")
+        problems = drop_problems(args.folder, args.previous, args.tolerance)
+    except RefreshError as error:
+        print(f"FAILED: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    for problem in problems:
+        print(f"  DROP {problem}", file=sys.stderr)
+    if problems:
+        print(
+            f"FAILED: {len(problems)} drops beyond {args.tolerance:.0%} from the live data",
+            file=sys.stderr,
+        )
+        return EXIT_FAILED
+    print(f"No drop beyond {args.tolerance:.0%} from the live data.")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="climate-diary",
@@ -782,6 +822,41 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--dry-run", action="store_true", help="check and pack, print the release, create nothing"
     )
     release.set_defaults(handler=_release)
+
+    sources = commands.add_parser(
+        "check-sources",
+        help="say whether the source files differ from those of the live release",
+        description="Compare the SHA-256 of every file in the run reports of gsoy, ghcnm, "
+        "noaa-gml and nsidc-sea-ice with the sources of a release's manifest. Exit code 0: "
+        "a source changed; 3: none did.",
+    )
+    sources.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("data/out"),
+        help="folder with the source run reports (default: data/out)",
+    )
+    sources.add_argument(
+        "--previous", type=Path, required=True, help="manifest.json of the live release"
+    )
+    sources.set_defaults(handler=_check_sources)
+
+    drop = commands.add_parser(
+        "check-drop",
+        help="refuse an output set with a sudden drop from the live one",
+        description="Compare an output set with the live one: stations, shown series per "
+        "measurement, and series whose last year moved back. Exit code 1 if any drops by "
+        "more than the tolerance.",
+    )
+    drop.add_argument("folder", type=Path, help="the new output set, data/publish/<version>")
+    drop.add_argument("--previous", type=Path, required=True, help="folder of the live output set")
+    drop.add_argument(
+        "--tolerance",
+        type=_share,
+        default=0.05,
+        help="largest drop allowed, as a share (default: 0.05)",
+    )
+    drop.set_defaults(handler=_check_drop)
 
     args = parser.parse_args(argv)
     if args.command is None:

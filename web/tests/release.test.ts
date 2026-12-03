@@ -7,11 +7,14 @@ import {
   MANIFEST,
   RESTRICTED_ZIP,
   SITE_ZIP,
+  compareVersions,
   isComplete,
+  newestVersion,
   readRelease,
   releaseVersion,
   writeSet,
 } from "../scripts/fetch-data.mjs";
+import { builtVersion } from "../scripts/check-release-build.mjs";
 import { sampleFiles, setBytes } from "../scripts/sample-set.mjs";
 import { openDataSet } from "../src/lib/data/load";
 
@@ -59,8 +62,34 @@ const folder = mkdtempSync(join(tmpdir(), "climate-diary-release-"));
 afterAll(() => rmSync(folder, { recursive: true, force: true }));
 
 describe("the data release", () => {
-  it("is named by web/data-version.txt", async () => {
-    expect(await releaseVersion()).toMatch(/^\d{4}\.\d{2}\.\d{2}(\.\d+)?$/);
+  it("is the newest data release, or the one DATA_VERSION names", async () => {
+    const releases = [
+      { tag_name: "data-2026.12.03", draft: false, prerelease: false },
+      { tag_name: "data-2026.12.03.1", draft: false, prerelease: false },
+      { tag_name: "data-2026.11.28.2", draft: false, prerelease: false },
+      // Taken off the site, not a data release, or not a version:
+      { tag_name: "data-2026.12.10", draft: false, prerelease: true },
+      { tag_name: "data-2026.12.11", draft: true, prerelease: false },
+      { tag_name: "v2027.01.01", draft: false, prerelease: false },
+      { tag_name: "data-latest", draft: false, prerelease: false },
+    ];
+    expect(newestVersion(releases)).toBe("2026.12.03.1");
+    expect(() => newestVersion(releases.slice(3))).toThrow("no data release");
+    const list = () => Promise.resolve(releases);
+    expect(await releaseVersion({}, list)).toBe("2026.12.03.1");
+    expect(await releaseVersion({ DATA_VERSION: " 2026.11.28.2\n" }, list)).toBe("2026.11.28.2");
+    await expect(releaseVersion({ DATA_VERSION: "latest" }, list)).rejects.toThrow("DATA_VERSION");
+  });
+
+  it("orders versions by date, then by rerun", () => {
+    const versions = ["2026.12.03.1", "2027.01.02", "2026.12.03", "2026.12.03.10", "2026.12.03.2"];
+    expect(versions.sort(compareVersions)).toEqual([
+      "2026.12.03",
+      "2026.12.03.1",
+      "2026.12.03.2",
+      "2026.12.03.10",
+      "2027.01.02",
+    ]);
   });
 
   it("is read from both zips into a set the loader accepts", async () => {
@@ -72,6 +101,7 @@ describe("the data release", () => {
     expect(await isComplete(target, version)).toBe(true);
     expect(await isComplete(target, "1999.01.01")).toBe(false);
     expect(openDataSet(target).series("GRC")).not.toBeNull();
+    expect(builtVersion({ DATA_DIR: target })).toBe(version);
     expect(readFileSync(join(target, ...HELD.split("/"))).equals(bytes[HELD]!)).toBe(true);
     expect(existsSync(`${target}.partial`)).toBe(false);
   });

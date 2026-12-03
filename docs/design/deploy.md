@@ -9,7 +9,7 @@ with CORS `*` and no security headers (review F14, F27).
 ```mermaid
 flowchart LR
   rel["GitHub release<br/>data-&lt;version&gt;"] --> ci
-  push["Push to main or<br/>pull request"] --> ci["CI job<br/>lint, tests,<br/>build, check"]
+  push["Push to main,<br/>pull request or<br/>data refresh"] --> ci["CI job<br/>lint, tests,<br/>build, check"]
   ci -->|artifact web/dist| deploy["Deploy job<br/>wrangler pages deploy"]
   deploy -->|main| prod["climate-diary.pages.dev"]
   deploy -->|pull request| preview["&lt;branch&gt;.climate-diary.pages.dev<br/>noindex"]
@@ -21,14 +21,15 @@ flowchart LR
   uploads it with `wrangler pages deploy` (Direct Upload project `climate-diary`). It
   checks out only `web/.nvmrc`, for the same Node as the build, and only its last step
   reads the two secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-- **Production and previews.** A push to `main` deploys to production
+- **Production and previews.** A push to `main`, and a CI run started on `main` by hand or by
+  the [data refresh](refresh.md), deploy to production
   (`--branch=main`, the project's production branch). A pull request from a branch of this
   repository deploys a preview under its branch name; Cloudflare serves every preview
   address with `X-Robots-Tag: noindex`. Pull requests from forks and from Dependabot get
   no secrets, so they get no preview; their CI still runs. A branch named `main` or
   `www` gets none either, since it would take the production or the `www` address.
-- **Order.** Deploys of one branch queue (job concurrency per branch). Before deploying a
-  push, the job checks that its commit is still the tip of `main` and skips otherwise,
+- **Order.** Deploys of one branch queue (job concurrency per branch). Before deploying to
+  production, the job checks that its commit is still the tip of `main` and skips otherwise,
   so a slow run of an older commit cannot replace a newer deploy. A new commit on a pull
   request cancels the older run, deploy included; a Direct Upload only takes effect when
   it completes.
@@ -49,10 +50,12 @@ flowchart LR
 
 ## Data
 
-Every site CI builds, for production and for previews alike, is built from the data
-release named in [`web/data-version.txt`](../../web/data-version.txt), never from the
-sample (CLIMATEDIARY-69; the sample was deployed, marked noindex, until the first
-release that could go out).
+Every site CI builds, for production and for previews alike, is built from the newest
+data release, never from the sample (CLIMATEDIARY-69; the sample was deployed, marked
+noindex, until the first release that could go out). The newest is the highest version
+among the releases tagged `data-<version>`, drafts and pre-releases left out
+(CLIMATEDIARY-27, Dean); the CI workflow's **Run workflow** takes a `data_version` to
+build another.
 
 - **In the CI job**, after the tests (which build from the sample on their own):
   `npm run data` downloads the release ([site shell](site-shell.md), "The release"), the
@@ -64,9 +67,11 @@ release that could go out).
   the 404 page is `noindex`, a page does not link the release, the Data page links no
   download of it, or two pages share a title or a description. So a push to `main` cannot
   deploy a build from the sample.
-- **A new release.** The release is published first
-  ([published outputs](published-outputs.md), "The release"), then `data-version.txt` is
-  changed in a commit; its push deploys the new data.
+- **A new release.** The [data refresh](refresh.md) publishes it and starts CI on
+  `main` with its version, which deploys it. A release made by hand goes live with the
+  next push to `main`, or **Run workflow** on CI.
+- **Taking a release off.** Mark it a pre-release or a draft and run CI on `main`: the
+  site goes back to the newest release left.
 - **Schema changes.** A change to `pipeline/schema/` must leave the released set valid
   (a new field is optional), or go in with a release that has the new shape: otherwise
   the build fails and nothing is deployed.

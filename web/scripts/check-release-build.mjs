@@ -1,14 +1,23 @@
 // Checks a site built from a data release, before it is deployed
 // (docs/design/deploy.md, "Data"): not the made-up sample, indexable apart from the 404
-// page, every page naming and linking the release of web/data-version.txt, and no title or
-// description shared between pages. Usage: node scripts/check-release-build.mjs [dist]
+// page, every page naming and linking the release of the set it was built from (DATA_DIR,
+// by default .data/release), and no title or description shared between pages.
+// Usage: node scripts/check-release-build.mjs [dist]
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { releaseVersion } from "./fetch-data.mjs";
 
 const REPOSITORY = "https://github.com/deandalianis/climate-diary";
 const NOT_FOUND = "404.html";
+
+/** The data version of the set in `DATA_DIR` (relative to web/), the one the build read. */
+export function builtVersion(
+  env = process.env,
+  webRoot = fileURLToPath(new URL("..", import.meta.url)),
+) {
+  const dir = resolve(webRoot, env.DATA_DIR || ".data/release");
+  return JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")).data_version;
+}
 
 /** What is wrong with the site in `dist` as a build of the release of `version`. */
 export function releaseBuildProblems(dist, version) {
@@ -48,7 +57,7 @@ export function releaseBuildProblems(dist, version) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dist = resolve(process.argv[2] ?? fileURLToPath(new URL("../dist", import.meta.url)));
-  const version = await releaseVersion();
+  const version = builtVersion();
   const problems = releaseBuildProblems(dist, version);
   for (const problem of problems.slice(0, 20)) console.error(problem);
   if (problems.length > 0) {

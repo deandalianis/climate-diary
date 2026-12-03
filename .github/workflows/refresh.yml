@@ -1,0 +1,246 @@
+name: Data refresh
+
+# docs/design/refresh.md: download the sources; when one changed since the live data
+# release, run the pipeline, check the new set, publish it as a release and deploy the site
+# from it. A failed run publishes nothing, so the site keeps the last good data, and GitHub
+# emails the failure to whoever last changed the schedule.
+on:
+  schedule:
+    # Mondays and Thursdays: NCEI updates on no fixed weekday, and the download cache is
+    # evicted after 7 days without use.
+    - cron: "23 4 * * 1,4"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Run the pipeline even if no source changed
+        type: boolean
+        default: false
+      version:
+        description: Data version for a rerun without new source data, such as 2026.12.03.1
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  # GitHub turns a scheduled workflow off after 60 days without repository activity;
+  # enabling it through the API on every run keeps it on (architecture, decision 7).
+  schedule:
+    name: Keep the schedule on
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Enable this workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/refresh.yml/enable"
+
+  # Everything that installs or runs project code, with a read-only token.
+  refresh:
+    name: Download, run and check
+    runs-on: ubuntu-latest
+    # A normal run takes minutes; the first run of the warming levels from an empty cache
+    # streams about 57 GB (docs/design/warming-levels.md). A standard job stops at 6 hours.
+    timeout-minutes: 330
+    outputs:
+      changed: ${{ steps.sources.outputs.changed }}
+      version: ${{ steps.publish.outputs.version }}
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: "0.13.12"
+          working-directory: pipeline
+          enable-cache: true
+          cache-dependency-glob: |
+            uv.lock
+            .python-version
+          cache-python: true
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install pipeline dependencies
+        run: uv sync --locked
+
+      - name: Install web dependencies
+        run: npm ci
+        working-directory: web
+
+      # The live set: what the new one is compared with.
+      - name: Download the live data release
+        run: npm run data
+        working-directory: web
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      # The sources' files from earlier runs, so an unchanged file is not downloaded again.
+      - name: Restore the download cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: pipeline/data/cache
+          key: data-cache-${{ github.run_id }}
+          restore-keys: data-cache-
+
+      - name: Download NOAA GSOY
+        run: uv run --locked climate-diary gsoy
+      - name: Download NOAA GHCN-Monthly
+        run: uv run --locked climate-diary ghcnm
+      - name: Download NOAA GML CO2
+        run: uv run --locked climate-diary noaa-gml
+      - name: Download NSIDC sea ice
+        run: uv run --locked climate-diary nsidc-sea-ice
+
+      - name: Check whether a source changed
+        id: sources
+        env:
+          FORCE: ${{ inputs.force || false }}
+        run: |
+          code=0
+          uv run --locked climate-diary check-sources --previous ../web/.data/release/manifest.json || code=$?
+          if [ "$code" -eq 0 ] || { [ "$code" -eq 3 ] && [ "$FORCE" = true ]; }; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          elif [ "$code" -eq 3 ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No source changed since the live release: nothing to publish." >> "$GITHUB_STEP_SUMMARY"
+          else
+            exit "$code"
+          fi
+
+      - name: Run the pipeline
+        if: steps.sources.outputs.changed == 'true'
+        run: |
+          set -x
+          uv run --locked climate-diary quality
+          uv run --locked climate-diary quality --source ghcnm
+          uv run --locked climate-diary assign
+          uv run --locked climate-diary aggregate
+          uv run --locked climate-diary aggregate --source ghcnm
+          uv run --locked climate-diary trends
+          uv run --locked climate-diary trends --source ghcnm
+          uv run --locked climate-diary cckp-era5
+          uv run --locked climate-diary trends --source cckp_era5
+          uv run --locked climate-diary compare-era5
+
+      # Only when the live release has them: the refresh keeps what is live. Both reuse the
+      # cache; the warming levels read only new or changed grids.
+      - name: Run the CMIP6 projections
+        if: steps.sources.outputs.changed == 'true'
+        run: |
+          if jq -e 'any(.sources[]; .id == "cckp_cmip6")' ../web/.data/release/manifest.json > /dev/null; then
+            uv run --locked climate-diary cckp-cmip6
+            uv run --locked climate-diary cckp-cmip6-levels
+          else
+            echo "The live release has no projections."
+          fi
+
+      - name: Publish the output set
+        id: publish
+        if: steps.sources.outputs.changed == 'true'
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          uv run --locked climate-diary publish ${VERSION:+--version "$VERSION"}
+          echo "version=$(ls data/publish)" >> "$GITHUB_OUTPUT"
+
+      - name: Check for a drop from the live data
+        if: steps.sources.outputs.changed == 'true'
+        env:
+          VERSION: ${{ steps.publish.outputs.version }}
+        run: uv run --locked climate-diary check-drop "data/publish/$VERSION" --previous ../web/.data/release
+
+      # The loader checks the manifest, the schema version and every file's JSON Schema.
+      - name: Build the site from the new set
+        if: steps.sources.outputs.changed == 'true'
+        working-directory: web
+        env:
+          DATA_DIR: ${{ github.workspace }}/pipeline/data/publish/${{ steps.publish.outputs.version }}
+        run: |
+          npm run build
+          node scripts/check-release-build.mjs
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.sources.outputs.changed == 'true'
+        with:
+          name: data-set
+          path: pipeline/data/publish/
+          retention-days: 7
+          if-no-files-found: error
+
+      # Also after a failure: what was downloaded need not be downloaded again.
+      - name: Save the download cache
+        if: always() && hashFiles('pipeline/data/cache/**') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: pipeline/data/cache
+          key: data-cache-${{ hashFiles('pipeline/data/cache/**/*.json') }}
+
+  publish:
+    name: Release and deploy
+    needs: refresh
+    # A run of another branch checks only: releases are tagged on main, and deploys go to it.
+    if: needs.refresh.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # the release
+      actions: write # start the deploy
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: "0.13.12"
+          working-directory: pipeline
+          enable-cache: true
+          cache-dependency-glob: |
+            uv.lock
+            .python-version
+          cache-python: true
+
+      # Installed before the token is in reach.
+      - name: Install pipeline dependencies
+        run: uv sync --locked
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: data-set
+          path: pipeline/data/publish
+
+      - name: Publish the data release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.refresh.outputs.version }}
+        run: uv run --locked climate-diary release "data/publish/$VERSION" --repo "$GITHUB_REPOSITORY"
+
+      # CI builds the site from this release and deploys it (docs/design/deploy.md).
+      - name: Deploy the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.refresh.outputs.version }}
+        run: |
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main -f data_version="$VERSION"
+          echo "Published data-$VERSION; CI deploys it." >> "$GITHUB_STEP_SUMMARY"

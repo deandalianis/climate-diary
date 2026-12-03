@@ -50,6 +50,7 @@ function size(bytes: number): string {
         <span class="num">{manifest.pipeline.version}</span>
         {commit && (
           <>
+            {" "}
             at commit{" "}
             <a class="num" href={`${REPOSITORY}/tree/${commit}`}>
               {commit.slice(0, 7)}

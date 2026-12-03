@@ -79,9 +79,8 @@ const pathname = Astro.url.pathname;
             <a class="num" href={releaseUrl(manifest.data_version)}>
               {manifest.data_version}
             </a>
-            , built
-            <time datetime={manifest.generated_at}>{utcDay(manifest.generated_at)}</time> (UTC).
-            <a href="/data/">Sources, licences and downloads</a>.
+            , built <time datetime={manifest.generated_at}>{utcDay(manifest.generated_at)}</time>{" "}
+            (UTC). <a href="/data/">Sources, licences and downloads</a>.
           </p>
         </section>
         <section aria-labelledby="footer-credits">

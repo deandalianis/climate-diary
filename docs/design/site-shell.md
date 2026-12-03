@@ -117,7 +117,8 @@ map item wires them to its controls.
 - **No web fonts.** The system font stack keeps the shell free of third-party requests
   (the CSP of CLIMATEDIARY-28 stays simple) and fast.
 - **Favicon.** An SVG in `public/`, which Astro copies as is (the 2023 build lost its
-  favicon and SVGs, F28). The other icons, the web manifest and the pages' metadata are
+  favicon and SVGs, F28), drawn from the [logo](logo.md). The header shows the logo's
+  mark inline, so its ink follows the theme. The other icons, the web manifest and the pages' metadata are
   in [page metadata](seo.md).
 
 ## Decisions

@@ -1,0 +1,171 @@
+// Writes the logo's derived files (docs/design/logo.md) from the hand-written marks in
+// src/assets/logo/: the lockups of mark and wordmark, the favicons and the web manifest.
+// `npm run logo` rewrites them; tests/logo.test.ts checks they are up to date.
+import { readFileSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Resvg } from "@resvg/resvg-js";
+
+const WEB = fileURLToPath(new URL("../", import.meta.url));
+export const LOGO_DIR = "src/assets/logo";
+export const SITE_NAME = "Climate Diary";
+/** The mark's one theme-dependent colour, as the hand-written files spell it. */
+export const INK = { light: "#1b2129", dark: "#e6e9ed" };
+const PAPER = "#f8f6f1";
+
+// The wordmark is Inter Bold (SIL Open Font License 1.1), drawn as outlines so the lockups
+// need no font.
+const FONT = join(WEB, "node_modules", "@expo-google-fonts", "inter", "700Bold");
+const FONT_OPTIONS = {
+  font: {
+    loadSystemFonts: false,
+    fontFiles: [join(FONT, "Inter_700Bold.ttf")],
+    defaultFontFamily: "Inter",
+  },
+};
+
+// The lockup, in the mark's units (its box is 32): the wordmark starts one spine's width
+// after the cover, its capitals centred on the mark.
+const WORD_X = 37;
+const WORD_SIZE = 20;
+const WORD_BASELINE = 23.3;
+const WORD_TRACKING = -0.2;
+/** The cover's inset in the mark's box; the lockup keeps it on the right too. */
+const INSET = 3;
+
+export const ICO_SIZES = [16, 32, 48];
+export const ICON_SIZES = [192, 512];
+const APPLE_SIZE = 180;
+
+const read = (name) => readFileSync(join(WEB, LOGO_DIR, name), "utf8");
+
+/** The mark's drawing without its <svg> element, title and comments. */
+function body(svg) {
+  return svg
+    .replace(/^[\s\S]*?<svg[^>]*>/, "")
+    .replace(/<\/svg>\s*$/, "")
+    .replace(/<title>[\s\S]*?<\/title>/, "")
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/\s*\n\s*/g, " ")
+    .replace(/>\s+</g, "><")
+    .trim();
+}
+
+const inked = (drawing, ink) => drawing.replaceAll(`fill="${INK.light}"`, `fill="${ink}"`);
+
+/** The mark's drawing in an ink: "light" for light backgrounds, "dark" for dark. */
+export function markBody(ink = "light", mono = false) {
+  return inked(body(read(mono ? "mark-mono.svg" : "mark.svg")), INK[ink]);
+}
+
+const round = (path) => path.replace(/-?\d+\.\d+/g, (n) => String(Number(Number(n).toFixed(2))));
+
+/** The wordmark's outlines at its place in the lockup, and the lockup's width. */
+function wordmark() {
+  const text =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="32">` +
+    `<text x="${WORD_X}" y="${WORD_BASELINE}" font-size="${WORD_SIZE}" font-weight="700" ` +
+    `letter-spacing="${WORD_TRACKING}">${SITE_NAME}</text></svg>`;
+  const resvg = new Resvg(text, FONT_OPTIONS);
+  const box = resvg.getBBox();
+  if (!box) throw new Error("The wordmark font did not load");
+  const paths = [...resvg.toString().matchAll(/\sd="([^"]+)"/g)].map((m) => round(m[1]));
+  return { d: paths.join(" "), width: Math.ceil(box.x + box.width + INSET) };
+}
+
+function lockup(ink, mono) {
+  const { d, width } = wordmark();
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} 32">\n` +
+    `  <title>${SITE_NAME}</title>\n` +
+    `  <!-- Written by web/scripts/logo.mjs from ${mono ? "mark-mono" : "mark"}.svg; ` +
+    `wordmark in Inter Bold (SIL OFL 1.1). -->\n` +
+    `  ${markBody(ink, mono)}\n` +
+    `  <path fill="${INK[ink]}" d="${d}" />\n` +
+    `</svg>\n`
+  );
+}
+
+/** The favicon: the mark, its ink following the browser's colour scheme. */
+function faviconSvg() {
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">` +
+    `<title>${SITE_NAME}</title>` +
+    `<style>@media (prefers-color-scheme: dark) { .ink { fill: ${INK.dark}; } }</style>` +
+    `${markBody()}</svg>\n`
+  );
+}
+
+/** The mark as a PNG of `size` pixels, on `background` with the mark `scale` of the box. */
+function png(size, { background, scale = 1 } = {}) {
+  const at = (size * (1 - scale)) / 2;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">` +
+    (background ? `<rect width="${size}" height="${size}" fill="${background}"/>` : "") +
+    `<svg x="${at}" y="${at}" width="${size * scale}" height="${size * scale}" ` +
+    `viewBox="0 0 32 32">${markBody()}</svg></svg>`;
+  return Buffer.from(new Resvg(svg).render().asPng());
+}
+
+/** An ICO file holding a PNG of each size. */
+function ico(sizes) {
+  const images = sizes.map((size) => png(size));
+  const header = Buffer.alloc(6 + 16 * images.length);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(images.length, 4);
+  let offset = header.length;
+  images.forEach((image, i) => {
+    const entry = 6 + 16 * i;
+    header.writeUInt8(sizes[i] % 256, entry);
+    header.writeUInt8(sizes[i] % 256, entry + 1);
+    header.writeUInt16LE(1, entry + 4);
+    header.writeUInt16LE(32, entry + 6);
+    header.writeUInt32LE(image.length, entry + 8);
+    header.writeUInt32LE(offset, entry + 12);
+    offset += image.length;
+  });
+  return Buffer.concat([header, ...images]);
+}
+
+function webManifest() {
+  const manifest = {
+    name: SITE_NAME,
+    short_name: SITE_NAME,
+    start_url: "/",
+    display: "browser",
+    background_color: PAPER,
+    theme_color: PAPER,
+    icons: ICON_SIZES.map((size) => ({
+      src: `/icon-${size}.png`,
+      sizes: `${size}x${size}`,
+      type: "image/png",
+    })),
+  };
+  return `${JSON.stringify(manifest, null, 2)}\n`;
+}
+
+/**
+ * Every file this script writes, by its path in web/.
+ * @returns {Record<string, Buffer>}
+ */
+export function logoFiles() {
+  return {
+    [`${LOGO_DIR}/logo.svg`]: Buffer.from(lockup("light", false)),
+    [`${LOGO_DIR}/logo-dark.svg`]: Buffer.from(lockup("dark", false)),
+    [`${LOGO_DIR}/logo-mono.svg`]: Buffer.from(lockup("light", true)),
+    "public/favicon.svg": Buffer.from(faviconSvg()),
+    "public/favicon.ico": ico(ICO_SIZES),
+    ...Object.fromEntries(ICON_SIZES.map((size) => [`public/icon-${size}.png`, png(size)])),
+    // iOS draws no transparency and rounds the corners itself.
+    "public/apple-touch-icon.png": png(APPLE_SIZE, { background: PAPER, scale: 0.84 }),
+    "public/site.webmanifest": Buffer.from(webManifest()),
+  };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  for (const [path, bytes] of Object.entries(logoFiles())) {
+    await writeFile(join(WEB, ...path.split("/")), bytes);
+    console.log(`Wrote ${path}`);
+  }
+}

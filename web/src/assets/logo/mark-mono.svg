@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Climate Diary</title>
+  <!-- The mark in one colour (docs/design/logo.md): the stripes become bars, the binding
+       holes are cut out, so it can be printed or stamped in any single ink. -->
+  <clipPath id="climate-diary-cover-mono">
+    <rect x="3" y="3" width="26" height="26" rx="5" />
+  </clipPath>
+  <path
+    class="ink"
+    fill="#1b2129"
+    fill-rule="evenodd"
+    clip-path="url(#climate-diary-cover-mono)"
+    d="M3 3h8v26H3z
+       M6.2 8h1.6a1 1 0 0 1 0 2H6.2a1 1 0 0 1 0-2z
+       M6.2 15h1.6a1 1 0 0 1 0 2H6.2a1 1 0 0 1 0-2z
+       M6.2 22h1.6a1 1 0 0 1 0 2H6.2a1 1 0 0 1 0-2z
+       M12 3h2v26h-2z M15 3h2v26h-2z M18 3h2v26h-2z
+       M21 3h2v26h-2z M24 3h2v26h-2z M27 3h2v26h-2z"
+  />
+</svg>

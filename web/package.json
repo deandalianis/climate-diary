@@ -17,7 +17,8 @@
     "format": "prettier --write . ../pipeline --ignore-path ../.prettierignore --ignore-path .gitignore --ignore-path ../pipeline/.gitignore",
     "format:check": "prettier --check . ../pipeline --ignore-path ../.prettierignore --ignore-path .gitignore --ignore-path ../pipeline/.gitignore",
     "lint": "eslint . --max-warnings 0",
-    "boundaries": "node scripts/boundaries.mjs"
+    "boundaries": "node scripts/boundaries.mjs",
+    "logo": "node scripts/logo.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",

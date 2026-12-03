@@ -3,6 +3,7 @@
 // beyond placing them.
 import { countryPage, type SeriesEntry } from "./country";
 import { inSentence } from "./format";
+import { MARK_INSET, markSvg } from "./logo";
 import { isSample, type DataSet } from "./data/load";
 import { countryImagePath, SITE_IMAGE_PATH } from "./paths";
 import { FONT_FAMILY, textWidth, xml } from "./png";
@@ -298,11 +299,29 @@ export function lineSvg(line: Years, x: number, y: number, width: number, height
   );
 }
 
+/**
+ * The logo at the card's top left: the mark, and the site's name where the lockup puts the
+ * wordmark (scripts/logo.mjs), with the mark's cover on the margin.
+ */
+function brand(): string[] {
+  const n = (value: number) => Number(value.toFixed(2));
+  const size = 28;
+  // The lockup sets the wordmark at 20 in the mark's box of 32, from 37, on a baseline at 23.3.
+  const mark = (size * 32) / 20;
+  const x = MARGIN - mark * MARK_INSET;
+  const baseline = 70;
+  const y = baseline - (mark * 23.3) / 32;
+  return [
+    markSvg(`x="${n(x)}" y="${n(y)}" width="${n(mark)}" height="${n(mark)}"`, COLOURS.text),
+    line(SITE_NAME, { x: n(x + (mark * 37) / 32), y: baseline, size, weight: 700 }),
+  ];
+}
+
 /** The SVG of a card, 1200×630. `site` and `version` are named in its foot. */
 export function cardSvg(card: Card, site: URL | undefined, version: string): string {
   const parts = [`<rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="${COLOURS.background}"/>`];
   parts.push(`<rect width="${OG_WIDTH}" height="10" fill="${COLOURS.accent}"/>`);
-  parts.push(line(SITE_NAME, { y: 70, size: 28, weight: 700, fill: COLOURS.accent }));
+  parts.push(...brand());
   if (card.sample) {
     parts.push(
       line(SAMPLE_MARK, {

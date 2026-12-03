@@ -1,7 +1,12 @@
 [![CI](https://github.com/deandalianis/climate-diary/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/deandalianis/climate-diary/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-# Climate Diary
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="web/src/assets/logo/logo-dark.svg">
+    <img src="web/src/assets/logo/logo.svg" alt="Climate Diary" height="56">
+  </picture>
+</h1>
 
 Climate Diary turns public climate records into yearly values and trends for countries,
 for anyone to read and check. A Python pipeline makes versioned data files; a static

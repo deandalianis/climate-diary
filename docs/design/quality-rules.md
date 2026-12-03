@@ -15,7 +15,8 @@ flowchart LR
   rules --> report["quality-report.json<br/>drops per rule<br/>and measurement"]
 ```
 
-`uv run climate-diary quality --data-dir <dir>` reads `gsoy-observations.parquet` from the
+`uv run climate-diary quality --data-dir <dir>` reads `gsoy-observations.parquet` (or, with
+`--source <source>`, another station source's table, such as [`ghcnm`](ghcnm.md)) from the
 folder the `gsoy` command wrote, after checking it against the SHA-256 in
 `gsoy-report.json`, and writes into the same folder:
 

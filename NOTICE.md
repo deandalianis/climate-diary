@@ -28,6 +28,14 @@ and NCEI restricts the reuse of its
 for stations outside the United States. Every supplier and what was read of its terms is in
 [the station source research](docs/research/station-source-terms.md).
 
+Homogenised mean temperature comes from NOAA NCEI's Global Historical Climatology Network
+Monthly, version 4, adjusted. NCEI states no licence for it and asks for this citation:
+
+> Menne, Matthew J.; Gleason, Byron E.; Lawrimore, Jay; Rennie, Jared; Williams, Claude N.
+> (2017). Global Historical Climatology Network - Monthly Temperature [subset used]. NOAA
+> National Centers for Environmental Information.
+> [doi:10.7289/V5XW4GTH](https://doi.org/10.7289/V5XW4GTH)
+
 The test sample in `pipeline/tests/fixtures/reference/` holds GSOY values that GHCN-Daily
 takes mostly from the European Climate Assessment & Dataset (ECA&D). It is not under the
 MIT licence: it may be used for non-commercial research and education only, with the

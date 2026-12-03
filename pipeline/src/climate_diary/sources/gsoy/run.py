@@ -3,9 +3,6 @@
 See docs/design/station-observations.md for the tables and the rules on failure.
 """
 
-import hashlib
-import json
-import os
 import time
 from collections import Counter
 from dataclasses import dataclass, field
@@ -23,42 +20,18 @@ from climate_diary.sources.gsoy.parse import (
     load_gsoy_measurements,
     parse_station_file,
 )
+from climate_diary.station_tables import (
+    OBSERVATIONS_SCHEMA,
+    STATIONS_SCHEMA,
+    file_sha256,
+    output_names,
+    write_station_tables,
+)
 
 DEFAULT_MAX_FAILED_SHARE = 0.001
 BATCH_ROWS = 2_000_000
 
-OBSERVATIONS_SCHEMA = pl.Schema(
-    {
-        "source": pl.String,
-        "station": pl.String,
-        "year": pl.Int16,
-        "measurement": pl.String,
-        "source_measurement": pl.String,
-        "value": pl.Float64,
-        "unit": pl.String,
-        "measurement_flag": pl.String,
-        "source_flag": pl.String,
-        "extreme_month": pl.Int8,
-        "extreme_day": pl.Int8,
-        "extreme_repeated": pl.Boolean,
-        "attributes": pl.String,
-    }
-)
-STATIONS_SCHEMA = pl.Schema(
-    {
-        "source": pl.String,
-        "station": pl.String,
-        "name": pl.String,
-        "latitude": pl.Float64,
-        "longitude": pl.Float64,
-        "elevation": pl.Float64,
-    }
-)
-OUTPUT_NAMES = {
-    "observations": f"{SOURCE}-observations.parquet",
-    "stations": f"{SOURCE}-stations.parquet",
-    "report": f"{SOURCE}-report.json",
-}
+OUTPUT_NAMES = output_names(SOURCE)
 
 
 class RunFailed(Exception):
@@ -203,14 +176,6 @@ def build_tables(archive: Path, *, max_failed_share: float = DEFAULT_MAX_FAILED_
     return Tables(observations, stations, report)
 
 
-def _file_sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as file:
-        while chunk := file.read(1024 * 1024):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def run(
     *,
     out_dir: Path,
@@ -231,7 +196,7 @@ def run(
         source: dict[str, object] = {
             "file": archive.name,
             "size": archive.stat().st_size,
-            "sha256": _file_sha256(archive),
+            "sha256": file_sha256(archive),
         }
     else:
         if cache_dir is None:
@@ -243,20 +208,4 @@ def run(
     tables = build_tables(archive, max_failed_share=max_failed_share)
     report = {**tables.report, "archive": source}
 
-    out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    staged = {key: out_dir / f".{name}.part" for key, name in OUTPUT_NAMES.items()}
-    try:
-        tables.observations.write_parquet(staged["observations"])
-        tables.stations.write_parquet(staged["stations"])
-        report["outputs"] = {
-            OUTPUT_NAMES[key]: _file_sha256(staged[key]) for key in ("observations", "stations")
-        }
-        staged["report"].write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-        (out_dir / OUTPUT_NAMES["report"]).unlink(missing_ok=True)
-        for key in ("observations", "stations", "report"):
-            os.replace(staged[key], out_dir / OUTPUT_NAMES[key])
-    finally:
-        for path in staged.values():
-            path.unlink(missing_ok=True)
-    return report
+    return write_station_tables(out_dir, SOURCE, tables.observations, tables.stations, report)

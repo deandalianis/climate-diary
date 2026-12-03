@@ -16,6 +16,8 @@ import polars as pl
 from climate_diary.assign.boundaries import Country, build_boundaries, write_boundaries
 from climate_diary.assign.naturalearth import NATURAL_EARTH_FILES, fetch_pinned, read_features
 from climate_diary.assign.stations import NEAR_KM, STATION_COLUMNS, assign_stations
+from climate_diary.sources import STATION_SOURCES
+from climate_diary.sources.ghcnm import countries as ghcnm_countries
 from climate_diary.sources.gsoy import countries as gsoy_countries
 
 OUTPUT_NAMES = {
@@ -25,8 +27,10 @@ OUTPUT_NAMES = {
 }
 # Sources whose station IDs name a country, and how to read it.
 SourceCountries = Callable[[Sequence[str], Sequence[Country]], list[tuple[str, str]]]
-SOURCE_COUNTRIES: dict[str, SourceCountries] = {"gsoy": gsoy_countries.source_countries}
-SOURCES = ("gsoy",)
+SOURCE_COUNTRIES: dict[str, SourceCountries] = {
+    "gsoy": gsoy_countries.source_countries,
+    "ghcnm": ghcnm_countries.source_countries,
+}
 
 INVENTORY_COLUMNS = (
     "source",
@@ -218,9 +222,10 @@ def run(*, out_dir: Path, cache_dir: Path, offline: bool = False) -> dict[str, o
     """
     started = time.monotonic()
     out_dir = Path(out_dir)
-    present = [s for s in SOURCES if (out_dir / f"{s}-stations.parquet").is_file()]
+    present = [s for s in STATION_SOURCES if (out_dir / f"{s}-stations.parquet").is_file()]
     if not present:
-        raise RunFailed(f"no station table in {out_dir}; run `climate-diary gsoy` first")
+        commands = " or ".join(f"`climate-diary {source}`" for source in STATION_SOURCES)
+        raise RunFailed(f"no station table in {out_dir}; run {commands} first")
 
     inputs = {source: check_inputs(out_dir, source) for source in present}
     countries, pieces, natural_earth = load_countries(Path(cache_dir), offline=offline)

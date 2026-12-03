@@ -25,6 +25,9 @@ data pipeline.
 - The first pipeline stage: `climate-diary gsoy` downloads NOAA's GSOY archive when it
   changes and writes every station's yearly values, from 1763 on, to
   [station tables](docs/design/station-observations.md).
+- `climate-diary ghcnm` adds NOAA's homogenised monthly mean temperature
+  ([GHCN-Monthly v4](docs/design/ghcnm.md)) as a second station source, which `quality`,
+  `assign` and `aggregate` treat like GSOY (`--source ghcnm`).
 - `climate-diary noaa-gml` adds yearly [atmospheric CO2](docs/design/atmospheric-co2.md),
   global and at Mauna Loa, from NOAA's Global Monitoring Laboratory.
 - `climate-diary nsidc-sea-ice` adds yearly Arctic and Antarctic

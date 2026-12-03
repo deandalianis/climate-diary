@@ -19,7 +19,8 @@ flowchart LR
   assign --> rep["stations-report.json<br/>counts, unassigned,<br/>corrected, offshore, review"]
 ```
 
-`uv run climate-diary assign` runs it after `climate-diary gsoy`, reading and writing
+`uv run climate-diary assign` runs it after the station sources (`climate-diary gsoy`,
+[`ghcnm`](ghcnm.md)), reading and writing
 `data/out/` and caching the Natural Earth files in `data/cache/naturalearth/`. The code is
 in `pipeline/src/climate_diary/assign/`.
 
@@ -94,7 +95,7 @@ across the 180th meridian and span all longitudes near the poles. Measured this 
 North Sea platform P11 B is 61.9 km from the Netherlands; a planar nearest point gave
 75.1 km.
 
-**Source country for GSOY.** The first two letters of a GSOY station ID are a FIPS 10-4
+**Source country for GSOY and GHCN-Monthly.** The first two letters of a GSOY station ID are a FIPS 10-4
 code. The ISO view's `FIPS_10` field maps 187 of the archive's 198 prefixes to an ISO code
 (more than the default file, which lacks Norway's `NO`, for example). The 11 it lacks,
 such as Israel (`IS`), Svalbard (`SV`) and the US Pacific islands, are listed in

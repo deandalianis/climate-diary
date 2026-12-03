@@ -30,7 +30,7 @@ assignment, aggregation) read only them.
 
 | Column | Type | Meaning |
 |---|---|---|
-| `source` | string | Source adapter, `gsoy` |
+| `source` | string | Source adapter, `gsoy` or [`ghcnm`](ghcnm.md) |
 | `station` | string | Station ID as the source gives it (`USW00012979`) |
 | `year` | int16 | Calendar year the source labels the value with (any year, 1763 included) |
 | `measurement` | string | Source-independent measurement ID from `measurements.json` (`temperature.mean`) |

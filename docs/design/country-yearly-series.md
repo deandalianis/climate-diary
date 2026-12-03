@@ -22,7 +22,8 @@ flowchart LR
 ```
 
 `uv run climate-diary aggregate --data-dir <dir>` runs it after `gsoy`, `quality` and
-`assign`. It checks each input against the SHA-256 in the report that wrote it
+`assign`. The same stage runs on another station source with `--source <source>` (for
+[`ghcnm`](ghcnm.md)), writing tables under that source's name. It checks each input against the SHA-256 in the report that wrote it
 (`gsoy-quality-report.json`; `stations-report.json` for the inventory and the boundary
 file) and stops if one differs or is missing. The code is in
 `pipeline/src/climate_diary/aggregate/`; every number below is in its `method.json`.

@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from climate_diary import __version__
+from climate_diary.sources import STATION_SOURCES
 
 MAX_ERRORS_SHOWN = 20
 EXIT_FAILED = 1
@@ -70,6 +71,36 @@ def _gsoy(args: argparse.Namespace) -> int:
         )
         _print_errors(report["errors"])
         return EXIT_PARTIAL
+    return 0
+
+
+def _ghcnm(args: argparse.Namespace) -> int:
+    from climate_diary.sources.download import DownloadError
+    from climate_diary.sources.ghcnm import ARCHIVE_URL
+    from climate_diary.sources.ghcnm.run import RunFailed, run
+
+    try:
+        report = run(
+            out_dir=args.out,
+            archive=args.archive,
+            cache_dir=args.cache_dir,
+            url=args.url or ARCHIVE_URL,
+            offline=args.offline,
+        )
+    except DownloadError as error:
+        print(f"FAILED: download: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    except (RunFailed, OSError) as error:
+        print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
+        return EXIT_FAILED
+
+    version = report["version"]
+    years = report["years"]
+    print(
+        f"GHCN-Monthly {version['dataset']}.{version['date'].replace('-', '')}: "
+        f"{report['stations']} stations, {report['station_years']} complete station-years, "
+        f"{years['first']} to {years['last']}, in {report['seconds']} s. Written to {args.out}."
+    )
     return 0
 
 
@@ -225,7 +256,7 @@ def _quality(args: argparse.Namespace) -> int:
     from climate_diary.quality.run import run
 
     try:
-        report = run(args.data_dir)
+        report = run(args.data_dir, source=args.source)
     except (QualityError, OSError) as error:
         print(f"FAILED: {error}", file=sys.stderr)
         return EXIT_FAILED
@@ -285,7 +316,7 @@ def _aggregate(args: argparse.Namespace) -> int:
     from climate_diary.aggregate.run import run
 
     try:
-        report = run(args.data_dir)
+        report = run(args.data_dir, source=args.source)
     except (AggregateError, OSError) as error:
         print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
         return EXIT_FAILED
@@ -301,9 +332,15 @@ def _aggregate(args: argparse.Namespace) -> int:
             "countries with 30 or more"
         )
     if report["inputs"]["status"] != "complete":
-        print("PARTIAL: the gsoy run that wrote the input rejected some files.")
+        print(f"PARTIAL: the {args.source} run that wrote the input rejected some files.")
         return EXIT_PARTIAL
     return 0
+
+
+def _source_argument(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--source", choices=STATION_SOURCES, default="gsoy", help="station source (default: gsoy)"
+    )
 
 
 def _trends(args: argparse.Namespace) -> int:
@@ -413,6 +450,31 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="fail if more than this share of archive entries is rejected (default: 0.001)",
     )
     gsoy.set_defaults(handler=_gsoy)
+
+    ghcnm = commands.add_parser(
+        "ghcnm",
+        help="download NOAA GHCN-Monthly if it changed and write the station tables",
+        description="Download the adjusted mean temperature of NOAA GHCN-Monthly v4 if it "
+        "changed, and write one row per station and complete year, a station table and a "
+        "run report.",
+    )
+    ghcnm.add_argument(
+        "--out", type=Path, default=Path("data/out"), help="output folder (default: data/out)"
+    )
+    ghcnm.add_argument(
+        "--cache-dir",
+        type=Path,
+        default=Path("data/cache"),
+        help="download cache (default: data/cache)",
+    )
+    ghcnm.add_argument(
+        "--archive", type=Path, help="read this local .tar.gz instead of downloading"
+    )
+    ghcnm.add_argument("--url", help="archive URL (default: NCEI's latest QCF mean temperature)")
+    ghcnm.add_argument(
+        "--offline", action="store_true", help="use the cached archive without asking NCEI"
+    )
+    ghcnm.set_defaults(handler=_ghcnm)
 
     gml = commands.add_parser(
         "noaa-gml",
@@ -535,16 +597,17 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     quality = commands.add_parser(
         "quality",
-        help="mark which GSOY values are good enough to use",
-        description="Give every value of the GSOY observation table a quality status and "
+        help="mark which station values are good enough to use",
+        description="Give every value of a station source's observation table a quality status and "
         "print how many each rule dropped, per measurement.",
     )
     quality.add_argument(
         "--data-dir",
         type=Path,
         default=Path("data/out"),
-        help="folder with the gsoy outputs, written to as well (default: data/out)",
+        help="folder with the source's outputs, written to as well (default: data/out)",
     )
+    _source_argument(quality)
     quality.set_defaults(handler=_quality)
 
     assign = commands.add_parser(
@@ -574,7 +637,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     aggregate = commands.add_parser(
         "aggregate",
         help="compute every country's yearly series from the station values",
-        description="Combine the used GSOY values of each country into one yearly series "
+        description="Combine the used station values of each country into one yearly series "
         "per measurement (station normals, 2.5° grid boxes, coverage, 1991–2020 anomalies "
         "and a bootstrap band) and write the table and a report.",
     )
@@ -584,6 +647,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=Path("data/out"),
         help="folder with the quality and assign outputs, written to as well (default: data/out)",
     )
+    _source_argument(aggregate)
     aggregate.set_defaults(handler=_aggregate)
 
     trend = commands.add_parser(

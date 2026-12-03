@@ -20,12 +20,13 @@ uv run ruff format          # format Python
 
 ```sh
 uv run climate-diary gsoy       # NOAA GSOY station data into data/out/
+uv run climate-diary ghcnm      # NOAA GHCN-Monthly adjusted mean temperature into data/out/
 uv run climate-diary noaa-gml   # NOAA GML atmospheric CO2 into data/out/
 uv run climate-diary nsidc-sea-ice  # NSIDC sea ice extent into data/out/
-uv run climate-diary quality    # mark which GSOY values in data/out/ to use
+uv run climate-diary quality    # mark which station values in data/out/ to use (--source)
 uv run climate-diary assign     # a country for every station: the station inventory
-uv run climate-diary aggregate  # each country's yearly series from its stations
-uv run climate-diary trends     # decades, trends and smoothed lines of those series
+uv run climate-diary aggregate  # each country's yearly series from its stations (--source)
+uv run climate-diary trends     # decades, trends and smoothed lines of those series (--source)
 uv run climate-diary cckp-era5  # ERA5 yearly temperature averaged over each country
 uv run climate-diary trends --source cckp_era5  # ERA5 anomalies, decades, trends, smoothed lines
 uv run climate-diary compare-era5  # compare the station and ERA5 temperature series
@@ -55,6 +56,15 @@ units) and `src/climate_diary/sources/gsoy/measurements.json` (which GSOY column
 which ID). The tables and the failure rules are in
 [../docs/design/station-observations.md](../docs/design/station-observations.md).
 
+The `ghcnm` command downloads the adjusted (homogenised) mean temperature of NOAA's
+GHCN-Monthly version 4 (again only when changed) and writes `ghcnm-observations.parquet`
+(one row per station and year with all twelve months), `ghcnm-stations.parquet` and
+`ghcnm-report.json` (version, checksum, licence, citation and counts). If anything in the
+archive cannot be read, nothing is written (exit code 1). `--archive`, `--offline`, `--url`,
+`--out` and `--cache-dir` work as for `gsoy`. The rules are in
+[../docs/design/ghcnm.md](../docs/design/ghcnm.md). The `quality` and `aggregate` commands
+run on these tables with `--source ghcnm`.
+
 The `quality` command reads the observations the `gsoy` command wrote and writes
 `gsoy-quality.parquet`, the same rows with a `quality` column (`used`, or the rule that
 dropped the value), and `gsoy-quality-report.json`. It prints how many values each rule
@@ -81,7 +91,7 @@ any file cannot be read, nothing is written (exit code 1). `--files <folder>` re
 copies; `--offline`, `--out` and `--cache-dir` work as above. The rules are in
 [../docs/design/sea-ice.md](../docs/design/sea-ice.md).
 
-The `assign` command reads the station tables in `data/out/`, builds the country
+The `assign` command reads the station tables of every station source in `data/out/`, builds the country
 boundaries from Natural Earth 5.1.1 (three files pinned by SHA-256, downloaded once into
 `data/cache/naturalearth/`) and writes:
 

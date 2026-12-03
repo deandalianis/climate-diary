@@ -3,11 +3,11 @@
 // beyond placing them.
 import { countryPage, type SeriesEntry } from "./country";
 import { inSentence } from "./format";
-import { sourceCommercialUse } from "./data/licences";
 import { isSample, type DataSet } from "./data/load";
 import { countryImagePath, SITE_IMAGE_PATH } from "./paths";
 import { FONT_FAMILY, textWidth, xml } from "./png";
 import { homeMeta, SITE_NAME, siteUrl } from "./seo";
+import { commercialUseOf } from "./stripes/model";
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
@@ -121,7 +121,7 @@ export function countryCard(data: DataSet, code: string): Card {
     graphic,
     caption: [graphic && drawn, `Source: ${row.source}.`].filter(Boolean).join(" "),
     notice: sourceNotice(data, entry.source),
-    commercialUse: sourceCommercialUse(data.manifest, `series/${code}.json`, entry.source),
+    commercialUse: commercialUseOf(data.manifest, `series/${code}.json`, entry.source),
   };
   if (temperature) {
     // Every number from the reanalysis says so (docs/design/methodology.md).

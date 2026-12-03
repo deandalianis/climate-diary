@@ -26,21 +26,6 @@ export function fileTerms(manifest: Manifest): (file: FileEntry) => FileTerms {
   });
 }
 
-/**
- * Whether the values of `source` in a file of the set may be used commercially: its own
- * licences allow it, and so do those of its restricted values where the file holds any.
- */
-export function sourceCommercialUse(manifest: Manifest, path: string, source: string): boolean {
-  const listed = manifest.sources.find((s) => s.id === source);
-  const file = manifest.files.find((f) => f.path === path);
-  if (!listed || !file) throw new Error(`The manifest lacks ${source} or ${path}`);
-  const ids = [
-    ...listed.licences,
-    ...(file.restricted.includes(source) ? listed.restricted_licences : []),
-  ];
-  return ids.every((id) => manifest.licences.find((l) => l.id === id)?.commercial_use === true);
-}
-
 /** Whether any file of the set may not be used commercially. */
 export function anyRestricted(manifest: Manifest): boolean {
   return manifest.files.some((file) => !file.commercial_use);

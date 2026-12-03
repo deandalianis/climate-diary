@@ -269,5 +269,7 @@ removes it in one change and the old home-server deployment is shut down.
   the country-series table under reserved codes (`WLD`), a world-standing site is a
   measurement of its own, and the table has an `uncertainty` column
   ([atmospheric CO2](atmospheric-co2.md)).
+- 2026-12-03, CLIMATEDIARY-50: the polar regions have the reserved codes `XAR` (Arctic)
+  and `XAN` (Antarctic) ([sea ice](sea-ice.md)).
 
 Later changes are added here with their date and work item.

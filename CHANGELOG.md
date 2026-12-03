@@ -27,6 +27,8 @@ data pipeline.
   [station tables](docs/design/station-observations.md).
 - `climate-diary noaa-gml` adds yearly [atmospheric CO2](docs/design/atmospheric-co2.md),
   global and at Mauna Loa, from NOAA's Global Monitoring Laboratory.
+- `climate-diary nsidc-sea-ice` adds yearly Arctic and Antarctic
+  [sea ice extent](docs/design/sea-ice.md) from NSIDC's Sea Ice Index.
 - `climate-diary quality` marks which station values are good enough to use, by
   [quality rules](docs/design/quality-rules.md) with their thresholds in a data file,
   and counts what each rule drops.

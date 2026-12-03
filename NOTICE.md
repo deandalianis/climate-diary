@@ -27,6 +27,17 @@ credit asked; the credit must not suggest that NOAA endorses Climate Diary. For 
 
 > Lan, Tans & Thoning, [doi:10.15138/9N0H-ZH07](https://doi.org/10.15138/9N0H-ZH07)
 
+Sea ice extent comes from the National Snow and Ice Data Center (NSIDC), Boulder,
+Colorado, USA. Citing the data set is a
+[condition of use](https://nsidc.org/about/data-use-and-copyright):
+
+> Fetterer, F., Knowles, K., Meier, W. N., Savoie, M., Windnagel, A. K. & Stafford, T.
+> (2025). Sea Ice Index (G02135, Version 4) [Data set]. National Snow and Ice Data
+> Center, Boulder, Colorado, USA.
+> [doi:10.7265/a98x-0f50](https://doi.org/10.7265/a98x-0f50)
+
+Yearly values are calculated by Climate Diary from NSIDC's monthly extents.
+
 ## Country boundaries
 
 Country shapes come from [Natural Earth](https://www.naturalearthdata.com/), which is

@@ -15,6 +15,9 @@ import polars as pl
 from climate_diary.measurements import load_measurements
 
 WORLD = "WLD"  # a global series; not an ISO 3166-1 code
+# Polar regions, from the codes ISO 3166-1 leaves to users (ATA is the country Antarctica)
+ARCTIC = "XAR"
+ANTARCTIC = "XAN"
 AREA_CODE = re.compile(r"[A-Z]{3}")
 
 SCHEMA = pl.Schema(

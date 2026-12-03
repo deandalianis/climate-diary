@@ -40,5 +40,14 @@
     "name": "Atmospheric CO2, global marine-surface mean",
     "unit": "ppm"
   },
-  "co2.concentration.mauna_loa": { "name": "Atmospheric CO2 at Mauna Loa", "unit": "ppm" }
+  "co2.concentration.mauna_loa": { "name": "Atmospheric CO2 at Mauna Loa", "unit": "ppm" },
+  "sea_ice.extent.mean": { "name": "Sea ice extent, mean of the year", "unit": "million km²" },
+  "sea_ice.extent.lowest_month": {
+    "name": "Sea ice extent in the lowest month of the year",
+    "unit": "million km²"
+  },
+  "sea_ice.extent.highest_month": {
+    "name": "Sea ice extent in the highest month of the year",
+    "unit": "million km²"
+  }
 }

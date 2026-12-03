@@ -1,0 +1,5 @@
+{
+  "mean": "sea_ice.extent.mean",
+  "lowest_month": "sea_ice.extent.lowest_month",
+  "highest_month": "sea_ice.extent.highest_month"
+}

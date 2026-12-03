@@ -98,6 +98,34 @@ def _noaa_gml(args: argparse.Namespace) -> int:
     return 0
 
 
+def _nsidc_sea_ice(args: argparse.Namespace) -> int:
+    from climate_diary.sources.download import DownloadError
+    from climate_diary.sources.nsidc_sea_ice.run import RunFailed, run
+
+    try:
+        report = run(
+            out_dir=args.out,
+            files_dir=args.files,
+            cache_dir=args.cache_dir,
+            offline=args.offline,
+        )
+    except DownloadError as error:
+        print(f"FAILED: download: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    except (RunFailed, OSError) as error:
+        print(f"FAILED: {error}", file=sys.stderr)
+        return EXIT_FAILED
+
+    for series in report["series"]:
+        years = series["years"]
+        print(
+            f"NSIDC sea ice: {series['country']} {series['measurement']}, "
+            f"{years['first']} to {years['last']}, {series['rows']} years"
+        )
+    print(f"Written {report['rows']} rows to {args.out}.")
+    return 0
+
+
 def _quality(args: argparse.Namespace) -> int:
     from climate_diary.quality.rules import QualityError
     from climate_diary.quality.run import run
@@ -180,6 +208,28 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--offline", action="store_true", help="use the cached files without asking NOAA"
     )
     gml.set_defaults(handler=_noaa_gml)
+
+    ice = commands.add_parser(
+        "nsidc-sea-ice",
+        help="download NSIDC sea ice extent if it changed and write the yearly series",
+        description="Download the NSIDC Sea Ice Index monthly extent files if they changed, "
+        "and write yearly Arctic and Antarctic extent as a country-series table with a run "
+        "report.",
+    )
+    ice.add_argument(
+        "--out", type=Path, default=Path("data/out"), help="output folder (default: data/out)"
+    )
+    ice.add_argument(
+        "--cache-dir",
+        type=Path,
+        default=Path("data/cache"),
+        help="download cache (default: data/cache)",
+    )
+    ice.add_argument("--files", type=Path, help="read the 24 CSV files from this folder instead")
+    ice.add_argument(
+        "--offline", action="store_true", help="use the cached files without asking NSIDC"
+    )
+    ice.set_defaults(handler=_nsidc_sea_ice)
 
     quality = commands.add_parser(
         "quality",

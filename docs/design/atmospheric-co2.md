@@ -43,7 +43,8 @@ letters, or a measurement or unit that `measurements.json` does not have.
   for the world in the same way. Steps that map or rank countries leave it out.
 - **Only areas get codes.** A region or hemisphere series gets its own reserved code, added
   to this list and to `country_series.py` by the item that first needs it. A reserved code
-  must not be one ISO 3166-1 assigns to a country.
+  must not be one ISO 3166-1 assigns to a country. `XAR` is the Arctic and `XAN` the
+  Antarctic ([sea ice](sea-ice.md)).
 - **A site that stands for the world is a measurement, not an area.** Mauna Loa is one
   observatory whose record is read as a measure of the global atmosphere. It is stored
   under `WLD` with a measurement ID of its own, so it can never be averaged with the global

@@ -21,6 +21,7 @@ uv run ruff format          # format Python
 ```sh
 uv run climate-diary gsoy       # NOAA GSOY station data into data/out/
 uv run climate-diary noaa-gml   # NOAA GML atmospheric CO2 into data/out/
+uv run climate-diary nsidc-sea-ice  # NSIDC sea ice extent into data/out/
 uv run climate-diary quality    # mark which GSOY values in data/out/ to use
 ```
 
@@ -61,6 +62,15 @@ versions, licence, credit and citation). If either file cannot be read, nothing 
 written (exit code 1). `--files <folder>` reads local copies; `--offline`, `--out` and
 `--cache-dir` work as above. The table and the rules are in
 [../docs/design/atmospheric-co2.md](../docs/design/atmospheric-co2.md).
+
+The `nsidc-sea-ice` command downloads the 24 monthly extent files of the NSIDC Sea Ice
+Index (only when changed) and writes `nsidc_sea_ice-country-series.parquet` (for each year
+with all twelve months: mean, lowest and highest monthly extent, in million km², under the
+area codes `XAR` for the Arctic and `XAN` for the Antarctic) and
+`nsidc_sea_ice-report.json` (file versions, licence, citation and the years left out). If
+any file cannot be read, nothing is written (exit code 1). `--files <folder>` reads local
+copies; `--offline`, `--out` and `--cache-dir` work as above. The rules are in
+[../docs/design/sea-ice.md](../docs/design/sea-ice.md).
 
 The JSON, YAML and Markdown files here (not test fixtures) are formatted by Prettier:
 `npm run format` in [`../web/`](../web/README.md).

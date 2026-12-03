@@ -14,11 +14,15 @@
 
 ```mermaid
 flowchart LR
-  sources["Data sources<br/>NOAA GSOY first"] --> pipeline["pipeline/<br/>Python"]
+  sources["Data sources<br/>NOAA GSOY,<br/>NOAA GML CO2"] --> pipeline["pipeline/<br/>Python"]
   pipeline --> outputs["Versioned outputs<br/>JSON + Parquet"]
   outputs --> web["web/<br/>Astro static site"]
   web --> host["Static host<br/>HTTPS, CDN"]
 ```
+
+The pipeline reads station data from NOAA's Global Summary of the Year and atmospheric
+CO2 from the [NOAA Global Monitoring Laboratory](https://gml.noaa.gov/ccgg/trends/)
+([how](docs/design/atmospheric-co2.md)).
 
 The new code lives in two projects, each with its own README:
 

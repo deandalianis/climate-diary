@@ -25,6 +25,8 @@ data pipeline.
 - The first pipeline stage: `climate-diary gsoy` downloads NOAA's GSOY archive when it
   changes and writes every station's yearly values, from 1763 on, to
   [station tables](docs/design/station-observations.md).
+- `climate-diary noaa-gml` adds yearly [atmospheric CO2](docs/design/atmospheric-co2.md),
+  global and at Mauna Loa, from NOAA's Global Monitoring Laboratory.
 
 ### Removed
 

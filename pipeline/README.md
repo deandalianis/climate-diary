@@ -19,7 +19,8 @@ uv run ruff format          # format Python
 ## Running it
 
 ```sh
-uv run climate-diary gsoy   # NOAA GSOY station data into data/out/
+uv run climate-diary gsoy       # NOAA GSOY station data into data/out/
+uv run climate-diary noaa-gml   # NOAA GML atmospheric CO2 into data/out/
 ```
 
 The `gsoy` command downloads NOAA's Global Summary of the Year archive into `data/cache/`
@@ -42,6 +43,14 @@ The measurements read are listed in `src/climate_diary/measurements.json` (IDs, 
 units) and `src/climate_diary/sources/gsoy/measurements.json` (which GSOY column maps to
 which ID). The tables and the failure rules are in
 [../docs/design/station-observations.md](../docs/design/station-observations.md).
+
+The `noaa-gml` command downloads NOAA's yearly global marine-surface and Mauna Loa CO2
+files (again only when changed) and writes `noaa_gml-country-series.parquet` (one row per
+series and year, in ppm, under the area code `WLD`) and `noaa_gml-report.json` (file
+versions, licence, credit and citation). If either file cannot be read, nothing is
+written (exit code 1). `--files <folder>` reads local copies; `--offline`, `--out` and
+`--cache-dir` work as above. The table and the rules are in
+[../docs/design/atmospheric-co2.md](../docs/design/atmospheric-co2.md).
 
 The JSON, YAML and Markdown files here (not test fixtures) are formatted by Prettier:
 `npm run format` in [`../web/`](../web/README.md).

@@ -169,9 +169,14 @@ flowchart LR
     quality attributes the source has (days missing, flags), with each station's
     location in a companion stations table
     ([station-observations.md](station-observations.md));
-  - **country series**: source, country, year, measurement, value, unit, for sources
-    that already come per country or as grids aggregated to countries (CO2 emissions
-    in CLIMATEDIARY-41, gridded temperature in CLIMATEDIARY-42).
+  - **country series**: source, country, year, measurement, value, uncertainty (empty
+    when the source gives none), unit, for sources that already come per country or as
+    grids aggregated to countries (CO2 emissions in CLIMATEDIARY-41, gridded
+    temperature in CLIMATEDIARY-42), and for global and region series. Those have a
+    reserved code in the country column, `WLD` for the world; only areas get codes, so
+    a single site that stands for the world (Mauna Loa CO2) is its own measurement
+    under `WLD` ([atmospheric CO2](atmospheric-co2.md), added 2026-12-03 by
+    CLIMATEDIARY-47).
 
   Everything after the adapters (quality rules, station-to-country assignment,
   aggregation, trends, publishing) works on the common tables only and never on a
@@ -260,5 +265,9 @@ removes it in one change and the old home-server deployment is shut down.
 - 2026-12-03, CLIMATEDIARY-6: decision 4 settled. Boundaries are Natural Earth 1:10m
   (ISO view), not 1:50m, and stations are assigned by coordinates
   ([boundaries](../research/boundaries.md)).
+- 2026-12-03, CLIMATEDIARY-47: decision 8 extended. Global and region series are rows of
+  the country-series table under reserved codes (`WLD`), a world-standing site is a
+  measurement of its own, and the table has an `uncertainty` column
+  ([atmospheric CO2](atmospheric-co2.md)).
 
 Later changes are added here with their date and work item.

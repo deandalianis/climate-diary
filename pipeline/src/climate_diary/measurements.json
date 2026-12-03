@@ -35,5 +35,10 @@
     "unit": "days"
   },
   "degree_days.heating": { "name": "Heating degree days (base 18.3 °C)", "unit": "°C days" },
-  "degree_days.cooling": { "name": "Cooling degree days (base 18.3 °C)", "unit": "°C days" }
+  "degree_days.cooling": { "name": "Cooling degree days (base 18.3 °C)", "unit": "°C days" },
+  "co2.concentration.global_marine_surface": {
+    "name": "Atmospheric CO2, global marine-surface mean",
+    "unit": "ppm"
+  },
+  "co2.concentration.mauna_loa": { "name": "Atmospheric CO2 at Mauna Loa", "unit": "ppm" }
 }

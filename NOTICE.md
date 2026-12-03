@@ -20,6 +20,13 @@ Anyone showing or sharing this data should credit NOAA NCEI as the source and mu
 not suggest that NOAA endorses or is affiliated with their work. Charts, country
 values and trends are calculated by Climate Diary and are not NOAA products.
 
+Atmospheric CO2 comes from the NOAA Global Monitoring Laboratory, Boulder, Colorado,
+USA; the Mauna Loa record is shared with the Scripps Institution of Oceanography. The
+data are in the [public domain](https://gml.noaa.gov/about/disclaimer.html), with
+credit asked. For the global marine-surface mean, cite:
+
+> Lan, Tans & Thoning, [doi:10.15138/9N0H-ZH07](https://doi.org/10.15138/9N0H-ZH07)
+
 ## Country boundaries
 
 Country shapes come from [Natural Earth](https://www.naturalearthdata.com/), which is

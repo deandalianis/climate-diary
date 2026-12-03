@@ -73,6 +73,31 @@ def _gsoy(args: argparse.Namespace) -> int:
     return 0
 
 
+def _noaa_gml(args: argparse.Namespace) -> int:
+    from climate_diary.sources.download import DownloadError
+    from climate_diary.sources.noaa_gml.run import RunFailed, run
+
+    try:
+        report = run(
+            out_dir=args.out,
+            files_dir=args.files,
+            cache_dir=args.cache_dir,
+            offline=args.offline,
+        )
+    except DownloadError as error:
+        print(f"FAILED: download: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    except (RunFailed, OSError) as error:
+        print(f"FAILED: {error}", file=sys.stderr)
+        return EXIT_FAILED
+
+    for series in report["series"]:
+        years = series["years"]
+        print(f"NOAA GML: {series['measurement']}, {years['first']} to {years['last']}")
+    print(f"Written {report['rows']} rows to {args.out}.")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="climate-diary",
@@ -108,6 +133,27 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="fail if more than this share of archive entries is rejected (default: 0.001)",
     )
     gsoy.set_defaults(handler=_gsoy)
+
+    gml = commands.add_parser(
+        "noaa-gml",
+        help="download NOAA GML atmospheric CO2 if it changed and write the yearly series",
+        description="Download NOAA GML's yearly global and Mauna Loa CO2 files if they "
+        "changed, and write the country-series table and a run report.",
+    )
+    gml.add_argument(
+        "--out", type=Path, default=Path("data/out"), help="output folder (default: data/out)"
+    )
+    gml.add_argument(
+        "--cache-dir",
+        type=Path,
+        default=Path("data/cache"),
+        help="download cache (default: data/cache)",
+    )
+    gml.add_argument("--files", type=Path, help="read the CSV files from this folder instead")
+    gml.add_argument(
+        "--offline", action="store_true", help="use the cached files without asking NOAA"
+    )
+    gml.set_defaults(handler=_noaa_gml)
 
     args = parser.parse_args(argv)
     if args.command is None:

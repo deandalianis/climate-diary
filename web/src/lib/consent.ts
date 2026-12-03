@@ -24,18 +24,18 @@ export function createConsent(analytics: Analytics, host: ConsentHost) {
     }
   }
 
-  function withdrawHere(): void {
+  function apply(choice: Choice): void {
     host.hide();
-    analytics.withdraw();
+    if (choice === "granted") analytics.grant();
+    // Withdrawing again repeats the cleanup, in case a cookie outlived the rejection.
+    else analytics.withdraw();
   }
 
   return {
     /** On every page view: apply the stored choice, or ask. */
     start(): void {
       const choice = stored();
-      if (choice === "granted") analytics.grant();
-      // Repeats the cleanup in case a cookie outlived the rejection.
-      else if (choice === "denied") analytics.withdraw();
+      if (choice) apply(choice);
       else host.show();
     },
     choose(choice: Choice): void {
@@ -44,21 +44,20 @@ export function createConsent(analytics: Analytics, host: ConsentHost) {
       } catch {
         // Storage off: the choice holds for this page.
       }
-      host.hide();
-      if (choice === "granted") analytics.grant();
-      else analytics.withdraw();
+      apply(choice);
     },
     /** The footer button: ask again. */
     reopen(): void {
       host.show();
     },
-    /** A `storage` event: a rejection made in another tab applies here too. */
+    /** A `storage` event: an answer given in another tab applies here too. */
     storageChanged(key: string | null, value: string | null): void {
-      if (key === CONSENT_KEY && value === "denied") withdrawHere();
+      if (key === CONSENT_KEY && (value === "granted" || value === "denied")) apply(value);
     },
     /** The page came back from the back/forward cache with its old state. */
     restored(): void {
-      if (stored() === "denied") withdrawHere();
+      const choice = stored();
+      if (choice) apply(choice);
     },
   };
 }

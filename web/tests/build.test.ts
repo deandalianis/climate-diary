@@ -184,11 +184,14 @@ describe("a build with a measurement ID", () => {
     for (const page of pages(measuredOut)) {
       expect(page).toContain('data-measurement-id="G-TEST123"');
       expect(page).toContain("data-consent-settings");
-      const buttons = [...page.matchAll(/<button[^>]*data-consent-(?:accept|reject)[^>]*>/g)];
+      const buttons = [...page.matchAll(/<button[^>]*data-consent-choice[^>]*>/g)];
       expect(buttons).toHaveLength(2);
       const classes = buttons.map(([tag]) => /class="([^"]*)"/.exec(tag)?.[1]);
       expect(classes[0]).toBeTruthy();
       expect(classes[0]).toBe(classes[1]);
+      // What each button says is what it answers.
+      expect(page).toMatch(/<button[^>]*data-consent-choice="denied"[^>]*>\s*Reject\s*</);
+      expect(page).toMatch(/<button[^>]*data-consent-choice="granted"[^>]*>\s*Accept\s*</);
     }
   });
 

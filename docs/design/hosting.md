@@ -109,8 +109,8 @@ Needed before CLIMATEDIARY-28:
 
 Later:
 
-4. For [analytics](analytics.md): create the Google Analytics 4 property and set the
-   repository variable `PUBLIC_GA_MEASUREMENT_ID`.
+4. For analytics and the search consoles: the steps in
+   [analytics](analytics.md), "Switching it on".
 5. Only if a domain is bought: add it under the project's custom domains before
    creating any DNS record [CF3], and redirect `www` and `pages.dev` to it (Bulk
    Redirects; `_redirects` cannot match domains [CF12]).

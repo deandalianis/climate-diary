@@ -40,9 +40,11 @@ stateDiagram-v2
   settings" button shows the banner again.
 - The choice is kept in `localStorage` as `climate-diary.analytics-consent`
   (`granted` or `denied`). With storage off, it holds for the page.
+- A build without the ID may still write the banner's script to `dist/_astro/`; no page
+  loads it.
 - On Reject after Accept, Google's `ga-disable-<ID>` flag stops the loaded tag and the
   `_ga` and `_ga_*` cookies are deleted. The cleanup runs again on every later page view
-  while the choice is `denied`, and a rejection in another tab applies here too.
+  while the choice is `denied`, and an answer given in another tab applies here too.
 - Without scripts there is no banner, no button and no analytics.
 
 Code: `web/src/lib/analytics.ts` (the tag), `web/src/lib/consent.ts` (the choice),
@@ -63,7 +65,8 @@ time).
 
 ## Property settings
 
-Set in Google Analytics, not in code, and stated on the privacy page:
+Set in Google Analytics, not in code, and stated on the privacy page, so all of them are
+set **before** `PUBLIC_GA_MEASUREMENT_ID`:
 
 - Enhanced measurement off.
 - Data sharing with Google (account settings) off; data processing terms accepted [G3].
@@ -78,6 +81,23 @@ features [G5] [G6]:
 - `script-src`: `https://*.googletagmanager.com`
 - `img-src`, `connect-src`: `https://*.googletagmanager.com`,
   `https://*.google-analytics.com`, `https://*.analytics.google.com`
+
+## Switching it on
+
+Steps only the owner can do, in this order:
+
+1. Create a Google Analytics 4 property and a web data stream for
+   `https://climate-diary.pages.dev`, with the property settings above.
+2. Set the repository variable `PUBLIC_GA_MEASUREMENT_ID` (GitHub, Settings > Secrets and
+   variables > Actions > Variables) and rebuild `main`.
+3. Add the URL-prefix property in Google Search Console, choose the HTML tag method, set
+   the tag's `content` value as `PUBLIC_GOOGLE_SITE_VERIFICATION`, rebuild, verify.
+4. In Bing Webmaster Tools, import the property from Search Console, or set
+   `PUBLIC_BING_SITE_VERIFICATION` from its meta tag the same way.
+5. Submit the sitemap in both once the site has one.
+
+A fork that switches analytics on must first make the privacy page its own: it names
+this site's owner and host and states this property's settings.
 
 ## Privacy page
 

@@ -28,10 +28,10 @@ const { measurementId } = Astro.props;
     </p>
   </div>
   <div class="consent-actions">
-    <button type="button" class="consent-button" data-consent-reject>
+    <button type="button" class="consent-button" data-consent-choice="denied">
       Reject
     </button>
-    <button type="button" class="consent-button" data-consent-accept>
+    <button type="button" class="consent-button" data-consent-choice="granted">
       Accept
     </button>
   </div>
@@ -63,12 +63,9 @@ const { measurementId } = Astro.props;
     });
 
     let opener: HTMLElement | null = null;
-    for (const [selector, choice] of [
-      ["[data-consent-accept]", "granted"],
-      ["[data-consent-reject]", "denied"],
-    ] as const) {
-      banner.querySelector(selector)?.addEventListener("click", () => {
-        consent.choose(choice);
+    for (const button of banner.querySelectorAll<HTMLElement>("[data-consent-choice]")) {
+      button.addEventListener("click", () => {
+        consent.choose(button.dataset["consentChoice"] === "granted" ? "granted" : "denied");
         opener?.focus();
         opener = null;
       });
@@ -91,14 +88,17 @@ const { measurementId } = Astro.props;
 </script>
 
 <style>
+  /* Sticky, after the footer: it stays in view, and at the end of a page it takes its own
+     room, so nothing stays hidden behind it. */
   .consent {
-    position: fixed;
-    inset: auto 1rem 1rem 1rem;
+    position: sticky;
+    bottom: 1rem;
     z-index: 20;
+    width: calc(100% - 2rem);
     max-width: 44rem;
     max-height: calc(100vh - 2rem);
     overflow: auto;
-    margin: 0 auto;
+    margin: 1rem auto;
     display: flex;
     flex-wrap: wrap;
     align-items: center;

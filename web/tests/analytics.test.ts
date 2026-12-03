@@ -116,6 +116,25 @@ describe("after a reject", () => {
   });
 });
 
+describe("an answer given elsewhere", () => {
+  it("closes the banner of another tab, and of a page back from cache", () => {
+    const tab = browser();
+    tab.consent.start();
+    tab.consent.storageChanged(CONSENT_KEY, "granted");
+    expect(tab.banner.open).toBe(false);
+    expect(tab.requests).toHaveLength(1);
+
+    const cached = browser();
+    cached.consent.start();
+    cached.consent.restored();
+    expect(cached.banner.open).toBe(true);
+    cached.stored.set(CONSENT_KEY, "granted");
+    cached.consent.restored();
+    expect(cached.banner.open).toBe(false);
+    expect(cached.requests).toHaveLength(1);
+  });
+});
+
 describe("after consent", () => {
   it("loads the tag once and records the page view without query or referrer path", () => {
     const page = browser();

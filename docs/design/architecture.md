@@ -271,7 +271,6 @@ removes it in one change and the old home-server deployment is shut down.
   ([atmospheric CO2](atmospheric-co2.md)).
 - 2026-12-03, CLIMATEDIARY-50: the polar regions have the reserved codes `XAR` (Arctic)
   and `XAN` (Antarctic) ([sea ice](sea-ice.md)).
-
 - 2026-12-03, CLIMATEDIARY-54: decision 8 extended. Projections are not observations, so
   their adapter writes a table of its own beside the two common ones
   ([projections](projections.md)).

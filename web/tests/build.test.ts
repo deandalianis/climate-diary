@@ -153,15 +153,51 @@ describe("the built site", () => {
     const page = text("country/grc");
     const markup = html("country/grc");
     expect(page).toMatch(/Charts Temperature Precipitation Temperature Mean temperature/);
-    expect(markup.match(/<figure class="chart chart--/g)).toHaveLength(2);
-    expect(markup.match(/<svg[^>]*class="chart-svg chart-wide"/g)).toHaveLength(2);
-    expect(markup.match(/<svg[^>]*class="chart-svg chart-narrow"/g)).toHaveLength(2);
+    const charts = /<section id="charts"[\s\S]*?(?=<section id="projections")/.exec(markup)![0];
+    expect(charts.match(/<figure class="chart chart--/g)).toHaveLength(2);
+    expect(charts.match(/<svg[^>]*class="chart-svg chart-wide"/g)).toHaveLength(2);
+    expect(charts.match(/<svg[^>]*class="chart-svg chart-narrow"/g)).toHaveLength(2);
     expect(page).toContain("Yearly anomalies against the 1991–2020 mean, in °C, from 1959 to 2025");
     expect(page).toMatch(/1984 Not shown: too few stations/);
     expect(page.match(/Show as table/g)).toHaveLength(2);
     // The CSP allows no inline styles (docs/design/deploy.md).
     expect(markup).not.toMatch(/\sstyle="/);
     expect(markup).not.toMatch(/<svg[^>]*>[^]*?<style/);
+  });
+
+  it("shows a country's projections, every projected number from its file", () => {
+    const page = text("country/grc");
+    const markup = html("country/grc");
+    expect(page).toContain("Projections: what models show under different emission paths");
+    expect(page).toContain("These are not forecasts.");
+    expect(page).toContain("Current policies lead to about 2.8 °C");
+    expect(page).toContain("UNEP, Emissions Gap Report 2025");
+    expect(page).toContain("range across models (10th to 90th percentile)");
+    expect(page).toContain("so it is less likely than the lower end (IPCC, 2021)");
+    expect(page).toContain("Median of the models, °C compared with 1991–2020,");
+    expect(page).toContain("CC BY 4.0");
+    expect(page).not.toMatch(/SSP5|SSP1-1\.9/);
+    const section = /<section id="projections"[\s\S]*?<\/section>/.exec(markup)![0];
+    expect(section.match(/<svg[^>]*class="chart-svg chart-(wide|narrow)"/g)).toHaveLength(2);
+    expect(markup).not.toMatch(/\sstyle="/);
+    const table = /<table class="projection-table[\s\S]*?<\/table>/.exec(section)![0];
+    const file = sampleFiles()["projections/GRC.json"];
+    const shown = ["ssp126", "ssp245", "ssp370"].flatMap((id) =>
+      Object.values(file.scenarios[id] as Record<string, number[]>).flat(),
+    );
+    const printed = [...table.matchAll(/[+−]\d+\.\d\d/g)].map((m) =>
+      Number(m[0].replace("−", "-")),
+    );
+    expect(printed.sort()).toEqual(shown.sort());
+  });
+
+  it("gives a country without projections no section", () => {
+    for (const code of ["ken", "ata", "wld"]) {
+      expect(html(`country/${code}`)).not.toContain('id="projections"');
+      expect(text(`country/${code}`)).not.toContain("Projections:");
+    }
+    // Iceland's shift comes from another series than the one drawn.
+    expect(text("country/isl")).toContain("That is not the series drawn here");
   });
 
   it("shows a country's warming stripes with their years, gaps, files and credit", () => {

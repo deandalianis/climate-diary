@@ -11,8 +11,17 @@ import countriesSchema from "../../../../pipeline/schema/countries.schema.json";
 import manifestSchema from "../../../../pipeline/schema/manifest.schema.json";
 import mapSchema from "../../../../pipeline/schema/map.schema.json";
 import measurementsSchema from "../../../../pipeline/schema/measurements.schema.json";
+import projectionsSchema from "../../../../pipeline/schema/projections.schema.json";
 import seriesSchema from "../../../../pipeline/schema/series.schema.json";
-import type { Comparison, Countries, Manifest, MapFile, Measurements, Series } from "./schema";
+import type {
+  Comparison,
+  Countries,
+  Manifest,
+  MapFile,
+  Measurements,
+  Projections,
+  Series,
+} from "./schema";
 
 /** Schema versions this build of the site can read. */
 export const SUPPORTED_SCHEMA_VERSIONS: readonly number[] = [1];
@@ -34,6 +43,7 @@ const validators = {
   series: ajv.compile<Series>(seriesSchema as Schema),
   map: ajv.compile<MapFile>(mapSchema as Schema),
   comparison: ajv.compile<Comparison>(comparisonSchema as Schema),
+  projections: ajv.compile<Projections>(projectionsSchema as Schema),
 };
 
 function sha256(bytes: Buffer): string {
@@ -59,6 +69,8 @@ export interface DataSet {
   map(measurement: string): MapFile | null;
   /** The station and ERA5 comparison, or `null` when the set has none. */
   comparison(): Comparison | null;
+  /** The projections file of a code, or `null` when the set has none for it. */
+  projections(code: string): Projections | null;
 }
 
 /**
@@ -135,6 +147,7 @@ export function openDataSet(dir: string): DataSet {
     series: (code) => read(`series/${code}.json`, validators.series),
     map: (measurement) => read(`map/${measurement}.json`, validators.map),
     comparison: () => read("comparison-era5.json", validators.comparison),
+    projections: (code) => read(`projections/${code}.json`, validators.projections),
   };
 }
 

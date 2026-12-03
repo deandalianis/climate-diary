@@ -198,6 +198,7 @@ Copernicus credit of the ERA5 run and the ERA5 citation.
 ## Not done here
 
 - Publishing the table is part of [the published outputs](published-outputs.md#projections)
-  (CLIMATEDIARY-59); the chart comes with the country pages (CLIMATEDIARY-55).
+  (CLIMATEDIARY-59); the chart is on the
+  [country pages](country-projections.md) (CLIMATEDIARY-55).
 - Other measurements (`tasmax`, `tasmin`, `pr`) and indices: later; precipitation needs
   the percent-of-normal re-base the research describes.

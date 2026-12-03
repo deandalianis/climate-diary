@@ -46,7 +46,9 @@ In this order, all rendered at build time:
    with its unit, the anomaly against 1991–2020 where the series has one, the stations
    behind that year and the source.
 5. **Charts:** every shown series, in groups ([country charts](country-charts.md)).
-6. **Not shown:** the measurements without a series, each with its status, and either its
+6. **Projections:** where the set has them for the country
+   ([projections on the country pages](country-projections.md)).
+7. **Not shown:** the measurements without a series, each with its status, and either its
    number of shown years or, where the series has no 1991–2020 baseline (which leaves every
    year unshown), that.
 
@@ -54,7 +56,7 @@ Under the latest values, a note says how degree days are summed (heating and coo
 named by the year they end in) and that day counts use United States thresholds.
 
 A page with nothing shown says "Not enough data", with the station count, in place of
-sections 2 to 5.
+sections 2 to 5; projections, where there are any, still follow.
 
 ### The trend sentence
 

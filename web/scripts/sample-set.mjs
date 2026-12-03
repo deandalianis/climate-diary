@@ -14,6 +14,8 @@ export const SAMPLE_LICENCE = "mit";
 // A second made-up source under ERA5's ID, since the site treats that source in its own
 // way: a comparison line, and the headline of a country whose stations make no series.
 const SAMPLE_ERA5 = "cckp_era5";
+// And one under the projections' ID, for the files of CMIP6 projections.
+const SAMPLE_CMIP6 = "cckp_cmip6";
 const VERSION = "2000.01.01";
 const FIRST = 1950;
 const LAST = 2025;
@@ -242,6 +244,40 @@ function reanalysisSeries(base, phase) {
   };
 }
 
+/**
+ * Projections of a country, made up by a formula: warmer with the scenario and the period,
+ * the range wider upwards. `offsetSource` is the series that is said to move them to the
+ * baseline.
+ */
+function madeUpProjections(code, name, offsetSource, seed) {
+  const periods = [2020, 2040, 2060, 2080].map((first) => ({
+    first_year: first,
+    last_year: first + 19,
+  }));
+  const growth = { ssp119: 0.1, ssp126: 0.2, ssp245: 0.45, ssp370: 0.7, ssp585: 0.95 };
+  const spread = (rate) => {
+    const median = periods.map((_, i) => round(0.8 + rate * i + (seed % 7) / 100, 2));
+    return {
+      median,
+      p10: median.map((m, i) => round(m - 0.35 - 0.05 * i, 2)),
+      p90: median.map((m, i) => round(m + 0.55 + 0.15 * i, 2)),
+    };
+  };
+  return {
+    schema_version: 1,
+    data_version: VERSION,
+    code,
+    name,
+    source: SAMPLE_CMIP6,
+    measurement: "temperature.mean",
+    unit: "°C",
+    baseline: [1991, 2020],
+    offset: { source: offsetSource, value: round(-0.05 - (seed % 5) / 100, 2), years: 20 },
+    periods,
+    scenarios: Object.fromEntries(Object.entries(growth).map(([id, rate]) => [id, spread(rate)])),
+  };
+}
+
 function notEnoughData(measurement) {
   const m = MEASUREMENTS[measurement];
   const empty = years.map(() => null);
@@ -378,6 +414,21 @@ export function sampleFiles() {
     },
   };
 
+  // Greece is re-based with its stations, Iceland with ERA5 beside its station series, and
+  // Chad with its ERA5 headline; Kenya and Antarctica have no projections.
+  for (const [code, offsetSource] of [
+    ["GRC", SAMPLE_SOURCE],
+    ["ISL", SAMPLE_ERA5],
+    ["TCD", SAMPLE_ERA5],
+  ]) {
+    files[`projections/${code}.json`] = madeUpProjections(
+      code,
+      COUNTRIES[code].name,
+      offsetSource,
+      code.charCodeAt(2),
+    );
+  }
+
   for (const [id, mapCountries] of Object.entries(maps)) {
     const m = MEASUREMENTS[id];
     files[`map/${id}.json`] = {
@@ -439,6 +490,18 @@ export function manifestOf(bytes, schemaVersion = 1) {
         date: null,
         files: [],
       },
+      {
+        id: SAMPLE_CMIP6,
+        name: "Sample projections standing in for CMIP6, made up for development and tests",
+        licence: "MIT, as the rest of the repository",
+        licences: [SAMPLE_LICENCE],
+        restricted_licences: [],
+        suppliers: [],
+        credit: "Sample data made up by a formula; these are not climate records",
+        citation: null,
+        date: null,
+        files: [],
+      },
     ],
     measurements: Object.entries(MEASUREMENTS).map(([id, m]) => ({
       id,
@@ -454,10 +517,13 @@ export function manifestOf(bytes, schemaVersion = 1) {
         path,
         bytes: b.length,
         sha256: createHash("sha256").update(b).digest("hex"),
-        // A file with ERA5 in it, as a line or a headline, holds that source's values too.
-        sources: b.toString("utf8").includes(`"source":"${SAMPLE_ERA5}"`)
-          ? [SAMPLE_SOURCE, SAMPLE_ERA5]
-          : [SAMPLE_SOURCE],
+        // A file with ERA5 or CMIP6 in it holds that source's values too.
+        sources: [
+          SAMPLE_SOURCE,
+          ...[SAMPLE_ERA5, SAMPLE_CMIP6].filter((id) =>
+            b.toString("utf8").includes(`"source":"${id}"`),
+          ),
+        ],
         restricted: [],
         licences: [SAMPLE_LICENCE],
         commercial_use: true,

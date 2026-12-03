@@ -16,7 +16,8 @@ export type Size = keyof typeof SIZES;
 const MARGIN = { top: 14, right: 14, bottom: 26, left: 52 } as const;
 
 let shared: Document | null = null;
-function document(): Document {
+/** The document Plot builds its SVG in. */
+export function document(): Document {
   shared ??= parseHTML("<!doctype html><html><body></body></html>").document as Document;
   return shared;
 }
@@ -43,6 +44,17 @@ export interface Drawing {
   x: [number, number];
   /** Top and bottom of the plot area. */
   y: [number, number];
+}
+
+/** A Plot as the page holds it: without Plot's own styles, hidden from screen readers. */
+export function markup(plot: Element, size: Size): string {
+  plot.querySelector("style")?.remove();
+  plot.removeAttribute("font-family");
+  plot.removeAttribute("font-size");
+  plot.setAttribute("class", `chart-svg chart-${size}`);
+  plot.setAttribute("aria-hidden", "true");
+  plot.setAttribute("focusable", "false");
+  return roundAttributes(plot.outerHTML);
 }
 
 /** One chart at one size, as SVG markup without the `<style>` Plot adds (the CSP has none). */
@@ -111,16 +123,11 @@ export function drawChart(model: ChartModel, size: Size): Drawing {
     marks,
   });
 
-  plot.querySelector("style")?.remove();
-  plot.removeAttribute("font-family");
-  plot.removeAttribute("font-size");
-  plot.setAttribute("class", `chart-svg chart-${size}`);
-  plot.setAttribute("aria-hidden", "true");
-  plot.setAttribute("focusable", "false");
+  const svg = markup(plot, size);
   const x = plot.scale("x");
   if (!x?.apply) throw new Error(`${model.id}: Plot gave no x scale`);
   return {
-    svg: roundAttributes(plot.outerHTML),
+    svg,
     x: [x.apply(model.first) as number, x.apply(model.last) as number],
     y: [MARGIN.top, height - MARGIN.bottom],
   };

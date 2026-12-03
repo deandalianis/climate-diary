@@ -10,6 +10,9 @@ data pipeline.
 
 ### Added
 
+- [Temperature projections](docs/design/country-projections.md) on the country pages:
+  the CMIP6 range and median under three emission scenarios in four 20-year periods,
+  after the observed years, where the data release holds them.
 - The data refreshes on its own twice a week: when a source changed, a
   [scheduled workflow](docs/design/refresh.md) runs the pipeline, refuses a sudden drop
   from the live data, publishes a release and deploys the site from it.

@@ -82,7 +82,7 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
   {
     id: "cckp_cmip6",
     name: "CMIP6 temperature projections, through the World Bank Climate Change Knowledge Portal",
-    use: "Projected temperature change per country. Not shown on the site yet.",
+    use: "Projected mean temperature per country on the country pages, under emission scenarios.",
     credit:
       "World Bank Climate Change Knowledge Portal, from NASA NEX-GDDP-CMIP6 and the CMIP6 models; re-based to 1991–2020 by Climate Diary, and not endorsed by the World Bank. We acknowledge the World Climate Research Programme, which, through its Working Group on Coupled Modelling, coordinated and promoted CMIP6. We thank the climate modeling groups for producing and making available their model output, the Earth System Grid Federation (ESGF) for archiving the data and providing access, and the multiple funding agencies who support CMIP6 and ESGF. Climate scenarios used were from the NEX-GDDP-CMIP6 dataset, prepared by the Climate Analytics Group and NASA Ames Research Center using the NASA Earth Exchange and distributed by the NASA Center for Climate Simulation (NCCS).",
     terms: "CC BY 4.0. The CMIP6 models also fall under the CMIP6 terms of use.",

@@ -105,7 +105,7 @@ describe("page metadata", () => {
     expect(homeMeta(data).description).toContain("mean temperature and 1 more measurement");
     expect(countriesMeta(data).description).toContain("Pages for 5 countries and 1 region");
     expect(dataMeta(data).title).toBe("Data version 2000.01.01: sources and downloads");
-    expect(dataMeta(data).description).toContain("2 sources and their licences");
+    expect(dataMeta(data).description).toContain("3 sources and their licences");
   });
 });
 

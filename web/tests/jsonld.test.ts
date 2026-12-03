@@ -80,7 +80,9 @@ describe("a country's dataset", () => {
     expect(description.length).toBeGreaterThan(50);
     expect(description.length).toBeLessThan(5000);
     const names = (object["isBasedOn"] as { name: string }[]).map((s) => s.name);
-    expect(names).toEqual(sample.manifest.sources.map((s) => s.name));
+    // The series file's sources: not the projections, which are in files of their own.
+    const used = sample.manifest.sources.filter((s) => s.id !== "cckp_cmip6");
+    expect(names).toEqual(used.map((s) => s.name));
     expect(object["variableMeasured"]).toContainEqual({
       "@type": "PropertyValue",
       name: "Mean temperature",

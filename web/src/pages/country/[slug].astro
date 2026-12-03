@@ -3,6 +3,7 @@
 // (docs/design/country-charts.md).
 import type { GetStaticPaths } from "astro";
 import CountryChart from "../../components/CountryChart.astro";
+import Projections from "../../components/Projections.astro";
 import WarmingStripes from "../../components/WarmingStripes.astro";
 import Base from "../../layouts/Base.astro";
 import { countryCharts } from "../../lib/charts/page";
@@ -14,6 +15,7 @@ import { STATUS_LABELS } from "../../lib/data/site";
 import { countryLd } from "../../lib/jsonld";
 import { countryImage } from "../../lib/og";
 import { COUNTRIES_PATH, DATA_PATH, countrySlug } from "../../lib/paths";
+import { projectionsModel } from "../../lib/projections";
 import { countryMeta, siteUrl } from "../../lib/seo";
 import { stripesPage } from "../../lib/stripes/model";
 
@@ -35,6 +37,7 @@ const csv = download && {
   restricted: download.file.restricted.length > 0,
   ...fileTerms(dataSet().manifest)(download.file),
 };
+const projections = projectionsModel(dataSet(), code);
 ---
 
 <Base
@@ -230,6 +233,8 @@ const csv = download && {
       </a>
     </p>
   )}
+
+  {projections && <Projections model={projections} />}
 
   {notShown.length > 0 && (
     <>

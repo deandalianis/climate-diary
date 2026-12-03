@@ -734,3 +734,124 @@ export interface ComparedTrend {
   low: number;
   high: number;
 }
+
+/**
+ * @minItems 4
+ * @maxItems 4
+ */
+export type Values = [number, number, number, number];
+
+/**
+ * projections/<CODE>.json: CMIP6 mean temperature per scenario and 20-year period, and at global warming levels (docs/design/published-outputs.md, "Projections")
+ */
+export interface Projections {
+  /**
+   * Changes only when a file's shape changes in a way an older site build cannot read
+   */
+  schema_version: 1;
+  data_version: string;
+  /**
+   * ISO 3166-1 alpha-3
+   */
+  code: string;
+  name: string;
+  /**
+   * Source ID, as in manifest.json sources
+   */
+  source: "cckp_cmip6";
+  measurement: "temperature.mean";
+  /**
+   * Unit of every value, an anomaly against the baseline
+   */
+  unit: string;
+  /**
+   * First and last year of the period every value is an anomaly against
+   */
+  baseline: [1991, 2020];
+  /**
+   * What was added to CCKP's anomalies against 1995-2014 to move them to the baseline
+   */
+  offset: {
+    /**
+     * The series whose mean anomaly of 1995-2014 it is
+     */
+    source: string;
+    value: number;
+    /**
+     * Shown years of 1995-2014 behind it
+     */
+    years: number;
+  };
+  /**
+   * The periods of every array in scenarios
+   *
+   * @minItems 4
+   * @maxItems 4
+   */
+  periods: [
+    {
+      first_year: number;
+      last_year: number;
+    },
+    {
+      first_year: number;
+      last_year: number;
+    },
+    {
+      first_year: number;
+      last_year: number;
+    },
+    {
+      first_year: number;
+      last_year: number;
+    },
+  ];
+  scenarios: {
+    ssp119: Spread;
+    ssp126: Spread;
+    ssp245: Spread;
+    ssp370: Spread;
+    ssp585: Spread;
+  };
+  /**
+   * The temperature at levels of global warming above 1850-1900; absent where not made
+   *
+   * @minItems 1
+   */
+  warming_levels?: [
+    {
+      /**
+       * Global warming above 1850-1900, °C
+       */
+      level: number;
+      median: number;
+      p10: number;
+      p90: number;
+      /**
+       * Climate models behind the values
+       */
+      model_count: number;
+    },
+    ...{
+      /**
+       * Global warming above 1850-1900, °C
+       */
+      level: number;
+      median: number;
+      p10: number;
+      p90: number;
+      /**
+       * Climate models behind the values
+       */
+      model_count: number;
+    }[],
+  ];
+}
+/**
+ * Median, 10th and 90th percentile across models, one value per period
+ */
+export interface Spread {
+  median: Values;
+  p10: Values;
+  p90: Values;
+}

@@ -1,0 +1,205 @@
+---
+// The projections of a country page (docs/design/country-projections.md): what they are,
+// the chart at two sizes, a table with the three scenarios side by side, how to read it
+// and the credit.
+import { drawProjections } from "../lib/charts/projections";
+import { CURRENT_POLICIES, type ProjectionsModel } from "../lib/projections";
+import "../styles/chart.css";
+
+interface Props {
+  model: ProjectionsModel;
+}
+
+const { model } = Astro.props;
+const { country, observed, scenarios, rows } = model;
+---
+
+<section id="projections" aria-labelledby="projections-heading">
+  <h2 id="projections-heading">Projections: what models show under different emission paths</h2>
+  <p class="text">
+    These are not forecasts. They show how the mean temperature of {country} changes in climate
+    models (CMIP6) if the world follows one of three emission paths. {CURRENT_POLICIES.text} (
+    <a href={CURRENT_POLICIES.href}>{CURRENT_POLICIES.source}</a>).
+  </p>
+
+  <figure class="chart chart--projections" aria-labelledby="projections-title">
+    <figcaption>
+      <h3 id="projections-title">Mean temperature, observed and projected</h3>
+      <p class="chart-axis muted">{model.axis}</p>
+    </figcaption>
+
+    <ul class="chart-legend" aria-label="Legend">
+      {observed && (
+        <li>
+          <span class="key key-line" />
+          Observed: {observed.source}
+        </li>
+      )}
+      {observed?.trend && (
+        <li>
+          <span class="key key-trend" />
+          {observed.trend.label}, with its 95 % interval
+        </li>
+      )}
+      {scenarios.map((s) => (
+        <li>
+          <span class={`key key-proj key-${s.id}`} />
+          {s.name}
+        </li>
+      ))}
+      <li>
+        <span class="key key-median" />
+        Bar: range across models (10th to 90th percentile); tick: median
+      </li>
+    </ul>
+
+    <div class="chart-plot">
+      <Fragment set:html={drawProjections(model, "wide")} />
+      <Fragment set:html={drawProjections(model, "narrow")} />
+    </div>
+
+    {!observed && (
+      <p class="chart-summary">
+        This data version shows no observed mean temperature series for {country}.
+      </p>
+    )}
+
+    <div class="table-wrap">
+      <table class="projection-table">
+        <caption>
+          {`Median of the models, ${model.axis}, and the range across models (10th to 90th percentile)`}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Period</th>
+            {scenarios.map((s) => (
+              <th scope="col">{s.name}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr>
+              <th scope="row">{row.period}</th>
+              {row.cells.map((cell) => (
+                <td>
+                  <span class="median">{cell.median}</span>
+                  <span class="range muted">{cell.range}</span>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </figure>
+
+  <div class="text">
+    <p>
+      The upper end of each range comes partly from models that warm faster than other evidence
+      supports, so it is less likely than the lower end (IPCC, 2021).
+    </p>
+    <p>
+      {model.offset}
+      {model.otherOffsetSeries &&
+        " That is not the series drawn here, which has too few years in that period."}
+    </p>
+    {model.stationArea && (
+      <p>
+        The observed series covers the parts of the country that have weather stations; the
+        projections average the whole country.
+      </p>
+    )}
+    <p class="muted credit">
+      Projections: World Bank Climate Change Knowledge Portal, from NASA NEX-GDDP-CMIP6 and the
+      CMIP6 models (WCRP); <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      Re-based to 1991–2020 by Climate Diary.{" "}
+      <a href="/about/#cckp_cmip6">Full credit and acknowledgements</a>.
+    </p>
+  </div>
+</section>
+
+<style>
+  .text {
+    max-width: 46rem;
+  }
+
+  .credit {
+    font-size: 0.9rem;
+  }
+
+  figure h3 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  .projection-table {
+    margin-top: 0.75rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .projection-table caption {
+    caption-side: top;
+    text-align: left;
+    padding: 0.25rem 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .projection-table th,
+  .projection-table td {
+    vertical-align: top;
+  }
+
+  /* The three scenarios stay side by side on a phone too. */
+  .projection-table thead th {
+    font-size: 0.85rem;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  @media (max-width: 40rem) {
+    .projection-table th,
+    .projection-table td {
+      padding-inline: 0.2rem;
+    }
+
+    .projection-table thead th,
+    .projection-table tbody th {
+      font-size: 0.75rem;
+    }
+
+    .projection-table .median {
+      font-size: 0.85rem;
+    }
+
+    .projection-table .range {
+      font-size: 0.7rem;
+    }
+  }
+
+  .projection-table tbody th {
+    color: var(--text);
+    font-size: inherit;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+
+  .median,
+  .range {
+    display: block;
+  }
+
+  .median {
+    font-family: var(--font-num);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .range {
+    font-family: var(--font-num);
+    font-size: 0.8rem;
+  }
+</style>

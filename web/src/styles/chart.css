@@ -14,9 +14,19 @@
   --chart-trend: light-dark(#1b2129, #e6e9ed);
   --chart-grid: light-dark(#e6e1d6, #26303a);
   --chart-axis: var(--muted);
+  /* The emission scenarios of the projections: apart from each other for all colour
+     vision, and none the red of the observed temperature. */
+  --chart-ssp126: light-dark(#00957a, #00a888);
+  --chart-ssp245: light-dark(#b87400, #c4861c);
+  --chart-ssp370: light-dark(#6a4ce2, #9887ef);
 }
 
 .chart--warmer {
+  --chart-series: var(--chart-warmer);
+}
+
+/* The projections chart draws the observed temperature as the temperature chart does. */
+.chart--projections {
   --chart-series: var(--chart-warmer);
 }
 
@@ -203,6 +213,51 @@
   stroke-width: 1;
   stroke-dasharray: 2 2;
   pointer-events: none;
+}
+
+.key-proj {
+  width: 0.5rem;
+  height: 0.9rem;
+  border: 0;
+}
+
+.key-ssp126 {
+  background: var(--chart-ssp126);
+}
+
+.key-ssp245 {
+  background: var(--chart-ssp245);
+}
+
+.key-ssp370 {
+  background: var(--chart-ssp370);
+}
+
+.key-median {
+  width: 0.9rem;
+  border-top: 2px solid var(--chart-decade);
+}
+
+.chart-svg .c-ssp126 {
+  fill: var(--chart-ssp126);
+}
+
+.chart-svg .c-ssp245 {
+  fill: var(--chart-ssp245);
+}
+
+.chart-svg .c-ssp370 {
+  fill: var(--chart-ssp370);
+}
+
+.chart-svg .c-median {
+  stroke: var(--chart-decade);
+  stroke-width: 2;
+}
+
+.chart-svg .c-zone {
+  fill: var(--muted);
+  font-weight: 600;
 }
 
 .chart-readout {

@@ -56,6 +56,50 @@
       ]
     },
     {
+      "bytes": 886,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "projections/GRC.json",
+      "restricted": [],
+      "sha256": "078b8b6d67937068d09bf1640e7646b1df56f23bd683dbf6eb4fd3e80ecd4e78",
+      "sources": [
+        "sample",
+        "cckp_cmip6"
+      ]
+    },
+    {
+      "bytes": 890,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "projections/ISL.json",
+      "restricted": [],
+      "sha256": "d3bb8c67b4d9ea17687f5156d627e36d624a89002c464a5d741a2e01fb6cb659",
+      "sources": [
+        "sample",
+        "cckp_era5",
+        "cckp_cmip6"
+      ]
+    },
+    {
+      "bytes": 853,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "projections/TCD.json",
+      "restricted": [],
+      "sha256": "3a3842626b7f9ce2c66aa9ab175632e421b83b4317658341ce5f85f9ab8426d8",
+      "sources": [
+        "sample",
+        "cckp_era5",
+        "cckp_cmip6"
+      ]
+    },
+    {
       "bytes": 9274,
       "commercial_use": true,
       "licences": [
@@ -194,6 +238,20 @@
         "mit"
       ],
       "name": "Sample reanalysis standing in for ERA5, made up for development and tests",
+      "restricted_licences": [],
+      "suppliers": []
+    },
+    {
+      "citation": null,
+      "credit": "Sample data made up by a formula; these are not climate records",
+      "date": null,
+      "files": [],
+      "id": "cckp_cmip6",
+      "licence": "MIT, as the rest of the repository",
+      "licences": [
+        "mit"
+      ],
+      "name": "Sample projections standing in for CMIP6, made up for development and tests",
       "restricted_licences": [],
       "suppliers": []
     }

@@ -65,8 +65,8 @@ All lower case, every page ending in a slash (`trailingSlash: "always"`, one
 | URL | Page |
 |---|---|
 | `/` | Map (CLIMATEDIARY-20) |
-| `/country/` | Every country and region, by name |
-| `/country/<slug>/` | One country or region (CLIMATEDIARY-22) |
+| `/countries/` | Every country and region, by name ([country pages](country-pages.md)) |
+| `/country/<slug>/` | One country or region ([country pages](country-pages.md)) |
 | `/about/` | What the site is |
 | `/methodology/` | How the numbers are made (from `docs/design/methodology.md` later) |
 | `/data/` | Data version, sources with licence and citation, the set's Parquet tables |
@@ -87,6 +87,7 @@ The map's view is in the query string, so a copied link reproduces it:
 | `m` | Measurement ID (`temperature.mean`) | `temperature.mean` |
 | `year` | Year shown on the map | the last year of the range (`to`) |
 | `from`, `to` | Year range of the time slider | the measurement's first and last map year |
+| `country` | Slug of a country to point out, as its page links to the map | none |
 
 `src/lib/map-state.ts` reads the state (an unknown measurement falls back to the default,
 years are clamped to the measurement's map years, `from` ≤ `year` ≤ `to`) and writes it

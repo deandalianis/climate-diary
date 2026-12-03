@@ -1,0 +1,209 @@
+---
+import Base from "../../layouts/Base.astro";
+import { dataSet } from "../../lib/data/load";
+import { sortedCountries } from "../../lib/data/site";
+import { countryPath } from "../../lib/paths";
+import type { CountryEntry } from "../../lib/data/site";
+
+const all = sortedCountries(dataSet().countries());
+const regions = all.filter((c) => c.kind === "region");
+const countries = all.filter((c) => c.kind === "country");
+const hasData = (entry: CountryEntry) =>
+  Object.values(entry.measurements).some((m) => m.status === "shown");
+
+// Group countries by the first letter of their name, without accents (Åland under A).
+const groups = new Map<string, typeof countries>();
+for (const country of countries) {
+  const letter = country.name.normalize("NFD").charAt(0).toUpperCase();
+  groups.set(letter, [...(groups.get(letter) ?? []), country]);
+}
+---
+
+<Base
+  title="Countries"
+  description="Every country and region with climate records on Climate Diary."
+>
+  <h1>Countries and regions</h1>
+  <p class="lead">Every country of the world map, and the regions with series of their own.</p>
+
+  <div class="search" role="search">
+    <label for="country-search">Search by name or code</label>
+    <input id="country-search" type="search" autocomplete="off" spellcheck="false" />
+    <p class="muted" data-search-result role="status"></p>
+  </div>
+
+  <section aria-labelledby="regions" data-group>
+    <h2 id="regions">Regions</h2>
+    <ul class="tiles">
+      {regions.map((r) => (
+        <li data-name={r.name} data-code={r.code}>
+          <a href={countryPath(r.code)}>{r.name}</a>
+          <span class="muted num">{r.code}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <h2 data-countries-heading>Countries</h2>
+  <nav aria-label="Letters" class="letters">
+    {[...groups.keys()].map((letter) => (
+      <a href={`#letter-${letter}`}>{letter}</a>
+    ))}
+  </nav>
+  {[...groups].map(([letter, list]) => (
+    <section aria-labelledby={`letter-${letter}`} class="group" data-group>
+      <h3 id={`letter-${letter}`}>{letter}</h3>
+      <ul class="tiles">
+        {list.map((c) => (
+          <li data-name={c.name} data-code={c.code}>
+            <span>
+              <a href={countryPath(c.code)}>{c.name}</a>
+              {!hasData(c) && <small class="muted"> no data yet</small>}
+            </span>
+            <span class="muted num">{c.code}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>
+
+<script>
+  import { matchesSearch } from "../../lib/search";
+
+  const input = document.querySelector<HTMLInputElement>("#country-search");
+  const result = document.querySelector<HTMLElement>("[data-search-result]");
+  const letters = document.querySelector<HTMLElement>(".letters");
+  const heading = document.querySelector<HTMLElement>("[data-countries-heading]");
+  const groups = [...document.querySelectorAll<HTMLElement>("[data-group]")];
+
+  const filter = (): void => {
+    if (!input) return;
+    const query = input.value;
+    const searching = query.trim() !== "";
+    let found = 0;
+    let countriesFound = false;
+    for (const group of groups) {
+      let any = false;
+      for (const item of group.querySelectorAll<HTMLElement>("li[data-code]")) {
+        const match = matchesSearch(item.dataset["name"] ?? "", item.dataset["code"] ?? "", query);
+        item.hidden = !match;
+        if (match) {
+          any = true;
+          found += 1;
+        }
+      }
+      group.hidden = !any;
+      if (any && group.classList.contains("group")) countriesFound = true;
+    }
+    if (letters) letters.hidden = searching;
+    if (heading) heading.hidden = !countriesFound;
+    if (result) {
+      result.textContent = !searching
+        ? ""
+        : found === 0
+          ? "Nothing matches."
+          : `${found} ${found === 1 ? "match" : "matches"}.`;
+    }
+  };
+
+  input?.addEventListener("input", filter);
+  // A browser that restores the typed text on "back" filters again.
+  window.addEventListener("pageshow", filter);
+  // Enter opens the only match.
+  input?.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    const shown = document.querySelectorAll<HTMLAnchorElement>(
+      "[data-group]:not([hidden]) li:not([hidden]) a",
+    );
+    if (shown.length === 1) shown[0]?.click();
+  });
+</script>
+
+<style>
+  .search {
+    margin: 0 0 1rem;
+    max-width: 28rem;
+  }
+
+  /* The search needs scripts; without them the letters lead through the list. */
+  :global(html:not(.js)) .search {
+    display: none;
+  }
+
+  .search label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+  }
+
+  .search input {
+    font: inherit;
+    width: 100%;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0.6rem 0.85rem;
+  }
+
+  .search p {
+    margin: 0.35rem 0 0;
+    min-height: 1.6em;
+  }
+
+  .tiles li[hidden],
+  .letters[hidden] {
+    display: none;
+  }
+
+  .tiles small {
+    font-size: 0.75rem;
+  }
+
+  .tiles {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0.25rem 1.5rem;
+  }
+
+  .tiles li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tiles .num {
+    font-size: 0.8rem;
+  }
+
+  .letters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .letters a {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2rem;
+    height: 2rem;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .group h3 {
+    margin: 1.5rem 0 0.5rem;
+    color: var(--accent);
+    scroll-margin-top: 5rem;
+  }
+</style>

@@ -1,6 +1,7 @@
 // The map's view in the query string (docs/design/site-shell.md, "Map state in the URL"):
-// `m` (measurement), `year`, and `from`/`to` (the time slider's range). Pure functions,
+// `m` (measurement), `year`, `from`/`to` (the time slider's range) and `country`. Pure functions,
 // so the map item (CLIMATEDIARY-20) wires them to its controls and tests cover them here.
+import { codeFromSlug, countrySlug } from "./paths";
 import { clampYear, parseYear } from "./years";
 
 /** The years a measurement's map file covers, from its `first_year` and `last_year`. */
@@ -21,6 +22,8 @@ export interface MapState {
   year: number;
   from: number;
   to: number;
+  /** The code of a country to point out (`GRC`), as a country page links to the map. */
+  country?: string;
 }
 
 /** The state of a measurement with nothing in the URL: its last year, over all its years. */
@@ -54,7 +57,8 @@ export function readMapState(search: string | URLSearchParams, options: MapState
   let to = yearIn("to", span.last);
   if (from > to) [from, to] = [to, from];
   const year = clampYear(yearIn("year", to), from, to);
-  return { measurement, year, from, to };
+  const country = codeFromSlug(params.get("country") ?? "");
+  return { measurement, year, from, to, ...(country && { country }) };
 }
 
 /**
@@ -69,6 +73,7 @@ export function writeMapState(state: MapState, options: MapStateOptions): string
   if (state.year !== state.to) params.set("year", String(state.year));
   if (state.from !== span.first) params.set("from", String(state.from));
   if (state.to !== span.last) params.set("to", String(state.to));
+  if (state.country) params.set("country", countrySlug(state.country));
   const query = params.toString();
   return query ? `?${query}` : "";
 }

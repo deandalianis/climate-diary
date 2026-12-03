@@ -36,8 +36,8 @@ describe("URLs", () => {
   it("mark the current navigation entry", () => {
     expect(currentOf("/", "/")).toBe("page");
     expect(currentOf("/", "/about/")).toBeUndefined();
-    expect(currentOf("/country/", "/country/")).toBe("page");
-    expect(currentOf("/country/", "/country/grc/")).toBe("true");
+    expect(currentOf("/countries/", "/countries/")).toBe("page");
+    expect(currentOf("/countries/", "/country/grc/")).toBe("true");
     expect(currentOf("/data/", "/data")).toBe("page");
   });
 });

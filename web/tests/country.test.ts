@@ -1,0 +1,180 @@
+import { rmSync } from "node:fs";
+import { afterEach, describe, expect, it } from "vitest";
+import { countryPage, trendText, type SeriesEntry } from "../src/lib/country";
+import { matchesSearch } from "../src/lib/search";
+import { openDataSet } from "../src/lib/data/load";
+import { sampleFiles, writeOutputSet } from "./helpers/output-set";
+
+const made: string[] = [];
+afterEach(() => {
+  for (const dir of made.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+function open(files = sampleFiles()) {
+  const set = writeOutputSet({ files });
+  made.push(set.dir);
+  return openDataSet(set.dir);
+}
+
+const sample = sampleFiles();
+const greece = sample["series/GRC.json"].measurements["temperature.mean"] as SeriesEntry;
+const measurement = open().measurements()["temperature.mean"]!;
+
+type Trend = SeriesEntry["trends"][number];
+function trend(period: Trend["period"], rate: number | null, low = 0, high = 0): Trend {
+  const given = rate !== null;
+  return {
+    period,
+    first_year: period === "since_1971" ? 1971 : 1924,
+    last_year: 2025,
+    years: 40,
+    rate,
+    rate_low: given ? low : null,
+    rate_high: given ? high : null,
+    reason: given ? null : "fewer than 30 shown years",
+  };
+}
+const withTrends = (trends: Trend[]) => trendText({ ...greece, trends }, measurement);
+
+describe("trendText", () => {
+  it("says a rise in words, with the pipeline's interval", () => {
+    expect(withTrends([trend("since_1971", 0.346, 0.282, 0.41)])).toBe(
+      "Mean temperature warmed by about 0.35 °C per decade since 1971 (95 % interval 0.28 to 0.41).",
+    );
+  });
+
+  it("says a fall as cooling, with the signs turned", () => {
+    expect(withTrends([trend("since_1971", -0.2, -0.3, -0.1)])).toBe(
+      "Mean temperature cooled by about 0.20 °C per decade since 1971 (95 % interval 0.10 to 0.30).",
+    );
+  });
+
+  it("says there is no clear trend when the interval includes zero", () => {
+    expect(withTrends([trend("since_1971", 0.05, -0.02, 0.11)])).toBe(
+      "No clear trend in mean temperature since 1971 (95 % interval −0.02 to 0.11 °C per decade).",
+    );
+  });
+
+  it("gives the record's trend, and why there is none since 1971", () => {
+    expect(withTrends([trend("record", 0.199, 0.136, 0.261), trend("since_1971", null)])).toBe(
+      "No trend since 1971: fewer than 30 shown years. Mean temperature warmed by about " +
+        "0.20 °C per decade from 1924 to 2025 (95 % interval 0.14 to 0.26).",
+    );
+  });
+
+  it("gives only the reason when no trend is given at all", () => {
+    expect(withTrends([trend("record", null), trend("since_1971", null)])).toBe(
+      "No trend since 1971: fewer than 30 shown years.",
+    );
+  });
+
+  it("says the set gives no trend for a series without any", () => {
+    expect(withTrends([])).toBe("This data version gives no trend for this series.");
+  });
+});
+
+describe("countryPage", () => {
+  it("collects a country's facts, latest values and map link", () => {
+    const page = countryPage(open(), "GRC");
+    expect(page.name).toBe("Greece");
+    expect(page.stations).toBe(32);
+    expect(page.years).toEqual({ first: 1950 + 9, last: 2025 });
+    expect(page.hasData).toBe(true);
+    expect(page.temperature?.sentence).toMatch(/per decade since 1971/);
+    expect(page.latest.map((row) => row.id)).toEqual(["temperature.mean", "precipitation.total"]);
+    const first = page.latest[0]!;
+    expect(first.year).toBe(2025);
+    expect(first.value).toBe(`${greece.value.at(-1)!.toFixed(2)} °C`);
+    expect(first.anomaly).toMatch(/^[+−]\d+\.\d\d °C$/);
+    expect(page.latest[1]!.anomaly).toMatch(/^\d+\.\d % of normal$/);
+    // The linked year is the map's last, which the address leaves out.
+    expect(page.mapHref).toBe("/?country=grc");
+  });
+
+  it("links to the map at the last year the country shows", () => {
+    const files = sampleFiles();
+    const entry = files["series/GRC.json"].measurements["temperature.mean"];
+    entry.value[entry.value.length - 1] = null;
+    expect(countryPage(open(files), "GRC").mapHref).toBe("/?year=2024&country=grc");
+  });
+
+  it("says why a series is not shown", () => {
+    const page = countryPage(open(), "KEN");
+    expect(page.notShown).toEqual([
+      { name: "Total precipitation", status: "not_enough_data", shownYears: 0 },
+    ]);
+  });
+
+  it("has a page without data for a country with no series", () => {
+    const page = countryPage(open(), "ATA");
+    expect(page).toMatchObject({
+      hasData: false,
+      years: null,
+      temperature: null,
+      latest: [],
+      stations: 31,
+    });
+    expect(page.mapHref).toBe("/?country=ata");
+  });
+
+  it("gives a region no map link and no station count", () => {
+    const page = countryPage(open(), "WLD");
+    expect(page.mapHref).toBeNull();
+    expect(page.stations).toBeNull();
+    expect(page.temperature).toBeNull();
+    expect(page.latest[0]?.anomaly).toBeNull();
+  });
+
+  it("labels an ERA5 headline and says why it is shown", () => {
+    const files = sampleFiles();
+    const entry = files["series/KEN.json"].measurements["temperature.mean"];
+    for (const key of ["stations", "boxes", "reason"]) delete entry[key];
+    Object.assign(entry, {
+      source: "cckp_era5",
+      anomaly_unit: null,
+      normal: null,
+      anomaly: entry.anomaly.map(() => null),
+      uncertainty: entry.anomaly.map(() => null),
+      trends: [],
+      normals: [],
+    });
+    const page = countryPage(open(files), "KEN");
+    expect(page.temperature?.source).toBe("ERA5 reanalysis (Copernicus, via the World Bank)");
+    expect(page.temperature?.note).toMatch(/Too few weather stations/);
+    expect(page.latest[0]).toMatchObject({ stations: null, anomaly: null });
+  });
+
+  it("says why another source stands in for the primary one", () => {
+    const files = sampleFiles();
+    const entry = files["series/GRC.json"].measurements["temperature.mean"];
+    entry.source = "gsoy";
+    entry.primary_missing = { source: "ghcnm", shown_years: 12, reason: null };
+    expect(countryPage(open(files), "GRC").temperature?.note).toBe(
+      "Shown from Weather stations (NOAA GSOY): Weather stations (NOAA GHCN-Monthly) has only " +
+        "12 shown years here, too few for a series.",
+    );
+  });
+
+  it("gives the change between the two normals", () => {
+    expect(countryPage(open(), "GRC").temperature?.change).toMatch(
+      /^The 1991–2020 mean is \d+\.\d\d °C (higher|lower) than the 1961–1990 mean\.$/,
+    );
+  });
+
+  it("refuses a code the set does not have", () => {
+    expect(() => countryPage(open(), "ZZZ")).toThrow(/ZZZ/);
+  });
+});
+
+describe("matchesSearch", () => {
+  it("matches names and codes, ignoring accents, case and spaces around", () => {
+    expect(matchesSearch("Côte d'Ivoire", "CIV", " cote ")).toBe(true);
+    expect(matchesSearch("Åland", "ALA", "aland")).toBe(true);
+    expect(matchesSearch("Greece", "GRC", "grc")).toBe(true);
+    expect(matchesSearch("Greece", "GRC", "kenya")).toBe(false);
+    expect(matchesSearch("Greece", "GRC", "")).toBe(true);
+  });
+
+  it("matches a code only from its start", () => {
+    expect(matchesSearch("Greece", "GRC", "rc")).toBe(false);
+  });
+});

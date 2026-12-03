@@ -1,10 +1,11 @@
 ---
-// A country or region (CLIMATEDIARY-22 fills in the charts). For now: what the set has.
+// A country or region (docs/design/country-pages.md). CLIMATEDIARY-23 fills in #charts.
 import type { GetStaticPaths } from "astro";
 import Base from "../../layouts/Base.astro";
+import { countryPage } from "../../lib/country";
 import { dataSet } from "../../lib/data/load";
 import { STATUS_LABELS } from "../../lib/data/site";
-import { countrySlug } from "../../lib/paths";
+import { COUNTRIES_PATH, countrySlug } from "../../lib/paths";
 
 export const getStaticPaths = (() =>
   Object.keys(dataSet().countries()).map((code) => ({
@@ -13,68 +14,141 @@ export const getStaticPaths = (() =>
   }))) satisfies GetStaticPaths;
 
 const { code } = Astro.props;
-const data = dataSet();
-const country = data.countries()[code];
-if (!country) throw new Error(`No country ${code}`);
-const measurements = data.measurements();
-const rows = Object.entries(country.measurements)
-  .map(([id, entry]) => ({ id, name: measurements[id]?.name ?? id, ...entry }))
-  .sort((a, b) => a.name.localeCompare(b.name, "en"));
+const page = countryPage(dataSet(), code);
+const { name, stations, years, temperature, latest, notShown } = page;
+const description = temperature
+  ? `${name}: ${temperature.sentence}`
+  : `Yearly climate records for ${name}.`;
 ---
 
-<Base title={country.name} description={`Yearly climate records for ${country.name}.`}>
+<Base title={name} description={description}>
   <p class="crumbs">
-    <a href="/country/">Countries</a> / <span class="num">{code}</span>
+    <a href={COUNTRIES_PATH}>Countries</a> / <span class="num">{code}</span>
   </p>
-  <h1>{country.name}</h1>
-  {country.kind === "country" ? (
-    <p class="lead">
-      {country.stations === 0 ? (
-        <>No weather station is in {country.name}.</>
-      ) : (
-        <>
-          <span class="num">{country.stations}</span>{" "}
-          {country.stations === 1 ? "weather station is" : "weather stations are"} in {country.name}
-          .
-        </>
-      )}
+  <h1>{name}</h1>
+
+  <dl class="facts card">
+    <div>
+      <dt>Years covered</dt>
+      <dd class="num">{years ? `${years.first}–${years.last}` : "None yet"}</dd>
+    </div>
+    {stations !== null && (
+      <div>
+        <dt>Weather stations</dt>
+        <dd class="num">{stations}</dd>
+      </div>
+    )}
+    {page.kind === "region" && (
+      <div>
+        <dt>Kind</dt>
+        <dd>Region with series of its own</dd>
+      </div>
+    )}
+  </dl>
+
+  {page.mapHref && (
+    <p>
+      <a class="map-link" href={page.mapHref}>
+        Show {name} on the map →
+      </a>
     </p>
-  ) : (
-    <p class="lead">A region with series of its own.</p>
   )}
 
-  <p class="placeholder">Charts, decades and trends of every measurement come next.</p>
-
-  <h2>Measurements</h2>
-  {rows.length === 0 ? (
-    <p class="muted">This data version has no series for {country.name}.</p>
+  {!page.hasData ? (
+    <section class="card empty" aria-labelledby="no-data">
+      <h2 id="no-data">Not enough data</h2>
+      <p>
+        This data version has no climate series for {name}.
+        {stations === 0 && " No weather station is listed there."}
+        {stations !== null && stations > 0 && (
+          <>
+            {" "}
+            It lists <span class="num">{stations}</span> weather{" "}
+            {stations === 1 ? "station" : "stations"} there, with too few years of records for a
+            country series.
+          </>
+        )}
+      </p>
+    </section>
   ) : (
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Measurement</th>
-            <th scope="col">Status</th>
-            <th scope="col">Shown years</th>
-            <th scope="col">From</th>
-            <th scope="col">To</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
+    <>
+      {temperature && (
+        <section class="card headline" aria-labelledby="temperature">
+          <h2 id="temperature">
+            {temperature.name} <span class="source">{temperature.source}</span>
+          </h2>
+          <p class="trend">{temperature.sentence}</p>
+          {temperature.change && <p>{temperature.change}</p>}
+          {temperature.note && <p class="muted">{temperature.note}</p>}
+        </section>
+      )}
+      {!temperature && page.kind === "country" && (
+        <section class="card headline" aria-labelledby="temperature">
+          <h2 id="temperature">Mean temperature</h2>
+          <p>
+            {page.temperatureMissing === "not_applicable"
+              ? "Not applicable here."
+              : `Not enough data for a mean temperature series of ${name}.`}
+          </p>
+        </section>
+      )}
+
+      <h2 id="latest">Latest values</h2>
+      <div class="table-wrap">
+        <table aria-labelledby="latest">
+          <thead>
             <tr>
-              <td>{row.name}</td>
-              <td>
-                <span class:list={["status", row.status]}>{STATUS_LABELS[row.status]}</span>
-              </td>
-              <td class="num">{row.shown_years}</td>
-              <td class="num">{row.first_year ?? "–"}</td>
-              <td class="num">{row.last_year ?? "–"}</td>
+              <th scope="col">Measurement</th>
+              <th scope="col">Year</th>
+              <th scope="col">Value</th>
+              <th scope="col">Against 1991–2020</th>
+              <th scope="col">Stations that year</th>
+              <th scope="col">Source</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {latest.map((row) => (
+              <tr>
+                <th scope="row">{row.name}</th>
+                <td class="num">{row.year}</td>
+                <td class="num value">{row.value}</td>
+                <td class="num value">{row.anomaly ?? "–"}</td>
+                <td class="num">{row.stations ?? "–"}</td>
+                <td class="muted from">{row.source}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <section id="charts" aria-labelledby="charts-heading">
+        <h2 id="charts-heading">Charts</h2>
+        <p class="placeholder">Charts of every measurement, with decades and trends, come next.</p>
+      </section>
+    </>
+  )}
+
+  {notShown.length > 0 && (
+    <>
+      <h2 id="not-shown">Not shown</h2>
+      <p class="muted">A country series is shown from 30 years with enough stations.</p>
+      <ul class="not-shown" aria-labelledby="not-shown">
+        {notShown.map((row) => (
+          <li>
+            <span>{row.name}</span>
+            <span class="muted">
+              {STATUS_LABELS[row.status]}
+              {row.status === "not_enough_data" && (
+                <>
+                  : <span class="num">{row.shownYears}</span>{" "}
+                  {row.shownYears === 1 ? "year" : "years"}
+                </>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   )}
 </Base>
 
@@ -85,22 +159,97 @@ const rows = Object.entries(country.measurements)
     font-size: 0.9rem;
   }
 
-  .placeholder {
-    margin: 1.5rem 0;
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 3rem;
+    margin: 0 0 1rem;
   }
 
-  .status {
-    display: inline-block;
-    padding: 0.1rem 0.55rem;
-    border-radius: 999px;
+  .facts dt {
     font-size: 0.8rem;
     font-weight: 600;
-    background: var(--surface-2);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
     color: var(--muted);
   }
 
-  .status.shown {
-    background: color-mix(in srgb, var(--cool) 18%, transparent);
+  .facts dd {
+    margin: 0.2rem 0 0;
+    font-size: 1.35rem;
+    font-weight: 650;
+  }
+
+  .map-link {
+    font-weight: 600;
+  }
+
+  .card h2 {
+    margin-top: 0;
+  }
+
+  .headline {
+    margin-top: 1.5rem;
+    border-left: 4px solid var(--accent);
+  }
+
+  .headline .source {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--muted);
+  }
+
+  .headline p {
+    margin: 0.5rem 0 0;
+    max-width: 46rem;
+  }
+
+  .headline .trend {
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .empty {
+    margin-top: 1.5rem;
+  }
+
+  .empty p {
+    margin: 0;
+  }
+
+  tbody th {
     color: var(--text);
+    font-size: inherit;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .value {
+    white-space: nowrap;
+  }
+
+  .from {
+    font-size: 0.85rem;
+  }
+
+  .not-shown {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: 46rem;
+  }
+
+  .not-shown li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--border);
   }
 </style>

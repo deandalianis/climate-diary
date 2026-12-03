@@ -1,0 +1,83 @@
+// Builds the site from the sample set and looks at the pages written
+// (docs/design/country-pages.md, "Tests").
+import { execFile } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { SAMPLE_DIR } from "../scripts/sample-set.mjs";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const astro = join(root, "node_modules", "astro", "bin", "astro.mjs");
+// Under web/, not the temporary folder: Astro moves files there, which fails across drives.
+const cache = join(root, "node_modules", ".cache");
+mkdirSync(cache, { recursive: true });
+const out = mkdtempSync(join(cache, "build-test-"));
+
+function html(path: string): string {
+  return readFileSync(join(out, ...path.split("/"), "index.html"), "utf8");
+}
+
+/** The text of a page's `<main>`, as a reader without scripts gets it. */
+function text(path: string): string {
+  const main = /<main[^>]*>([\s\S]*)<\/main>/.exec(html(path))?.[1] ?? "";
+  return main
+    .replace(/<(script|style)[\s\S]*?<\/\1>/g, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ");
+}
+
+beforeAll(async () => {
+  // A fresh process, so the build is not the test run's own Vite; the sample, whatever
+  // set the developer's DATA_DIR or .data/ names.
+  const env = { ...process.env, DATA_DIR: SAMPLE_DIR, NODE_ENV: "production" };
+  delete (env as Record<string, string | undefined>)["VITEST"];
+  await promisify(execFile)(process.execPath, [astro, "build", "--root", root, "--outDir", out], {
+    cwd: root,
+    env,
+  });
+}, 180_000);
+
+afterAll(() => rmSync(out, { recursive: true, force: true }));
+
+describe("the built site", () => {
+  it("has a page for every country and region of the set, and no other", () => {
+    expect(readdirSync(join(out, "country")).sort()).toEqual(["ata", "grc", "isl", "ken", "wld"]);
+    expect(existsSync(join(out, "country", "zzz", "index.html"))).toBe(false);
+  });
+
+  it("writes a country's facts, trend and latest values as text", () => {
+    const page = text("country/grc");
+    expect(page).toContain("Greece");
+    expect(page).toContain("Years covered 1959–2025");
+    expect(page).toContain("Weather stations 32");
+    expect(page).toMatch(/Mean temperature warmed by about \d\.\d\d °C per decade since 1971/);
+    expect(page).toMatch(/Mean temperature 2025 \d+\.\d\d °C [+−]\d\.\d\d °C/);
+    expect(page).toMatch(/Total precipitation 2025 \d+\.\d mm \d+\.\d % of normal/);
+    expect(html("country/grc")).toContain('href="/?country=grc"');
+    expect(html("country/grc")).toContain('id="charts"');
+  });
+
+  it("says when a country has not enough data", () => {
+    expect(text("country/ata")).toContain("Not enough data");
+    expect(text("country/ken")).toContain("Total precipitation Not enough data");
+  });
+
+  it("lists every country by name, with a search box", () => {
+    const page = text("countries");
+    const order = ["Antarctica", "Greece", "Iceland", "Kenya"].map((n) => page.indexOf(n));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(order[0]).toBeGreaterThan(-1);
+    expect(html("countries")).toContain('type="search"');
+    expect(html("countries")).toContain('href="/country/grc/"');
+  });
+
+  it("asks no third party for anything", () => {
+    for (const path of ["countries", "country/grc"]) {
+      const external = [...html(path).matchAll(/(?:src|<link[^>]+href)="(https?:[^"]*)"/g)];
+      expect(external).toEqual([]);
+    }
+  });
+});

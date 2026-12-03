@@ -22,19 +22,19 @@
       "sha256": "f310209ba6f8c6baeeb75fc60d951bb253ff71b083c07a5f962bf0b45ac72d76"
     },
     {
-      "bytes": 6495,
+      "bytes": 6622,
       "path": "series/GRC.json",
-      "sha256": "125510e61514f65534e110a53ee143086caafb454885063ad943c9cd8fef781b"
+      "sha256": "3599e51e22f39ca07b34b651aaa1a22dafcce9356a8998f6fe333d387939a0f6"
     },
     {
-      "bytes": 6018,
+      "bytes": 6143,
       "path": "series/ISL.json",
-      "sha256": "b3b468fe4824cce399cd8b604eb05ee96b4523c8f558fb5c9923d4386d0354c2"
+      "sha256": "a1a8117158d304605636fef70b61cb4effa6004dc1c66845e38491de0ed0b011"
     },
     {
-      "bytes": 7541,
+      "bytes": 7703,
       "path": "series/KEN.json",
-      "sha256": "8f46facb5fcf0780b2cecae7d89d14bf77e05e8c6cd23b705640dbe419e00545"
+      "sha256": "e590310be0fd661df101b4213d705ac1f905cb4554c06b3589e335a0887fc947"
     },
     {
       "bytes": 2379,

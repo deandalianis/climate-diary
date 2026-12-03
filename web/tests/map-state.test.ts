@@ -91,3 +91,16 @@ describe("writeMapState", () => {
     expect(readMapState(query, options)).toEqual(state);
   });
 });
+
+describe("the country of a map link", () => {
+  it("is read from its slug and written back", () => {
+    const state = readMapState("?year=1990&country=grc", options);
+    expect(state.country).toBe("GRC");
+    expect(writeMapState(state, options)).toBe("?year=1990&country=grc");
+  });
+
+  it("is left out when the address names none or nonsense", () => {
+    expect(readMapState("?country=GREECE", options)).not.toHaveProperty("country");
+    expect(writeMapState(readMapState("", options), options)).toBe("");
+  });
+});

@@ -15,6 +15,9 @@ export function countryPath(code: string): string {
   return `/country/${countrySlug(code)}/`;
 }
 
+/** The list of every country and region. */
+export const COUNTRIES_PATH = "/countries/";
+
 /** The map file of a measurement in a data version, as the map fetches it. */
 export function mapFilePath(dataVersion: string, measurement: string): string {
   return `/files/${dataVersion}/map/${measurement}.json`;
@@ -26,7 +29,7 @@ export const REPOSITORY = "https://github.com/deandalianis/climate-diary";
 /** The navigation of the site shell, in order. */
 export const NAVIGATION: readonly { href: string; label: string }[] = [
   { href: "/", label: "Map" },
-  { href: "/country/", label: "Countries" },
+  { href: COUNTRIES_PATH, label: "Countries" },
   { href: "/about/", label: "About" },
   { href: "/methodology/", label: "Methodology" },
   { href: "/data/", label: "Data" },
@@ -39,5 +42,7 @@ export const NAVIGATION: readonly { href: string; label: string }[] = [
 export function currentOf(href: string, pathname: string): "page" | "true" | undefined {
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   if (path === href) return "page";
-  return href !== "/" && path.startsWith(href) ? "true" : undefined;
+  // A country's page lives under /country/, and belongs to the list at /countries/.
+  const under = href === COUNTRIES_PATH ? "/country/" : href;
+  return under !== "/" && path.startsWith(under) ? "true" : undefined;
 }

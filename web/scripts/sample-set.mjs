@@ -109,18 +109,40 @@ function stationSeries(measurement, base, from, phase) {
     boxes: years.map((y) => (y < from ? 0 : 3 + ((y * 3) % 5))),
     reason: years.map((y) => (y < from ? "no station takes part this year" : null)),
     decades: [],
-    normals: [],
-    trends: ["since_1971", "record"].map((period) => ({
-      period,
-      first_year: null,
-      last_year: null,
-      years: null,
-      rate: null,
-      rate_low: null,
-      rate_high: null,
-      reason: "sample data has no trends",
-    })),
+    normals: measurement === "temperature.mean" ? madeUpNormals(base) : [],
+    trends: ["since_1971", "record"].map((period) =>
+      madeUpTrend(period, from, measurement === "temperature.mean" ? 0.1 + (phase % 5) / 20 : null),
+    ),
   };
+}
+
+/** A trend made up by a formula; `rate` null where the sample gives none. */
+function madeUpTrend(period, from, rate) {
+  const first = period === "since_1971" ? 1971 : from;
+  const late = first < from;
+  const given = rate !== null && !late;
+  return {
+    period,
+    first_year: first > LAST ? null : first,
+    last_year: first > LAST ? null : LAST,
+    years: first > LAST ? null : LAST - Math.max(first, from) + 1,
+    rate: given ? round(rate, 3) : null,
+    rate_low: given ? round(rate - 0.08, 3) : null,
+    rate_high: given ? round(rate + 0.08, 3) : null,
+    reason: given
+      ? null
+      : late
+        ? "no shown year in the first decade"
+        : "sample data has no trend here",
+  };
+}
+
+/** The two normal periods, made up by a formula. */
+function madeUpNormals(base) {
+  return [
+    { first_year: 1961, last_year: 1990, anomaly: -0.4, change: null },
+    { first_year: 1991, last_year: 2020, anomaly: 0, change: 0.4 },
+  ].map((n) => ({ ...n, years: 30, value: round(base + n.anomaly, 2) }));
 }
 
 function notEnoughData(measurement) {

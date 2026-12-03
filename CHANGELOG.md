@@ -10,6 +10,8 @@ data pipeline.
 
 ### Added
 
+- A [page for every country and region](docs/design/country-pages.md) of the new site,
+  with its temperature trend in words and the latest values, and a searchable list.
 - A review of the 2023 codebase and an accepted
   [architecture](docs/design/architecture.md) for the rebuild.
 - The new `pipeline/` (Python) and `web/` (Astro) projects, with one command that

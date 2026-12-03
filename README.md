@@ -14,7 +14,7 @@
 
 ```mermaid
 flowchart LR
-  sources["Data sources<br/>NOAA GSOY,<br/>NOAA GML CO2,<br/>NSIDC sea ice"] --> pipeline["pipeline/<br/>Python"]
+  sources["Data sources<br/>NOAA GSOY,<br/>NOAA GML CO2,<br/>NSIDC sea ice,<br/>ERA5 via World Bank"] --> pipeline["pipeline/<br/>Python"]
   pipeline --> outputs["Versioned outputs<br/>JSON + Parquet"]
   outputs --> web["web/<br/>Astro static site"]
   web --> host["Static host<br/>HTTPS, CDN"]
@@ -24,7 +24,10 @@ The pipeline reads station data from NOAA's Global Summary of the Year, atmosphe
 CO2 from the [NOAA Global Monitoring Laboratory](https://gml.noaa.gov/ccgg/trends/)
 ([how](docs/design/atmospheric-co2.md)), and Arctic and Antarctic sea ice extent from the
 [NSIDC Sea Ice Index](https://nsidc.org/data/g02135/versions/4)
-([how](docs/design/sea-ice.md)).
+([how](docs/design/sea-ice.md)). For countries with few stations it averages ERA5
+reanalysis temperature (Copernicus), from the
+[World Bank Climate Change Knowledge Portal](https://climateknowledgeportal.worldbank.org),
+over each country ([how](docs/design/gridded-temperature.md)).
 
 The new code lives in two projects, each with its own README:
 

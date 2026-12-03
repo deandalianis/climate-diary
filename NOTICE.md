@@ -43,6 +43,18 @@ Colorado, USA. Citing the data set is a
 
 Yearly values are calculated by Climate Diary from NSIDC's monthly extents.
 
+Gridded mean temperature is ERA5 from the Copernicus Climate Change Service (ECMWF,
+Copernicus Climate Data Store, https://cds.climate.copernicus.eu), accessed through the [World Bank Climate Change Knowledge Portal](https://climateknowledgeportal.worldbank.org)
+([CC BY 4.0](https://datacatalog.worldbank.org/search/dataset/0065626)). Contains
+modified Copernicus Climate Change Service information 2026. Neither the European
+Commission nor ECMWF is responsible for any use that may be made of the Copernicus
+information or data it contains. Country averages are calculated by Climate Diary over
+Natural Earth country shapes; they are not World Bank products, and the World Bank does
+not endorse Climate Diary. Cite:
+
+> Hersbach, H. et al. (2020). The ERA5 global reanalysis. *Q. J. R. Meteorol. Soc.*
+> 146, 1999–2049. [doi:10.1002/qj.3803](https://doi.org/10.1002/qj.3803)
+
 ## Country boundaries
 
 Country shapes come from [Natural Earth](https://www.naturalearthdata.com/), which is

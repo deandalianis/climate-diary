@@ -26,6 +26,8 @@ uv run climate-diary quality    # mark which GSOY values in data/out/ to use
 uv run climate-diary assign     # a country for every station: the station inventory
 uv run climate-diary aggregate  # each country's yearly series from its stations
 uv run climate-diary trends     # decadal values and trends of those series
+uv run climate-diary cckp-era5  # ERA5 yearly temperature averaged over each country
+uv run climate-diary compare-era5  # compare the station and ERA5 temperature series
 ```
 
 The `gsoy` command downloads NOAA's Global Summary of the Year archive into `data/cache/`
@@ -112,6 +114,19 @@ the method's numbers (`src/climate_diary/trends/method.json`) and counts per mea
 exits with code 1 and writes nothing if the input is
 missing or does not match its report. The method is in
 [../docs/design/country-trends.md](../docs/design/country-trends.md).
+
+The `cckp-era5` command lists the World Bank Climate Change Knowledge Portal's public
+ERA5 folder on AWS, downloads the newest yearly mean temperature grid (0.25°, 1950 to the
+last full year, about 315 MB; only when changed) and averages it over every country of
+the `assign` run's `boundaries.geojson`, each cell weighted by its area inside the
+country. It writes `cckp_era5-country-series.parquet` (measurement `temperature.mean`, in
+°C) and `cckp_era5-report.json` (file version, licence, credit, citation). It exits with
+code 1 and writes nothing if the file cannot be read or the boundary file does not
+match its report. `--file <file>` reads a local copy; `--offline`, `--data-dir` and
+`--cache-dir` work as above. The `compare-era5` command then compares it with
+`gsoy-country-yearly.parquet` and `gsoy-country-trends.parquet` (each checked against its
+report) for every country that has both and writes `cckp_era5-comparison.json`. Both are described in
+[../docs/design/gridded-temperature.md](../docs/design/gridded-temperature.md).
 
 The JSON, YAML and Markdown files here (not test fixtures) are formatted by Prettier:
 `npm run format` in [`../web/`](../web/README.md).

@@ -220,7 +220,8 @@ puts accuracy first:
   day counts or precipitation at this scale.
 - **A second source is shown as a comparison line** on the same chart, re-zeroed to
   1991–2020, labelled with its name and method (for example "ERA5 reanalysis,
-  Copernicus", once CLIMATEDIARY-42 adds it). It never replaces our value silently.
+  Copernicus", which CLIMATEDIARY-42 added; see below). It never replaces our value
+  silently.
 - **Where our series fails the coverage rule and a gridded source covers the country**,
   the site may show the gridded source alone, clearly labelled as that source, and
   explain why ours is missing.
@@ -238,6 +239,65 @@ puts accuracy first:
   and lists countries where the two differ by more than the sum of their intervals.
   Those are the places where unhomogenised station data is most likely wrong; the
   list of country names is published, without Berkeley Earth's values.
+
+### Mean temperature from ERA5
+
+ERA5, the Copernicus reanalysis, is averaged over each country's shape (every 0.25° cell
+weighted by its area inside the country; [gridded temperature](gridded-temperature.md)).
+It is yearly mean temperature from 1950 for every country. It is a model reconstruction
+constrained by observations, not a measurement, and it is not homogenised station data,
+so it does not take the place of the station series where that series stands up.
+
+**Which series the site shows**, for mean temperature:
+
+| The station series of a country | Headline series on the country page and map | ERA5 |
+|---|---|---|
+| Has a country page series (at least 30 shown years and a 1991–2020 baseline) | The station series | A comparison line on the same chart |
+| Has none (too few stations, or no 1991–2020 baseline) | ERA5, labelled as ERA5 | The only line; the station years that exist are listed with the stations |
+
+- The station series' hidden years stay gaps. ERA5 never fills a gap in the station line;
+  it runs alongside as its own line.
+- A trend, a decade mean or a "change between two normals" is taken from one series,
+  never from a mix of the two.
+- Both series are anomalies against their own 1991–2020 mean. Absolute values are not
+  mixed: ERA5 is the mean over the whole country's area, the stations are where people
+  measure, usually lower and nearer the coast.
+
+**How visitors can tell which they see:**
+
+- Every chart has a legend naming each line: "Weather stations (NOAA GSOY)" and "ERA5
+  reanalysis (Copernicus, via the World Bank)". The ERA5 line is dashed and in its own
+  colour.
+- Where ERA5 is the headline, the chart title and every number taken from it say so
+  ("ERA5 reanalysis"), with one sentence why: "Too few weather stations here for a
+  country series; this is the ERA5 reanalysis, a model reconstruction of the weather
+  from observations."
+- On the map, a country whose value comes from ERA5 is drawn with a hatch pattern, and
+  the legend explains it. Tooltips name the source.
+- Where the two trends since 1971 differ by more than the sum of their intervals, the
+  country page says so next to the trend.
+
+- The ERA5 anomalies, decades and trends the site shows come from the pipeline, like every
+  other number; publishing them as tables is CLIMATEDIARY-57.
+
+**How the two compare** (the run of 3 December 2026: GSOY archive of 28 November 2026,
+ERA5 1950–2025), for the reference countries. Years compared are those where both have a
+value, shown or not, each series with its own mean over them removed; trends are since
+1971, ending in the last year shown anywhere (2025), as in "Decades and trends":
+
+| Country | Years compared | Correlation | RMS difference (°C) | Trend since 1971, stations (°C/decade) | Trend since 1971, ERA5 (°C/decade) |
+|---|---|---|---|---|---|
+| Greece | 68 (1955–2022) | 0.98 | 0.11 | +0.35 (+0.28 to +0.41) | +0.35 (+0.28 to +0.43) |
+| Argentina | 54 (1950–2003) | 0.86 | 0.18 | not enough data | +0.20 (+0.14 to +0.25) |
+| Chad | 25 (1950–1977) | 0.57 | 0.41 | not enough data | +0.35 (+0.28 to +0.42) |
+
+ERA5 follows the stations closely where they are many and stable, and gives Argentina and
+Chad a trend their stations cannot; each ERA5 trend is within the two intervals of
+Berkeley Earth's for 1971–2020 (above). Over all 134 countries that have both series, the
+median correlation is 0.89 and the median RMS difference 0.24 °C (0.97 and 0.21 °C over
+the shown years of the 47 countries with at least 10). The pipeline writes these numbers
+for every country (`cckp_era5-comparison.json`), and the Methodology page shows the
+table for the reference countries.
 
 ## What we do not do, and say so
 
@@ -332,6 +392,10 @@ pipeline first runs on real GSOY data.
   year for every country, the last year shown anywhere for the measurement. The lag-1
   autocorrelation pairs only years exactly one apart, not years either side of a gap. Only the
   GSOY country series get decades and trends. The LOWESS line is left to CLIMATEDIARY-53.
+- 2026-12-03, CLIMATEDIARY-42: mean temperature from ERA5 added
+  ([gridded temperature](gridded-temperature.md)), from the World Bank's public copy of
+  the ERA5 grid (Dean's choice; no account needed), with the rules for when the site
+  shows it and how it is labelled ("Mean temperature from ERA5").
 
 Later changes are added here with their date and work item.
 

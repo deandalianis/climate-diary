@@ -126,6 +126,71 @@ def _nsidc_sea_ice(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cckp_era5(args: argparse.Namespace) -> int:
+    from climate_diary.sources.cckp_era5.run import RunFailed, run
+    from climate_diary.sources.download import DownloadError
+
+    try:
+        report = run(
+            data_dir=args.data_dir,
+            cache_dir=args.cache_dir,
+            file=args.file,
+            offline=args.offline,
+        )
+    except DownloadError as error:
+        print(f"FAILED: download: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    except (RunFailed, OSError) as error:
+        print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
+        return EXIT_FAILED
+
+    years = report["grid"]["years"]
+    print(
+        f"ERA5 (CCKP): {report['countries']} countries, {years['first']} to {years['last']}, "
+        f"{report['rows']} country-years, in {report['seconds']} s. Written to {args.data_dir}."
+    )
+    incomplete = report["incomplete_country_years"]
+    if incomplete:
+        print(f"  {len(incomplete)} country-years left out for missing grid cells")
+    if report["countries_without_cells"]:
+        print(f"  no grid cells: {', '.join(report['countries_without_cells'])}")
+    return 0
+
+
+def _compare_era5(args: argparse.Namespace) -> int:
+    from climate_diary.sources.cckp_era5.compare import CompareError, run
+
+    try:
+        report = run(args.data_dir)
+    except (CompareError, OSError) as error:
+        print(f"FAILED: {error}", file=sys.stderr)
+        return EXIT_FAILED
+
+    window = report["trend_window"]
+    print(f"Compared {report['countries_compared']} countries' station and ERA5 series.")
+    for country in report["reference_countries"]:
+        result = report["countries"].get(country)
+        if result is None:
+            print(f"  {country}: not enough years in both")
+            continue
+        close = result["all_years"]
+        trends = result["trend_since_1971"]
+        print(
+            f"  {country}: {close['years']} years, correlation {close['correlation']}, "
+            f"RMS difference {close['rms_difference']} °C; trend {window['first']}-"
+            f"{window['last']} "
+            + " vs ".join(
+                f"{name} {t['per_decade']:+.2f} ({t['low']:+.2f} to {t['high']:+.2f})"
+                if t
+                else f"{name} not enough data"
+                for name, t in trends.items()
+            )
+        )
+    if report["trends_differ"]:
+        print(f"Trends differ by more than their intervals: {', '.join(report['trends_differ'])}")
+    return 0
+
+
 def _quality(args: argparse.Namespace) -> int:
     from climate_diary.quality.rules import QualityError
     from climate_diary.quality.run import run
@@ -315,6 +380,47 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--offline", action="store_true", help="use the cached files without asking NSIDC"
     )
     ice.set_defaults(handler=_nsidc_sea_ice)
+
+    era5 = commands.add_parser(
+        "cckp-era5",
+        help="average ERA5 yearly temperature over every country",
+        description="Download the newest ERA5 yearly mean temperature grid from the World "
+        "Bank Climate Change Knowledge Portal if it changed, average it over the country "
+        "shapes of the last `assign` run (area of each cell inside the country) and write "
+        "the country-series table and a run report.",
+    )
+    era5.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("data/out"),
+        help="folder with the assign outputs, written to as well (default: data/out)",
+    )
+    era5.add_argument(
+        "--cache-dir",
+        type=Path,
+        default=Path("data/cache"),
+        help="download cache (default: data/cache)",
+    )
+    era5.add_argument("--file", type=Path, help="read this local NetCDF file instead")
+    era5.add_argument(
+        "--offline", action="store_true", help="use the cached file without asking the World Bank"
+    )
+    era5.set_defaults(handler=_cckp_era5)
+
+    compare = commands.add_parser(
+        "compare-era5",
+        help="compare each country's station and ERA5 mean temperature",
+        description="Compare the GSOY and ERA5 yearly mean temperature of every country "
+        "that has both (correlation, RMS difference, trends since 1971 by the trends "
+        "stage's method) and write cckp_era5-comparison.json.",
+    )
+    compare.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("data/out"),
+        help="folder with the aggregate, trends and cckp-era5 outputs (default: data/out)",
+    )
+    compare.set_defaults(handler=_compare_era5)
 
     quality = commands.add_parser(
         "quality",

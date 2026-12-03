@@ -45,6 +45,10 @@ data pipeline.
   the shown years, and trends per decade since 1971 and over the whole record (least
   squares with a 95 % interval widened for persistence, and Theil–Sen), with the reason
   where a series is too short or sparse for one.
+- `climate-diary cckp-era5` adds yearly mean temperature for every country from the ERA5
+  reanalysis, averaged over each country's shape ([how](docs/design/gridded-temperature.md)),
+  and `climate-diary compare-era5` compares it with the station series. The
+  [methodology](docs/design/methodology.md) says when the site shows it.
 
 ### Removed
 

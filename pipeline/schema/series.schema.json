@@ -50,6 +50,7 @@
           "anomaly_low",
           "anomaly_high",
           "decades",
+          "normals",
           "trends"
         ],
         "properties": {
@@ -137,27 +138,38 @@
           },
           "decades": {
             "type": "array",
+            "description": "Decades (1991-2000 style) with at least 7 of 10 years shown",
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["decade", "years", "value", "anomaly"],
+              "required": ["first_year", "last_year", "years", "value", "anomaly", "change"],
               "properties": {
-                "decade": {
+                "first_year": {
                   "type": "integer",
                   "minimum": 1700,
-                  "maximum": 2200,
-                  "description": "First year: 1991 for 1991-2000"
+                  "maximum": 2200
+                },
+                "last_year": {
+                  "type": "integer",
+                  "minimum": 1700,
+                  "maximum": 2200
                 },
                 "years": {
                   "type": "integer",
                   "minimum": 0,
-                  "maximum": 10
+                  "description": "Shown years in the period"
                 },
                 "value": {
-                  "type": ["number", "null"]
+                  "type": ["number", "null"],
+                  "description": "Mean of the shown values, in unit"
                 },
                 "anomaly": {
-                  "type": ["number", "null"]
+                  "type": ["number", "null"],
+                  "description": "Mean of the shown anomalies, in anomaly_unit"
+                },
+                "change": {
+                  "type": ["number", "null"],
+                  "description": "anomaly minus that of the period of the same kind before it, when both are given"
                 }
               }
             }
@@ -204,6 +216,45 @@
                 "reason": {
                   "type": ["string", "null"],
                   "description": "Why there is no trend"
+                }
+              }
+            },
+            "description": "Every period (since_1971, record), given or not; rate and its bounds are null with a reason when not given"
+          },
+          "normals": {
+            "type": "array",
+            "description": "The 30-year normal periods 1961-1990 and 1991-2020 with at least 21 of 30 years shown; change on the 1991-2020 entry is the change between the two",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["first_year", "last_year", "years", "value", "anomaly", "change"],
+              "properties": {
+                "first_year": {
+                  "type": "integer",
+                  "minimum": 1700,
+                  "maximum": 2200
+                },
+                "last_year": {
+                  "type": "integer",
+                  "minimum": 1700,
+                  "maximum": 2200
+                },
+                "years": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Shown years in the period"
+                },
+                "value": {
+                  "type": ["number", "null"],
+                  "description": "Mean of the shown values, in unit"
+                },
+                "anomaly": {
+                  "type": ["number", "null"],
+                  "description": "Mean of the shown anomalies, in anomaly_unit"
+                },
+                "change": {
+                  "type": ["number", "null"],
+                  "description": "anomaly minus that of the period of the same kind before it, when both are given"
                 }
               }
             }

@@ -150,14 +150,20 @@ def test_series_holds_yearly_values_decades_and_trends(published: Path) -> None:
     assert len(temperature["value"]) == 60
     assert temperature["stations"] == [3] * 60
     assert temperature["reason"] == [None] * 60
-    assert temperature["decades"][0]["decade"] == 1961
-    assert {t["period"] for t in temperature["trends"]} == {"record", "since_1971"}
-    assert temperature["trends"][0]["rate"] == 0.123  # one decimal more than °C
-    assert temperature["trends"][0]["rate_low"] == 0  # -0.0001 rounds to 0, not -0.0
+    assert [d["first_year"] for d in temperature["decades"]] == [1961, 1971, 1981, 1991, 2001, 2011]
+    assert temperature["decades"][0]["change"] is None
+    assert temperature["decades"][1]["change"] == 0.2  # 10 years at 0.02 °C a year
+    assert [n["first_year"] for n in temperature["normals"]] == [1961, 1991]
+    assert temperature["normals"][1]["change"] == 0.6
+    record, since_1971 = temperature["trends"]
+    assert record["period"] == "record"
+    assert record["rate"] == 0.123  # one decimal more than °C
+    assert record["rate_low"] == 0  # -0.0001 rounds to 0, not -0.0
+    assert since_1971["rate"] is None and since_1971["reason"] == "fewer than 30 shown years"
     heating = series["measurements"]["degree_days.heating"]
     assert heating["status"] == "not_enough_data"
     assert set(heating["value"]) == {None}  # the downloads keep the numbers
-    assert heating["trends"] == [] and heating["decades"] == []
+    assert heating["trends"] == [] and heating["decades"] == [] and heating["normals"] == []
     co2 = read(published, "series/WLD.json")["measurements"]["co2.concentration.mauna_loa"]
     assert co2["status"] == "shown" and co2["first_year"] == 1959
     assert co2["value"][1] == 316.46  # 316.4567 at 2 decimals for ppm
@@ -195,6 +201,8 @@ def test_parquet_tables_join_station_and_source_series(published: Path) -> None:
     assert set(table["source"]) == {"gsoy", "noaa_gml"}
     co2 = table.filter(pl.col("source") == "noaa_gml")
     assert co2["shown"].all() and co2["stations"].is_null().all()
+    trends = pl.read_parquet(published / "tables/country-trends.parquet")
+    assert set(trends["r1"].drop_nulls()) == {0.123} and set(trends["n_eff"].drop_nulls()) == {41.2}
     years = pl.read_parquet(published / "tables/station-years.parquet")
     assert "quality" in years.columns and years.height > 0
 

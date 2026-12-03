@@ -72,7 +72,8 @@ the run, so a new source must add its unit.
 | million km² | 3 | sea ice extent |
 
 - Trend rates and their bounds (per decade) have one decimal more than their unit.
-- `coverage` has 3 decimals; station and box counts are whole numbers.
+- `coverage` and `r1` have 3 decimals, `n_eff` 1; station and box counts are whole
+  numbers.
 - Station coordinates and elevations in the downloads are kept as the source gives them.
 - Polars rounds every value once (half to even); the JSON files are written from the
   rounded tables, so both hold the same numbers. −0 is written as 0.
@@ -166,12 +167,15 @@ One file per code with at least one series row. `code`, `name`, `kind`, `data_ve
 | `uncertainty` | Source series only: the source's own uncertainty (NOAA GML), or `null` |
 | `stations`, `boxes` | Station-derived only: stations and grid boxes behind each year, also where not shown (the bar under the chart) |
 | `reason` | Station-derived only: why a year is not shown (the table in [country yearly series](country-yearly-series.md)), `null` where shown |
-| `decades` | `[{decade, years, value, anomaly}]`, `decade` the first year (1991 for 1991–2000), only decades with at least 7 shown years |
-| `trends` | `[{period, first_year, last_year, years, rate, rate_low, rate_high, reason}]`, per decade in `anomaly_unit`; `rate` `null` with a `reason` when there is no trend |
+| `decades` | `[{first_year, last_year, years, value, anomaly, change}]`: the decades (1991–2000 style) with at least 7 shown years; `change` is the anomaly minus the decade before's |
+| `normals` | The same for the normal periods 1961–1990 and 1991–2020 with at least 21 shown years; `change` on 1991–2020 is the change between the two normals |
+| `trends` | `[{period, first_year, last_year, years, rate, rate_low, rate_high, reason}]` for `record` and `since_1971`, per decade in `anomaly_unit`; `rate` and its bounds `null` with a `reason` when the trend is not given |
 
 Arrays cover the years from the first to the last row of the series. For a series whose
 status is not `shown` the value arrays are all `null` (the downloads keep the numbers);
-`stations`, `boxes` and `reason` stay, so the page can say why.
+`stations`, `boxes` and `reason` stay, so the page can say why. Decades, normals and
+trends come from CLIMATEDIARY-17 ([decadal values and trends](country-trends.md)); only
+station-derived series have them.
 
 ### `map/<measurement>.json`
 
@@ -191,8 +195,8 @@ above.
 | `stations.parquet` | One per station | The station inventory as `assign` writes it ([station inventory](station-inventory.md)) |
 | `station-years.parquet` | One per station, year and measurement | GSOY's value with its attributes and the `quality` status: `used`, or the rule that dropped it ([quality rules](quality-rules.md)) |
 | `country-series.parquet` | One per source, code, measurement and year | `source`, `country`, `measurement`, `year`, `value`, `unit`, `uncertainty`, `anomaly`, `anomaly_unit`, `anomaly_low`, `anomaly_high`, `normal`, `stations`, `boxes`, `boxes_ever`, `coverage`, `shown`, `reason`. Station-derived rows as in [country yearly series](country-yearly-series.md); source series have `shown` true and the station columns empty |
-| `country-decadal.parquet` | One per code, measurement and decade with a value | As CLIMATEDIARY-17 writes it |
-| `country-trends.parquet` | One per code, measurement and period | As CLIMATEDIARY-17 writes it |
+| `country-decadal.parquet` | One per code, measurement and period (decade or 30-year normal), given or not | As the trends stage writes it ([decadal values and trends](country-trends.md)): `kind`, `first_year`, `last_year`, `years`, `value`, `anomaly`, `change`, `given`, `reason` |
+| `country-trends.parquet` | One per code, measurement and period (`since_1971`, `record`) | As the trends stage writes it: the OLS `rate` per decade with its 95 % interval, `theil_sen`, `r1`, `n_eff`, `given`, `reason` |
 
 ## Reproducible
 

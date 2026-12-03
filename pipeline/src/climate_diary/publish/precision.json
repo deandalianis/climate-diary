@@ -8,6 +8,6 @@
     "ppm": 2,
     "million km²": 3
   },
-  "coverage": 3,
+  "columns": { "coverage": 3, "r1": 3, "n_eff": 1 },
   "trend_extra": 1
 }

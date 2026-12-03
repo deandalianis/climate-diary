@@ -157,6 +157,29 @@ def _counts(rows: dict[int, dict], years: Iterable[int], name: str) -> list[int 
     return [rows[year][name] if year in rows else None for year in years]
 
 
+def _periods(table: pl.DataFrame | None, kind: str, m: MeasurementInfo) -> list[dict]:
+    """The given decades or normal periods of one series."""
+    if table is None:
+        return []
+    anomaly_decimals = m.anomaly_decimals
+    rows = table.filter(pl.col("given") & (pl.col("kind") == kind)).sort("first_year")
+    return [
+        {
+            "first_year": row["first_year"],
+            "last_year": row["last_year"],
+            "years": row["years"],
+            "value": _number(row["value"], m.decimals),
+            "anomaly": _number(row["anomaly"], anomaly_decimals)
+            if anomaly_decimals is not None
+            else None,
+            "change": _number(row["change"], anomaly_decimals)
+            if anomaly_decimals is not None
+            else None,
+        }
+        for row in rows.iter_rows(named=True)
+    ]
+
+
 def series_documents(
     series: pl.DataFrame,
     decadal: pl.DataFrame,
@@ -173,6 +196,7 @@ def series_documents(
     for (code, measurement), rows in series.group_by("country", "measurement", maintain_order=True):
         m = info[measurement]
         summary = countries_doc[code]["measurements"][measurement]
+
         visible = summary["status"] == SHOWN
         by_year = {row["year"]: row for row in rows.iter_rows(named=True)}
         first, last = min(by_year), max(by_year)
@@ -197,22 +221,9 @@ def series_documents(
             entry["reason"] = _counts(by_year, years, "reason")
         else:
             entry["uncertainty"] = _column(shown, years, "uncertainty", m.decimals)
-        decade_rows = decades.get((code, measurement))
-        entry["decades"] = (
-            [
-                {
-                    "decade": row["decade"],
-                    "years": row["years"],
-                    "value": _number(row["value"], m.decimals),
-                    "anomaly": _number(row["anomaly"], m.anomaly_decimals or 0)
-                    if m.anomaly_decimals is not None
-                    else None,
-                }
-                for row in decade_rows.sort("decade").iter_rows(named=True)
-            ]
-            if decade_rows is not None and visible
-            else []
-        )
+        periods = decades.get((code, measurement)) if visible else None
+        entry["decades"] = _periods(periods, "decade", m)
+        entry["normals"] = _periods(periods, "normal", m)
         trend_decimals = (
             m.anomaly_decimals if m.anomaly_decimals is not None else m.decimals
         ) + precision.trend_extra

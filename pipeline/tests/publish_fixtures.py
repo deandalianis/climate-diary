@@ -162,35 +162,92 @@ def write_stage_outputs(out: Path, *, gsoy_last_modified: str | None = GSOY_LAST
 
 
 def write_trends(out: Path) -> None:
-    """Decadal and trend tables as CLIMATEDIARY-17 writes them, from the yearly table."""
+    """Decadal and trend tables in the layout CLIMATEDIARY-17 writes, from the yearly table."""
     yearly = pl.read_parquet(out / "gsoy-country-yearly.parquet").filter(pl.col("shown"))
-    decadal = (
-        yearly.with_columns(decade=((pl.col("year") - 1) // 10 * 10 + 1).cast(pl.Int16))
-        .group_by("source", "country", "measurement", "decade", "unit", "anomaly_unit")
+    keys = ["source", "country", "measurement", "unit", "anomaly_unit"]
+    decades = (
+        yearly.with_columns(
+            kind=pl.lit("decade"),
+            first_year=((pl.col("year") - 1) // 10 * 10 + 1).cast(pl.Int16),
+        )
+        .with_columns(last_year=(pl.col("first_year") + 9).cast(pl.Int16))
+        .group_by(*keys, "kind", "first_year", "last_year")
         .agg(
             value=pl.col("value").mean(),
             anomaly=pl.col("anomaly").mean(),
             years=pl.len().cast(pl.Int16),
         )
-        .filter(pl.col("years") >= 7)
-        .sort("country", "measurement", "decade")
+    )
+    normals = pl.concat(
+        [
+            yearly.filter(pl.col("year").is_between(first, first + 29))
+            .group_by(*keys)
+            .agg(
+                value=pl.col("value").mean(),
+                anomaly=pl.col("anomaly").mean(),
+                years=pl.len().cast(pl.Int16),
+            )
+            .with_columns(
+                kind=pl.lit("normal"),
+                first_year=pl.lit(first, dtype=pl.Int16),
+                last_year=pl.lit(first + 29, dtype=pl.Int16),
+            )
+            for first in (1961, 1991)
+        ],
+        how="diagonal",
+    )
+    decadal = (
+        pl.concat([decades, normals], how="diagonal")
+        .with_columns(
+            given=pl.when(pl.col("kind") == "decade")
+            .then(pl.col("years") >= 7)
+            .otherwise(pl.col("years") >= 21)
+        )
+        .sort("country", "measurement", "kind", "first_year")
+        .with_columns(
+            change=(pl.col("anomaly") - pl.col("anomaly").shift(1)).over(
+                "country", "measurement", "kind"
+            ),
+            reason=pl.when(pl.col("given"))
+            .then(None)
+            .otherwise(pl.lit("fewer than 7 of 10 years shown")),
+        )
+        .select(
+            "source",
+            "country",
+            "measurement",
+            "kind",
+            "first_year",
+            "last_year",
+            "years",
+            "value",
+            "unit",
+            "anomaly",
+            "anomaly_unit",
+            "change",
+            "given",
+            "reason",
+        )
     )
     decadal.write_parquet(out / "gsoy-country-decadal.parquet")
-    keys = yearly.select("source", "country", "measurement", "anomaly_unit").unique()
+    series_keys = yearly.select("source", "country", "measurement", "anomaly_unit").unique()
     trends = pl.concat(
         [
-            keys.with_columns(
+            series_keys.with_columns(
                 period=pl.lit(period),
                 first_year=pl.lit(first, dtype=pl.Int16),
                 last_year=pl.lit(2020, dtype=pl.Int16),
                 years=pl.lit(2021 - first, dtype=pl.Int16),
-                rate=pl.lit(0.123456),
-                rate_low=pl.lit(-0.0001),
-                rate_high=pl.lit(0.25),
-                theil_sen=pl.lit(0.12),
-                reason=pl.lit(None, dtype=pl.String),
+                rate=pl.lit(0.123456 if given else None, dtype=pl.Float64),
+                rate_low=pl.lit(-0.0001 if given else None, dtype=pl.Float64),
+                rate_high=pl.lit(0.25 if given else None, dtype=pl.Float64),
+                theil_sen=pl.lit(0.12 if given else None, dtype=pl.Float64),
+                r1=pl.lit(0.123456 if given else None, dtype=pl.Float64),
+                n_eff=pl.lit(41.2345 if given else None, dtype=pl.Float64),
+                given=pl.lit(given),
+                reason=pl.lit(None if given else "fewer than 30 shown years", dtype=pl.String),
             )
-            for period, first in (("record", 1961), ("since_1971", 1971))
+            for period, first, given in (("record", 1961, True), ("since_1971", 1971, False))
         ]
     ).sort("country", "measurement", "period")
     trends.write_parquet(out / "gsoy-country-trends.parquet")

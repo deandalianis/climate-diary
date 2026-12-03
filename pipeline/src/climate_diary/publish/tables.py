@@ -39,7 +39,7 @@ PARQUET = {"compression": "zstd", "compression_level": 9, "statistics": True}
 @dataclass(frozen=True)
 class Precision:
     units: dict[str, int]
-    coverage: int
+    columns: dict[str, int]  # columns rounded the same whatever the unit
     trend_extra: int
 
     def decimals(self, unit: str) -> int:
@@ -54,7 +54,7 @@ class Precision:
 @cache
 def load_precision() -> Precision:
     raw = json.loads(files(__package__).joinpath("precision.json").read_text("utf-8"))
-    return Precision(units=raw["units"], coverage=raw["coverage"], trend_extra=raw["trend_extra"])
+    return Precision(units=raw["units"], columns=raw["columns"], trend_extra=raw["trend_extra"])
 
 
 def _no_negative_zero(expression: pl.Expr) -> pl.Expr:
@@ -115,17 +115,24 @@ def country_series(inputs: Inputs) -> pl.DataFrame:
         )
     table = round_by_unit(table, ["value", "uncertainty", "normal"], "unit")
     table = round_by_unit(table, ["anomaly", "anomaly_low", "anomaly_high"], "anomaly_unit")
-    table = table.with_columns(
-        _no_negative_zero(pl.col("coverage").round(load_precision().coverage))
+    return round_fixed(table).sort(*SERIES_KEY)
+
+
+def round_fixed(table: pl.DataFrame) -> pl.DataFrame:
+    """Round the columns whose precision does not depend on a unit (coverage, r1, n_eff)."""
+    columns = load_precision().columns
+    return table.with_columns(
+        _no_negative_zero(pl.col(name).round(places)).alias(name)
+        for name, places in columns.items()
+        if name in table.columns
     )
-    return table.sort(*SERIES_KEY)
 
 
 def decadal(inputs: Inputs) -> pl.DataFrame:
     table = pl.read_parquet(inputs.files["decadal"])
     table = round_by_unit(table, ["value"], "unit")
-    table = round_by_unit(table, ["anomaly"], "anomaly_unit")
-    return table.sort("country", "measurement", "decade")
+    table = round_by_unit(table, ["anomaly", "change"], "anomaly_unit")
+    return table.sort("country", "measurement", "kind", "first_year")
 
 
 def trends(inputs: Inputs) -> pl.DataFrame:
@@ -134,7 +141,7 @@ def trends(inputs: Inputs) -> pl.DataFrame:
     table = round_by_unit(
         table, ["rate", "rate_low", "rate_high", "theil_sen"], "anomaly_unit", extra
     )
-    return table.sort("country", "measurement", "period")
+    return round_fixed(table).sort("country", "measurement", "period")
 
 
 def station_years(inputs: Inputs) -> pl.DataFrame:

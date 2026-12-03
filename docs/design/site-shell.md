@@ -74,7 +74,7 @@ The map's view is in the query string, so a copied link reproduces it:
 | Parameter | Meaning | Default |
 |---|---|---|
 | `m` | Measurement ID (`temperature.mean`) | `temperature.mean` |
-| `year` | Year shown on the map | the measurement's last map year |
+| `year` | Year shown on the map | the last year of the range (`to`) |
 | `from`, `to` | Year range of the time slider | the measurement's first and last map year |
 
 `src/lib/map-state.ts` reads the state (an unknown measurement falls back to the default,

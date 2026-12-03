@@ -69,6 +69,10 @@ data pipeline.
 - The published set holds the GHCN-Monthly series: for mean temperature it is the series
   the site shows, with GSOY as a comparison line, or GSOY in its place, with the reason,
   where only GSOY has enough years.
+- The new site's [shell](docs/design/site-shell.md): header, navigation, footer with
+  data credits and version, a light and dark theme, pages for the map, countries, about,
+  methodology and data, and map links that keep the measurement and years. It builds
+  from one published data set, checked against its manifest and schemas.
 
 ### Removed
 

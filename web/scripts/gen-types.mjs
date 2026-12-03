@@ -1,5 +1,5 @@
 // Generates src/lib/data/schema.ts from the output schemas in pipeline/schema/.
-// `npm run types` writes the file; tests/schema-types.test.ts checks it is up to date.
+// `npm run types` writes the file; tests/shell.test.ts checks it is up to date.
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { compile } from "json-schema-to-typescript";

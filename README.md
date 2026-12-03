@@ -40,7 +40,9 @@ Parquet tables for downloads; the files and their schemas are described in
 The new code lives in two projects, each with its own README:
 
 - [`pipeline/`](pipeline/README.md): the Python data pipeline (uv, Polars, ruff, pytest).
-- [`web/`](web/README.md): the Astro static site (TypeScript, Vitest, Prettier, ESLint).
+- [`web/`](web/README.md): the Astro static site (TypeScript, Vitest, Prettier, ESLint). It
+  builds from the data version named in `web/data-version.txt`
+  ([how](docs/design/site-shell.md)).
 
 `python tools/run_tests.py` runs every test suite in the repository
 (`--list` shows which).

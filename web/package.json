@@ -6,7 +6,11 @@
   "description": "The Climate Diary static site.",
   "license": "MIT",
   "scripts": {
+    "data": "node scripts/fetch-data.mjs",
+    "types": "node scripts/gen-types.mjs",
+    "predev": "npm run data",
     "dev": "astro dev",
+    "prebuild": "npm run data",
     "build": "astro check && astro build",
     "preview": "astro preview",
     "check": "astro check",

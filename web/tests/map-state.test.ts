@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import {
+  defaultState,
+  readMapState,
+  writeMapState,
+  type MapStateOptions,
+} from "../src/lib/map-state";
+
+const options: MapStateOptions = {
+  spans: {
+    "temperature.mean": { first: 1875, last: 2025 },
+    "precipitation.total": { first: 1890, last: 2024 },
+  },
+  defaultMeasurement: "temperature.mean",
+};
+
+describe("readMapState", () => {
+  it("gives the default view for an empty query", () => {
+    expect(readMapState("", options)).toEqual({
+      measurement: "temperature.mean",
+      year: 2025,
+      from: 1875,
+      to: 2025,
+    });
+  });
+
+  it("reads every parameter", () => {
+    expect(readMapState("?m=precipitation.total&year=1990&from=1950&to=2000", options)).toEqual({
+      measurement: "precipitation.total",
+      year: 1990,
+      from: 1950,
+      to: 2000,
+    });
+  });
+
+  it("falls back to the default measurement for an unknown one", () => {
+    expect(readMapState("?m=nonsense", options).measurement).toBe("temperature.mean");
+  });
+
+  it("keeps years within the measurement's map years", () => {
+    expect(readMapState("?m=precipitation.total&from=1700&to=2100", options)).toMatchObject({
+      from: 1890,
+      to: 2024,
+      year: 2024,
+    });
+  });
+
+  it("puts a reversed range in order and keeps the year in it", () => {
+    expect(readMapState("?from=2000&to=1950&year=2010", options)).toMatchObject({
+      from: 1950,
+      to: 2000,
+      year: 2000,
+    });
+  });
+
+  it("ignores years that are not years", () => {
+    expect(readMapState("?year=20x0&from=-1", options)).toEqual(
+      defaultState("temperature.mean", { first: 1875, last: 2025 }),
+    );
+  });
+
+  it("accepts URLSearchParams", () => {
+    expect(readMapState(new URLSearchParams({ year: "1999" }), options).year).toBe(1999);
+  });
+});
+
+describe("writeMapState", () => {
+  it("writes nothing for the default view", () => {
+    expect(writeMapState(readMapState("", options), options)).toBe("");
+  });
+
+  it("writes only what differs from the default", () => {
+    expect(
+      writeMapState({ measurement: "temperature.mean", year: 1990, from: 1875, to: 2025 }, options),
+    ).toBe("?year=1990");
+    expect(
+      writeMapState(
+        { measurement: "precipitation.total", year: 2024, from: 1890, to: 2024 },
+        options,
+      ),
+    ).toBe("?m=precipitation.total");
+  });
+
+  it("round-trips through the URL, so a link reproduces the view", () => {
+    const state = { measurement: "precipitation.total", year: 1990, from: 1950, to: 2000 };
+    const query = writeMapState(state, options);
+    expect(query).toBe("?m=precipitation.total&year=1990&from=1950&to=2000");
+    expect(readMapState(query, options)).toEqual(state);
+  });
+});

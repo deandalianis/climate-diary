@@ -28,6 +28,7 @@ SCHEMA_VERSION = 1
 PAGE_MIN_SHOWN_YEARS = SHOWN_YEARS_FOR_A_PAGE  # fewer shown years: no country page series
 REGION_NAMES = {WORLD: "World", ARCTIC: "Arctic", ANTARCTIC: "Antarctic"}
 SHOWN, NOT_ENOUGH_DATA, NOT_APPLICABLE = "shown", "not_enough_data", "not_applicable"
+LAND_SHARE_DECIMALS = 3
 
 
 def dumps(document: object, *, indent: int | None = None) -> bytes:
@@ -419,6 +420,13 @@ def series_documents(
             entry["stations"] = _counts(by_year, years, "stations")
             entry["boxes"] = _counts(by_year, years, "boxes")
             entry["reason"] = _counts(by_year, years, "reason")
+            if code == WORLD:  # a mean of the countries with records (world-series.md)
+                entry["land_share"] = [
+                    round(by_year[year]["coverage"], LAND_SHARE_DECIMALS)
+                    if year in by_year
+                    else None
+                    for year in years
+                ]
             by_source = station_series[code, measurement]
             primary = station_order(measurement)[0]
             if rows["source"][0] != primary:

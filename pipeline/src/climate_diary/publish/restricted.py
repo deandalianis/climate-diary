@@ -14,6 +14,7 @@ from importlib.resources import files
 
 import polars as pl
 
+from climate_diary.country_series import WORLD
 from climate_diary.publish.inputs import Inputs, PublishError
 from climate_diary.quality.rules import USED
 
@@ -184,3 +185,18 @@ class Keys:
             for measurement, entry in country["measurements"].items()
             if self(entry["source"], code, measurement)
         }
+
+
+def with_world(keys: pl.DataFrame, series: pl.DataFrame) -> pl.DataFrame:
+    """`keys` and the world's station series (docs/design/world-series.md) of each source and
+    measurement that has a restricted country series: the world's is a mean of country
+    series, so it is restricted when any of them may be among them."""
+    world = (
+        series.filter((pl.col("country") == WORLD) & pl.col("stations").is_not_null())
+        .select(SERIES_KEY)
+        .unique()
+    )
+    inherited = world.join(
+        keys.select("source", "measurement").unique(), on=["source", "measurement"]
+    )
+    return pl.concat([keys, inherited.cast(EMPTY_KEYS)]).unique().sort(SERIES_KEY)

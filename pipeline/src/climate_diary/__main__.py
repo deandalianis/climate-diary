@@ -360,14 +360,14 @@ def _aggregate(args: argparse.Namespace) -> int:
         return EXIT_FAILED
 
     print(
-        f"Country series: {report['rows']} country-years of {report['countries']} countries, "
-        f"{report['shown']} shown, in {report['seconds']} s. Written to {args.data_dir}."
+        f"Country series: {report['rows']} rows of {report['countries']} countries and the "
+        f"world, {report['shown']} shown, in {report['seconds']} s. Written to {args.data_dir}."
     )
     for measurement, counts in report["measurements"].items():
         print(
             f"  {measurement}: {counts['countries']} countries, {counts['shown']} of "
             f"{counts['country_years']} years shown, {counts['countries_with_30_shown_years']} "
-            "countries with 30 or more"
+            f"countries with 30 or more; the world: {counts['world_shown_years']} years shown"
         )
     if report["inputs"]["status"] != "complete":
         print(f"PARTIAL: the {args.source} run that wrote the input rejected some files.")

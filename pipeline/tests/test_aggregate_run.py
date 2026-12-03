@@ -89,6 +89,7 @@ def test_run_writes_the_table_and_report(data: Path) -> None:
         ("BIG", "precipitation.total"),
         ("BIG", "temperature.mean"),
         ("SML", "temperature.mean"),
+        ("WLD", "precipitation.total"),  # mean temperature's world series is ERA5's
     ]
     small = table.filter(pl.col("country") == "SML")
     assert small["year"].to_list() == list(YEARS)  # 2021 was out of bounds
@@ -98,7 +99,9 @@ def test_run_writes_the_table_and_report(data: Path) -> None:
     assert peak["anomaly"] == pytest.approx(1 - 1 / 30)
     assert (peak["unit"], peak["anomaly_unit"], peak["source"]) == ("°C", "°C", "gsoy")
 
-    rain = table.filter(pl.col("measurement") == "precipitation.total")
+    rain = table.filter(
+        (pl.col("measurement") == "precipitation.total") & (pl.col("country") == "BIG")
+    )
     assert rain["anomaly_unit"].unique().to_list() == ["% of normal"]
     assert rain["anomaly"].to_list() == pytest.approx([100.0] * 30)
     # 500, 1000 and 1500 mm at 41, 46 and 49 °N: the southern box is largest, so the
@@ -111,7 +114,11 @@ def test_run_writes_the_table_and_report(data: Path) -> None:
     assert report["outputs"] == {
         "gsoy-country-yearly.parquet": _sha256(data / "gsoy-country-yearly.parquet")
     }
-    assert report["rows"] == table.height == 90
+    world = table.filter(pl.col("country") == "WLD")
+    assert world["anomaly"].to_list() == pytest.approx([100.0] * 30)  # percent of normal
+    assert world["shown"].all()
+    assert report["measurements"]["precipitation.total"]["world_shown_years"] == 30
+    assert report["rows"] == table.height == 120
     assert report["countries"] == 2
     assert report["measurements"]["temperature.mean"]["countries"] == 2
     assert report["measurements"]["temperature.mean"]["countries_with_30_shown_years"] == 2
@@ -152,8 +159,10 @@ def test_missing_report(data: Path) -> None:
 def test_command(data: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["aggregate", "--data-dir", str(data)]) == 0
     printed = capsys.readouterr().out
-    assert "90 country-years of 2 countries, 90 shown" in printed
+    assert "120 rows of 2 countries and the world, 120 shown" in printed
     assert "temperature.mean: 2 countries, 60 of 60 years shown" in printed
+    assert "precipitation.total: 1 countries, 30 of 30 years shown" in printed
+    assert "the world: 30 years shown" in printed
 
     (data / "gsoy-quality.parquet").unlink()
     assert main(["aggregate", "--data-dir", str(data)]) == 1

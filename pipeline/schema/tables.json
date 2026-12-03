@@ -79,31 +79,31 @@
           "name": "normal",
           "type": "number",
           "unit": "unit",
-          "description": "The country's 1991–2020 normal; empty when the series has no baseline."
+          "description": "The country's 1991–2020 normal; empty when the series has no baseline, and for WLD's station series, a mean of country anomalies with no absolute value."
         },
         {
           "name": "stations",
           "type": "integer",
           "unit": "stations",
-          "description": "Stations taking part with a value this year (station series only)."
+          "description": "Stations taking part with a value this year (station series only; for WLD, summed over its countries)."
         },
         {
           "name": "boxes",
           "type": "integer",
           "unit": "grid boxes",
-          "description": "Grid boxes of the country with a value this year (station series only)."
+          "description": "Grid boxes of the country with a value this year (station series only; for WLD, summed over its countries)."
         },
         {
           "name": "boxes_ever",
           "type": "integer",
           "unit": "grid boxes",
-          "description": "Grid boxes the series ever uses (station series only)."
+          "description": "Grid boxes the series ever uses (station series only; for WLD, summed over the countries it can use)."
         },
         {
           "name": "coverage",
           "type": "number",
           "unit": "fraction",
-          "description": "boxes divided by boxes_ever, 0 when there are none (station series only)."
+          "description": "boxes divided by boxes_ever, 0 when there are none (station series only); for WLD, the share of the world's land in the countries its mean is made of."
         },
         {
           "name": "shown",

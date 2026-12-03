@@ -91,6 +91,9 @@ station series after `aggregate` and `trends` of both station sources.
   border cells are measured piece by piece. On the real boundary file the weights of all
   249 countries take about 20 seconds, and for every country tried the weights add up to
   its own area within 0.001 %.
+- **The world.** The run also writes the world's series (`WLD`): each year, every country's
+  mean weighted by the area of its cells inside it, so every land cell counts once, Antarctica
+  included ([world series](world-series.md)). A year with a missing country-year has none.
 - **Missing cells.** A country-year with any missing cell is left out and listed in the
   report, rather than averaged over the rest. ERA5 has none, so this only guards against
   a broken file.

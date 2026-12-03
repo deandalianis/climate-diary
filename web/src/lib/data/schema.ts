@@ -321,6 +321,7 @@ export type Reason =
   | "no 1991–2020 baseline"
   | "too few stations"
   | "too few boxes"
+  | "too little land covered"
   | null;
 
 /**
@@ -402,6 +403,10 @@ export interface Series {
        */
       reason?: Reason[];
       /**
+       * The world's station-derived series only: the share of the world's land in the countries its mean is made of, each year (docs/design/world-series.md)
+       */
+      land_share?: (number | null)[];
+      /**
        * Station-derived only, where another source stands in for the measurement's primary station source
        */
       primary_missing?: {
@@ -424,6 +429,7 @@ export interface Series {
           | "no 1991–2020 baseline"
           | "too few stations"
           | "too few boxes"
+          | "too little land covered"
           | null;
       };
       /**

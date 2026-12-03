@@ -284,8 +284,14 @@ def test_run_writes_the_area_weighted_mean_of_each_country(tmp_path: Path, data_
     assert values[("AAA", 2000)] == pytest.approx(expected, rel=1e-6)
     assert values[("AAA", 2002)] == pytest.approx(expected + 2, rel=1e-6)
     assert values[("BBB", 2001)] == pytest.approx(11.0)
-    assert len(values) == 6
+    # The world: each country's mean weighted by its area in the grid
+    bland = 2 * area_km2(shapely.box(179.5, -0.5, 180.0, 0.5))
+    world = (expected * (full + half) + 10.0 * bland) / (full + half + bland)
+    assert values[("WLD", 2000)] == pytest.approx(world, rel=1e-6)
+    assert values[("WLD", 2002)] == pytest.approx(world + 2, rel=1e-6)
+    assert len(values) == 9
     assert report["status"] == "complete" and report["countries"] == 2
+    assert report["world_years"] == 3
     assert report["grid"]["years"] == {"first": 2000, "last": 2002}
     assert "Copernicus Climate Change Service" in report["credit"]
     assert "CC BY 4.0" in report["licence"] and "qj.3803" in report["citation"]
@@ -303,6 +309,7 @@ def test_a_missing_cell_leaves_out_that_country_year(tmp_path: Path, data_dir: P
     report = run(data_dir=data_dir, file=era5_file(tmp_path / "grid.nc", values))
     assert report["incomplete_country_years"] == [{"country": "AAA", "year": 2001}]
     assert ("AAA", 2001) not in series(data_dir) and ("AAA", 2002) in series(data_dir)
+    assert ("WLD", 2001) not in series(data_dir) and ("WLD", 2002) in series(data_dir)
 
 
 def test_run_refuses_implausible_temperatures(tmp_path: Path, data_dir: Path) -> None:

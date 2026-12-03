@@ -117,6 +117,16 @@ baseline. Otherwise `reason` says why, the first that applies:
 | `too few boxes` | Coverage under one half |
 | `no 1991–2020 baseline` | The year meets the coverage rule, but fewer than 21 years of 1991–2020 do |
 
+## The world's rows
+
+After the country series, the stage adds the world's series (`country` = `WLD`) of every
+measurement it combines except mean temperature, whose world series is ERA5's: the
+land-area-weighted mean of the shown anomalies of the countries the map colours, shown when
+they cover at least a quarter of the world's land, else with the reason `too little land
+covered` ([world series](world-series.md)). Those rows have no `value`, `normal` or band;
+`stations`, `boxes` and `boxes_ever` are summed over the countries, and `coverage` is the
+share of the world's land. The report gives each measurement's `world_shown_years`.
+
 ## The table
 
 `gsoy-country-yearly.parquet`, sorted by country, measurement and year:

@@ -55,6 +55,12 @@ In this order, all rendered at build time:
 Under the latest values, a note says how degree days are summed (heating and cooling years,
 named by the year they end in) and that day counts use United States thresholds.
 
+On the World page, a series that is a mean of the countries with records
+([world series](world-series.md)) has anomalies but no values: its latest value and its
+chart table give "–" for the value, its source reads "Countries with records, Weather stations
+(NOAA GSOY)", and its chart summary says how much of the world's land its countries cover in
+its last shown year.
+
 A page with nothing shown says "Not enough data", with the station count, in place of
 sections 2 to 5; projections, where there are any, still follow.
 

@@ -201,6 +201,31 @@ def test_series_holds_yearly_values_decades_and_trends(published: Path) -> None:
     assert "stations" not in co2
 
 
+def test_the_world_has_era5_mean_temperature_and_a_mean_of_country_series(
+    published: Path,
+) -> None:
+    """docs/design/world-series.md: mean temperature from ERA5; precipitation as the mean
+    of the countries with records, with the share of the land they cover."""
+    world = read(published, "series/WLD.json")["measurements"]
+    temperature = world["temperature.mean"]
+    assert temperature["source"] == "cckp_era5" and temperature["status"] == "shown"
+    assert temperature["trends"] and temperature["decades"]
+    assert "stations" not in temperature and "land_share" not in temperature
+    rain = world["precipitation.total"]
+    assert rain["source"] == "gsoy" and rain["status"] == "shown"
+    assert rain["anomaly_unit"] == "% of normal"
+    assert set(rain["value"]) == {None} and rain["normal"] is None  # no absolute world value
+    shown = [a for a in rain["anomaly"] if a is not None]
+    assert len(shown) >= 30
+    assert len(rain["land_share"]) == len(rain["anomaly"])
+    assert all(0 < share <= 1 for share in rain["land_share"] if share is not None)
+    assert rain["stations"] and rain["reason"]
+    for path in published.glob("map/*.json"):
+        assert "WLD" not in json.loads(path.read_text("utf-8"))["countries"], path.name
+    countries = read(published, "countries.json")
+    assert countries["WLD"]["measurements"]["precipitation.total"]["status"] == "shown"
+
+
 def test_values_are_rounded_by_unit(published: Path) -> None:
     def decimals(number: float) -> int:
         text = repr(number)
@@ -413,7 +438,7 @@ def test_measurements_give_the_decimals_of_every_number(published: Path) -> None
 
 
 def test_schema_reasons_are_the_aggregate_stage_reasons() -> None:
-    from climate_diary.aggregate import series
+    from climate_diary.aggregate import series, world
 
     reasons = SCHEMAS["series"]["$defs"]["reason"]["enum"]
     expected = {
@@ -424,6 +449,7 @@ def test_schema_reasons_are_the_aggregate_stage_reasons() -> None:
         series.NO_BASELINE,
         series.TOO_FEW_STATIONS,
         series.TOO_FEW_BOXES,
+        world.TOO_LITTLE_LAND,
     }
     assert set(reasons) == expected | {None}
 
@@ -460,7 +486,7 @@ def test_another_source_is_the_headline_where_the_station_series_has_too_little_
     table = table.with_columns(shown=pl.when(short).then(False).otherwise(pl.col("shown")))
     chosen = site.site_series(table).filter(pl.col("measurement") == "temperature.mean")
     by_country = dict(chosen.select("country", "source").unique().iter_rows())
-    assert by_country == {"BIG": "cckp_era5", "NON": "cckp_era5", "SML": "gsoy"}
+    assert by_country == {"BIG": "cckp_era5", "NON": "cckp_era5", "SML": "gsoy", "WLD": "cckp_era5"}
     names = {"BIG": "Big", "NON": "Non", "SML": "Small"}
     chosen_all = site.site_series(table)
     info = site.measurement_info(table)
@@ -603,7 +629,8 @@ def test_each_file_names_the_sources_it_is_made_from(published: Path) -> None:
     sources = {path: entry["sources"] for path, entry in _files(published).items()}
     stations = ["ghcnm", "gsoy", "naturalearth"]
     everything = ["cckp_era5", "ghcnm", "gsoy", "naturalearth", "noaa_gml"]
-    assert sources["series/WLD.json"] == ["noaa_gml"]
+    # CO2, ERA5's mean temperature and the world's precipitation, a mean of GSOY's countries
+    assert sources["series/WLD.json"] == ["cckp_era5", "gsoy", "naturalearth", "noaa_gml"]
     assert sources["series/NON.json"] == ["cckp_era5", "naturalearth"]
     assert sources["series/BIG.json"] == ["cckp_era5", *stations]  # ERA5 runs beside
     assert sources["series/SML.json"] == stations  # GHCN-Monthly says why GSOY stands in
@@ -624,8 +651,9 @@ def test_each_file_names_the_sources_it_is_made_from(published: Path) -> None:
 
 def test_files_holding_station_values_are_not_free_for_commercial_use(published: Path) -> None:
     files = _files(published)
-    assert files["series/WLD.json"]["commercial_use"] is True
-    assert files["series/WLD.json"]["licences"] == ["noaa-gml"]
+    # The world's precipitation is a mean of country series, BIG's restricted one among them
+    assert files["series/WLD.json"]["commercial_use"] is False
+    assert "noaa-gml" in files["series/WLD.json"]["licences"]
     assert files["series/NON.json"]["commercial_use"] is True
     assert files["series/NON.json"]["licences"] == ["cc-by-4.0", "natural-earth"]
     assert files["series/BIG.json"]["commercial_use"] is False
@@ -689,6 +717,7 @@ def test_restricted_values_are_only_in_files_marked_restricted(published: Path) 
         "map/precipitation.total.json": ["gsoy"],
         "series/BIG.json": ["gsoy"],
         "series/SML.json": ["ghcnm"],  # why GSOY stands in: GHCN-Monthly's shown years
+        "series/WLD.json": ["gsoy"],  # the world's precipitation, BIG's among its countries
         "tables/country-decadal-restricted.csv": ["ghcnm", "gsoy"],
         "tables/country-decadal-restricted.parquet": ["ghcnm", "gsoy"],
         "tables/country-series-restricted.csv": ["ghcnm", "gsoy"],
@@ -712,6 +741,7 @@ def test_a_series_with_one_restricted_value_is_restricted_as_a_whole(published: 
     assert kept.select(key).unique().sort(key).rows() == [
         ("ghcnm", "SML", "temperature.mean"),
         ("gsoy", "BIG", "precipitation.total"),
+        ("gsoy", "WLD", "precipitation.total"),  # a mean with BIG's in it
     ]
     big = kept.filter(pl.col("country") == "BIG")
     assert big["year"].to_list() == list(range(1961, 2021))  # every year, not only 1990
@@ -980,7 +1010,7 @@ def test_countries_whose_station_and_era5_trends_differ_are_marked(tmp_path: Pat
 def test_era5_tables_keep_their_own_licence(published: Path) -> None:
     series = pl.read_parquet(published / "tables/country-series.parquet")
     era5 = series.filter(pl.col("source") == "cckp_era5")
-    assert era5.height == 152 and era5["anomaly"].null_count() == 0
+    assert era5.height == 228 and era5["anomaly"].null_count() == 0  # BIG, NON and WLD
     assert set(era5["anomaly_unit"]) == {"°C"} and era5["shown"].all()
     assert era5.filter(pl.col("country") == "NON")["normal"].unique().to_list() == [27.67]
     for name in ("decadal", "trends"):

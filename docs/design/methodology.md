@@ -350,6 +350,21 @@ model counts once; then the 10th percentile, median and 90th percentile across m
 values take. The years in which models reach a level are not shown as dates: they depend
 on the scenario and on each model's sensitivity, which the scenario values answer better.
 
+## The world
+
+The `WLD` entry gives the world's series of each mapped measurement
+([world series](world-series.md), Dean's choice in CLIMATEDIARY-87):
+
+- **Mean temperature** from ERA5: every country's ERA5 mean weighted by its land area, which
+  is every land cell weighted by its area inside a country, Antarctica included. It is the
+  world's land, not land and ocean, and gets decades and trends like any ERA5 series.
+- **Every other mapped measurement**: the mean of the shown anomalies of the countries the map
+  colours, weighted by land area, re-based on its own 1991–2020 mean like a country's. A year
+  is shown only when those countries cover at least 25 % of the world's land; the share is
+  published with it, and the site calls it "countries with records". On GSOY data they cover at
+  most about 47 % of the land (22 % in 2024), so the series leans on North America, Europe and
+  Australia, and the site says what it stands on.
+
 ## What we do not do, and say so
 
 - **No homogenisation.** GSOY is built from GHCN-Daily, which is quality-controlled
@@ -482,6 +497,10 @@ pipeline first runs on real GSOY data.
   `:` are kept and published as ECA&D's are, in the files marked restricted, and that `a`
   and the collections whose terms were not found are published on NCEI's distribution
   ("Station sources and their terms"; applied in CLIMATEDIARY-80).
+- 2026-12-03, CLIMATEDIARY-87: Dean decided the world's series ("The world"): mean
+  temperature from ERA5 over all land, Antarctica included; the other mapped measurements as a
+  land-area-weighted mean of the countries with records, shown where they cover at least 25 %
+  of the world's land. More ERA5 measurements, to replace those means, are CLIMATEDIARY-94.
 
 Later changes are added here with their date and work item.
 

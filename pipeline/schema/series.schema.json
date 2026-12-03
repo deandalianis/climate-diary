@@ -153,6 +153,15 @@
             },
             "description": "Station-derived only: why the year is not shown"
           },
+          "land_share": {
+            "type": "array",
+            "items": {
+              "type": ["number", "null"],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "description": "The world's station-derived series only: the share of the world's land in the countries its mean is made of, each year (docs/design/world-series.md)"
+          },
           "primary_missing": {
             "type": "object",
             "additionalProperties": false,
@@ -352,6 +361,9 @@
                   "required": ["reason"]
                 },
                 {
+                  "required": ["land_share"]
+                },
+                {
                   "required": ["primary_missing"]
                 },
                 {
@@ -374,6 +386,7 @@
         "no 1991–2020 baseline",
         "too few stations",
         "too few boxes",
+        "too little land covered",
         null
       ],
       "description": "Why a year is not shown (docs/design/country-yearly-series.md, 'When a row is shown'); null where shown"

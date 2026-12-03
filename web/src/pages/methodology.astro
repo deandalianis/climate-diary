@@ -236,6 +236,26 @@ const comingParagraph = comingText(coming);
     </p>
     {comparison && <Era5Comparison table={comparison} />}
 
+    <h2 id="world">The world</h2>
+    <ul>
+      <li>
+        The world's mean temperature is ERA5's: the mean of every country weighted by its land area,
+        Antarctica included. It is the world's land, not land and ocean, so it warms faster than the
+        global figures in the news.
+      </li>
+      <li>
+        For every other measurement on the map, the world's series is the mean of the countries the
+        map colours, weighted by their land area. A year is shown only when those countries cover at
+        least {percent(aggregate.world.min_land_share)} of the world's land, and the World page says
+        how much they cover. Weather stations with long records are densest in North America, Europe
+        and Australia, so these series lean on them; they are called "countries with records".
+      </li>
+    </ul>
+    <p>
+      Why it is made this way is in{" "}
+      <a href={doc("design/world-series.md")}>the world series note</a>.
+    </p>
+
     <h2 id="stripes">Warming stripes</h2>
     <p>
       A country page with yearly mean temperature anomalies shows them as{" "}

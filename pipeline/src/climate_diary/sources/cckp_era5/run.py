@@ -17,7 +17,7 @@ import numpy as np
 import polars as pl
 
 from climate_diary.assign.boundaries import read_boundaries
-from climate_diary.country_series import SCHEMA, write_country_series
+from climate_diary.country_series import SCHEMA, WORLD, write_country_series
 from climate_diary.sources.cckp_era5 import (
     BUCKET_URL,
     CITATION,
@@ -217,6 +217,9 @@ def run(
     rows: list[tuple[object, ...]] = []
     without_cells: list[str] = []
     incomplete: list[dict[str, object]] = []
+    # The world: every country's mean weighted by its area in the grid, that is every land
+    # cell weighted by its area inside a country; only in years every country is complete
+    world_sum, world_km2 = np.zeros(len(years)), 0.0
     for country in read_boundaries(boundaries_path):
         weights = cell_weights(country.geometry, grid)
         if weights.rows.size == 0:
@@ -225,6 +228,8 @@ def run(
         cells = values[:, weights.rows, weights.columns]  # years × cells
         complete = ~np.isnan(cells).any(axis=1)
         means = np.where(complete, np.nan_to_num(cells) @ weights.area_km2, np.nan)
+        world_sum += means
+        world_km2 += weights.total_km2
         means /= weights.total_km2
         for year, mean, ok in zip(years.tolist(), means.tolist(), complete.tolist(), strict=True):
             if ok:
@@ -233,6 +238,11 @@ def run(
                 incomplete.append({"country": country.iso3, "year": year})
     if not rows:
         raise RunFailed("no country has a complete year")
+    world_years = []
+    for year, total in zip(years.tolist(), world_sum.tolist(), strict=True):
+        if np.isfinite(total):
+            rows.append((SOURCE, WORLD, year, MEASUREMENT, total / world_km2, None, UNIT))
+            world_years.append(year)
 
     table = pl.DataFrame(rows, schema=SCHEMA, orient="row", strict=True)
     today = datetime.now(UTC).date()
@@ -252,8 +262,9 @@ def run(
         },
         "inputs": {BOUNDARIES: boundaries_sha},
         "rows": table.height,
-        "countries": table["country"].n_unique(),
+        "countries": table.filter(pl.col("country") != WORLD)["country"].n_unique(),
         "countries_without_cells": without_cells,
+        "world_years": len(world_years),
         "incomplete_country_years": incomplete,
         "seconds": round(time.monotonic() - started, 1),
     }

@@ -3,7 +3,13 @@
 // worked out here is where the trend line sits (`trendLine`), which is drawn but never
 // shown as a number.
 import { ERA5 } from "../era5";
-import { sourceLabel, trendText, type SeriesEntry } from "../country";
+import {
+  landShareNote,
+  seriesSourceLabel,
+  sourceLabel,
+  trendText,
+  type SeriesEntry,
+} from "../country";
 import type { Manifest, Measurements } from "../data/schema";
 import { formatAnomaly, formatNumber, formatSigned, formatValue } from "../format";
 import { yearAt } from "../years";
@@ -181,15 +187,17 @@ export function chartModel(
   const digits = measurement.decimals;
   const anomalyDigits = measurement.anomaly_decimals ?? digits;
   const ratio = hasAnomaly && anomalyUnit !== entry.unit;
-  const source = sourceLabel(entry.source, sources);
+  const source = seriesSourceLabel(entry, sources);
   const era5 = entry.source === ERA5;
 
+  // What the chart draws of a year: its anomaly, or its value for a series without them.
+  // The world's station series has anomalies only (docs/design/world-series.md).
   const ys = hasAnomaly ? entry.anomaly : entry.value;
-  const points: ChartPoint[] = entry.value.map((value, i) => ({
+  const points: ChartPoint[] = ys.map((y, i) => ({
     year: yearAt(entry.first_year, i),
-    y: value === null ? null : at(ys, i),
-    low: value === null || !hasAnomaly ? null : at(entry.anomaly_low, i),
-    high: value === null || !hasAnomaly ? null : at(entry.anomaly_high, i),
+    y,
+    low: y === null || !hasAnomaly ? null : at(entry.anomaly_low, i),
+    high: y === null || !hasAnomaly ? null : at(entry.anomaly_high, i),
   }));
 
   const comparisons: ComparisonLine[] = hasAnomaly
@@ -238,18 +246,19 @@ export function chartModel(
   const rows: TableRow[] = [];
   for (let year = first; year <= last; year++) {
     const i = year - entry.first_year;
-    const v = i >= 0 ? at(entry.value, i) : null;
-    const a = v === null || i < 0 ? null : at(entry.anomaly, i);
-    const low = v === null || i < 0 ? null : at(entry.anomaly_low, i);
-    const high = v === null || i < 0 ? null : at(entry.anomaly_high, i);
-    const stations = v === null || i < 0 ? null : at(entry.stations, i);
-    const reason = v === null && i >= 0 ? at(entry.reason, i) : null;
+    const y = i >= 0 ? at(ys, i) : null;
+    const v = y === null ? null : at(entry.value, i);
+    const a = y === null ? null : at(entry.anomaly, i);
+    const low = y === null ? null : at(entry.anomaly_low, i);
+    const high = y === null ? null : at(entry.anomaly_high, i);
+    const stations = y === null ? null : at(entry.stations, i);
+    const reason = y === null && i >= 0 ? at(entry.reason, i) : null;
     const others = comparisons.map((c) => {
       const y = c.points.find((p) => p.year === year)?.y ?? null;
       return anomaly(y) ?? "–";
     });
     const band = low !== null && high !== null ? `${end(low)} to ${end(high)} ${anomalyUnit}` : "–";
-    const note = v === null ? (reason ? `Not shown: ${reason}` : "Not shown") : null;
+    const note = y === null ? (reason ? `Not shown: ${reason}` : "Not shown") : null;
     rows.push({
       year,
       value: value(v),
@@ -316,6 +325,8 @@ export function chartModel(
       trendText(entry, measurement, isTemperature(id) ? ["warmed", "cooled"] : ["rose", "fell"]),
     );
   }
+  const covered = landShareNote(entry);
+  if (covered) summary.push(covered);
   for (const c of comparisons) {
     summary.push(`The ${c.era5 ? "dashed" : "dotted"} line is ${c.label}, for comparison.`);
   }

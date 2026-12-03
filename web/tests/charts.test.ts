@@ -257,6 +257,28 @@ describe("chartModel", () => {
     expect(counted.summary.join(" ")).toMatch(/Hot days rose by about/);
   });
 
+  it("draws the world's mean of countries from its anomalies, and says the land it covers", () => {
+    // docs/design/world-series.md: anomalies only, with the share of the land behind them
+    const world: SeriesEntry = {
+      ...precipitation,
+      value: precipitation.value.map(() => null),
+      normal: null,
+      anomaly_low: precipitation.anomaly.map(() => null),
+      anomaly_high: precipitation.anomaly.map(() => null),
+      land_share: precipitation.anomaly.map((a) => (a === null ? 0.1 : 0.384)),
+    };
+    delete world.comparison;
+    const m = model("precipitation.total", world);
+    const drawn = m.points.filter((p) => p.y !== null);
+    expect(drawn.length).toBe(precipitation.anomaly.filter((a) => a !== null).length);
+    expect(m.source).toMatch(/^Countries with records, /);
+    const shown = m.table.rows.find((r) => r.note === null)!;
+    expect(shown.value).toBe("–");
+    expect(shown.anomaly).not.toBe("–");
+    expect(m.summary.join(" ")).toMatch(/covered 38 % of the world's land\./);
+    expect(model("precipitation.total", precipitation).summary.join(" ")).not.toMatch(/land/);
+  });
+
   it("gives no chart for a series without a shown year", () => {
     // The comparison line still has values: a chart needs a shown year of its own series.
     const empty: SeriesEntry = {

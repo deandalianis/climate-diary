@@ -169,7 +169,7 @@ def build(inputs: Inputs, version: str) -> Build:
     countries = site.countries_document(
         series, info, names, stations, all_series=all_series, trends_differ=inputs.trends_differ
     )
-    keys = restricted.series_keys(inputs)
+    keys = restricted.with_world(restricted.series_keys(inputs), all_series)
     is_restricted = restricted.Keys(keys)
 
     stations_of = set(inputs.stations)  # the station sources

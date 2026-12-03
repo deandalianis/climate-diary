@@ -145,9 +145,10 @@ slider itself tells the story. What it shows, in order of preference:
 1. With a country selected (hovered, focused, tapped or linked), that country's stripes
    for the chosen measurement: its anomalies from the map file, coloured on the map's
    own scale.
-2. Otherwise the world's series of the chosen measurement, once the pipeline publishes
-   one (CLIMATEDIARY-87 decides and publishes it; `WLD` holds only CO2 and sea ice
-   today).
+2. Otherwise the world's series of the chosen measurement from `series/WLD.json`
+   ([world series](world-series.md), CLIMATEDIARY-87): ERA5 over all land for mean
+   temperature, a mean of the countries with records for the others, whose years under a
+   quarter of the world's land are gaps.
 3. Otherwise a plain track with decade ticks.
 
 Years without a value are the "no records" tone. The marker shows the year shown on

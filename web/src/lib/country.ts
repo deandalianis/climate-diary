@@ -25,6 +25,35 @@ export function sourceLabel(id: string, sources: Manifest["sources"]): string {
   return SOURCE_LABELS[id] ?? sources.find((s) => s.id === id)?.name ?? id;
 }
 
+/**
+ * How a page names the source of a series: the world's station series is a mean of the
+ * countries with records, not of the whole world (docs/design/world-series.md).
+ */
+export function seriesSourceLabel(entry: SeriesEntry, sources: Manifest["sources"]): string {
+  const label = sourceLabel(entry.source, sources);
+  return entry.land_share ? `Countries with records, ${label}` : label;
+}
+
+/**
+ * What the world's station series stands on, in a sentence: the share of the world's land
+ * its countries cover in its last shown year; `null` for any other series.
+ */
+export function landShareNote(entry: SeriesEntry): string | null {
+  const shares = entry.land_share;
+  if (!shares) return null;
+  for (let i = entry.anomaly.length - 1; i >= 0; i--) {
+    const share = shares[i];
+    if (entry.anomaly[i] != null && share != null) {
+      return (
+        "The mean of the countries whose weather station series are shown, weighted by " +
+        `their land area; in ${yearAt(entry.first_year, i)} they covered ` +
+        `${formatNumber(share * 100, 0)} % of the world's land.`
+      );
+    }
+  }
+  return null;
+}
+
 type Trend = SeriesEntry["trends"][number];
 
 const given = (trend: Trend | undefined): trend is Trend =>
@@ -317,11 +346,15 @@ export interface CountryPage {
   mapHref: string | null;
 }
 
-/** The last year of a series with a value, and that value. */
-function lastValue(entry: SeriesEntry): { year: number; value: number } | null {
-  for (let i = entry.value.length - 1; i >= 0; i--) {
-    const value = entry.value[i];
-    if (value != null) return { year: yearAt(entry.first_year, i), value };
+/**
+ * The last year of a series with a value, or with an anomaly where it has no values (the
+ * world's station series), and that value.
+ */
+function lastValue(entry: SeriesEntry): { year: number; value: number | null } | null {
+  const valued = entry.value.some((v) => v != null);
+  const ys = valued ? entry.value : entry.anomaly;
+  for (let i = ys.length - 1; i >= 0; i--) {
+    if (ys[i] != null) return { year: yearAt(entry.first_year, i), value: entry.value[i] ?? null };
   }
   return null;
 }
@@ -387,7 +420,7 @@ export function countryPage(data: DataSet, code: string): CountryPage {
     if (!last) continue;
     if (index.first_year !== null) firsts.push(index.first_year);
     if (index.last_year !== null) lasts.push(index.last_year);
-    const source = sourceLabel(entry.source, sources);
+    const source = seriesSourceLabel(entry, sources);
     if (id === DEFAULT_MEASUREMENT) {
       temperature = {
         name: measurement.name,

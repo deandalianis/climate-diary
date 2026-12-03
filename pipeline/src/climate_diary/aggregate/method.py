@@ -35,6 +35,8 @@ class Method:
     interval: float
     measurements: dict[str, Kind]
     never_below_zero: tuple[str, ...]
+    world_min_land_share: float
+    world_from_gridded: tuple[str, ...]
 
 
 @cache
@@ -65,4 +67,6 @@ def load_method() -> Method:
         interval=raw["bootstrap"]["interval"],
         measurements=dict(raw["measurements"]),
         never_below_zero=never_below_zero,
+        world_min_land_share=raw["world"]["min_land_share"],
+        world_from_gridded=tuple(raw["world"]["from_gridded"]),
     )

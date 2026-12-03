@@ -258,7 +258,7 @@ def write_stage_outputs(
     era5 = pl.DataFrame(
         [
             ("cckp_era5", code, year, "temperature.mean", base + 0.03 * (year - 1950), None, "°C")
-            for code, base in (("BIG", 9.0), ("NON", 26.0))
+            for code, base in (("BIG", 9.0), ("NON", 26.0), ("WLD", 14.0))
             for year in range(1950, 2026)
         ],
         schema=SERIES_SCHEMA,

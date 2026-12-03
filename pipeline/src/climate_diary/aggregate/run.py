@@ -9,11 +9,14 @@ from collections import Counter
 from pathlib import Path
 
 import polars as pl
+import shapely
 
 from climate_diary.aggregate.grid import Grid, country_boxes, place_stations
 from climate_diary.aggregate.method import AggregateError, Method, load_method
 from climate_diary.aggregate.series import ROW_SCHEMA, country_series
-from climate_diary.assign.boundaries import read_boundaries
+from climate_diary.aggregate.world import world_series
+from climate_diary.assign.boundaries import area_km2, read_boundaries
+from climate_diary.country_series import WORLD
 from climate_diary.headline import SHOWN_YEARS_FOR_A_PAGE
 from climate_diary.measurements import load_measurements
 from climate_diary.quality.rules import USED
@@ -126,7 +129,8 @@ def _used_values(data_dir: Path, source: str, method: Method) -> pl.DataFrame:
 def aggregate(
     values: pl.DataFrame, geometries: dict[str, object], method: Method, source: str
 ) -> tuple[pl.DataFrame, dict[str, dict[str, object]]]:
-    """Every country's series for every combined measurement, and counts for the report.
+    """Every country's series for every combined measurement, the world's series made from
+    them (`world_series`, over the land of every boundary), and counts for the report.
 
     `values` has columns station, year, measurement, value, latitude, longitude and
     country_iso3; `geometries` maps each ISO alpha-3 code to its boundary.
@@ -187,11 +191,14 @@ def aggregate(
             if info.get("not_settled"):
                 not_settled[measurement].append(country)
             rounds[measurement] = max(rounds[measurement], int(info["rounds"]))
-    table = (
-        pl.concat(tables).cast(TABLE_SCHEMA).sort("country", "measurement", "year")
-        if tables
-        else pl.DataFrame(schema=TABLE_SCHEMA)
+    countries = (
+        pl.concat(tables).cast(TABLE_SCHEMA) if tables else pl.DataFrame(schema=TABLE_SCHEMA)
     )
+    land_km2 = {
+        code: area_km2(shapely.orient_polygons(geometry)) for code, geometry in geometries.items()
+    }
+    world = world_series(countries, land_km2, method)
+    table = pl.concat([countries, world]).sort("country", "measurement", "year")
     summary = {
         measurement: {
             "countries": counts[measurement]["countries"],
@@ -202,6 +209,9 @@ def aggregate(
             "records_left_out": dict(sorted(left_out[measurement].items())),
             "most_fitting_rounds": rounds[measurement],
             "normals_not_settled": not_settled[measurement],
+            "world_shown_years": int(
+                world.filter((pl.col("measurement") == measurement) & pl.col("shown")).height
+            ),
         }
         for measurement in method.measurements
     }
@@ -241,7 +251,7 @@ def run(data_dir: Path, *, source: str = SOURCE) -> dict[str, object]:
             },
             "rows": table.height,
             "shown": int(table["shown"].sum()),
-            "countries": table["country"].n_unique(),
+            "countries": table.filter(pl.col("country") != WORLD)["country"].n_unique(),
             "measurements": summary,
             "seconds": round(time.monotonic() - started, 1),
             "outputs": {table_path.name: _sha256(staged_table)},

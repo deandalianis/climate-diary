@@ -102,8 +102,9 @@ The station series is meant to be the one the site shows: that of the primary
 mean-temperature source, GHCN-Monthly, or GSOY where it stands in
 ([methodology](methodology.md), "When two sources give the same measurement"). The stage
 still takes GSOY unless `--source` names another station source; until CLIMATEDIARY-64
-moves it to each country's headline series, its offsets do not all match the shown line. The ERA5 offset is from our country average over
-the Natural Earth shapes, the series the site draws.
+moves it to each country's headline series, its offsets do not all match the shown line.
+The ERA5 offset is from our country average over the Natural Earth shapes, the series the
+site draws.
 
 The two are never swapped: a country that shows a station series with too few years in
 1995–2014 gets no projection, even though ERA5 has them. A country without an offset gets

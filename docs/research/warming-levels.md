@@ -229,6 +229,13 @@ in the same bucket and would follow the same method later.
    them, or not now.
 2. Source: CCKP's per-model grids (recommended) or the C3S Atlas.
 
+## Decision
+
+- 2026-12-03, CLIMATEDIARY-56: Dean chose as recommended. Warming levels are added beside
+  the scenarios, not in their place, and come from CCKP's per-model grids, not the C3S
+  Atlas. Follow-up items: CLIMATEDIARY-65 (pipeline adapter); the country pages show
+  them with CLIMATEDIARY-55.
+
 ## Sources
 
 - Copernicus Climate Change Service, *Gridded data underpinning the Copernicus Interactive

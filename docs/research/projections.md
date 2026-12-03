@@ -243,7 +243,8 @@ Wording the site would use (to be refined with the page design):
   C3S atlases) avoid both the scenario-likelihood question and most of the hot-model
   problem. CCKP does not offer them per country; the C3S Atlas does on grids, with a 1991–2020
   baseline, but needs the zonal-statistics step of CLIMATEDIARY-42. A good second step once
-  that exists.
+  that exists. Researched in CLIMATEDIARY-56 ([warming levels](warming-levels.md)): added
+  beside the scenarios, from CCKP's per-model grids rather than the C3S Atlas.
 - **Yearly projected series**: they invite reading a given year as a forecast and are 15
   times larger.
 - **Our own weighting of models** (dropping hot models): defensible, but it is a research

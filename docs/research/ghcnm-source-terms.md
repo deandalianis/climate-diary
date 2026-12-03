@@ -239,8 +239,33 @@ whose GHCN-Monthly series has 30 or more shown years with an anomaly:
 
 The six that would stop being free are Guernsey, the Isle of Man, Jersey, Liechtenstein,
 Saint Helena and the **United States** (HadISD values at US stations). 72,590
-station-years carry one of the four flags. What leaving them out of every output would
-cost was not measured.
+station-years carry one of the four flags.
+
+Restricting removes nothing: the site shows restricted series as it shows the others, and
+only their reuse is limited. Today `ghcnm-unchecked` already keeps every GHCN-Monthly
+file from commercial use.
+
+## What leaving them out would cost
+
+The `aggregate` and `trends` stages were run again on the same quality table without the
+station-years carrying the named flags. This counts GHCN-Monthly series only; whether
+GSOY or ERA5 would stand in on a country page was not run.
+
+| Left out of every output | Countries with 30 or more shown years | With a trend since 1971 | Shown country-years |
+|---|---|---|---|
+| Nothing | 122 | 106 | 11,577 |
+| `]` | 114 | 101 | 10,986 |
+| `k` `]` `h` `:` | 108 | 100 | 10,338 |
+
+- Leaving out `]` loses Bermuda, Belize, Brazil, Egypt, Lebanon, Peru, Saint Pierre and
+  Miquelon, Trinidad and Tobago and Tuvalu, and gains North Korea. The United States
+  series keeps its 132 shown years from 1894 and is free of restricted values again; with
+  `k` `h` `:` restricted, six series are free (those four, Saint Helena and the United
+  States).
+- Leaving out all four loses Bulgaria, Belize, Bermuda, Brazil, Egypt, Guernsey, the
+  Isle of Man, Jersey, Lebanon, Liechtenstein, North Macedonia, Peru, Saint Pierre and
+  Miquelon, Trinidad and Tobago and Tuvalu, and gains North Korea. Italy's series falls
+  from 130 shown years from 1879 to 74 from 1951.
 
 ## Recommendation
 

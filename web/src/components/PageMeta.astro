@@ -1,5 +1,6 @@
 ---
 // What a page's <head> says about it (docs/design/seo.md, docs/design/structured-data.md).
+import icons from "../assets/logo/icon-addresses.json";
 import { jsonLdText, type JsonLd } from "../lib/jsonld";
 import { OG_HEIGHT, OG_WIDTH, type PreviewImage } from "../lib/og";
 import { SITE_NAME, siteUrl, type PageText } from "../lib/seo";
@@ -39,10 +40,10 @@ const imageUrl = new URL(image.path, siteUrl(Astro.site)).href;
 <meta name="twitter:description" content={description} />
 <meta name="twitter:image" content={imageUrl} />
 <meta name="twitter:image:alt" content={image.alt} />
-<link rel="icon" href="/favicon.ico" sizes="32x32" />
-<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-<link rel="manifest" href="/site.webmanifest" />
+<link rel="icon" href={icons["favicon.ico"]} sizes="32x32" />
+<link rel="icon" href={icons["favicon.svg"]} type="image/svg+xml" />
+<link rel="apple-touch-icon" href={icons["apple-touch-icon.png"]} />
+<link rel="manifest" href={icons["site.webmanifest"]} />
 {structuredData.map((object) => (
   <script is:inline type="application/ld+json" set:html={jsonLdText(object)} />
 ))}

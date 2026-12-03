@@ -42,6 +42,8 @@ Written by `web/scripts/logo.mjs` (`npm run logo`), never by hand:
   `apple-touch-icon.png` (180 px, on the page background) and `site.webmanifest`. The
   favicon keeps one ink rather than switching it with an inline `<style>`, which the
   site's CSP would block.
+- `icon-addresses.json`: the icons' addresses with a version of each file in them, which
+  the pages link ([page metadata](seo.md#icons)).
 
 `tests/logo.test.ts` fails when a written file differs from what the script writes now,
 so a change to the mark is a change to `mark.svg` or `mark-mono.svg` and then

@@ -7,6 +7,7 @@ import {
   LOGO_DIR,
   SITE_NAME as LOGO_NAME,
   WORDMARK as LOCKUP,
+  iconAddresses,
   logoFiles,
   markBody,
 } from "../scripts/logo.mjs";
@@ -74,5 +75,44 @@ describe("the logo's files", () => {
     expect(size(files["public/icon-192.png"]!)).toEqual([192, 192]);
     expect(size(files["public/icon-512.png"]!)).toEqual([512, 512]);
     expect(size(files["public/apple-touch-icon.png"]!)).toEqual([180, 180]);
+  });
+});
+
+describe("the icons' addresses", () => {
+  const icons = Object.fromEntries(
+    Object.entries(files)
+      .filter(([path]) => path.startsWith("public/") && !path.endsWith(".webmanifest"))
+      .map(([path, bytes]) => [path.slice("public/".length), bytes]),
+  );
+  const built = (changed: Record<string, Buffer> = {}) => {
+    const { addresses, manifest } = iconAddresses({ ...icons, ...changed });
+    const { icons: listed } = JSON.parse(manifest) as { icons: { src: string }[] };
+    return {
+      ...addresses,
+      ...Object.fromEntries(listed.map(({ src }) => [src.split("?")[0], src])),
+    };
+  };
+
+  it("are the ones the pages and the web manifest use", () => {
+    const { addresses, manifest } = iconAddresses(icons);
+    expect(JSON.parse(files[`${LOGO_DIR}/icon-addresses.json`]!.toString())).toEqual(addresses);
+    expect(files["public/site.webmanifest"]!.toString()).toBe(manifest);
+  });
+
+  it.each([
+    ["favicon.ico", ["favicon.ico"]],
+    ["favicon.svg", ["favicon.svg"]],
+    ["apple-touch-icon.png", ["apple-touch-icon.png"]],
+    // The manifest lists these two, so its own address changes with them.
+    ["icon-192.png", ["/icon-192.png", "site.webmanifest"]],
+    ["icon-512.png", ["/icon-512.png", "site.webmanifest"]],
+  ])("change when %s changes", (name, expected) => {
+    const before = built();
+    const after = built({ [name]: Buffer.concat([icons[name]!, Buffer.from([0])]) });
+    expect(
+      Object.keys(after)
+        .filter((key) => after[key] !== before[key])
+        .sort(),
+    ).toEqual([...expected].sort());
   });
 });

@@ -59,6 +59,12 @@ background, as iOS paints transparency black), and `icon-192.png` and `icon-512.
 `site.webmanifest`. All of them are written by `npm run logo` from the hand-written mark
 ([logo](logo.md)); `tests/logo.test.ts` fails when they are out of date.
 
+Browsers keep a favicon long after the file at its address has changed, whatever the
+cache headers say. So the pages' links and the manifest's icons name each file as
+`/favicon.ico?v=<version>`, the version being the start of the file's SHA-256. The same
+script writes those addresses, into `src/assets/logo/icon-addresses.json` and
+`site.webmanifest`.
+
 ## Tests
 
 `tests/build.test.ts` builds the site and fails when a page lacks a title, description,

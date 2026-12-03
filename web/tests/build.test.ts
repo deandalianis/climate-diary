@@ -487,7 +487,16 @@ describe("page metadata", () => {
     expect(source("/robots.txt")).toContain(`Sitemap: ${SITE}/sitemap.xml`);
   });
 
-  it("serves its icons and web manifest from absolute paths", () => {
+  /** An icon's address names a built file and carries that file's version. */
+  function expectCurrentVersion(address: string) {
+    const [path, query] = address.split("?");
+    const bytes = readFileSync(join(out, path!.slice(1)));
+    expect(query, address).toBe(
+      `v=${createHash("sha256").update(bytes).digest("hex").slice(0, 8)}`,
+    );
+  }
+
+  it("serves its icons and web manifest from absolute paths, versioned by content", () => {
     for (const path of [...addresses(), "/404.html"]) {
       const page = source(path);
       const links = [
@@ -495,13 +504,13 @@ describe("page metadata", () => {
         ...head(page, "link", "rel", "apple-touch-icon"),
         ...head(page, "link", "rel", "manifest"),
       ];
-      expect(links.sort(), path).toEqual([
+      expect(links.map((link) => link.split("?")[0]).sort(), path).toEqual([
         "/apple-touch-icon.png",
         "/favicon.ico",
         "/favicon.svg",
         "/site.webmanifest",
       ]);
-      for (const link of links) expect(existsSync(join(out, link.slice(1))), link).toBe(true);
+      links.forEach(expectCurrentVersion);
     }
     const manifest = JSON.parse(source("/site.webmanifest")) as {
       name: string;
@@ -511,7 +520,7 @@ describe("page metadata", () => {
     expect(manifest.icons.map((i) => i.sizes)).toEqual(["192x192", "512x512"]);
     for (const { src } of manifest.icons) {
       expect(src.startsWith("/")).toBe(true);
-      expect(existsSync(join(out, src.slice(1))), src).toBe(true);
+      expectCurrentVersion(src);
     }
   });
 });

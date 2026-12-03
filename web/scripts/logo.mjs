@@ -1,6 +1,8 @@
 // Writes the logo's derived files (docs/design/logo.md) from the hand-written marks in
-// src/assets/logo/: the lockups of mark and wordmark, the favicons and the web manifest.
+// src/assets/logo/: the lockups of mark and wordmark, the favicons, the web manifest and
+// the icons' versioned addresses.
 // `npm run logo` rewrites them; tests/logo.test.ts checks they are up to date.
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -131,7 +133,7 @@ function ico(sizes) {
   return Buffer.concat([header, ...images]);
 }
 
-function webManifest() {
+function webManifest(address) {
   const manifest = {
     name: SITE_NAME,
     short_name: SITE_NAME,
@@ -140,7 +142,7 @@ function webManifest() {
     background_color: PAPER,
     theme_color: PAPER,
     icons: ICON_SIZES.map((size) => ({
-      src: `/icon-${size}.png`,
+      src: address(`icon-${size}.png`),
       sizes: `${size}x${size}`,
       type: "image/png",
     })),
@@ -149,20 +151,45 @@ function webManifest() {
 }
 
 /**
+ * The addresses the pages link the icons by, and the web manifest. Browsers keep a
+ * favicon whatever its headers say, so each address carries a version of its file's bytes.
+ * @param {Record<string, Buffer>} icons the icon files of public/, by name
+ */
+export function iconAddresses(icons) {
+  const versioned = (name, bytes) =>
+    `/${name}?v=${createHash("sha256").update(bytes).digest("hex").slice(0, 8)}`;
+  const address = (name) => versioned(name, icons[name]);
+  const manifest = webManifest(address);
+  const addresses = {
+    "favicon.ico": address("favicon.ico"),
+    "favicon.svg": address("favicon.svg"),
+    "apple-touch-icon.png": address("apple-touch-icon.png"),
+    "site.webmanifest": versioned("site.webmanifest", manifest),
+  };
+  return { addresses, manifest };
+}
+
+/**
  * Every file this script writes, by its path in web/.
  * @returns {Record<string, Buffer>}
  */
 export function logoFiles() {
+  const icons = {
+    "favicon.svg": Buffer.from(faviconSvg()),
+    "favicon.ico": ico(ICO_SIZES),
+    ...Object.fromEntries(ICON_SIZES.map((size) => [`icon-${size}.png`, png(size)])),
+    // iOS draws no transparency and rounds the corners itself.
+    "apple-touch-icon.png": png(APPLE_SIZE, { background: PAPER, scale: 0.84 }),
+  };
+  const { addresses, manifest } = iconAddresses(icons);
   return {
     [`${LOGO_DIR}/logo.svg`]: Buffer.from(lockup("light", false)),
     [`${LOGO_DIR}/logo-dark.svg`]: Buffer.from(lockup("dark", false)),
     [`${LOGO_DIR}/logo-mono.svg`]: Buffer.from(lockup("light", true)),
-    "public/favicon.svg": Buffer.from(faviconSvg()),
-    "public/favicon.ico": ico(ICO_SIZES),
-    ...Object.fromEntries(ICON_SIZES.map((size) => [`public/icon-${size}.png`, png(size)])),
-    // iOS draws no transparency and rounds the corners itself.
-    "public/apple-touch-icon.png": png(APPLE_SIZE, { background: PAPER, scale: 0.84 }),
-    "public/site.webmanifest": Buffer.from(webManifest()),
+    [`${LOGO_DIR}/icon-addresses.json`]: Buffer.from(`${JSON.stringify(addresses, null, 2)}
+`),
+    ...Object.fromEntries(Object.entries(icons).map(([name, bytes]) => [`public/${name}`, bytes])),
+    "public/site.webmanifest": Buffer.from(manifest),
   };
 }
 

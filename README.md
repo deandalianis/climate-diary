@@ -20,10 +20,10 @@ flowchart LR
   web --> host["Static host<br/>HTTPS, CDN"]
 ```
 
-The pipeline reads station data from NOAA's Global Summary of the Year, homogenised mean
-temperature, its primary source for that measurement, from
-[GHCN-Monthly v4](https://doi.org/10.7289/V5XW4GTH) ([how](docs/design/ghcnm.md)), atmospheric
-CO2 from the [NOAA Global Monitoring Laboratory](https://gml.noaa.gov/ccgg/trends/)
+The pipeline reads station data from NOAA's Global Summary of the Year and, as the primary
+source of mean temperature, from the homogenised
+[GHCN-Monthly v4](https://doi.org/10.7289/V5XW4GTH) ([how](docs/design/ghcnm.md)). It reads
+atmospheric CO2 from the [NOAA Global Monitoring Laboratory](https://gml.noaa.gov/ccgg/trends/)
 ([how](docs/design/atmospheric-co2.md)), and Arctic and Antarctic sea ice extent from the
 [NSIDC Sea Ice Index](https://nsidc.org/data/g02135/versions/4)
 ([how](docs/design/sea-ice.md)). For countries with few stations it averages ERA5

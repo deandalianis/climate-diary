@@ -1,0 +1,56 @@
+name: Monitoring
+
+# docs/design/hosting.md, "Monitoring and alerts": once a day, ask the live site for its
+# home page and a data file, and check that its data has not fallen behind the sources.
+# A failed run is emailed by GitHub to whoever last changed the schedule.
+on:
+  schedule:
+    - cron: "47 6 * * *"
+  workflow_dispatch:
+    inputs:
+      max_lag_days:
+        description: Days the data may be behind the sources (default 10; -1 tests the alert)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  # GitHub turns a scheduled workflow off after 60 days without repository activity;
+  # enabling it through the API on every run keeps it on.
+  schedule:
+    name: Keep the schedule on
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Enable this workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/monitor.yml/enable"
+
+  check:
+    name: Check the live site
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+
+      # Nothing is installed: the script uses Node alone.
+      - name: Check the live site
+        run: node scripts/check-live-site.mjs
+        working-directory: web
+        env:
+          MAX_LAG_DAYS: ${{ inputs.max_lag_days }}

@@ -102,7 +102,9 @@ the live set is read back from its release.
 GitHub turns off a scheduled workflow after 60 days without activity in a public
 repository. The first job of every run enables the workflow again through the Actions API,
 which keeps it on without commits. A turned-off schedule would still be noticed:
-CLIMATEDIARY-46 alerts when the published data gets older than expected.
+the daily check of
+[hosting](hosting.md), "Monitoring and alerts", fails when the published data falls behind
+the sources.
 
 ## Cost
 

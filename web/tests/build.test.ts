@@ -408,6 +408,18 @@ describe("the site shell", () => {
     }
   });
 
+  it("shows the data version and its refresh date in the footer", () => {
+    const manifest = JSON.parse(readFileSync(join(SAMPLE_DIR, "manifest.json"), "utf8")) as {
+      data_version: string;
+      generated_at: string;
+    };
+    const footer = /<footer[\s\S]*<\/footer>/.exec(html("about"))![0];
+    expect(footer).toContain(manifest.data_version);
+    expect(footer).toMatch(
+      new RegExp(`last refreshed <time[^>]*>${manifest.generated_at.slice(0, 10)}</time>`),
+    );
+  });
+
   it("credits every source once in the footer, in the manifest's words", () => {
     const manifest = JSON.parse(readFileSync(join(SAMPLE_DIR, "manifest.json"), "utf8")) as {
       sources: { credit: string }[];

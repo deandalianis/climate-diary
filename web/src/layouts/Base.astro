@@ -176,7 +176,7 @@ const credits = [...new Set(manifest.sources.map((source) => source.credit))];
             ) : (
               <a href={releaseUrl(manifest.data_version)}>{manifest.data_version}</a>
             )}
-            , published{" "}
+            , last refreshed{" "}
             <time datetime={manifest.generated_at}>{utcDay(manifest.generated_at)}</time> (UTC)
           </li>
           <li>

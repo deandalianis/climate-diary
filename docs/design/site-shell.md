@@ -121,8 +121,8 @@ in its tokens, font, header and footer.
   button. The sheet is an HTML popover, so it needs no script: it opens from its button,
   closes with Escape, a click outside or the button, and its links follow the button in
   the tab order. The bar never wraps, down to 320 px.
-- **Footer.** One band in small type: the data version (linking its release) and when it
-  was published, the Data page ("Sources, licences and downloads"), the code's MIT
+- **Footer.** One band in small type: the data version (linking its release) and when
+  the data was last refreshed (the day the set was published), the Data page ("Sources, licences and downloads"), the code's MIT
   licence and GitHub, Privacy and cookies, and Cookie settings where analytics is on
   (CLIMATEDIARY-45). Under it, the credit line of every source in the manifest
   (`credit`), with its wording unchanged and each line once where sources share one.

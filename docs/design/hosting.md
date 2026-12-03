@@ -115,6 +115,53 @@ Later:
    creating any DNS record [CF3], and redirect `www` and `pages.dev` to it (Bulk
    Redirects; `_redirects` cannot match domains [CF12]).
 
+## Monitoring and alerts
+
+CLIMATEDIARY-46. The 2023 site went down and its data stopped refreshing without anyone
+noticing (review findings F3, F27). `.github/workflows/monitor.yml` runs daily at 06:47 UTC,
+and by hand (**Run workflow** on the Actions tab, or `gh workflow run monitor.yml`). It
+runs `web/scripts/check-live-site.mjs`, which needs nothing installed. A scheduled job on a
+public repository is free and needs no further account; the other way, an outside
+monitoring service, would need one.
+
+```mermaid
+flowchart LR
+  monitor["monitor.yml<br/>daily"] -->|home page, data file| pages["climate-diary.pages.dev"]
+  monitor -->|manifest of the<br/>shown version| releases["GitHub release"]
+  monitor -->|Last-Modified| sources["NOAA and NSIDC"]
+  monitor -->|a check fails| mail["GitHub email to Dean"]
+```
+
+| Check | Fails when |
+| --- | --- |
+| Home page | `/` does not answer 200 with a page titled Climate Diary, or it says it shows sample data. |
+| Data file | `/data/latest/manifest.json` does not redirect to a data release, that release's manifest cannot be read, or `/files/<version>/map/temperature.mean.json` on the site differs in size or SHA-256 from what the manifest lists. |
+| Freshness | The newest source file is more than **10 days** newer than the data version the site shows. |
+
+- **Freshness.** The sources asked are those whose change starts a [refresh](refresh.md)
+  (GSOY, GHCN-Monthly, NOAA GML, NSIDC), at the file addresses the shown version's manifest
+  records. The newest `Last-Modified` day among them is compared with the day in the data
+  version. So nothing new at the sources is no alert, and a refresh that stops, fails,
+  refuses a drop or does not reach the site is one. With refreshes on Mondays and Thursdays
+  and GHCN-Monthly updating almost daily, the gap is normally under 5 days; 10 days is two
+  missed refreshes. A source that does not answer is a warning in the run's log, and the
+  check fails only when none answers. A source that only rewrites a file unchanged moves its
+  date without a new release; if that alone passes the limit, run the refresh with *force*.
+- **Retries.** Every request is tried three times before it counts as failed.
+- **How alerts reach Dean.** A failed run fails the workflow, and GitHub emails the failure
+  of a scheduled run to the user who last changed its `cron` line, so the line is Dean's to
+  change. The email links the run; its summary names each check that failed. A run started
+  by hand emails whoever started it. A failed [data refresh](refresh.md) reaches Dean the
+  same way. The emails depend on Dean's GitHub notification setting for Actions (Settings,
+  Notifications, System, Actions: email, failed workflows only); nothing is sent when a run
+  passes.
+- **Testing an alert.** Run the workflow by hand with *max_lag_days* set to `-1`: the
+  freshness check fails and the email goes out.
+- **Staying on.** Like the refresh, each run enables its own workflow again, so GitHub does
+  not turn the schedule off after 60 quiet days.
+- **Not covered.** The checks run on GitHub: while Actions itself is down or late, nothing
+  is checked. Once a day means an outage can last a day before the email.
+
 ## Decision
 
 - 2026-12-03, CLIMATEDIARY-4: Dean chose Cloudflare Pages with its free `pages.dev`
@@ -122,6 +169,9 @@ Later:
 
 - 2026-12-03, CLIMATEDIARY-45: Dean chose Google Analytics 4 behind a consent banner in
   place of Cloudflare Web Analytics.
+
+- 2026-12-03, CLIMATEDIARY-46: monitoring is a scheduled GitHub Actions job, with alerts by
+  GitHub's failure email; no outside monitoring service.
 
 Later changes are added here with their date and work item.
 

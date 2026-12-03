@@ -92,6 +92,13 @@ caching and the rest) are in `deploy/_headers`; the CSP is built by
 `dist/_headers`, with the hashes of the inline scripts, and stops if a page has an inline
 style or event handler the CSP would block. See [../docs/design/deploy.md](../docs/design/deploy.md).
 
+## Monitoring
+
+`node scripts/check-live-site.mjs` asks the live site for its home page and one data file
+and compares its data version with the newest source files; `SITE_URL` and `MAX_LAG_DAYS`
+change what it asks and how far behind the data may be. A daily workflow runs it
+([../docs/design/hosting.md](../docs/design/hosting.md#monitoring-and-alerts)).
+
 ## Analytics
 
 Off unless the build sets `PUBLIC_GA_MEASUREMENT_ID`; then the pages ask for consent

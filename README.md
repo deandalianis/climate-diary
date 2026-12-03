@@ -99,7 +99,9 @@ of stations outside the United States) are only in files marked restricted. Cred
 terms are in [NOTICE.md](NOTICE.md). The data is published as
 [releases](https://github.com/deandalianis/climate-diary/releases) named `data-<version>`;
 the site shows the newest. They are refreshed twice a week by a
-[scheduled workflow](docs/design/refresh.md).
+[scheduled workflow](docs/design/refresh.md), and a
+[daily check](docs/design/hosting.md#monitoring-and-alerts) fails, and so sends an email,
+when the live site does not answer or its data falls behind the sources.
 The site's [Data page](https://climate-diary.pages.dev/data/) lists every file, Parquet, CSV
 and JSON, with its terms and columns; `https://climate-diary.pages.dev/data/latest/<asset>`
 always leads to that release asset of the version the site shows

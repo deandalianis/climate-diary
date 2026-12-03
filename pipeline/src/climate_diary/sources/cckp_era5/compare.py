@@ -1,29 +1,33 @@
-"""Compare each country's station series (GSOY) with its ERA5 series.
+"""Compare each country's station series with its ERA5 series.
 
-See docs/design/gridded-temperature.md ("Comparison with the station series"). Writes
-`cckp_era5-comparison.json`: per country, how closely the two follow each other year by
-year, and both trends since 1971 by the trends stage's method and window.
+The station series is the one that stands for the country (`climate_diary.headline`): of
+the primary station source, or of the next where that one stands in. See
+docs/design/gridded-temperature.md ("Comparison with the station series"). Writes
+`cckp_era5-comparison.json`: per country, the station source, how closely the two follow
+each other year by year, and both trends since 1971 by the trends stage's method, over the
+window of that source's station trends.
 """
 
 import hashlib
 import json
 import math
 import os
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
 import polars as pl
 
+from climate_diary.headline import series_source, station_order
 from climate_diary.sources.cckp_era5 import SOURCE
 from climate_diary.trends.gridded import anomalies
 from climate_diary.trends.method import Method, load_method
 from climate_diary.trends.series import SINCE, trends
 
-STATION_SOURCE = "gsoy"
-STATION_TABLE = f"{STATION_SOURCE}-country-yearly.parquet"
-STATION_REPORT = f"{STATION_SOURCE}-country-yearly-report.json"
-TRENDS_TABLE = f"{STATION_SOURCE}-country-trends.parquet"
-TRENDS_REPORT = f"{STATION_SOURCE}-country-trends-report.json"
+STATION_TABLE = "{source}-country-yearly.parquet"
+STATION_REPORT = "{source}-country-yearly-report.json"
+TRENDS_TABLE = "{source}-country-trends.parquet"
+TRENDS_REPORT = "{source}-country-trends-report.json"
 GRIDDED_TABLE = f"{SOURCE}-country-series.parquet"
 GRIDDED_REPORT = f"{SOURCE}-report.json"
 OUTPUT = f"{SOURCE}-comparison.json"
@@ -150,19 +154,18 @@ def compare_country(
 def run(data_dir: Path) -> dict[str, object]:
     """Compare every country that has both series; write `cckp_era5-comparison.json`.
 
-    Reads the station yearly series (`aggregate`), its trends (`trends`) and the ERA5
-    series (`cckp-era5`), each checked against its run report.
+    Reads every station source's yearly series (`aggregate`) and trends (`trends`) and the
+    ERA5 series (`cckp-era5`), each checked against its run report.
     """
     data_dir = Path(data_dir)
     method = load_method()
+    sources = station_order(MEASUREMENT)
+    since = SINCE.format(year=method.since)
     inputs: dict[str, str] = {}
-    inputs[STATION_TABLE], _ = _checked(data_dir, STATION_TABLE, STATION_REPORT, "aggregate")
-    inputs[TRENDS_TABLE], trends_report = _checked(data_dir, TRENDS_TABLE, TRENDS_REPORT, "trends")
-    inputs[GRIDDED_TABLE], _ = _checked(data_dir, GRIDDED_TABLE, GRIDDED_REPORT, "cckp-era5")
-    try:
-        end_year = trends_report["measurements"][MEASUREMENT]["end_year"]
-    except (KeyError, TypeError) as error:
-        raise CompareError(f"{TRENDS_REPORT} has no end year for {MEASUREMENT}") from error
+
+    def checked(table: str, report: str, command: str) -> dict:
+        inputs[table], content = _checked(data_dir, table, report, command)
+        return content
 
     def read(name: str, columns: list[str]) -> pl.DataFrame:
         table = pl.read_parquet(data_dir / name)
@@ -170,45 +173,59 @@ def run(data_dir: Path) -> dict[str, object]:
             raise CompareError(f"{name} does not have the columns {columns}")
         return table.filter(pl.col("measurement") == MEASUREMENT).select(columns)
 
-    stations = read(STATION_TABLE, ["country", "year", "value", "shown"]).filter(
-        pl.col("value").is_not_null()
-    )
+    end_years: dict[str, int | None] = {}
+    station_trends: dict[tuple[str, str], dict[str, object]] = {}
+    yearly: dict[str, dict[str, pl.DataFrame]] = {}  # country -> source -> its series
+    for source in sources:
+        option = "" if source == "gsoy" else f" --source {source}"
+        table = STATION_TABLE.format(source=source)
+        trends_table = TRENDS_TABLE.format(source=source)
+        trends_report_name = TRENDS_REPORT.format(source=source)
+        checked(table, STATION_REPORT.format(source=source), f"aggregate{option}")
+        trends_report = checked(trends_table, trends_report_name, f"trends{option}")
+        try:
+            end_years[source] = trends_report["measurements"][MEASUREMENT]["end_year"]
+        except (KeyError, TypeError) as error:
+            raise CompareError(f"{trends_report_name} has no end year for {MEASUREMENT}") from error
+        series = read(table, ["country", "year", "value", "shown"]).sort("year")
+        for (country,), rows in series.group_by("country", maintain_order=True):
+            yearly.setdefault(country, {})[source] = rows
+        fitted = read(trends_table, ["country", "period", "given", "rate", "rate_low", "rate_high"])
+        for row in fitted.filter(pl.col("period") == since).iter_rows(named=True):
+            station_trends[source, row["country"]] = row
+    checked(GRIDDED_TABLE, GRIDDED_REPORT, "cckp-era5")
     gridded = read(GRIDDED_TABLE, ["country", "year", "value"])
-    since = SINCE.format(year=method.since)
-    station_trends = {
-        row["country"]: row
-        for row in read(
-            TRENDS_TABLE, ["country", "period", "given", "rate", "rate_low", "rate_high"]
-        )
-        .filter(pl.col("period") == since)
-        .iter_rows(named=True)
-    }
     by_country: dict[str, list[tuple[int, float]]] = {}
     for country, year, value in gridded.sort("year").iter_rows():
         by_country.setdefault(country, []).append((year, value))
 
-    countries: dict[str, object] = {}
-    for (country,), rows in stations.sort("year").group_by("country", maintain_order=True):
-        if country not in by_country:
-            continue
+    countries: dict[str, dict] = {}
+    for country in sorted(set(yearly) & set(by_country)):
+        by_source = yearly[country]
+        source = series_source(
+            MEASUREMENT, {name: int(rows["shown"].sum()) for name, rows in by_source.items()}
+        )
+        station = by_source[source].filter(pl.col("value").is_not_null())
         result = compare_country(
-            list(rows.select("year", "value", "shown").iter_rows()),
+            list(station.select("year", "value", "shown").iter_rows()),
             by_country[country],
-            _trend(station_trends.get(country)),
-            gridded_trend(by_country[country], end_year, method),
+            _trend(station_trends.get((source, country))),
+            gridded_trend(by_country[country], end_years[source], method),
         )
         if result is not None:
-            countries[country] = result
+            countries[country] = {"station_source": source, **result}
     ordered = {c: countries[c] for c in REFERENCE_COUNTRIES if c in countries}
-    ordered |= {c: countries[c] for c in sorted(countries) if c not in ordered}
+    ordered |= {c: countries[c] for c in countries if c not in ordered}
+    used = Counter(result["station_source"] for result in ordered.values())
     report: dict[str, object] = {
         "measurement": MEASUREMENT,
-        "station_source": STATION_SOURCE,
+        "station_sources": list(sources),
         "gridded_source": SOURCE,
         "inputs": inputs,
-        "trend_window": {"first": method.since, "last": end_year},
+        "trend_window": {"first": method.since, "last": end_years},
         "reference_countries": list(REFERENCE_COUNTRIES),
         "countries_compared": len(ordered),
+        "countries_by_source": {source: used[source] for source in sources},
         "trends_differ": sorted(c for c, r in ordered.items() if r["trends_differ"]),
         "countries": ordered,
     }

@@ -30,3 +30,12 @@ def headline_source(measurement: str, shown_years: Mapping[str, int]) -> str | N
         if shown_years.get(source, 0) >= SHOWN_YEARS_FOR_A_PAGE:
             return source
     return None
+
+
+def series_source(measurement: str, shown_years: Mapping[str, int]) -> str | None:
+    """The station source whose series stands for a country: `headline_source`'s, else the
+    first in order that has a series, however short (its page says why it is not shown).
+    `shown_years` has an entry for every source with a series; None where none has one."""
+    return headline_source(measurement, shown_years) or next(
+        (source for source in station_order(measurement) if source in shown_years), None
+    )

@@ -17,7 +17,7 @@ from climate_diary.aggregate.series import (
 )
 from climate_diary.aggregate.series import NOT_APPLICABLE as NEVER_REACHED
 from climate_diary.country_series import ANTARCTIC, ARCTIC, WORLD
-from climate_diary.headline import headline_source, station_order
+from climate_diary.headline import series_source, station_order
 from climate_diary.measurements import load_measurements
 from climate_diary.publish.inputs import PublishError
 from climate_diary.publish.tables import load_precision
@@ -79,8 +79,7 @@ def _station_series(series: pl.DataFrame) -> dict[tuple[str, str], dict[str, pl.
 
 
 def _headline(measurement: str, by_source: dict[str, pl.DataFrame]) -> pl.DataFrame:
-    """The station series that stands for a country: the one `headline_source` picks, else
-    the first in the measurement's order with rows (its page says why it is not shown)."""
+    """The station series that stands for a country, as `series_source` picks it."""
     order = station_order(measurement)
     unlisted = sorted(set(by_source) - set(order))
     if unlisted:
@@ -88,8 +87,7 @@ def _headline(measurement: str, by_source: dict[str, pl.DataFrame]) -> pl.DataFr
             f"{unlisted[0]} gives {measurement}, which station_choice.json does not list it for"
         )
     shown = {source: _status(rows, derived=True)[1] for source, rows in by_source.items()}
-    chosen = headline_source(measurement, shown) or next(s for s in order if s in by_source)
-    return by_source[chosen]
+    return by_source[series_source(measurement, shown)]
 
 
 def site_series(series: pl.DataFrame) -> pl.DataFrame:

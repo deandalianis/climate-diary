@@ -226,18 +226,21 @@ def _compare_era5(args: argparse.Namespace) -> int:
         return EXIT_FAILED
 
     window = report["trend_window"]
-    print(f"Compared {report['countries_compared']} countries' station and ERA5 series.")
+    used = ", ".join(f"{count} {name}" for name, count in report["countries_by_source"].items())
+    print(f"Compared {report['countries_compared']} countries' station and ERA5 series ({used}).")
     for country in report["reference_countries"]:
         result = report["countries"].get(country)
         if result is None:
             print(f"  {country}: not enough years in both")
             continue
+        source = result["station_source"]
         close = result["all_years"]
         trends = result["trend_since_1971"]
         print(
-            f"  {country}: {close['years']} years, correlation {close['correlation']}, "
+            f"  {country} ({source}): {close['years']} years, "
+            f"correlation {close['correlation']}, "
             f"RMS difference {close['rms_difference']} °C; trend {window['first']}-"
-            f"{window['last']} "
+            f"{window['last'][source]} "
             + " vs ".join(
                 f"{name} {t['per_decade']:+.2f} ({t['low']:+.2f} to {t['high']:+.2f})"
                 if t
@@ -577,9 +580,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     compare = commands.add_parser(
         "compare-era5",
         help="compare each country's station and ERA5 mean temperature",
-        description="Compare the GSOY and ERA5 yearly mean temperature of every country "
+        description="Compare the station and ERA5 yearly mean temperature of every country "
         "that has both (correlation, RMS difference, trends since 1971 by the trends "
-        "stage's method) and write cckp_era5-comparison.json.",
+        "stage's method) and write cckp_era5-comparison.json. The station series is each "
+        "country's headline one: GHCN-Monthly, or GSOY where it stands in.",
     )
     compare.add_argument(
         "--data-dir",

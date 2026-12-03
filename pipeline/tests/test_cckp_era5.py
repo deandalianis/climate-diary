@@ -396,36 +396,53 @@ def test_gridded_trend_uses_the_trends_method_and_window() -> None:
 
 
 def write_station_series(out: Path) -> None:
-    """Yearly station series for three countries, with their reports and trends."""
+    """Yearly station series of both sources, with their reports and trends. GRC and AAA
+    have both, GHCN-Monthly 1 °C warmer and ending in 2024; ZZZ has too few GHCN-Monthly
+    years, so GSOY stands in for it."""
+    write_station_source(out, "gsoy", {"ZZZ": 1, "GRC": 2, "AAA": 3}, range(1960, 2026), 15.0)
+    write_station_source(out, "ghcnm", {"GRC": 2, "AAA": 3}, range(1960, 2025), 16.0)
+    write_station_source(out, "ghcnm", {"ZZZ": 1}, range(1996, 2025), 16.0, append=True)
+
+
+def write_station_source(
+    out: Path,
+    source: str,
+    countries: dict[str, int],
+    years: range,
+    base: float,
+    *,
+    append: bool = False,
+) -> None:
     rows = []
-    for k, country in ((1, "ZZZ"), (2, "GRC"), (3, "AAA")):
-        for year in range(1960, 2026):
+    for country, k in countries.items():
+        for year in years:
             anomaly = 0.02 * (year - 2005) + 0.2 * math.cos(year * k)
-            shown = year % 7 != 0
             rows.append(
                 {
-                    "source": "gsoy",
+                    "source": source,
                     "country": country,
                     "measurement": "temperature.mean",
                     "year": year,
-                    "value": 15.0 + anomaly,
+                    "value": base + anomaly,
                     "unit": "°C",
                     "anomaly": anomaly,
                     "anomaly_unit": "°C",
-                    "shown": shown,
+                    "shown": year % 7 != 0,
                 }
             )
     table = pl.DataFrame(rows).with_columns(
         pl.lit(None).alias(name) for name in YEARLY_SCHEMA.names() if name not in rows[0]
     )
-    table.select(YEARLY_SCHEMA.names()).cast(YEARLY_SCHEMA).write_parquet(
-        out / "gsoy-country-yearly.parquet"
+    table = table.select(YEARLY_SCHEMA.names()).cast(YEARLY_SCHEMA)
+    path = out / f"{source}-country-yearly.parquet"
+    if append:
+        table = pl.concat([pl.read_parquet(path), table])
+    table.write_parquet(path)
+    checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+    (out / f"{source}-country-yearly-report.json").write_text(
+        json.dumps({"outputs": {path.name: checksum}}), encoding="utf-8"
     )
-    checksum = hashlib.sha256((out / "gsoy-country-yearly.parquet").read_bytes()).hexdigest()
-    (out / "gsoy-country-yearly-report.json").write_text(
-        json.dumps({"outputs": {"gsoy-country-yearly.parquet": checksum}}), encoding="utf-8"
-    )
-    trends_run(out)
+    trends_run(out, source=source)
 
 
 def write_gridded_series(out: Path, offset: float = 2.0) -> None:
@@ -448,15 +465,24 @@ def test_compare_run_writes_the_reference_countries_first(tmp_path: Path) -> Non
 
     report = compare_run(tmp_path)
     assert list(report["countries"]) == ["GRC", "AAA", "ZZZ"]
-    assert report["trend_window"] == {"first": 1971, "last": 2025}
+    assert report["station_sources"] == ["ghcnm", "gsoy"]
+    assert report["trend_window"] == {"first": 1971, "last": {"ghcnm": 2024, "gsoy": 2025}}
     written = json.loads((tmp_path / "cckp_era5-comparison.json").read_text("utf-8"))
     greece = written["countries"]["GRC"]
-    assert greece["all_years"]["mean_offset"] == pytest.approx(2.0)
-    assert greece["all_years"]["years"] == 66
+    assert greece["station_source"] == "ghcnm"
+    assert greece["all_years"]["mean_offset"] == pytest.approx(3.0)
+    assert greece["all_years"]["years"] == 65
+    stand_in = written["countries"]["ZZZ"]  # 25 shown GHCN-Monthly years
+    assert stand_in["station_source"] == "gsoy"
+    assert stand_in["all_years"]["mean_offset"] == pytest.approx(2.0)
+    assert stand_in["all_years"]["last_year"] == 2025
+    assert written["countries_by_source"] == {"ghcnm": 2, "gsoy": 1}
     trends = greece["trend_since_1971"]
     assert trends["station"]["per_decade"] == pytest.approx(trends["era5"]["per_decade"], abs=0.02)
     assert written["trends_differ"] == []
     assert set(written["inputs"]) == {
+        "ghcnm-country-yearly.parquet",
+        "ghcnm-country-trends.parquet",
         "gsoy-country-yearly.parquet",
         "gsoy-country-trends.parquet",
         "cckp_era5-country-series.parquet",
@@ -489,7 +515,7 @@ def test_commands(tmp_path: Path, data_dir: Path, capsys: pytest.CaptureFixture[
     write_gridded_series(data_dir)
     assert main(["compare-era5", "--data-dir", str(data_dir)]) == 0
     out = capsys.readouterr().out
-    assert "Compared 3 countries" in out and "GRC: 66 years" in out
+    assert "Compared 3 countries" in out and "GRC (ghcnm): 65 years" in out
     assert "ARG: not enough years in both" in out
 
     (data_dir / "boundaries.geojson").write_text("{}", encoding="utf-8")

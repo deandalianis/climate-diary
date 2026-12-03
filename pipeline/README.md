@@ -150,10 +150,11 @@ match its report. `--file <file>` reads a local copy; `--offline`, `--data-dir` 
 `cckp_era5-country-smoothed.parquet` and their report),
 by the same method as for the stations, with the window since 1971 ending where the trends
 of the primary station source, GHCN-Monthly, end, so `trends --source ghcnm` must have run
-first. The `compare-era5` command compares the ERA5 series with
-`gsoy-country-yearly.parquet` and `gsoy-country-trends.parquet` (each checked against its
-report) for every country that has both and writes `cckp_era5-comparison.json`. The grid and
-the comparison are described in
+first. The `compare-era5` command compares the ERA5 series with each country's headline
+station series (GHCN-Monthly, or GSOY where it stands in), for every country that has both,
+and writes `cckp_era5-comparison.json`. It needs `aggregate` and `trends` of both station
+sources, and checks each input against its report. The grid and the comparison are
+described in
 [../docs/design/gridded-temperature.md](../docs/design/gridded-temperature.md).
 
 The `cckp-cmip6` command asks the World Bank Climate Change Knowledge Portal's API for the

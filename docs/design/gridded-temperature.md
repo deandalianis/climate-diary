@@ -64,13 +64,13 @@ flowchart LR
   read --> weights["Area of each cell<br/>inside each country"]
   weights --> series["cckp_era5-country-series.parquet<br/>one row per country and year"]
   weights --> report["cckp_era5-report.json<br/>file version, licence,<br/>credit, citation"]
-  series --> compare["compare-era5<br/>with gsoy-country-yearly"]
+  series --> compare["compare-era5<br/>with each country's headline<br/>station series and its trends"]
   compare --> comparison["cckp_era5-comparison.json"]
 ```
 
 `uv run climate-diary cckp-era5 --data-dir <dir> --cache-dir <dir>` runs it after
 `assign`; `uv run climate-diary compare-era5 --data-dir <dir>` compares it with the
-station series after `aggregate`.
+station series after `aggregate` and `trends` of both station sources.
 
 ## From the grid to a country
 
@@ -103,11 +103,11 @@ The output is the common country-series table (see
 [atmospheric CO2](atmospheric-co2.md#the-country-series-table)): source `cckp_era5`,
 measurement `temperature.mean` in °C, no uncertainty. The value is ERA5's mean of hourly
 2 m temperature over the whole country. That is not quite what the station series
-measures: GSOY's mean temperature is the mean of daily maximum and minimum, read at the
-stations' own heights and places. The two differ by a roughly constant offset (Greece:
-the stations are 1.1 °C warmer than the country's area average, likely because they
-stand lower and nearer the coast than the average square kilometre), so the site
-compares them as anomalies, each against its own 1991–2020 mean.
+measures: air temperature at the stations' own heights and places, with a yearly mean built
+from monthly means. The two differ by a roughly constant offset (Greece: the GHCN-Monthly
+series is 1.6 °C warmer than the country's area average, likely because the stations stand
+lower and nearer the coast than the average square kilometre), so the site compares them as
+anomalies, each against its own 1991–2020 mean.
 
 **Cross-check.** Our values for Argentina, Chad and Russia are within 0.03 °C of CCKP's
 own country averages from its API in every year 1950–2025; for Greece ours are a steady
@@ -121,48 +121,59 @@ Anomalies, decades, trends and the smoothed line of this series are written by `
 ## Comparison with the station series
 
 `compare-era5` runs after `aggregate`, `trends` and `cckp-era5`, and checks each input
-against the run report that wrote it. For every country that has both a GSOY mean
-temperature series and an ERA5 series it writes:
+against the run report that wrote it. The station series of a country is the one that
+stands for it on the site (`climate_diary.headline`): GHCN-Monthly, or GSOY where
+GHCN-Monthly has fewer than 30 shown years and GSOY has at least 30. A country where
+neither has 30 is compared with GHCN-Monthly if it has a series there, else with GSOY. It
+therefore needs `aggregate` and `trends` of both station sources. For every country that has
+both a station series and an ERA5 series it writes:
 
+- **Which station source** the row compares (`station_source`).
 - **How closely they follow each other**, twice: over every year where both have a value,
   shown or not (at least 10), and over the station series' shown years only. Hidden years
   rest on a changing or too small set of stations, so the first set is the looser test.
   For each: the **correlation** of the two yearly series, the **RMS difference** after each
   series has its own mean over those years removed (so a constant offset does not count),
   and that **mean offset**.
-- **Both trends since 1971**, by the trends stage's method and window
+- **Both trends since 1971**, by the trends stage's method
   ([decadal values and trends](country-trends.md)): least squares per decade with a 95 %
-  interval widened for persistence, from 1971 to the last year shown anywhere. The station
-  trend is the one `trends` published; the ERA5 trend is computed by the same code as the
-  one `trends --source cckp_era5` publishes
+  interval widened for persistence, from 1971 to the last year shown anywhere by the row's
+  station source (`trend_window` gives that year per source). The station trend is the one
+  `trends` published for that source; the ERA5 trend is computed over the same window by the
+  code that makes the ERA5 series' own
   ([the ERA5 series](country-trends.md#the-era5-series)). The two **differ** when they are
   further apart than the sum of their half-intervals.
 
-GHCN-Monthly has since become the primary source of mean temperature (CLIMATEDIARY-51);
-comparing ERA5 with it is CLIMATEDIARY-58, and until then the station series here is GSOY.
-
-The three reference countries come first. On the first real run (the GSOY archive of
-28 November 2026, ERA5 1950–2025; trend window 1971–2025), over every year with a value:
+The three reference countries come first. On the run of 3 December 2026 (GHCN-Monthly
+4.0.1.20261202, the GSOY archive of 28 November 2026, ERA5 1950–2025; both station sources'
+windows end in 2025), all three compared with GHCN-Monthly, over every year with a value:
 
 | Country | Years compared | Correlation | RMS difference (°C) | Trend since 1971, stations (°C/decade) | Trend since 1971, ERA5 (°C/decade) |
 |---|---|---|---|---|---|
-| Greece | 68 (1955–2022) | 0.98 | 0.11 | +0.35 (+0.28 to +0.41) | +0.35 (+0.28 to +0.43) |
-| Argentina | 54 (1950–2003) | 0.86 | 0.18 | not enough data | +0.20 (+0.14 to +0.25) |
-| Chad | 25 (1950–1977) | 0.57 | 0.41 | not enough data | +0.35 (+0.28 to +0.42) |
+| Greece | 76 (1950–2025) | 0.98 | 0.13 | +0.39 (+0.31 to +0.46) | +0.35 (+0.28 to +0.43) |
+| Argentina | 76 (1950–2025) | 0.95 | 0.14 | +0.18 (+0.12 to +0.23) | +0.20 (+0.14 to +0.25) |
+| Chad | 29 (1950–1978) | 0.71 | 0.32 | not enough data | +0.35 (+0.28 to +0.42) |
 
-Greece's 64 shown years give the same correlation (0.98) and RMS difference (0.11 °C);
-Argentina and Chad have no shown years. Berkeley Earth's trends for 1971–2020, from the
-methodology's test, are +0.36 ± 0.07 (Greece), +0.15 ± 0.06 (Argentina) and +0.24 ± 0.06
-(Chad); over its slightly longer window ERA5 is within the sum of the two intervals of each.
+Greece's 75 shown years give the same correlation (0.98) and RMS difference (0.13 °C),
+Argentina's 74 give 0.95 and 0.14 °C; Chad has no shown years. Berkeley Earth's trends for
+1971–2020, from the methodology's test, are +0.36 ± 0.07 (Greece), +0.15 ± 0.06 (Argentina)
+and +0.24 ± 0.06 (Chad); over its slightly longer window ERA5 is within the sum of the two
+intervals of each.
 
-Over all 134 countries with both series, the median correlation is 0.89 and the median RMS
-difference 0.24 °C; over the 47 with at least 10 shown years, 0.97 and 0.21 °C. 42
-countries have a station trend since 1971, and ERA5 differs from it by more than the two
-intervals only for the Marshall Islands, a country of small atolls whose grid cells are
-mostly ocean.
+Over all 224 countries with both series (220 compared with GHCN-Monthly; Guatemala, Palau,
+North Korea and the US Virgin Islands with GSOY, which stands in for them) the median
+correlation is 0.91 and the median RMS difference 0.24 °C; over the 126 with at least 10
+shown years, 0.95 and 0.21 °C. 109 countries have a station trend since 1971, and ERA5
+differs from it by more than the two intervals for ten: Bahrain, Barbados, Belize, the Cocos
+(Keeling) Islands, Mayotte, Puerto Rico, Réunion, Saint Helena, the Seychelles and Trinidad
+and Tobago. In all but Belize the stations warm faster than ERA5. Nine of the ten are
+islands, where ERA5's grid cells likely take in much open ocean.
 
-So ERA5 follows the station series closely where stations are many (Greece), and gives
-Argentina and Chad a trend their stations cannot.
+The stand-ins follow ERA5 less closely: the correlation is 0.89 for North Korea but 0.45 for
+the US Virgin Islands, 0.38 for Palau and −0.05 for Guatemala.
+
+So ERA5 follows the station series closely where stations are many (Greece, Argentina), and
+gives Chad a trend its stations cannot.
 
 ## Not done here
 

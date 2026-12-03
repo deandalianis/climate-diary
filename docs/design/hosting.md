@@ -41,7 +41,7 @@ The site is static files built by Astro, deployed from GitHub Actions
 
 - Build minutes: the site is built in GitHub Actions, where standard runners are free
   for public repositories [GH7]. The pages read do not say whether a direct upload
-  counts against Cloudflare's 500 builds a month; a weekly refresh and pull requests
+  counts against Cloudflare's 500 builds a month; a data refresh twice a week and pull requests
   are expected to stay well below it.
 - 20,000 files and 25 MiB per file: country and measurement pages are far below this;
   the CLIMATEDIARY-28 deploy should still fail early if either is passed.

@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from climate_diary import __version__
+from climate_diary.refresh import TOLERANCE
 from climate_diary.sources import STATION_SOURCES
 
 MAX_ERRORS_SHOWN = 20
@@ -853,7 +854,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     drop.add_argument(
         "--tolerance",
         type=_share,
-        default=0.05,
+        default=TOLERANCE,
         help="largest drop allowed, as a share (default: 0.05)",
     )
     drop.set_defaults(handler=_check_drop)

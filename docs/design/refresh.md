@@ -39,7 +39,10 @@ flowchart TD
    *version* gives a rerun without new source data its version (`2026.12.03.1`;
    [published outputs](published-outputs.md), "Data version").
 4. **Pipeline.** The other stages in the order of a full run, then `publish`. A partial
-   source run (exit code 2) stops it, as `publish` refuses one.
+   source run (exit code 2) stops it, as `publish` refuses one. The version is the date of
+   the newest source file; when a release already has it (a source changed again on the
+   same day, or a forced run without *version*), the set is published again with the next
+   free rerun number, `2026.12.07.1`.
 5. **Projections.** `cckp-cmip6` and `cckp-cmip6-levels` run only when the live release has
    the source `cckp_cmip6`: the refresh keeps what is live and adds nothing new. Both run
    online. The scenario values are four API calls; the warming levels list the bucket and
@@ -58,9 +61,11 @@ flowchart TD
      checksums, the schema version and every file against its JSON Schema, and
      `scripts/check-release-build.mjs` checks the pages, as CI does for a release.
 7. **Release and deploy.** A second job runs `climate-diary release`
-   ([published outputs](published-outputs.md), "The release") and starts the CI workflow on
-   `main` with the new version; CI builds the site from that release, checks it and
-   deploys it ([deploy](deploy.md)). Dean decided on 2026-12-03 that a run that passes its
+   ([published outputs](published-outputs.md), "The release"); a third starts the CI
+   workflow on `main` with the new version and waits for it, so a failed deploy fails the
+   refresh run. CI builds the site from that release, checks it and deploys it
+   ([deploy](deploy.md)). Each job has only the permission it needs: the first a read-only
+   token, the second `contents: write`, the third `actions: write`. Dean decided on 2026-12-03 that a run that passes its
    checks publishes and deploys without waiting for approval.
 
 A run started on another branch checks only: the second job runs on `main` alone, since a
@@ -73,9 +78,10 @@ release is tagged at its commit and the site deploys from `main`.
   for a whole day on 2026-12-03) fails the run too; the next run tries again.
 - GitHub emails the failure of a scheduled run to the user who last changed its `cron`
   line, so the line is Dean's to change. Each run's log and summary are on the Actions tab.
-- A release that fails after it was made (the CI build or the deploy) leaves it the newest
-  release while the site still shows the one before: the next push to `main`, or
-  **Run workflow** on CI, deploys it, or marking it a pre-release takes it off.
+- A deploy that fails after the release was made fails the run as well (the third job
+  waits for CI), so the email goes out. The release is then the newest while the site still
+  shows the one before, and later runs compare with it: fix the cause and run CI on `main`,
+  or mark the release a pre-release to take it off.
 - Taking a bad release off the site: mark it a pre-release or a draft, then run CI on
   `main`; the site goes back to the newest release left.
 

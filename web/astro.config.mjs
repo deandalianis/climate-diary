@@ -17,7 +17,7 @@ export default defineConfig({
   build: { format: "directory", inlineStylesheets: "never" },
   integrations: [securityHeaders({ analytics: gaMeasurementId !== "" })],
   vite: {
-    // The data loader finds data-version.txt and .data/ from here, whatever the working
+    // The data loader finds .data/ and sample-data/ from here, whatever the working
     // folder of the command that runs Astro.
     define: {
       __WEB_ROOT__: JSON.stringify(fileURLToPath(new URL(".", import.meta.url))),

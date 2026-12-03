@@ -74,7 +74,9 @@ build another.
   site goes back to the newest release left.
 - **Schema changes.** A change to `pipeline/schema/` must leave the released set valid
   (a new field is optional), or go in with a release that has the new shape: otherwise
-  the build fails and nothing is deployed.
+  the build fails and nothing is deployed. Since the site builds from the newest release,
+  such a release is published as a pre-release, the code is merged, and then the
+  pre-release mark is taken off, which makes it the newest.
 
 ## Headers
 

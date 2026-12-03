@@ -120,7 +120,7 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           elif [ "$code" -eq 3 ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "No source changed since the live release: nothing to publish." >> "$GITHUB_STEP_SUMMARY"
+            echo "No source changed since the live release: nothing to publish (run with force to publish anyway)." >> "$GITHUB_STEP_SUMMARY"
           else
             exit "$code"
           fi
@@ -128,7 +128,6 @@ jobs:
       - name: Run the pipeline
         if: steps.sources.outputs.changed == 'true'
         run: |
-          set -x
           uv run --locked climate-diary quality
           uv run --locked climate-diary quality --source ghcnm
           uv run --locked climate-diary assign
@@ -152,14 +151,26 @@ jobs:
             echo "The live release has no projections."
           fi
 
+      # The version is the date of the newest source file. When a release already has it
+      # (a source changed again the same day), the set takes the next rerun number.
       - name: Publish the output set
         id: publish
         if: steps.sources.outputs.changed == 'true'
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
         run: |
           uv run --locked climate-diary publish ${VERSION:+--version "$VERSION"}
-          echo "version=$(ls data/publish)" >> "$GITHUB_OUTPUT"
+          version=$(ls data/publish)
+          taken() { gh release view "data-$1" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; }
+          if [ -z "$VERSION" ] && taken "$version"; then
+            n=1
+            while taken "$version.$n"; do n=$((n + 1)); done
+            rm -rf data/publish
+            uv run --locked climate-diary publish --version "$version.$n"
+            version="$version.$n"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Check for a drop from the live data
         if: steps.sources.outputs.changed == 'true'
@@ -194,15 +205,14 @@ jobs:
           key: data-cache-${{ hashFiles('pipeline/data/cache/**/*.json') }}
 
   publish:
-    name: Release and deploy
+    name: Publish the release
     needs: refresh
     # A run of another branch checks only: releases are tagged on main, and deploys go to it.
     if: needs.refresh.outputs.changed == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write # the release
-      actions: write # start the deploy
+      contents: write
     defaults:
       run:
         working-directory: pipeline
@@ -236,11 +246,29 @@ jobs:
           VERSION: ${{ needs.refresh.outputs.version }}
         run: uv run --locked climate-diary release "data/publish/$VERSION" --repo "$GITHUB_REPOSITORY"
 
-      # CI builds the site from this release and deploys it (docs/design/deploy.md).
-      - name: Deploy the site
+  # CI builds the site from the new release and deploys it (docs/design/deploy.md). This
+  # job waits for it, so a failed deploy fails this run and its email goes out.
+  deploy:
+    name: Deploy the site
+    needs: [refresh, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: write
+    steps:
+      - name: Run CI on main and wait for it
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.refresh.outputs.version }}
         run: |
+          since=$(date -u -d '-1 minute' +%Y-%m-%dT%H:%M:%SZ)
           gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main -f data_version="$VERSION"
-          echo "Published data-$VERSION; CI deploys it." >> "$GITHUB_STEP_SUMMARY"
+          run=""
+          for _ in $(seq 30); do
+            sleep 10
+            run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --event workflow_dispatch               --branch main --created ">=$since" --json databaseId --jq '.[0].databaseId // empty')
+            [ -n "$run" ] && break
+          done
+          if [ -z "$run" ]; then echo "::error::The CI run did not start"; exit 1; fi
+          echo "Deploying data-$VERSION: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" >> "$GITHUB_STEP_SUMMARY"
+          gh run watch "$run" --repo "$GITHUB_REPOSITORY" --exit-status --interval 30

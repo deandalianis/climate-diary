@@ -120,9 +120,9 @@ describe("the built site", () => {
     expect(page).toContain("not enough data");
     expect(page).toContain("In Greece the gap between the two is larger");
     expect(page).toContain('href="/country/grc/"');
-    expect(text("methodology")).toContain(
-      "already works out the smoothed line and temperature projections",
-    );
+    // The sample holds projections, so only the smoothed line is still to come.
+    expect(text("methodology")).toContain("already works out the smoothed line, but");
+    expect(text("methodology")).not.toContain("temperature projections");
   });
 
   it("has a page for every country and region of the set, and no other", () => {

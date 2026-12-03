@@ -8,7 +8,8 @@ with CORS `*` and no security headers (review F14, F27).
 
 ```mermaid
 flowchart LR
-  push["Push to main or<br/>pull request"] --> ci["CI job<br/>lint, tests, build"]
+  rel["GitHub release<br/>data-&lt;version&gt;"] --> ci
+  push["Push to main or<br/>pull request"] --> ci["CI job<br/>lint, tests,<br/>build, check"]
   ci -->|artifact web/dist| deploy["Deploy job<br/>wrangler pages deploy"]
   deploy -->|main| prod["climate-diary.pages.dev"]
   deploy -->|pull request| preview["&lt;branch&gt;.climate-diary.pages.dev<br/>noindex"]
@@ -48,13 +49,27 @@ flowchart LR
 
 ## Data
 
-No data release exists yet: the values that may only be used non-commercially are now
-split off into files of their own (CLIMATEDIARY-62), and the next release waits for Dean.
-Until then the deployed site is the made-up sample build with its "sample data"
-banner. Dean chose on 2026-12-03 to deploy it rather than wait, with every page marked
-`<meta name="robots" content="noindex">` while it shows the sample (`PageMeta.astro`,
-from `isSample`; [page metadata](seo.md)). Building from the release, linking to it and
-dropping the noindex is CLIMATEDIARY-69.
+Every site CI builds, for production and for previews alike, is built from the data
+release named in [`web/data-version.txt`](../../web/data-version.txt), never from the
+sample (CLIMATEDIARY-69; the sample was deployed, marked noindex, until the first
+release that could go out).
+
+- **In the CI job**, after the tests (which build from the sample on their own):
+  `npm run data` downloads the release ([site shell](site-shell.md), "The release"), the
+  build reads it through `DATA_DIR`, with the loader's checks (manifest checksums, schema
+  version, JSON Schema), and `scripts/check-release-build.mjs` looks at the pages written.
+  The deploy job gets the artifact only when all of that passed; it runs no project code,
+  so no install script or build step sees the Cloudflare secrets.
+- **The check** refuses a build where a page says it shows sample data, a page other than
+  the 404 page is `noindex`, a page does not link the release, the Data page links no
+  download of it, or two pages share a title or a description. So a push to `main` cannot
+  deploy a build from the sample.
+- **A new release.** The release is published first
+  ([published outputs](published-outputs.md), "The release"), then `data-version.txt` is
+  changed in a commit; its push deploys the new data.
+- **Schema changes.** A change to `pipeline/schema/` must leave the released set valid
+  (a new field is optional), or go in with a release that has the new shape: otherwise
+  the build fails and nothing is deployed.
 
 ## Headers
 

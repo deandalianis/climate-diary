@@ -2,12 +2,14 @@
 // (docs/design/country-pages.md, "Tests").
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { SAMPLE_DIR } from "../scripts/sample-set.mjs";
+import { releaseBuildProblems } from "../scripts/check-release-build.mjs";
+import { SAMPLE_DIR, sampleFiles, setBytes, writeSet } from "../scripts/sample-set.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const astro = join(root, "node_modules", "astro", "bin", "astro.mjs");
@@ -16,6 +18,8 @@ const cache = join(root, "node_modules", ".cache");
 mkdirSync(cache, { recursive: true });
 const out = mkdtempSync(join(cache, "build-test-"));
 const measuredOut = mkdtempSync(join(cache, "build-test-"));
+const releasedOut = mkdtempSync(join(cache, "build-test-"));
+const releasedSet = mkdtempSync(join(cache, "build-test-"));
 
 function html(path: string, dir = out): string {
   return readFileSync(join(dir, ...path.split("/"), "index.html"), "utf8");
@@ -38,7 +42,33 @@ function text(path: string): string {
     .replace(/\s+/g, " ");
 }
 
-/** Builds the site from the sample set with the given analytics settings. */
+/**
+ * The sample set under another source ID, so the site takes it for a released set
+ * (only the source `sample` marks the sample).
+ */
+async function writeReleasedSet(dir: string): Promise<void> {
+  const rename = (bytes: Buffer) =>
+    Buffer.from(bytes.toString("utf8").replaceAll('"sample"', '"gsoy"'), "utf8");
+  const files = Object.fromEntries(
+    Object.entries(setBytes(sampleFiles())).map(([path, bytes]) => [path, rename(bytes)]),
+  );
+  const manifest = JSON.parse(files["manifest.json"]!.toString("utf8")) as {
+    sources: { credit: string }[];
+    files: { path: string; bytes: number; sha256: string }[];
+  };
+  for (const source of manifest.sources) source.credit = "A source of the released set";
+  for (const file of manifest.files) {
+    const bytes = files[file.path]!;
+    file.bytes = bytes.length;
+    file.sha256 = createHash("sha256").update(bytes).digest("hex");
+  }
+  // The sample has no tables; a release lists them, and the loader reads none.
+  manifest.files.push({ ...manifest.files[0]!, path: "tables/country-series.parquet" });
+  files["manifest.json"] = Buffer.from(JSON.stringify(manifest), "utf8");
+  await writeSet(dir, files);
+}
+
+/** Builds the site from the sample set with the given settings. */
 async function build(outDir: string, settings: Record<string, string>): Promise<void> {
   // A fresh process, so the build is not the test run's own Vite; the sample, whatever
   // set the developer's DATA_DIR or .data/ names, and no analytics unless asked for.
@@ -60,17 +90,21 @@ async function build(outDir: string, settings: Record<string, string>): Promise<
   );
 }
 
-// One after the other: both builds use the caches under web/.
+// One after the other: the builds use the caches under web/.
 beforeAll(async () => {
   await build(out, {});
   await build(measuredOut, {
     PUBLIC_GA_MEASUREMENT_ID: "G-TEST123",
     PUBLIC_GOOGLE_SITE_VERIFICATION: "test-token",
   });
-}, 360_000);
+  await writeReleasedSet(releasedSet);
+  await build(releasedOut, { DATA_DIR: releasedSet });
+}, 540_000);
 
 afterAll(() => {
-  for (const dir of [out, measuredOut]) rmSync(dir, { recursive: true, force: true });
+  for (const dir of [out, measuredOut, releasedOut, releasedSet]) {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 describe("the built site", () => {
@@ -162,6 +196,29 @@ describe("the built site", () => {
       const external = [...requests.matchAll(/(?:src|<link[^>]+href)="(https?:[^"]*)"/g)];
       expect(external).toEqual([]);
     }
+  });
+});
+
+describe("a build from a released set", () => {
+  const version = () =>
+    (
+      JSON.parse(readFileSync(join(releasedSet, "manifest.json"), "utf8")) as {
+        data_version: string;
+      }
+    ).data_version;
+
+  it("is indexable, links its release and may be deployed", () => {
+    expect(releaseBuildProblems(releasedOut, version())).toEqual([]);
+    expect(html("data", releasedOut)).toContain(
+      `releases/download/data-${version()}/country-series.parquet`,
+    );
+  });
+
+  it("is told apart from the sample, which may not be deployed", () => {
+    const problems = releaseBuildProblems(out, version());
+    expect(problems).toContain("index.html is noindex");
+    expect(problems).toContain("index.html says it shows sample data");
+    expect(html("data")).not.toContain("/releases/");
   });
 });
 

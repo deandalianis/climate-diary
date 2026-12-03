@@ -9,6 +9,7 @@ charts (23) build on it and fill in the placeholders it leaves.
 
 ```mermaid
 flowchart LR
+  rel["GitHub release<br/>data-&lt;version&gt;"] -->|npm run data| env
   env["DATA_DIR<br/>(any output set)"] --> load
   local["web/.data/<br/>(a local pipeline run, not in Git)"] --> load
   sample["web/sample-data/<br/>(made-up sample, in Git)"] --> load
@@ -19,13 +20,18 @@ flowchart LR
 - **Which set.** The first of: `DATA_DIR`, a folder holding one output set (relative to
   `web/`); `web/.data/`, when it holds a set (a copy of a local pipeline run, ignored by
   Git); else `web/sample-data/`, the committed sample.
-- **No release for now.** The first release, `data-2026.12.02`, was taken down because it
-  held values that may only be used non-commercially (CLIMATEDIARY-52); CLIMATEDIARY-62 has
-  since put them in files of their own, and none is published until Dean releases one. So
-  the site does not download a release, and CI builds from the sample. The pages link to
-  no release either: the Data page lists the Parquet tables without download links. Downloading the release at build time and
-  linking to it come back with the deploy (CLIMATEDIARY-28), which must also refuse to
-  deploy the sample. The build logs which set it read.
+- **The release.** `web/data-version.txt` names the data version CI builds and deploys
+  the site from. `npm run data` (`scripts/fetch-data.mjs`) downloads the assets of the
+  GitHub release `data-<version>`: `manifest.json`, `site-data.zip` and
+  `site-data-restricted.zip` ([published outputs](published-outputs.md), "Restricted
+  values"). Each zip must hold exactly the JSON files the manifest puts in it, with their
+  size and SHA-256; the set is unpacked into `web/.data/release/`, which a build reads
+  only through `DATA_DIR=.data/release`. Nothing is downloaded by `npm run build` or
+  `npm run dev` themselves, so tests and a fresh checkout need no network.
+- **Links to the release.** On every page built from a set that is not the sample, the
+  footer's data version links to the release, and the Data page links it, its
+  `manifest.json` and each Parquet table. A local pipeline run shows the same links,
+  which lead nowhere until its version is released.
 - **The sample.** `scripts/sample-set.mjs` (`npm run sample`) writes `web/sample-data/`:
   a few countries, a region and three measurements, every value from a formula, shaped
   exactly as `pipeline/schema/` says and with a manifest that checksums it. It is not
@@ -120,3 +126,5 @@ map item wires them to its controls.
   query parameters above; the build reads `DATA_DIR`, `web/.data/` or the committed
   sample, and downloads no release until one exists again (Dean, after the first release
   was taken down).
+- 2026-12-03, CLIMATEDIARY-69: CI builds the site, previews included, from the release in
+  `web/data-version.txt`, and refuses to upload a build from anything else for the deploy.

@@ -1,0 +1,59 @@
+// Checks a site built from a data release, before it is deployed
+// (docs/design/deploy.md, "Data"): not the made-up sample, indexable apart from the 404
+// page, every page naming and linking the release of web/data-version.txt, and no title or
+// description shared between pages. Usage: node scripts/check-release-build.mjs [dist]
+import { readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { releaseVersion } from "./fetch-data.mjs";
+
+const REPOSITORY = "https://github.com/deandalianis/climate-diary";
+const NOT_FOUND = "404.html";
+
+/** What is wrong with the site in `dist` as a build of the release of `version`. */
+export function releaseBuildProblems(dist, version) {
+  const pages = readdirSync(dist, { recursive: true, encoding: "utf8" })
+    .map((path) => path.replaceAll("\\", "/"))
+    .filter((path) => path.endsWith(".html"))
+    .sort();
+  if (!pages.includes("index.html")) return [`${dist} holds no built site`];
+
+  const problems = [];
+  const release = `href="${REPOSITORY}/releases/tag/data-${version}"`;
+  const seen = { title: new Map(), description: new Map() };
+  for (const path of pages) {
+    const page = readFileSync(join(dist, path), "utf8");
+    if (page.includes("made-up sample data")) problems.push(`${path} says it shows sample data`);
+    if (!page.includes(release)) problems.push(`${path} does not link the release data-${version}`);
+    if (path === NOT_FOUND) continue;
+    if (/<meta name="robots" content="noindex"/.test(page)) problems.push(`${path} is noindex`);
+    const found = {
+      title: /<title>([^<]*)<\/title>/.exec(page)?.[1],
+      description: /<meta name="description" content="([^"]*)"/.exec(page)?.[1],
+    };
+    for (const [what, value] of Object.entries(found)) {
+      const first = seen[what].get(value);
+      if (!value) problems.push(`${path} has no ${what}`);
+      else if (first) problems.push(`${path} and ${first} share a ${what}`);
+      else seen[what].set(value, path);
+    }
+  }
+  const asset = `${REPOSITORY}/releases/download/data-${version}/manifest.json`;
+  if (!pages.includes("data/index.html")) problems.push("there is no Data page");
+  else if (!readFileSync(join(dist, "data/index.html"), "utf8").includes(asset)) {
+    problems.push("the Data page links no download of the release");
+  }
+  return problems;
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const dist = resolve(process.argv[2] ?? fileURLToPath(new URL("../dist", import.meta.url)));
+  const version = await releaseVersion();
+  const problems = releaseBuildProblems(dist, version);
+  for (const problem of problems.slice(0, 20)) console.error(problem);
+  if (problems.length > 0) {
+    console.error(`${problems.length} problems: this build must not be deployed`);
+    process.exit(1);
+  }
+  console.log(`The site in ${dist} is built from the release data-${version}`);
+}

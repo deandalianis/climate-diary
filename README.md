@@ -8,7 +8,8 @@ for anyone to read and check. A Python pipeline makes versioned data files; a st
 site shows what is in them and works out no climate number itself.
 
 **Being rebuilt.** The 2023 site is offline. The new one is deployed from `main` to
-<https://climate-diary.pages.dev>, for now with made-up sample data
+<https://climate-diary.pages.dev>, built from a published
+[data release](https://github.com/deandalianis/climate-diary/releases)
 ([how](docs/design/deploy.md)). With a Google Analytics ID set for the deploy, it counts
 visits only for visitors who accept; a fork or a local build has no analytics
 ([how](docs/design/analytics.md)).
@@ -47,8 +48,9 @@ npm ci
 npm run dev
 ```
 
-Open the address it prints. Without a pipeline run of your own, the site shows a small
-made-up sample and says so on every page ([how to use real data](web/README.md#data)).
+Open the address it prints. Without real data, the site shows a small made-up sample and
+says so on every page; [how to use real data](web/README.md#data), a release's or your
+own pipeline run's.
 
 ## Run the pipeline on a sample
 
@@ -89,7 +91,9 @@ the terms of the sources it is made from, which `manifest.json` states file by f
 release notes asset by asset; some may not be used commercially, and some not passed on
 ([how it is worked out](docs/design/published-outputs.md#licences)). Values from ECA&D and
 synoptic summaries of stations outside the United States are only in files marked
-restricted. Credits and terms are in [NOTICE.md](NOTICE.md). No data release is published at the moment.
+restricted. Credits and terms are in [NOTICE.md](NOTICE.md). The data is published as
+[releases](https://github.com/deandalianis/climate-diary/releases) named `data-<version>`;
+[`web/data-version.txt`](web/data-version.txt) names the one the site shows.
 
 ## Contributing
 

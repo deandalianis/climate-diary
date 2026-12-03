@@ -2,7 +2,7 @@
 import Base from "../layouts/Base.astro";
 import { anyRestricted, fileTerms } from "../lib/data/licences";
 import { dataSet, isSample } from "../lib/data/load";
-import { REPOSITORY } from "../lib/paths";
+import { REPOSITORY, releaseAssetUrl, releaseUrl } from "../lib/paths";
 import { dataMeta } from "../lib/seo";
 import { utcDay } from "../lib/years";
 
@@ -36,7 +36,7 @@ function size(bytes: number): string {
   <dl class="facts card">
     <div>
       <dt>Data version</dt>
-      <dd class="num">{version}</dd>
+      <dd class="num">{sample ? version : <a href={releaseUrl(version)}>{version}</a>}</dd>
     </div>
     <div>
       <dt>Published</dt>
@@ -112,8 +112,10 @@ function size(bytes: number): string {
   ) : (
     <>
       <p>
-        Full tables for analysis, as Parquet files. They will be downloadable from the data set's
-        release on GitHub once it is published.
+        Full tables for analysis, as Parquet files, from the release{" "}
+        <a href={releaseUrl(version)}>data-{version}</a>. Its{" "}
+        <a href={releaseAssetUrl(version, "manifest.json")}>manifest.json</a> gives the version,
+        licences and checksum of every file.
       </p>
       <div class="table-wrap">
         <table>
@@ -128,7 +130,11 @@ function size(bytes: number): string {
           <tbody>
             {tables.map((file) => (
               <tr>
-                <td>{file.path.split("/").at(-1) ?? file.path}</td>
+                <td>
+                  <a href={releaseAssetUrl(version, file.path.split("/").at(-1) ?? file.path)}>
+                    {file.path.split("/").at(-1) ?? file.path}
+                  </a>
+                </td>
                 <td class="num">{size(file.bytes)}</td>
                 <td>
                   {!termsOf(file).commercialUse && (

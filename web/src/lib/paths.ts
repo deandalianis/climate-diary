@@ -31,8 +31,18 @@ export function supportFilePath(dataVersion: string, measurement: string): strin
   return `/files/${dataVersion}/support/${measurement}.json`;
 }
 
-/** The GitHub repository of the code (and, later, of the data releases). */
+/** The GitHub repository the code and the data releases live in. */
 export const REPOSITORY = "https://github.com/deandalianis/climate-diary";
+
+/** The release page of a data version. */
+export function releaseUrl(dataVersion: string): string {
+  return `${REPOSITORY}/releases/tag/data-${dataVersion}`;
+}
+
+/** A release asset of a data version. */
+export function releaseAssetUrl(dataVersion: string, name: string): string {
+  return `${REPOSITORY}/releases/download/data-${dataVersion}/${name}`;
+}
 
 /** The navigation of the site shell, in order. */
 export const NAVIGATION: readonly { href: string; label: string }[] = [

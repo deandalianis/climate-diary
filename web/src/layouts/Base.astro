@@ -5,7 +5,7 @@ import Analytics from "../components/Analytics.astro";
 import PageMeta from "../components/PageMeta.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
 import { dataSet, isSample } from "../lib/data/load";
-import { NAVIGATION, PRIVACY_PATH, REPOSITORY, currentOf } from "../lib/paths";
+import { NAVIGATION, PRIVACY_PATH, REPOSITORY, currentOf, releaseUrl } from "../lib/paths";
 import { SITE_NAME, type PageText } from "../lib/seo";
 import { GA_MEASUREMENT_ID, SITE_VERIFICATION } from "../lib/settings";
 import { utcDay } from "../lib/years";
@@ -79,7 +79,15 @@ const pathname = Astro.url.pathname;
         <section aria-labelledby="footer-data">
           <h2 id="footer-data">Data</h2>
           <p>
-            Data version <span class="num">{manifest.data_version}</span>, published{" "}
+            Data version{" "}
+            {sample ? (
+              <span class="num">{manifest.data_version}</span>
+            ) : (
+              <a class="num" href={releaseUrl(manifest.data_version)}>
+                {manifest.data_version}
+              </a>
+            )}
+            , published{" "}
             <time datetime={manifest.generated_at}>{utcDay(manifest.generated_at)}</time> (UTC).{" "}
             <a href="/data/">Sources, licences and downloads</a>.
           </p>

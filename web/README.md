@@ -18,6 +18,7 @@ npm run lint      # lint with ESLint
 npm run build     # type check (astro check), then build to dist/
 npm run types     # regenerate src/lib/data/schema.ts after a change in ../pipeline/schema/
 npm run sample    # regenerate the made-up sample set in sample-data/
+npm run data      # download the data release of data-version.txt into .data/release/
 npm run boundaries  # regenerate the map's boundary file from a local pipeline run
 ```
 
@@ -28,7 +29,8 @@ The site is built from one published output set
 only what it holds. It takes the first of:
 
 - `DATA_DIR`, a folder holding a set (relative to `web/`), for example
-  `DATA_DIR=../pipeline/data/publish/2026.12.02 npm run build`;
+  `DATA_DIR=.data/release npm run build` after `npm run data`, or a local pipeline run in
+  `../pipeline/data/publish/<version>`;
 - `.data/`, a copy of a local pipeline run (ignored by Git);
 - `sample-data/`, a small made-up set in Git, so a fresh checkout and CI build without
   real data. Every page built from it says it shows sample data.
@@ -65,8 +67,9 @@ described in [../docs/design/seo.md](../docs/design/seo.md). The site's address 
 
 ## Deploy
 
-CI deploys every push to `main` to <https://climate-diary.pages.dev> (Cloudflare Pages)
-and every pull request from this repository to a preview. The response headers (HSTS,
+CI builds the site from the data release named in `data-version.txt` and deploys every
+push to `main` to <https://climate-diary.pages.dev> (Cloudflare Pages) and every pull
+request from this repository to a preview. The response headers (HSTS,
 caching and the rest) are in `deploy/_headers`; the CSP is built by
 `contentSecurityPolicy()` in `scripts/security-headers.mjs`. The build writes both to
 `dist/_headers`, with the hashes of the inline scripts, and stops if a page has an inline

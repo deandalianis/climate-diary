@@ -71,15 +71,27 @@ jobs:
       - name: Run tests
         run: python tools/run_tests.py
 
+      # The site is built from the data release web/data-version.txt names, never from
+      # the sample (docs/design/deploy.md, "Data").
+      - name: Download the data release
+        run: npm run data
+        working-directory: web
+
       - name: Type check and build web
         run: npm run build
         working-directory: web
         # Analytics and search-console tags are for production only: unset on pull
         # requests and in forks (docs/design/analytics.md).
         env:
+          DATA_DIR: .data/release
           PUBLIC_GA_MEASUREMENT_ID: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.PUBLIC_GA_MEASUREMENT_ID || '' }}
           PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.PUBLIC_GOOGLE_SITE_VERIFICATION || '' }}
           PUBLIC_BING_SITE_VERIFICATION: ${{ github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.PUBLIC_BING_SITE_VERIFICATION || '' }}
+
+      # Nothing is uploaded for the deploy unless this passes.
+      - name: Check the built site
+        run: node scripts/check-release-build.mjs
+        working-directory: web
 
       # Kept for the deploy job; a day is enough.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

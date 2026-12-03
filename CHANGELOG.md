@@ -10,6 +10,9 @@ data pipeline.
 
 ### Added
 
+- The site is built from the published data release and is open to search engines;
+  its footer and Data page link the release and its tables
+  ([how](docs/design/deploy.md#data)).
 - ERA5 anomalies, decades, normals and trends in the
   [published outputs](docs/design/published-outputs.md): as the headline series where the
   stations give none, as a comparison line elsewhere, with the countries where the two

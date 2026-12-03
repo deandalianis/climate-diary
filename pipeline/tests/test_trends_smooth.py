@@ -109,6 +109,14 @@ def test_at_an_end_the_window_still_covers_twenty_years(spike: int, counts: bool
     assert (last != 0.0) is counts
 
 
+@pytest.mark.parametrize(("spike", "counts"), [(1982, True), (1981, False)])
+def test_near_an_end_the_window_reaches_further_inwards(spike: int, counts: bool) -> None:
+    # 1995 is 5 years from the end, so the window reaches 19 - 5 = 14 years.
+    values = {year: float(year == spike) for year in range(1951, 2001)}
+
+    assert (by_year(smoothed(rows(values)))[1995] != 0.0) is counts
+
+
 def test_an_end_by_hand() -> None:
     # Span 4, years 0, 0, 3: at the first year the half-width is 3, the weights 1,
     # (26/27)^3 and (19/27)^3; the weighted line through the points is evaluated there.

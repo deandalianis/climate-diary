@@ -159,9 +159,9 @@ the methodology left open (2026-12-03):
 
 - **Span: 20 calendar years**, not a number of shown years. h is 10, so 10 years either
   side. Within 9 years of the line's first or last year, h grows by the years missing on
-  that side, up to 19 at the end itself, so that the window still covers 20 years. On a
-  series without gaps this is LOWESS with the nearest 20 points; a gap never stretches the
-  window.
+  that side, up to 19 at the end itself, so that the window still covers 20 years (on a line
+  shorter than that, a year near both ends takes the larger of the two). On a series without
+  gaps this is LOWESS with the nearest 20 points; a gap never stretches the window.
 - **Gaps:** up to **5 years** not shown are bridged. A longer gap ends the line, and each
   line is smoothed from its own years only, its ends being ends as above. A stretch with
   **under 10 shown years** gets no line.

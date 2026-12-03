@@ -116,11 +116,14 @@ sequenceDiagram
   when it is already the outlined one, closes the phone's sheet, shows its card with
   focus on the card's link, says the card's words in the live region and writes
   `country=<code>` to the URL. The card waits in the middle of the view while the globe
-  flies, then keeps to the country as a tapped card does. It takes clicks, and a mouse
-  moving over other countries on its way to it does not take it away: it gives way when
-  the mouse rests half a second on another country, on a click on the sea or in space, a
-  tap elsewhere, or keyboard use of the map. A region, a country without a shape, and any
-  choice while the map is not drawn or a message covers it, open the place's page.
+  flies, then keeps to the country as a tapped card does (it stays put when a cut-short
+  flight leaves the country out of sight). It takes clicks, and while the focus is on its
+  link the mouse moving over other countries leaves it alone, so the way to the link can
+  cross them; it stays through a change of measurement too. Once the focus has left it
+  (Tab, a click or tap on the map) the mouse names countries again; a click on the sea or
+  in space, a tap elsewhere, or keyboard use of the map puts it away. A region, a country
+  without a shape, and any choice while the map is not drawn, loads another measurement
+  or is covered by a message, open the place's page.
 - **Click** (of a mouse) opens the country's page (`/country/<code>/`), from the `iso3` of the
   feature; no reverse-geocoding service is called (F13). Only codes the set lists get a
   link and a pointer cursor.

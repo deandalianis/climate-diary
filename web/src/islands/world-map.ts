@@ -52,8 +52,6 @@ const WIDE = "(min-width: 64rem)";
 const TURN_SPEED = 360 / 120_000;
 /** How long the flight to a linked country takes. */
 const FLIGHT_MS = 1200;
-/** How long a mouse rests on another country before a found country's card gives way. */
-const REST_MS = 500;
 /** Past this zoom the globe has turned into the flat map; the countries need no more. */
 const MAX_ZOOM = 7;
 /**
@@ -430,12 +428,10 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   // The country a country page linked with or Find a country chose (`country` in the URL),
   // kept outlined.
   let pointed: string | null = null;
-  // Set while a found country's card stays against a mouse passing over other countries,
-  // as the way to its link crosses them.
+  // Set while a found country's card holds the focus on its link: the mouse passing over
+  // other countries on its way there leaves it alone.
   let held = false;
-  let resting: ReturnType<typeof setTimeout> | undefined;
   const release = () => {
-    clearTimeout(resting);
     held = false;
   };
   let request = 0;
@@ -585,20 +581,13 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     const found = onEarth(event.point) ? event.features?.[0]?.id : undefined;
     const code = typeof found === "string" ? found : null;
     map.getCanvas().style.cursor = code && hasPage(code) ? "pointer" : "";
-    // A found country's card gives way only to a mouse that rests on another country.
-    if (held && !card.box.hidden) {
-      clearTimeout(resting);
-      const { point } = event;
-      if (code && code !== hovered) resting = setTimeout(() => name(code, point), REST_MS);
-      return;
-    }
+    if (held && !card.box.hidden) return;
     if (!code) return hideCard();
     name(code, event.point);
   });
   map.on("mouseleave", "no-data", () => {
     if (touching) return;
     if (!held) return hideCard();
-    clearTimeout(resting);
     map.getCanvas().style.cursor = "";
   });
   // A click opens the country's page. A first tap only shows its card and outlines it, as
@@ -607,7 +596,8 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     const code = countryAt(event.point);
     if (!touching) {
       if (code && hasPage(code)) location.assign(countryPath(code));
-      else if (held) hideCard();
+      // A click on the sea or in space puts a found country's card away, as a tap does.
+      else if (tapped || held) hideCard();
       return;
     }
     release();
@@ -634,7 +624,8 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       point.x <= container.clientWidth &&
       point.y <= container.clientHeight;
     if (inside) showCard(hovered, point, true);
-    else hideCard();
+    // A card holding the focus stays, rather than let the focus fall to the page.
+    else if (!held) hideCard();
   });
 
   // Keyboard: arrows turn the globe (or pan the flat map), + and - zoom; the country under
@@ -692,6 +683,10 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   };
   canvas.addEventListener("blur", leaves);
   card.box.addEventListener("focusout", leaves);
+  // Once the focus has left a found country's card, the mouse names countries again.
+  card.box.addEventListener("focusout", (event) => {
+    if (!card.box.contains(event.relatedTarget as Node | null)) release();
+  });
   map.on("moveend", () => {
     if (document.activeElement === canvas && canvas.matches(":focus-visible")) select();
   });
@@ -727,10 +722,16 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
         // A later call has already moved on; it draws its own state.
         if (ticket !== request) return;
         map.removeFeatureState({ source: SOURCE });
-        release();
-        hovered = selected = null;
-        tapped = null;
-        card.box.hidden = true;
+        // A found country's card stays through the change, with the focus on its link.
+        const kept = held ? hovered : null;
+        hovered = kept;
+        selected = null;
+        if (kept) {
+          setState(kept, { hover: true });
+        } else {
+          tapped = null;
+          card.box.hidden = true;
+        }
         files = loaded;
       }
       const rescaled = changed || next.view !== state?.view;
@@ -784,14 +785,27 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       hover(code);
       held = true;
       // The card waits in the middle of the view, where the country is coming to.
-      showCard(code, centrePoint(), true);
+      const waiting = centrePoint();
+      showCard(code, waiting, true);
       live.textContent = describe(code);
       card.open.focus();
-      // Once there, it keeps to the country, as a tapped card does.
+      // Once there, it keeps to the country, as a tapped card does. A flight cut short
+      // (by zooming, say) may leave the country out of sight: the card then stays put.
       const arrive = () => {
-        if (!held || hovered !== code || card.box.hidden) return;
+        if (hovered !== code || card.box.hidden) return;
+        const point = map.project(place);
+        const seen = map.unproject(point);
+        const inView =
+          point.x >= 0 &&
+          point.y >= 0 &&
+          point.x <= container.clientWidth &&
+          point.y <= container.clientHeight &&
+          Math.abs(seen.lng - place.lng) < 0.01 &&
+          Math.abs(seen.lat - place.lat) < 0.01;
+        if (!inView) return;
         tapped = place;
-        showCard(code, map.project(place), true);
+        // Where it waited, give or take rounding: moved, it could change sides.
+        if (Math.hypot(point.x - waiting.x, point.y - waiting.y) > 2) showCard(code, point, true);
       };
       if (map.isMoving()) map.once("moveend", arrive);
       else arrive();

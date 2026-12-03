@@ -876,11 +876,13 @@ const sample = isSample(data.manifest);
     });
 
     // Find a country in the header turns the globe to the choice (docs/design/world-map.md,
-    // "A searched country"). While the map is not drawn, or a message covers it, and for a
-    // place it has no shape for, the search opens the place's page as everywhere else.
+    // "A searched country"). While the map is not drawn, loads another measurement or a
+    // message covers it, and for a place it has no shape for, the search opens the place's
+    // page as everywhere else.
     document.addEventListener(FIND_COUNTRY_EVENT, (event) => {
       const { code } = event.detail;
-      if (!map || canvasBox?.inert || !map.find(code)) return;
+      const busy = slow !== undefined || canvasBox?.inert === true;
+      if (!map || busy || !map.find(code)) return;
       event.preventDefault();
       // The card, not the open sheet, is what was asked for.
       openSheet(false);

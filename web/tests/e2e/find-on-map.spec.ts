@@ -1,10 +1,25 @@
 // Find a country on the home page (docs/design/world-map.md, "A searched country"): the globe
 // takes the choice over, turns to the country and shows its card, on a desktop and a phone.
 import type { Page } from "@playwright/test";
-import { expect, ICELAND, mapCanvas, openMap, position, test, tooltip, tooltipText } from "./site";
+import {
+  expect,
+  ICELAND,
+  mapCanvas,
+  openControls,
+  openMap,
+  position,
+  test,
+  tooltip,
+  tooltipText,
+} from "./site";
 
-const box = (page: Page) => page.getByRole("combobox", { name: "Find a country" });
+/** Places on the globe around Iceland, once it has been turned to. */
+const GREENLAND = { lon: -42, lat: 72 };
+const SEA = { lon: -30, lat: 58 };
+
+const box = (page: Page) => page.locator("[data-finder] [role=combobox]");
 const button = (page: Page) => tooltip(page).getByRole("link", { name: "Open Iceland's diary" });
+const cardName = (page: Page) => page.locator("[data-card-name]");
 
 /** Chooses the first result for a text: with the keyboard, or tapped on a touch screen. */
 async function find(page: Page, text: string, hasTouch: boolean): Promise<void> {
@@ -15,22 +30,45 @@ async function find(page: Page, text: string, hasTouch: boolean): Promise<void> 
   else await box(page).press("Enter");
 }
 
-/** How far Iceland is from the middle of the map's width; null where it cannot be seen. */
+/** How far Iceland is from the middle of the map's width. */
 async function offCentre(page: Page): Promise<number> {
   const at = await position(page, ICELAND);
   const width = (await mapCanvas(page).boundingBox())!.width;
   return Math.abs(at.x - width / 2);
 }
 
+/** Where the card is placed, without the short rise it shows up with. */
+async function placed(page: Page): Promise<{ x: number; y: number }> {
+  const transform = await tooltip(page).evaluate((card) => (card as HTMLElement).style.transform);
+  const [x, y] = (transform.match(/-?[\d.]+/g) ?? []).map(Number);
+  if (x === undefined || y === undefined) throw new Error(`The card is not placed: ${transform}`);
+  return { x, y };
+}
+
+/** Moves the mouse to a place, which must lie on the map itself, not on a panel over it. */
+async function mouseTo(page: Page, place: { lon: number; lat: number }): Promise<void> {
+  const at = await position(page, place);
+  const frame = (await mapCanvas(page).boundingBox())!;
+  const [x, y] = [frame.x + at.x, frame.y + at.y];
+  const onMap = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.tagName, [x, y]);
+  expect(onMap, `${place.lon}, ${place.lat} is on the map`).toBe("CANVAS");
+  await page.mouse.move(x, y, { steps: 5 });
+}
+
 test("the globe turns to a found country and offers its page", async ({ page, hasTouch }) => {
   await openMap(page);
+  // On a phone the open sheet gives way to the card.
+  await openControls(page);
   const before = await offCentre(page);
   await find(page, "icel", hasTouch);
 
   await expect(page).toHaveURL((url) => url.pathname === "/" && url.search === "?country=isl");
   await expect(tooltipText(page)).toContainText("Iceland,");
+  await expect(page.locator("[data-map-live]")).toContainText("Iceland, 2025:");
   await expect(button(page)).toBeFocused();
-  await expect(page.locator("#find-input, [data-finder] [role=combobox]")).toHaveValue("");
+  await expect(box(page)).toHaveValue("");
+  if (hasTouch)
+    await expect(page.locator("[data-sheet-handle]")).toHaveAttribute("aria-expanded", "false");
   // The country's middle, not the point asked about, comes to the centre.
   const found = await offCentre(page);
   expect(found).toBeLessThan(before / 3);
@@ -48,18 +86,39 @@ test("the globe turns to a found country and offers its page", async ({ page, ha
   await expect(page).toHaveURL(/\/country\/isl\/$/);
 });
 
-test("a mouse crosses the map to the found country's button", async ({ page, hasTouch }) => {
+test("the mouse crosses other countries to the found country's button", async ({
+  page,
+  hasTouch,
+}) => {
   test.skip(hasTouch, "there is no mouse on a phone");
   await openMap(page);
-  await page.getByRole("combobox", { name: "Find a country" }).click();
-  await box(page).fill("icel");
-  await page.getByRole("listbox").getByRole("option").first().click();
-  await expect(button(page)).toBeVisible();
-  // From the far corner, over other countries and the sea, in small steps.
-  await page.mouse.move(1100, 650);
+  await find(page, "icel", hasTouch);
+  await expect(button(page)).toBeFocused();
+
+  // While its link has the focus, the card stays, however long the mouse rests elsewhere.
+  await mouseTo(page, GREENLAND);
+  await page.waitForTimeout(700);
+  await expect(cardName(page)).toHaveText("Iceland");
+  await expect(button(page)).toBeFocused();
+  // A click on the sea puts it away.
+  await mouseTo(page, SEA);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(tooltip(page)).toBeHidden();
+
+  // Once the focus has moved on, the mouse names countries again: Greenland is one.
+  await find(page, "icel", hasTouch);
+  await expect(button(page)).toBeFocused();
+  await page.keyboard.press("Tab");
+  await mouseTo(page, GREENLAND);
+  await expect(cardName(page)).toHaveText("GRL");
+
+  // From Greenland, over the sea, to the button.
+  await find(page, "icel", hasTouch);
+  await expect(cardName(page)).toHaveText("Iceland");
   const target = (await button(page).boundingBox())!;
   await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 15 });
-  await expect(tooltipText(page)).toContainText("Iceland,");
+  await expect(cardName(page)).toHaveText("Iceland");
   await button(page).click();
   await expect(page).toHaveURL(/\/country\/isl\/$/);
 });
@@ -68,6 +127,17 @@ test("a choice the map cannot show opens its page", async ({ page, hasTouch }) =
   await openMap(page);
   await find(page, "world", hasTouch);
   await expect(page).toHaveURL(/\/country\/wld\/$/);
+
+  // Nor while it loads another measurement.
+  await page.route("**/map/precipitation.total.json", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    await route.continue();
+  });
+  await openMap(page);
+  await openControls(page);
+  await page.locator("[data-map-controls] [name=m]").selectOption("precipitation.total");
+  await find(page, "icel", hasTouch);
+  await expect(page).toHaveURL(/\/country\/isl\/$/);
 });
 
 test("without a drawn map a found country opens its page", async ({ page, hasTouch }) => {
@@ -76,4 +146,28 @@ test("without a drawn map a found country opens its page", async ({ page, hasTou
   await expect(page.locator("[data-map-status]")).toContainText("needs WebGL");
   await find(page, "icel", hasTouch);
   await expect(page).toHaveURL(/\/country\/isl\/$/);
+});
+
+test.describe("with motion", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("the globe flies to a found country, and the card waits for it", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(hasTouch, "the card has its own place on a phone");
+    await openMap(page);
+    await find(page, "icel", hasTouch);
+    await expect(button(page)).toBeFocused();
+    const waiting = await placed(page);
+    // The flight takes time: Iceland is not there yet.
+    expect(await offCentre(page)).toBeGreaterThan(20);
+    await expect.poll(() => offCentre(page), { timeout: 10_000 }).toBeLessThan(2);
+    await page.waitForTimeout(300);
+    // Landed, the card is where it waited, on the same side of the country.
+    const landed = await placed(page);
+    expect(Math.abs(landed.x - waiting.x)).toBeLessThan(4);
+    expect(Math.abs(landed.y - waiting.y)).toBeLessThan(4);
+    await expect(button(page)).toBeFocused();
+  });
 });

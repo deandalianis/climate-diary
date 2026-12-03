@@ -5,9 +5,11 @@ Thanks for helping. By taking part you agree to follow the
 
 ## How work is planned
 
-Work is planned in [GitHub issues](https://github.com/deandalianis/climate-diary/issues).
-Before starting anything bigger than a small fix, open an issue or comment on an
-existing one, so the approach can be agreed first. Design decisions are written in
+Bug reports, data problems and ideas are welcome as
+[GitHub issues](https://github.com/deandalianis/climate-diary/issues). Accepted ones
+are copied into the maintainer's planning tracker, and the issue is updated when the
+work lands. Before starting anything bigger than a small fix, open an issue or comment
+on an existing one, so the approach can be agreed first. Design decisions are written in
 [`docs/design/`](docs/design/architecture.md) before they are built.
 
 The 2023 stack (`diary/`, `diary_api/`, `gsoy_importer/`, `grafana/`, `nginx/`) will

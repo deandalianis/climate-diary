@@ -21,6 +21,18 @@ describe("source credits on the About page", () => {
     expect(new Set(credited).size).toBe(credited.length);
   });
 
+  it("link every set of terms the pipeline gives its files", () => {
+    const licences = JSON.parse(
+      readFileSync(join(pipeline, "publish", "licences.json"), "utf8"),
+    ) as Record<string, { url: string }>;
+    const links = [...SOURCE_CREDITS, ...SUPPLIER_CREDITS].flatMap((credit) =>
+      credit.links.map((link) => link.href),
+    );
+    expect(links).toEqual(
+      expect.arrayContaining(Object.values(licences).map((licence) => licence.url)),
+    );
+  });
+
   it("link the licence wherever the terms are CC BY 4.0", () => {
     const licensed = [...SOURCE_CREDITS, ...SUPPLIER_CREDITS].filter((credit) =>
       credit.terms.includes("CC BY 4.0"),

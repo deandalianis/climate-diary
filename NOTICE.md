@@ -120,7 +120,8 @@ Earth Admin 0 countries with changes, described in
 The new site's map is drawn with [MapLibre GL JS](https://maplibre.org/), which is under
 the [BSD 3-Clause licence](https://github.com/maplibre/maplibre-gl-js/blob/main/LICENSE.txt);
 its licence banner ships in the built map worker. It loads no map tiles or fonts from other
-sites.
+sites. The site's About page lists it and the packages it depends on, each with its licence
+text.
 
 ## Logo and icon of the 2023 site
 

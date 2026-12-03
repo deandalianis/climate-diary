@@ -2,6 +2,8 @@
 // itself). The wording follows NOTICE.md and docs/research/station-source-terms.md; the
 // Data page shows what the manifest of the set in use says. No climate values here.
 
+import published from "../../../pipeline/src/climate_diary/publish/sources.json";
+
 export interface Link {
   label: string;
   href: string;
@@ -32,8 +34,7 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
     use: "Yearly values of weather stations.",
     credit:
       "NOAA National Centers for Environmental Information (NCEI). Country values, charts and trends are calculated by Climate Diary; they are not NOAA products, and NOAA does not endorse this site.",
-    terms:
-      "NCEI states no licence and asks for credit and a citation. Some of the values inside carry their suppliers' own terms (below).",
+    terms: `${published.gsoy.licence}.`,
     citation:
       "Lawrimore, J., Ray, R., Applequist, S., Korzeniewski, B. & Menne, M. J. (2016). Global Summary of the Year (GSOY), Version 1. NOAA National Centers for Environmental Information.",
     links: [{ label: "doi:10.7289/jwpf-y430", href: "https://doi.org/10.7289/jwpf-y430" }],
@@ -43,11 +44,16 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
     name: "Global Historical Climatology Network Monthly (GHCN-Monthly), version 4, adjusted",
     use: "Homogenised monthly mean temperature of weather stations.",
     credit: "NOAA National Centers for Environmental Information (NCEI).",
-    terms:
-      "NCEI states no licence and asks for a citation. Some of the values inside carry their suppliers' own terms (below).",
+    terms: `${published.ghcnm.licence}.`,
     citation:
       "Menne, M. J., Gleason, B. E., Lawrimore, J., Rennie, J. & Williams, C. N. (2017). Global Historical Climatology Network - Monthly Temperature, mean temperature, adjusted (QCF), version 4. NOAA National Centers for Environmental Information.",
-    links: [{ label: "doi:10.7289/V5XW4GTH", href: "https://doi.org/10.7289/V5XW4GTH" }],
+    links: [
+      { label: "doi:10.7289/V5XW4GTH", href: "https://doi.org/10.7289/V5XW4GTH" },
+      {
+        label: "GHCN-Monthly source flags",
+        href: "https://www.ncei.noaa.gov/pub/data/ghcn/v4/ghcnm-flags.txt",
+      },
+    ],
   },
   {
     id: "cckp_era5",
@@ -127,7 +133,10 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
     use: "Country shapes: which country a station is in, the weighting of the grids, and the map.",
     credit: "Made with Natural Earth.",
     terms: "Public domain.",
-    links: [{ label: "Natural Earth", href: "https://www.naturalearthdata.com/" }],
+    links: [
+      { label: "Natural Earth", href: "https://www.naturalearthdata.com/" },
+      { label: "Terms of use", href: "https://www.naturalearthdata.com/about/terms-of-use/" },
+    ],
   },
 ];
 
@@ -144,7 +153,8 @@ export const SUPPLIER_CREDITS: readonly { name: string; terms: string; links: Li
   },
   {
     name: "Synoptic summaries of stations outside the United States",
-    terms: "NOAA NCEI restricts their reuse, and that of products made from them.",
+    terms:
+      "Not for commercial use. NOAA NCEI says that they, and products derived from them, are not to be passed on to other users.",
     links: [
       {
         label: "NCEI readme",

@@ -79,10 +79,12 @@ const file = (path: string) => `${REPOSITORY}/blob/main/${path}`;
       NOAA's two station collections merge values from many suppliers. ECA&amp;D allows its values
       for non-commercial research and education only, and NOAA's notice on synoptic summaries from
       outside the United States says that they, and products derived from them, are not to be passed
-      on to others. Read the terms before reusing a country value or trend that rests on either. The
-      list here follows the source codes of GSOY; those of GHCN-Monthly have been read only in part.
-      The <a href={file("docs/research/station-source-terms.md")}>station source research</a> says
-      what was read of each supplier's terms.
+      on to others. The list here follows the source codes of GSOY. Most of GHCN-Monthly's own
+      collections have not been checked yet, so nothing made from GHCN-Monthly is offered for
+      commercial use until they are. The <a href="/data/">data page</a> marks each file that may not
+      be used commercially, and the{" "}
+      <a href={file("docs/research/station-source-terms.md")}>station source research</a> says what
+      was read of each supplier's terms.
     </p>
     {SUPPLIER_CREDITS.map((supplier) => (
       <section class="credit">
@@ -118,7 +120,7 @@ const file = (path: string) => `${REPOSITORY}/blob/main/${path}`;
     {libraries.map((library) => (
       <details class="library">
         <summary>
-          {library.name} {library.version} ({library.licence})
+          {library.name} {library.version} ({library.licence.replace(/^\((.*)\)$/, "$1")})
         </summary>
         <pre>{library.text}</pre>
       </details>

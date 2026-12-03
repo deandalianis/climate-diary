@@ -46,9 +46,10 @@ is committed; `npm run boundaries` rewrites it from `../pipeline/data/out/bounda
 ## Credits and method numbers
 
 The About page credits every source from `src/lib/credits.ts` (a test fails when the
-pipeline gains a source without one) and every runtime dependency in `package.json` with
-its own licence text, as well as everything those depend on; a library that reaches
-the browser therefore belongs in `dependencies`, not `devDependencies`. The Methodology page takes the method's numbers from the pipeline's
+pipeline gains a source or a licence the page does not cover) and every runtime
+dependency in `package.json` with its own licence text, as well as everything those
+depend on; a library that reaches the browser therefore belongs in `dependencies`, not
+`devDependencies`. The Methodology page takes the method's numbers from the pipeline's
 method files.
 
 ## Deploy

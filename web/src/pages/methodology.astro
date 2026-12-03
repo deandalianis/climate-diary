@@ -1,20 +1,287 @@
 ---
+// The method in plain words, from docs/design/methodology.md. The method's own numbers are
+// read from the pipeline's method files, so this page cannot drift from what it computes.
+// No climate value is written here.
+import aggregate from "../../../pipeline/src/climate_diary/aggregate/method.json";
+import trends from "../../../pipeline/src/climate_diary/trends/method.json";
 import Base from "../layouts/Base.astro";
 import { REPOSITORY } from "../lib/paths";
+
+const doc = (path: string) => `${REPOSITORY}/blob/main/docs/${path}`;
+const base = `${aggregate.base_period.first}–${aggregate.base_period.last}`;
+const early = trends.normals[0];
+if (!early) throw new Error("trends/method.json lists no normal periods");
+const percent = (share: number) => `${Math.round(share * 100)} %`;
+const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
 ---
 
 <Base
   title="Methodology"
-  description="How Climate Diary turns station records into country values and trends."
+  description="How Climate Diary turns weather records into country values and trends, and where the numbers are weak."
 >
   <div class="prose">
     <h1>Methodology</h1>
     <p class="lead">
-      How station records become one value per country and year, and when a year is shown.
+      How weather records become one value per country and year, when a year is shown, and where the
+      numbers are weak.
     </p>
-    <p class="placeholder">
-      This page will carry the methodology in plain words. Until then, the full method is in
-      <a href={`${REPOSITORY}/blob/main/docs/design/methodology.md`}>docs/design/methodology.md</a>.
+    <p>
+      This page is the short version. The full method, with the tests behind each choice, is in{" "}
+      <a href={doc("design/methodology.md")}>the methodology note</a>.
+    </p>
+
+    <h2 id="sources">Where the data comes from</h2>
+    <ul>
+      <li>
+        <strong>Weather stations, mean temperature:</strong> NOAA's Global Historical Climatology
+        Network Monthly (GHCN-Monthly), version 4, in its adjusted form: NOAA corrects stations for
+        moves, new instruments and changed observing times. A station's year counts only when all
+        twelve months have a value.
+      </li>
+      <li>
+        <strong>Weather stations, everything else:</strong> NOAA's Global Summary of the Year
+        (GSOY): maximum and minimum temperature, extremes, rain and snow, day counts and degree
+        days. GSOY is quality checked but not adjusted for changes at the stations.
+      </li>
+      <li>
+        <strong>ERA5 reanalysis</strong> (Copernicus, through the World Bank): a reconstruction of
+        past weather made by a weather model fed with observations, for mean temperature in every
+        country. It is not a measurement.
+      </li>
+      <li>
+        <strong>Atmospheric carbon dioxide</strong> from the NOAA Global Monitoring Laboratory and{" "}
+        <strong>sea ice extent</strong> from the National Snow and Ice Data Center. These are global
+        or polar series, not country values.
+      </li>
+      <li>
+        <strong>Country shapes</strong> from Natural Earth. A station belongs to the country whose
+        shape holds its coordinates, or else to the nearest one.
+      </li>
+    </ul>
+    <p>
+      The <a href="/about/">About page</a> credits every source and states its terms; the{" "}
+      <a href="/data/">data page</a> says which version of the data this site was built from.
+    </p>
+
+    <h2 id="station-years">Which station values count</h2>
+    <p>
+      GSOY gives a yearly value only when no month of the year is missing, but it lets a month be
+      missing up to five days. So yearly totals and day counts can be a little low where a station
+      has gaps, and the data does not say by how much. They are used as published.
+    </p>
+    <p>
+      Values that cannot be right are dropped, such as a year with no rain at all at a station that
+      is normally wet. Some precipitation values taken from weather messages are dropped too, as
+      GSOY itself advises caution with them. The{" "}
+      <a href={doc("design/quality-rules.md")}>quality rules</a> list every limit.
+    </p>
+
+    <h2 id="anomalies">Normals and anomalies</h2>
+    <p>
+      Stations stand in warm valleys and on cold hills, and they open and close. Averaging their raw
+      values would make a country seem warmer or colder just because the list of stations changed.
+      So each station is compared with itself: its <strong>anomaly</strong> is the difference
+      between a year and the station's <strong>normal</strong>, its usual value. For rain and the
+      wettest day it is the year as a share of the normal, so that a wet and a dry station weigh the
+      same.
+    </p>
+    <p>
+      Results are shown against {base}, the standard period of the World Meteorological
+      Organization. This is the <strong>baseline</strong>: an anomaly of zero, or 100 % of normal
+      for rain, means the same as that period.
+    </p>
+    <p>
+      A station does not need to cover the baseline. The pipeline estimates all station normals of a
+      country together, from the years the stations share, and then moves the whole series so that
+      the country's baseline mean is zero. A station needs at least {aggregate.record_min_years}{" "}
+      years of values to take part. After a gap of {aggregate.gap_split_years} years or more it is
+      treated as a new station, because a long gap often means something changed.
+    </p>
+
+    <h2 id="countries">How a country's value is made</h2>
+    <ol>
+      <li>
+        The country is cut into grid boxes of {aggregate.box_degrees}° by {aggregate.box_degrees}°
+        (about 280 km across at the equator).
+      </li>
+      <li>In each box, the anomalies of the stations in it are averaged.</li>
+      <li>
+        The boxes are averaged, each weighted by how much of the country's area it covers. A box
+        with many stations counts no more than a box with one, so a crowded city region cannot speak
+        for the whole country.
+      </li>
+      <li>
+        The value in degrees or millimetres is the country's normal for the baseline combined with
+        the anomaly.
+      </li>
+    </ol>
+
+    <h2 id="coverage">When a year is shown</h2>
+    <p>A country's year is shown only when both of these hold:</p>
+    <ul>
+      <li>
+        stations report in at least {percent(aggregate.coverage_min_share)} of the grid boxes in
+        which the country ever had one;
+      </li>
+      <li>
+        at least {aggregate.min_stations} stations report, or {aggregate.min_stations_small_country}{" "}
+        for a country of at most {smallCountry} km².
+      </li>
+    </ul>
+    <p>
+      A year that fails is a gap. Nothing is guessed to fill it, neither from other years nor from
+      neighbouring countries. A series also needs {aggregate.baseline_min_years} years of the
+      baseline that pass, and a country needs 30 shown years for its station series to be shown at
+      all.
+    </p>
+    <p>
+      With each year the data records how many stations and grid boxes stand behind it, and, where
+      more than one station reports, an <strong>uncertainty band</strong>: the{" "}
+      {percent(aggregate.bootstrap.interval)} range of the country value when the stations are drawn
+      again at random, {aggregate.bootstrap.resamples} times. It shows how much the value depends on
+      which stations happen to report. It does not cover changes at the stations themselves.
+    </p>
+
+    <h2 id="trends">Decades and trends</h2>
+    <ul>
+      <li>
+        A <strong>decade's value</strong> is the mean of its shown years, given when at least{" "}
+        {trends.decade.min_shown} of its {trends.decade.years} years are shown.
+      </li>
+      <li>
+        A <strong>trend</strong> is the straight line that fits the shown years best (least
+        squares), as a change per decade, with a {percent(trends.trend.interval)} confidence
+        interval that is widened because one warm year tends to follow another.
+      </li>
+      <li>
+        Trends are given since {trends.trend.since}, the same window for every country, and over the
+        whole record. A trend needs shown years in the first and the last decade of its window, at
+        least {percent(trends.trend.min_share)} of its years and at least {trends.trend.min_years}{" "}
+        years. Otherwise there is not enough data, and no number is given.
+      </li>
+      <li>
+        The <strong>change between two normals</strong> is the difference between the means of{" "}
+        {base} and {early.first}–{early.last}, when both have at least {trends.normal_min_shown}{" "}
+        shown years.
+      </li>
+      <li>
+        If a trend's interval includes zero, the right reading is that there is no clear trend.
+      </li>
+      <li>
+        A second estimate that is less swayed by unusual years (the Theil–Sen slope) goes into the
+        downloadable tables, as a check.
+      </li>
+      <li>
+        The pipeline looks for no turning points and fits no bending curves: on short or patchy
+        records those changed with every new year of data. It also computes a smoothed line over{" "}
+        {trends.smooth.span} years, only as a guide for the eye.
+      </li>
+    </ul>
+
+    <h2 id="two-sources">Stations, ERA5 and which one you see</h2>
+    <ul>
+      <li>
+        For mean temperature the adjusted GHCN-Monthly stations come first, and GSOY is the line to
+        compare with. Where only GSOY has enough years, the country takes GSOY, and the data says
+        why.
+      </li>
+      <li>
+        For every other measurement the GSOY stations come first; no other source on this site
+        covers them.
+      </li>
+      <li>
+        Where a country's stations give no series of at least 30 shown years against the baseline,
+        ERA5 stands in for mean temperature, under its own name. Elsewhere ERA5 is a second line
+        beside the stations. It never fills a gap in the station series, and no trend mixes the two.
+      </li>
+      <li>
+        Only anomalies are compared. ERA5 averages the whole area of a country, while stations stand
+        where people live and measure, often lower and nearer the coast.
+      </li>
+    </ul>
+    <p>
+      ERA5 follows the stations closely where there are many stations that report steadily, and
+      differs more where they are few or change. The method was also tested against Berkeley Earth,
+      an independent analysis whose licence does not allow its values to be shown here: the two
+      agreed well where stations are many and stable, and less where the station network changed.
+      The figures are in{" "}
+      <a href={doc("design/methodology.md#mean-temperature-from-era5")}>the methodology note</a>.
+    </p>
+
+    <h2 id="measurements">How each measurement is read</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Measurement</th>
+            <th scope="col">How to read it</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Mean, maximum and minimum temperature</td>
+            <td>
+              Anomaly in °C. In GSOY the mean is halfway between the average daily high and the
+              average daily low, not an average over all hours.
+            </td>
+          </tr>
+          <tr>
+            <td>Highest and lowest temperature of the year</td>
+            <td>
+              Anomaly of each station's yearly extreme, averaged over the country. It is not the
+              country's record, which would rise just by adding stations.
+            </td>
+          </tr>
+          <tr>
+            <td>Precipitation and wettest day</td>
+            <td>Percent of normal.</td>
+          </tr>
+          <tr>
+            <td>Days above or below a threshold</td>
+            <td>
+              Days per year. The thresholds are United States ones (such as 90 °F, 32.2 °C), not the
+              international climate indices. Where a threshold is never reached, it does not apply.
+            </td>
+          </tr>
+          <tr>
+            <td>Heating and cooling degree days</td>
+            <td>
+              How far and how long temperatures were below or above 18.3 °C. In the northern
+              hemisphere a heating year runs from July to June.
+            </td>
+          </tr>
+          <tr>
+            <td>Snowfall</td>
+            <td>Station values only: too few stations record it to stand for a country.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="limits">Known limits</h2>
+    <ul>
+      <li>
+        Except for mean temperature from GHCN-Monthly, station records are not adjusted for moves,
+        new instruments or changed observing times. Such changes can bend a trend.
+      </li>
+      <li>No adjustment is made for the extra warmth of cities.</li>
+      <li>Where there are few stations, there are gaps, wide bands or no series.</li>
+      <li>
+        Yearly totals and counts can be low where a station missed days, and an extreme can fall on
+        a missed day.
+      </li>
+      <li>
+        Many suppliers feed NOAA's collections, and the terms of some do not allow commercial use.
+        See <a href="/about/#suppliers">the suppliers</a>.
+      </li>
+    </ul>
+
+    <h2 id="coming">Computed, but not yet in the published data</h2>
+    <p>
+      The pipeline already works out ERA5 anomalies and trends, the smoothed line and temperature
+      projections (from the CMIP6 climate models, under five scenarios of future emissions), but the
+      data this site reads does not carry them yet, nor ERA5 as a second line beside the stations.
+      Projections are model results about the future, not observations.
     </p>
   </div>
 </Base>

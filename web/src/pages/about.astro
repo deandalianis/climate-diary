@@ -1,27 +1,157 @@
 ---
 import Base from "../layouts/Base.astro";
+import { SOURCE_CREDITS, SUPPLIER_CREDITS, UNSETTLED_SUPPLIERS } from "../lib/credits";
 import { REPOSITORY } from "../lib/paths";
+import { shippedLibraries } from "../lib/software";
+
+const libraries = shippedLibraries();
+const file = (path: string) => `${REPOSITORY}/blob/main/${path}`;
 ---
 
-<Base title="About" description="What Climate Diary is and where its numbers come from.">
+<Base
+  title="About"
+  description="What Climate Diary is, who makes it, how to contribute and whose data it uses."
+>
   <div class="prose">
     <h1>About Climate Diary</h1>
     <p class="lead">
-      Climate Diary turns public climate records into maps, charts and trends for every country, for
-      anyone to read.
+      Climate Diary turns public climate records into yearly values and trends for countries, for
+      anyone to read and check.
     </p>
     <p>
-      Its numbers come from weather stations around the world, collected by NOAA's National Centers
-      for Environmental Information, and from a few series of their own: atmospheric CO2, sea ice
-      and a reanalysis of the climate. A pipeline turns them into one yearly value per country and
-      measurement, compares each year with the country's 1991–2020 normal and fits trends. The site
-      only shows what that pipeline published; the
-      <a href="/methodology/">methodology</a> says how, and the <a href="/data/">data page</a> lists
-      the sources and the files to download.
+      Its country values come from weather station records and from a reanalysis, a reconstruction
+      of past weather made by a weather model fed with observations. It also reads global
+      atmospheric carbon dioxide and sea ice extent. A program, the pipeline, turns these into
+      yearly series. The site shows only what the pipeline wrote; it works out no climate number
+      itself. The <a href="/methodology/">methodology</a> says how the numbers are made and where
+      they are weak, and the <a href="/data/">data page</a> says which data this site was built
+      from.
     </p>
+
+    <h2>Who makes it, and why</h2>
     <p>
-      The project is open source under the MIT licence. Code, issues and data releases are on
-      <a href={REPOSITORY}>GitHub</a>.
+      Climate Diary was started in 2023 by Dean Dalianis as an open-source project, to make public
+      climate records easy to look at. It is being rebuilt so that every value can be traced back to
+      its source file and to the code that made it. It is not a product of any of the organisations
+      whose data it uses, and none of them endorses it.
     </p>
+
+    <h2>Check it and contribute</h2>
+    <p>
+      The code, the method and the notes behind each decision are on <a href={REPOSITORY}>GitHub</a>
+      . If a number looks wrong, or something is unclear, please{" "}
+      <a href={`${REPOSITORY}/issues`}>open an issue</a>. Before changing code, read the{" "}
+      <a href={file("CONTRIBUTING.md")}>contributing guide</a> and the{" "}
+      <a href={file("CODE_OF_CONDUCT.md")}>code of conduct</a>. Security problems go through the{" "}
+      <a href={file("SECURITY.md")}>security policy</a>.
+    </p>
+
+    <h2>Data sources and credits</h2>
+    <p>
+      The code is under the MIT licence. The data is not: each source keeps its own terms, and some
+      values may not be used commercially. Check the terms before you reuse anything.
+    </p>
+    {SOURCE_CREDITS.map((source) => (
+      <section class="credit">
+        <h3 id={source.id}>{source.name}</h3>
+        <p>{source.use}</p>
+        <p>{source.credit}</p>
+        <p>
+          <strong>Terms:</strong> {source.terms}
+        </p>
+        {source.citation && (
+          <p>
+            <strong>Cite:</strong> {source.citation}
+          </p>
+        )}
+        <ul class="links">
+          {source.links.map((link) => (
+            <li>
+              <a href={link.href}>{link.label}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    <h2 id="suppliers">Suppliers of station values</h2>
+    <p>
+      NOAA's two station collections merge values from many suppliers. A country value or trend that
+      rests on ECA&amp;D values, or on synoptic summaries from outside the United States, should be
+      treated as for non-commercial use only. The{" "}
+      <a href={file("docs/research/station-source-terms.md")}>station source research</a> lists
+      every supplier and what was read of its terms.
+    </p>
+    {SUPPLIER_CREDITS.map((supplier) => (
+      <section class="credit">
+        <h3>{supplier.name}</h3>
+        <p>{supplier.terms}</p>
+        <ul class="links">
+          {supplier.links.map((link) => (
+            <li>
+              <a href={link.href}>{link.label}</a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+    <p>
+      No terms of their own were found for the following suppliers. Their values are used on NOAA's
+      statement that there are no restrictions on its collection of daily station data.
+    </p>
+    <ul>
+      {UNSETTLED_SUPPLIERS.map((name) => (
+        <li>{name}</li>
+      ))}
+    </ul>
+
+    <h2>Software</h2>
+    <p>
+      The site is built with <a href="https://astro.build">Astro</a>, and the pipeline is written in
+      Python.{" "}
+      {libraries.length === 0
+        ? "The pages load no third-party library in your browser."
+        : "These libraries run in your browser, under their own licences:"}
+    </p>
+    {libraries.map((library) => (
+      <details class="library">
+        <summary>
+          {library.name} {library.version} ({library.licence})
+        </summary>
+        <pre>{library.text}</pre>
+      </details>
+    ))}
   </div>
 </Base>
+
+<style>
+  .credit {
+    border-top: 1px solid var(--border);
+    margin-top: 1.25rem;
+    overflow-wrap: anywhere;
+  }
+
+  .credit h3 {
+    font-size: 1.05rem;
+    margin: 1rem 0 0.5rem;
+  }
+
+  .credit p {
+    margin: 0.4rem 0;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    list-style: none;
+    margin: 0.4rem 0 0;
+    padding: 0;
+  }
+
+  .library pre {
+    font-size: 0.75rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+</style>

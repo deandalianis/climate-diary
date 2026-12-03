@@ -1,0 +1,99 @@
+---
+// The fact tiles under a country page's top (docs/design/country-pages.md, "The top"),
+// each only where the set has its value.
+import type { FactTile } from "../lib/country";
+
+interface Props {
+  tiles: FactTile[];
+}
+
+const { tiles } = Astro.props;
+---
+
+{tiles.length > 0 && (
+  <dl class="tiles">
+    {tiles.map((tile) => (
+      <div class:list={["tile", `tile-${tile.id}`]}>
+        <dt class="label">{tile.label}</dt>
+        <dd class:list={["figure", tile.tone && `tone-${tile.tone}`]}>
+          {tile.figure}
+          {tile.unit && <span class="unit"> {tile.unit}</span>}
+        </dd>
+        {tile.note && <dd class="note">{tile.note}</dd>}
+      </div>
+    ))}
+  </dl>
+)}
+
+<style>
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--step-3);
+    margin: 0;
+  }
+
+  .tile {
+    padding: var(--step-4);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+  }
+
+  .tile-trend {
+    grid-column: 1 / -1;
+  }
+
+  dt {
+    color: var(--muted);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .figure {
+    margin-top: var(--step-2);
+    white-space: nowrap;
+  }
+
+  /* Two years and a dash are wider than one number: smaller where tiles are narrow. */
+  .tile-years .figure {
+    font-size: min(var(--type-figure), 6.5vw);
+  }
+
+  .unit {
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .tone-rise {
+    color: var(--warm);
+  }
+
+  .tone-fall {
+    color: var(--cool);
+  }
+
+  .note {
+    margin-top: var(--step-2);
+    color: var(--muted);
+    font-size: var(--type-small);
+    line-height: 1.5;
+  }
+
+  @media (min-width: 64rem) {
+    .tiles {
+      grid-template-columns: minmax(0, 2fr) repeat(3, minmax(min-content, 1fr));
+    }
+
+    .tile {
+      padding: var(--step-4) var(--step-5);
+    }
+
+    .tile-trend {
+      grid-column: auto;
+    }
+  }
+</style>

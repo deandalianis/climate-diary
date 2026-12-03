@@ -106,7 +106,14 @@ export interface ChartModel {
    * yet (CLIMATEDIARY-81): always `null`.
    */
   smooth: null;
+  /** Every line of the text summary. */
   summary: string[];
+  /**
+   * The line of the summary the chart is about, shown under it: the trend, else the latest
+   * decade, else the highest and lowest year, else what is drawn. The rest of the summary
+   * goes into "How this is made".
+   */
+  finding: string;
   table: {
     columns: { value: string; anomaly: string | null; band: boolean; stations: boolean };
     comparisons: string[];
@@ -320,10 +327,14 @@ export function chartModel(
         `${lastDecade.last_year}: ${shownY(y)}${since}.`,
     );
   }
+  let finding = summary.at(-1)!;
   if (entry.trends.length > 0) {
-    summary.push(
-      trendText(entry, measurement, isTemperature(id) ? ["warmed", "cooled"] : ["rose", "fell"]),
+    finding = trendText(
+      entry,
+      measurement,
+      isTemperature(id) ? ["warmed", "cooled"] : ["rose", "fell"],
     );
+    summary.push(finding);
   }
   const covered = landShareNote(entry);
   if (covered) summary.push(covered);
@@ -353,6 +364,7 @@ export function chartModel(
     trend,
     smooth: null,
     summary,
+    finding,
     table: {
       columns: {
         value: "Value",

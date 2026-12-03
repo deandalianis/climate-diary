@@ -63,6 +63,11 @@ export function stripesPath(code: string, format: "svg" | "png"): string {
   return `/stripes/${countrySlug(code)}.${format}`;
 }
 
+/** The locator globe of a country page (docs/design/country-pages.md, "The top"). */
+export function locatorPath(code: string): string {
+  return `/locator/${countrySlug(code)}.svg`;
+}
+
 /** The GitHub repository the code and the data releases live in. */
 export const REPOSITORY = "https://github.com/deandalianis/climate-diary";
 

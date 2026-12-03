@@ -4,7 +4,7 @@
 // never run into each other. Drawn at build time; src/styles/chart.css colours it.
 import * as Plot from "@observablehq/plot";
 import type { Bar, Observed, ProjectionsModel } from "../projections";
-import { document, markup, SIZES, tickLabel, type Size } from "./render";
+import { document, markup, tickLabel, type Size } from "./render";
 
 const MARGIN = { top: 28, right: 8, left: 44 } as const;
 
@@ -45,10 +45,19 @@ function axis(observed: Observed | null, periods: number, size: Size): Axis {
   return { domain: [first - 0.5, start + column * periods], columns, column, yearTicks };
 }
 
+/**
+ * The projections chart's two drawings. It spans the page's column, not one of two, so
+ * its wide drawing is wider than a country chart's.
+ */
+export const PROJECTION_SIZES = {
+  wide: { width: 760, height: 300 },
+  narrow: { width: 380, height: 260 },
+} as const satisfies Record<Size, { width: number; height: number }>;
+
 /** The chart at one size, as SVG markup. */
 export function drawProjections(model: ProjectionsModel, size: Size): string {
   const { observed, scenarios, periods } = model;
-  const { width, height } = SIZES[size];
+  const { width, height } = PROJECTION_SIZES[size];
   const { domain, columns, column, yearTicks } = axis(observed, periods.length, size);
   const marks: Plot.Markish[] = [Plot.ruleY([0], { className: "c-base" })];
   if (observed) {

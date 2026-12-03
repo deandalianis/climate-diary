@@ -3,7 +3,10 @@
 // (docs/design/country-charts.md).
 import type { GetStaticPaths } from "astro";
 import CountryChart from "../../components/CountryChart.astro";
+import CountryHero from "../../components/CountryHero.astro";
+import FactTiles from "../../components/FactTiles.astro";
 import Projections from "../../components/Projections.astro";
+import SectionBar from "../../components/SectionBar.astro";
 import WarmingStripes from "../../components/WarmingStripes.astro";
 import Base from "../../layouts/Base.astro";
 import { countryCharts } from "../../lib/charts/page";
@@ -14,7 +17,7 @@ import { countryDownload } from "../../lib/downloads";
 import { STATUS_LABELS } from "../../lib/data/site";
 import { countryLd } from "../../lib/jsonld";
 import { countryImage } from "../../lib/og";
-import { COUNTRIES_PATH, DATA_PATH, countrySlug } from "../../lib/paths";
+import { DATA_PATH, countrySlug } from "../../lib/paths";
 import { projectionsModel } from "../../lib/projections";
 import { countryMeta, siteUrl } from "../../lib/seo";
 import { stripesPage } from "../../lib/stripes/model";
@@ -27,8 +30,9 @@ export const getStaticPaths = (() =>
 
 const { code } = Astro.props;
 const page = countryPage(dataSet(), code);
-const { name, stations, years, temperature, latest, notShown } = page;
+const { name, stations, temperature, latest, notShown } = page;
 const stripes = stripesPage(dataSet(), code);
+const shownStripes = stripes && "stripes" in stripes ? stripes.stripes : null;
 const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
 // The CSV of the series shown here, under the terms of its series file.
 const download = countryDownload(dataSet(), code);
@@ -38,6 +42,19 @@ const csv = download && {
   ...fileTerms(dataSet().manifest)(download.file),
 };
 const projections = projectionsModel(dataSet(), code);
+// The trend sentence stands in words where no tile gives the trend.
+const trendInTiles = page.facts.some((f) => f.id === "trend");
+// Every source of the series shown, once.
+const sources = [...new Set(latest.map((row) => row.source))];
+// The bar lists the sections in page order.
+const sections = [
+  stripes && { id: "stripes", label: "Warming stripes" },
+  page.hasData && { id: "latest", label: "Latest values" },
+  ...chartGroups.map((g) => ({ id: `charts-${g.id}`, label: g.name })),
+  projections && { id: "projections", label: "Projections" },
+  notShown.length > 0 && { id: "not-shown", label: "Not shown" },
+  (csv || sources.length > 0) && { id: "sources", label: "Sources" },
+].filter((s): s is { id: string; label: string } => Boolean(s));
 ---
 
 <Base
@@ -45,37 +62,64 @@ const projections = projectionsModel(dataSet(), code);
   image={countryImage(dataSet(), code)}
   structuredData={countryLd(dataSet(), siteUrl(Astro.site), page)}
 >
-  <p class="crumbs">
-    <a href={COUNTRIES_PATH}>Countries</a> / <span class="num">{code}</span>
-  </p>
-  <h1>{name}</h1>
+  <CountryHero slot="top" page={page} stripes={shownStripes} />
 
-  <dl class="facts card">
-    <div>
-      <dt>Years covered</dt>
-      <dd class="num">{years ? `${years.first}–${years.last}` : "None yet"}</dd>
-    </div>
-    {stations !== null && (
-      <div>
-        <dt>Weather stations</dt>
-        <dd class="num">{stations}</dd>
+  <section class="glance" aria-label="At a glance">
+    <FactTiles tiles={page.facts} />
+
+    {page.hasData && (
+      <div class="notes">
+        {temperature && !trendInTiles && <p class="trend">{temperature.sentence}</p>}
+        {temperature && !trendInTiles && temperature.change && <p>{temperature.change}</p>}
+        {temperature?.differs && (
+          <div class="differs">
+            <p>
+              The weather stations and the ERA5 reanalysis differ on the trend since 1971: the gap
+              is larger than their two 95 % margins of error added together.
+            </p>
+            <ul>
+              {temperature.differs.trends.map((s) => (
+                <li>
+                  {s.source}: <span class="num">{s.trend}</span>
+                </li>
+              ))}
+            </ul>
+            {temperature.differs.unequalYears && (
+              <p>The two were compared over the same years, those of the weather stations.</p>
+            )}
+          </div>
+        )}
+        {temperature?.note && <p class="muted">{temperature.note}</p>}
+        {temperature?.stationRecords && (
+          <div class="records muted">
+            <p>{temperature.stationRecords.text}</p>
+            {temperature.stationRecords.reasons.length > 0 && (
+              <>
+                <p>Why station years are left out:</p>
+                <ul>
+                  {temperature.stationRecords.reasons.map((r) => (
+                    <li>
+                      {r.reason}: <span class="num">{r.years}</span>{" "}
+                      {r.years === 1 ? "year" : "years"}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
+        {!temperature && page.kind === "country" && (
+          <p>
+            {page.temperatureMissing === "not_applicable"
+              ? "Mean temperature: not applicable here."
+              : `Not enough data for a mean temperature series of ${name}.`}
+          </p>
+        )}
       </div>
     )}
-    {page.kind === "region" && (
-      <div>
-        <dt>Kind</dt>
-        <dd>Region with series of its own</dd>
-      </div>
-    )}
-  </dl>
+  </section>
 
-  {page.mapHref && (
-    <p>
-      <a class="map-link" href={page.mapHref}>
-        Show {name} on the map →
-      </a>
-    </p>
-  )}
+  <SectionBar sections={sections} />
 
   {!page.hasData ? (
     <section class="card empty" aria-labelledby="no-data">
@@ -95,154 +139,79 @@ const projections = projectionsModel(dataSet(), code);
     </section>
   ) : (
     <>
-      {temperature && (
-        <section class="card headline" aria-labelledby="temperature">
-          <h2 id="temperature">
-            {temperature.name} <span class="source">{temperature.source}</span>
-          </h2>
-          <p class="trend">{temperature.sentence}</p>
-          {temperature.differs && (
-            <div class="differs">
-              <p>
-                The weather stations and the ERA5 reanalysis differ on the trend since 1971: the gap
-                is larger than their two 95 % margins of error added together.
-              </p>
-              <ul>
-                {temperature.differs.trends.map((s) => (
-                  <li>
-                    {s.source}: <span class="num">{s.trend}</span>
-                  </li>
-                ))}
-              </ul>
-              {temperature.differs.unequalYears && (
-                <p>The two were compared over the same years, those of the weather stations.</p>
-              )}
-            </div>
-          )}
-          {temperature.change && <p>{temperature.change}</p>}
-          {temperature.note && <p class="muted">{temperature.note}</p>}
-          {temperature.stationRecords && (
-            <div class="records muted">
-              <p>{temperature.stationRecords.text}</p>
-              {temperature.stationRecords.reasons.length > 0 && (
-                <>
-                  <p>Why station years are left out:</p>
-                  <ul>
-                    {temperature.stationRecords.reasons.map((r) => (
-                      <li>
-                        {r.reason}: <span class="num">{r.years}</span>{" "}
-                        {r.years === 1 ? "year" : "years"}
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
-          )}
-        </section>
-      )}
-      {!temperature && page.kind === "country" && (
-        <section class="card headline" aria-labelledby="temperature">
-          <h2 id="temperature">Mean temperature</h2>
-          <p>
-            {page.temperatureMissing === "not_applicable"
-              ? "Not applicable here."
-              : `Not enough data for a mean temperature series of ${name}.`}
-          </p>
-        </section>
-      )}
-
       {stripes && <WarmingStripes page={stripes} />}
 
-      <h2 id="latest">Latest values</h2>
-      <div class="table-wrap">
-        <table aria-labelledby="latest">
-          <thead>
-            <tr>
-              <th scope="col">Measurement</th>
-              <th scope="col">Year</th>
-              <th scope="col">Value</th>
-              <th scope="col">Against 1991–2020</th>
-              <th scope="col">Stations that year</th>
-              <th scope="col">Source</th>
-            </tr>
-          </thead>
-          <tbody>
-            {latest.map((row) => (
+      <section id="latest" aria-labelledby="latest-heading">
+        <h2 id="latest-heading">Latest values</h2>
+        <div class="table-wrap">
+          <table aria-labelledby="latest-heading">
+            <thead>
               <tr>
-                <th scope="row">{row.name}</th>
-                <td class="num">{row.year}</td>
-                <td class="num value">{row.value}</td>
-                <td class="num value">{row.anomaly ?? "–"}</td>
-                <td class="num">{row.stations ?? "–"}</td>
-                <td class="muted from">{row.source}</td>
+                <th scope="col">Measurement</th>
+                <th scope="col">Year</th>
+                <th scope="col">Value</th>
+                <th scope="col">Against 1991–2020</th>
+                <th scope="col">Stations that year</th>
+                <th scope="col">Source</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {latest.map((row) => (
+                <tr>
+                  <th scope="row">{row.name}</th>
+                  <td class="num">{row.year}</td>
+                  <td class="num value">{row.value}</td>
+                  <td class="num value">{row.anomaly ?? "–"}</td>
+                  <td class="num">{row.stations ?? "–"}</td>
+                  <td class="muted from">{row.source}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
-      {page.notes.degreeDays && (
-        <p class="muted note">
-          Degree days are summed over NOAA's heating and cooling years and named by the year they
-          end in: in the northern hemisphere a heating year runs from July to June, in the southern
-          hemisphere a cooling year does.
-        </p>
-      )}
-      {page.notes.dayCounts && (
-        <p class="muted note">
-          Day counts use the thresholds of the United States; they are not the international ETCCDI
-          indices.
-        </p>
-      )}
+        {page.notes.degreeDays && (
+          <p class="muted note">
+            Degree days are summed over NOAA's heating and cooling years and named by the year they
+            end in: in the northern hemisphere a heating year runs from July to June, in the
+            southern hemisphere a cooling year does.
+          </p>
+        )}
+        {page.notes.dayCounts && (
+          <p class="muted note">
+            Day counts use the thresholds of the United States; they are not the international
+            ETCCDI indices.
+          </p>
+        )}
+      </section>
 
       <section id="charts" aria-labelledby="charts-heading">
-        <h2 id="charts-heading">Charts</h2>
-        {chartGroups.length > 1 && (
-          <nav class="chart-groups" aria-label="Chart groups">
-            {chartGroups.map((g) => (
-              <a href={`#charts-${g.id}`}>{g.name}</a>
-            ))}
-          </nav>
-        )}
+        <h2 id="charts-heading" class="visually-hidden">
+          Charts
+        </h2>
         {chartGroups.map((g) => (
-          <section aria-labelledby={`charts-${g.id}`}>
-            <h3 id={`charts-${g.id}`}>{g.name}</h3>
-            {g.charts.map((model) => (
-              <CountryChart model={model} />
-            ))}
+          <section id={`charts-${g.id}`} aria-labelledby={`charts-${g.id}-heading`}>
+            <h3 id={`charts-${g.id}-heading`}>{g.name}</h3>
+            <div class="chart-grid">
+              {g.charts.map((model) => (
+                <CountryChart model={model} />
+              ))}
+            </div>
           </section>
         ))}
       </section>
     </>
   )}
 
-  {csv && (
-    <p class="download">
-      <a href={csv.path}>Download these series as CSV</a>
-      {!csv.commercialUse && <strong class="flag"> Not for commercial use.</strong>}
-      {csv.restricted && (
-        <span class="terms">
-          {" "}
-          It holds restricted values, from <a href="/about/#suppliers">suppliers</a> whose terms
-          forbid commercial use, under those terms.
-        </span>
-      )}{" "}
-      <a class="muted" href={`${DATA_PATH}#country-csv`}>
-        Columns and licences
-      </a>
-    </p>
-  )}
-
   {projections && <Projections model={projections} />}
 
   {notShown.length > 0 && (
-    <>
-      <h2 id="not-shown">Not shown</h2>
+    <section id="not-shown" aria-labelledby="not-shown-heading">
+      <h2 id="not-shown-heading">Not shown</h2>
       <p class="muted">
         A country series needs a 1991–2020 baseline and at least 30 years with enough stations.
       </p>
-      <ul class="not-shown" aria-labelledby="not-shown">
+      <ul class="not-shown" aria-labelledby="not-shown-heading">
         {notShown.map((row) => (
           <li>
             <span>{row.name}</span>
@@ -259,79 +228,76 @@ const projections = projectionsModel(dataSet(), code);
           </li>
         ))}
       </ul>
-    </>
+    </section>
+  )}
+
+  {(csv || sources.length > 0) && (
+    <section id="sources" aria-labelledby="sources-heading">
+      <h2 id="sources-heading">Sources</h2>
+      {sources.length > 0 && (
+        <ul class="sources">
+          {sources.map((source) => (
+            <li>{source}</li>
+          ))}
+        </ul>
+      )}
+      {csv && (
+        <p class="download">
+          <a href={csv.path}>Download these series as CSV</a>
+          {!csv.commercialUse && <strong class="flag"> Not for commercial use.</strong>}
+          {csv.restricted && (
+            <span class="terms">
+              {" "}
+              It holds restricted values, from <a href="/about/#suppliers">suppliers</a> whose terms
+              forbid commercial use, under those terms.
+            </span>
+          )}{" "}
+          <a class="muted" href={`${DATA_PATH}#country-csv`}>
+            Columns and licences
+          </a>
+        </p>
+      )}
+    </section>
   )}
 </Base>
 
 <style>
-  .crumbs {
-    margin: 0 0 0.5rem;
-    color: var(--muted);
-    font-size: 0.9rem;
+  /* Sections, the components' too, land under the sticky header and section bar. */
+  :global(main section[id]) {
+    scroll-margin-top: calc(var(--header) + 4rem);
   }
 
-  .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem 3rem;
-    margin: 0 0 1rem;
+  .glance {
+    margin-top: var(--step-2);
   }
 
-  .facts dt {
-    font-size: 0.8rem;
+  .notes {
+    max-width: 46rem;
+    margin-top: var(--step-4);
+    font-size: 0.9375rem;
+  }
+
+  .notes p {
+    margin: 0 0 var(--step-2);
+  }
+
+  .notes ul {
+    margin: 0 0 var(--step-2);
+    padding-left: 1.25rem;
+  }
+
+  .notes .trend {
+    font-size: 1.125rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--muted);
-  }
-
-  .facts dd {
-    margin: 0.2rem 0 0;
-    font-size: 1.35rem;
-    font-weight: 600;
-  }
-
-  .map-link {
-    font-weight: 600;
+    line-height: 1.4;
   }
 
   .card h2 {
     margin-top: 0;
   }
 
-  .headline {
-    margin-top: 1.5rem;
-    border-left: 4px solid var(--accent);
-  }
-
-  .headline .source {
-    display: block;
-    margin-top: 0.25rem;
-    font-size: 0.85rem;
-    font-weight: 400;
-    letter-spacing: 0;
-    color: var(--muted);
-  }
-
-  .headline p {
-    margin: 0.5rem 0 0;
-    max-width: 46rem;
-  }
-
-  .headline ul {
-    margin: 0.35rem 0 0;
-    padding-left: 1.25rem;
-    max-width: 46rem;
-  }
-
-  .headline .trend {
-    font-size: 1.3rem;
-    font-weight: 600;
-    line-height: 1.4;
-  }
-
   .empty {
-    margin-top: 1.5rem;
+    margin-top: var(--step-5);
   }
 
   .empty p {
@@ -359,21 +325,34 @@ const projections = projectionsModel(dataSet(), code);
     font-size: 0.85rem;
   }
 
-  .chart-groups {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.25rem;
-    margin: 0 0 1rem;
-    font-weight: 600;
+  /* A group's heading reads as a section's, under the hidden "Charts". */
+  #charts h3 {
+    margin: 2.5rem 0 0.75rem;
+    font-size: var(--type-h2);
+    font-weight: 800;
   }
 
-  #charts h3 {
-    margin: 2rem 0 0.75rem;
-    font-size: 1.2rem;
+  /* The charts of a group: one column, two from 1024 px. */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 1.25rem;
+    align-items: start;
+  }
+
+  @media (min-width: 64rem) {
+    .chart-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .sources {
+    margin: 0;
+    padding-left: 1.25rem;
   }
 
   .download {
-    margin: 2rem 0 0;
+    margin: var(--step-4) 0 0;
     font-weight: 600;
   }
 
@@ -395,7 +374,6 @@ const projections = projectionsModel(dataSet(), code);
     list-style: none;
     margin: 0;
     padding: 0;
-    max-width: 46rem;
   }
 
   .not-shown li {
@@ -405,5 +383,13 @@ const projections = projectionsModel(dataSet(), code);
     gap: 0.25rem 1rem;
     padding: 0.35rem 0;
     border-bottom: 1px solid var(--border);
+    break-inside: avoid;
+  }
+
+  @media (min-width: 64rem) {
+    .not-shown {
+      columns: 2;
+      column-gap: 3rem;
+    }
   }
 </style>

@@ -25,32 +25,109 @@ JavaScript it is hidden and the letter links remain.
 
 ## A country page
 
-In this order, all rendered at build time:
+The page follows the night globe design ([visual design](visual-design.md), "Country
+pages", CLIMATEDIARY-91). All of it is rendered at build time; the only script marks the
+section bar.
 
-1. **Facts:** the years with shown values (the first and last over the shown series, from
-   `countries.json`) and the number of weather stations.
-2. **Mean temperature:** the series the set holds (the pipeline has already picked it,
+```mermaid
+flowchart TB
+  Hero["Top: stripes across the window, breadcrumb, name, one line, locator globe"]
+  Tiles["Fact tiles, then the ERA5 notes"]
+  Bar["Section bar (sticky)"]
+  Stripes["Warming stripes: picture and caption | key, files, terms, embed"]
+  Latest["Latest values"]
+  Charts["Charts by group: two columns from 1024 px"]
+  Projections["Projections"]
+  NotShown["Not shown"]
+  Sources["Sources and the CSV"]
+  Hero --> Tiles --> Bar --> Stripes --> Latest --> Charts --> Projections --> NotShown --> Sources
+```
+
+### The top
+
+- **Stripes:** the country's warming stripes (its `/stripes/<code>.svg`, stretched) across
+  the whole window, 400 px tall from 1024 px and 300 px on a phone, fading into the page
+  colour. The words start at a fixed distance from the top (11rem, 6.5rem on a phone), and
+  from there down the page colour covers at least 88 % of the stripes, so the text keeps
+  at least 4.5:1 against the darkest and lightest stripe in both themes, however many
+  lines a long name takes. A page without stripes has the plain page colour, as tall as
+  its words. The picture is decoration here (`alt=""`); the stripes section below has it
+  with its description.
+- **Words:** the breadcrumb ("Countries / Greece", by name), the name as the page's `h1`
+  and one line: what the stripes show and their years ("from the ERA5 reanalysis" where
+  that is the series), or the years with values, or "No climate series yet"; then the
+  number of weather stations, and for a region "Region with series of its own".
+- **Locator:** a 150 px night globe turned to the middle of the country's largest
+  polygon, with the country in the accent (a ring around one too small to see), linking
+  to the map at the country. It is `/locator/<code>.svg`, drawn at build time with
+  Observable Plot's orthographic projection from the map's boundary file, rounded to
+  whole pixels and simplified to within 0.75 px (about 15 KB). The boundary file's rings
+  run anticlockwise, as GeoJSON has them, and are turned round for d3-geo. Only countries
+  the boundary file draws get one. On a phone, and where there is no globe, "Show
+  <name> on the map →" is a text link under the line instead.
+
+### Fact tiles
+
+Up to four tiles, each only where the set has its value, in this order:
+
+| Tile | Figure | Under it |
+|---|---|---|
+| "Warming since 1971" ("Cooling", or "Trend" where the interval includes zero) | The `since_1971` rate of mean temperature, signed, "per decade" | Its 95 % interval ("No clear trend:" before it where it includes zero) and the change between the normals |
+| The latest year | That year's mean temperature anomaly, signed | "above", "below" or "at the 1991–2020 normal" |
+| "Years covered" | First to last shown year over every series | |
+| "Weather stations" | The country's station count | The headline series' source, where it is a station series |
+
+A tile from an ERA5 headline says so in its label ("Warming since 1971, ERA5"). The rate
+is coloured warm for a clear rise and cool for a clear fall. Under the tiles come the notes
+of the mean temperature headline: the trend sentence and the change between normals where
+no trend tile gives them, the differing trends of stations and ERA5, why another source
+or ERA5 stands in, and the station years behind an ERA5 headline (below).
+
+### Section bar
+
+A sticky glass bar under the header lists the page's sections in order (Warming stripes,
+Latest values, each chart group, Projections, Not shown, Sources), each only where the
+page has it. They are plain links; a small script marks the one in view with
+`aria-current="location"` and scrolls the bar sideways on a phone to keep it in sight.
+Sections land under the bar (`scroll-margin-top`).
+
+### The sections
+
+In this order:
+
+1. **Mean temperature headline** (in the tiles and notes above): the series the set holds
+   (the pipeline has already picked it,
    [which series the site shows](methodology.md#mean-temperature-from-era5)), named by its
-   source, with the trend in words and the change between the two normals.
+   source, with the trend and the change between the two normals.
    - An ERA5 headline says why in one sentence, and which years the station records it
      stands in for have values, with the most stations in a year, how many years can be
      shown and, for each reason, the number of years it leaves out (`station_series`).
      Where the set lists no station rows, it says that.
    - Where the station and ERA5 trends since 1971 differ (`trends_differ` on the ERA5
-     comparison line), a note under the trend sentence says so and gives both rates with
-     their years and 95 % intervals.
+     comparison line), a note says so and gives both rates with their years and 95 %
+     intervals.
    - A GSOY series standing in for GHCN-Monthly (`primary_missing`) says why.
-3. **Warming stripes:** the mean temperature anomalies as a picture, with downloads and
-   an embed snippet ([warming stripes](warming-stripes.md)).
-4. **Latest values:** for every shown measurement, the last year with a value, that value
+2. **Warming stripes:** the picture with what it shows and its gaps, then the colour key,
+   the downloads, the supplier terms where the series holds restricted values (the notice
+   visible, the terms in a disclosure), the embed snippet and the credit
+   ([warming stripes](warming-stripes.md)); side by side from 1024 px.
+3. **Latest values:** for every shown measurement, the last year with a value, that value
    with its unit, the anomaly against 1991–2020 where the series has one, the stations
    behind that year and the source.
-5. **Charts:** every shown series, in groups ([country charts](country-charts.md)).
-6. **Projections:** where the set has them for the country
-   ([projections on the country pages](country-projections.md)).
-7. **Not shown:** the measurements without a series, each with its status, and either its
+4. **Charts:** every shown series, in groups ([country charts](country-charts.md)), each
+   group under its own heading, in two columns from 1024 px and one below. Under each
+   chart its finding stays in view: the trend sentence, else the latest decade's mean,
+   else the highest and lowest year, else what is drawn. The rest of its summary is in a
+   "How this is made" disclosure next to "Show as table", so no text is lost. The wide
+   drawing (520 × 240) fits a column; the narrow one is used below 26rem.
+5. **Projections:** where the set has them for the country
+   ([projections on the country pages](country-projections.md)), at the column's full
+   width; how the values are moved to 1991–2020 is under "How this is made".
+6. **Not shown:** the measurements without a series, each with its status, and either its
    number of shown years or, where the series has no 1991–2020 baseline (which leaves every
-   year unshown), that.
+   year unshown), that; in two columns from 1024 px.
+7. **Sources:** the sources of the series shown, and the CSV of the page's series with its
+   terms.
 
 Under the latest values, a note says how degree days are summed (heating and cooling years,
 named by the year they end in) and that day counts use United States thresholds.
@@ -62,7 +139,7 @@ chart table give "–" for the value, its source reads "Countries with records, 
 its last shown year.
 
 A page with nothing shown says "Not enough data", with the station count, in place of
-sections 2 to 5; projections, where there are any, still follow.
+sections 1 to 4; projections, where there are any, still follow.
 
 ### The trend sentence
 
@@ -103,9 +180,17 @@ map link) and the search. A build test runs `astro build` on the sample set and 
 pages exist for a sample of countries, one without data included, and not for an unknown
 code. The sample set gains made-up trends and normals, so CI renders the sentences, and
 the ERA5 cases: a comparison line whose trend differs from the station series' and a
-country whose headline is ERA5, with its station years.
+country whose headline is ERA5, with its station years. Since CLIMATEDIARY-91 the unit
+tests also cover the fact tiles, each chart's finding, the locator globe (size, the
+country in the middle, the ring, whole pixels) and which section the bar marks; the build
+test checks the top, the tiles, the section bar's links, the disclosures and the locator
+files.
 
 ## Decisions
 
 - 2026-12-03, CLIMATEDIARY-22: the list is at `/countries/`; every entry of
   `countries.json` has a page; no flags; the map link carries a `country` parameter.
+- 2026-12-03, CLIMATEDIARY-91: the night globe layout above (stripes top, locator globe,
+  fact tiles, section bar, two columns of charts with "How this is made"). The hero's
+  heights and the four tiles are this item's own defaults. Greece on the live data went
+  from 14,243 to about 6,550 px at 1440 px.

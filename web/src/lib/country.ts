@@ -310,6 +310,65 @@ export interface Temperature {
   stationRecords: StationRecords | null;
 }
 
+/**
+ * A fact tile at the top of a page (docs/design/country-pages.md, "The top"): a label, a
+ * figure in large type, words after the figure and a note under it. `tone` colours the
+ * figure: a clear rise or fall, or neither.
+ */
+export interface FactTile {
+  id: "trend" | "latest" | "years" | "stations";
+  label: string;
+  figure: string;
+  unit: string | null;
+  note: string | null;
+  tone: "rise" | "fall" | null;
+}
+
+/** The trend since 1971 of mean temperature as a tile, when the set gives that rate. */
+export function trendTile(entry: SeriesEntry, measurement: Measurement): FactTile | null {
+  const since = entry.trends.find((t) => t.period === "since_1971");
+  if (!given(since)) return null;
+  const digits = trendDigits(since, measurement);
+  const unit = entry.anomaly_unit ?? entry.unit;
+  const low = since.rate_low!;
+  const high = since.rate_high!;
+  const clear = low > 0 || high < 0;
+  const interval = `95 % interval ${formatNumber(low, digits)} to ${formatNumber(high, digits)} ${unit}`;
+  const change = normalsChangeText(entry, measurement);
+  return {
+    id: "trend",
+    label: `${clear ? (low > 0 ? "Warming" : "Cooling") : "Trend"} since ${since.first_year}`,
+    figure: `${formatSigned(since.rate!, digits)} ${unit}`,
+    unit: "per decade",
+    note: [clear ? `${interval}.` : `No clear trend: ${interval}.`, change]
+      .filter(Boolean)
+      .join(" "),
+    tone: clear ? (low > 0 ? "rise" : "fall") : null,
+  };
+}
+
+/** The latest year's mean temperature anomaly as a tile, when the series has one. */
+export function latestTile(
+  entry: SeriesEntry,
+  measurement: Measurement,
+  year: number,
+): FactTile | null {
+  const value = valueIn(entry.anomaly, entry.first_year, year);
+  const unit = entry.anomaly_unit;
+  // Only a difference in the measurement's own unit reads as "above" or "below".
+  if (value === null || unit === null || unit !== entry.unit) return null;
+  const digits = measurement.anomaly_decimals ?? measurement.decimals;
+  const level = Number(value.toFixed(digits)) === 0 ? "at" : value > 0 ? "above" : "below";
+  return {
+    id: "latest",
+    label: `${year}`,
+    figure: `${formatSigned(value, digits)} ${unit}`,
+    unit: null,
+    note: `${level} the 1991–2020 normal`,
+    tone: level === "at" ? null : value > 0 ? "rise" : "fall",
+  };
+}
+
 export interface LatestValue {
   id: string;
   name: string;
@@ -349,6 +408,8 @@ export interface CountryPage {
   notShown: NotShown[];
   /** The map at this country; `null` for a region, which the map does not draw. */
   mapHref: string | null;
+  /** The tiles under the page's top, each only where the set has its value. */
+  facts: FactTile[];
 }
 
 /**
@@ -406,6 +467,7 @@ export function countryPage(data: DataSet, code: string): CountryPage {
   const firsts: number[] = [];
   const lasts: number[] = [];
   let temperature: Temperature | null = null;
+  const temperatureTiles: FactTile[] = [];
   let temperatureMissing: CountryPage["temperatureMissing"] = null;
 
   for (const { id, index, measurement } of listed) {
@@ -446,6 +508,14 @@ export function countryPage(data: DataSet, code: string): CountryPage {
         differs: differingTrends(entry, measurement, sources),
         stationRecords: country.kind === "region" ? null : stationRecords(entry, sources),
       };
+      const tiles = [trendTile(entry, measurement), latestTile(entry, measurement, last.year)];
+      for (const tile of tiles) {
+        if (!tile) continue;
+        // A number from the reanalysis says so wherever it stands.
+        temperatureTiles.push(
+          entry.source === ERA5 ? { ...tile, label: `${tile.label}, ERA5` } : tile,
+        );
+      }
     }
     const anomaly = valueIn(entry.anomaly, entry.first_year, last.year);
     const unit = entry.anomaly_unit;
@@ -463,12 +533,37 @@ export function countryPage(data: DataSet, code: string): CountryPage {
     });
   }
 
+  const stations = country.kind === "country" ? country.stations : null;
+  const covered = firsts.length ? { first: Math.min(...firsts), last: Math.max(...lasts) } : null;
+  const facts = [...temperatureTiles];
+  if (covered) {
+    facts.push({
+      id: "years",
+      label: "Years covered",
+      figure: `${covered.first}–${covered.last}`,
+      unit: null,
+      note: null,
+      tone: null,
+    });
+  }
+  if (stations !== null) {
+    facts.push({
+      id: "stations",
+      label: "Weather stations",
+      figure: `${stations}`,
+      unit: null,
+      // The stations' source, where the headline series is theirs.
+      note: temperature && !temperature.reanalysis ? temperature.source : null,
+      tone: null,
+    });
+  }
+
   return {
     code,
     name: country.name,
     kind: country.kind,
-    stations: country.kind === "country" ? country.stations : null,
-    years: firsts.length ? { first: Math.min(...firsts), last: Math.max(...lasts) } : null,
+    stations,
+    years: covered,
     hasData: latest.length > 0,
     temperature,
     temperatureMissing,
@@ -479,5 +574,6 @@ export function countryPage(data: DataSet, code: string): CountryPage {
     },
     notShown,
     mapHref: country.kind === "country" ? mapHref(data, code, latest) : null,
+    facts,
   };
 }

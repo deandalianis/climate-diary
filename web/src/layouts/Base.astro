@@ -162,9 +162,19 @@ const credits = [...new Set(manifest.sources.map((source) => source.credit))];
         This build shows made-up sample data, not climate records.
       </p>
     )}
-    <main id="main">
-      <slot />
-    </main>
+    {/* A page may put full-width content above its column (a country page's hero). */}
+    {Astro.slots.has("top") ? (
+      <main id="main" class="has-top">
+        <slot name="top" />
+        <div class="column">
+          <slot />
+        </div>
+      </main>
+    ) : (
+      <main id="main">
+        <slot />
+      </main>
+    )}
 
     <footer class="site-footer">
       <div class="bar">
@@ -231,6 +241,17 @@ const credits = [...new Set(manifest.sources.map((source) => source.credit))];
 
   .skip:focus {
     top: 0.75rem;
+  }
+
+  main.has-top {
+    max-width: none;
+    padding: 0 0 4rem;
+  }
+
+  .column {
+    max-width: var(--shell);
+    margin: 0 auto;
+    padding: 0 1.25rem;
   }
 
   .bar {

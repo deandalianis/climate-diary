@@ -25,9 +25,11 @@ flowchart LR
   as the document. Plot and d3 never reach the browser, so the chart library adds nothing to
   a page. The only chart script is the readout, under 2 KB compressed. A build test fails
   if a country page's script passes 80 KB compressed.
-- **Two sizes.** Every chart is drawn 760 × 300 and 380 × 260. The page shows the wide
-  one, or the narrow one when the chart is narrower than 34rem (a container query), so the
-  labels stay readable on a phone. Both scale to the width of the page.
+- **Two sizes.** Every chart is drawn 520 × 240 and 380 × 260 (520 since CLIMATEDIARY-91,
+  to fit one of the page's two columns; the projections chart, a full column wide, keeps
+  760 × 300). The page shows the wide one, or the narrow one when the chart is narrower
+  than 26rem (a container query), so the labels stay readable on a phone. Both scale to
+  the width of their column.
 - **No inline styles.** Plot puts a `<style>` element in each SVG, which the CSP of
   [deploy](deploy.md) would block. The build removes it, and `src/styles/chart.css` holds
   the same rules. Marks get a class (`c-line`, `c-band`, `c-decade`, …) instead of colours,
@@ -94,7 +96,10 @@ Every colour is a `light-dark()` pair, so the charts follow the theme without a 
   highest and lowest year, the latest decade with its change from the decade before, the
   trend in words wherever the series has trends (the
   [trend sentence](country-pages.md#the-trend-sentence), with "rose" and "fell" outside
-  temperature) and which line is the comparison.
+  temperature) and which line is the comparison. One line of it, the chart's finding,
+  stays in view: the trend, else the latest decade, else the highest and lowest year,
+  else what is drawn; the rest is under "How this is made"
+  ([country pages](country-pages.md#the-sections)).
 - **"Show as table"**: a `<details>` with every year from the first to the last drawn
   (value, anomaly, 95 % range, stations, comparison lines, and why a year is not shown), and
   the decades. A change between two decades of a share of the normal is in percentage

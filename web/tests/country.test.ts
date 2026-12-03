@@ -1,6 +1,12 @@
 import { rmSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
-import { countryPage, trendText, type SeriesEntry } from "../src/lib/country";
+import {
+  countryPage,
+  latestTile,
+  trendText,
+  trendTile,
+  type SeriesEntry,
+} from "../src/lib/country";
 import { matchesSearch } from "../src/lib/search";
 import { countryMeta } from "../src/lib/seo";
 import { openDataSet } from "../src/lib/data/load";
@@ -85,6 +91,113 @@ describe("trendText", () => {
 
   it("says the set gives no trend for a series without any", () => {
     expect(withTrends([])).toBe("This data version gives no trend for this series.");
+  });
+});
+
+describe("the fact tiles", () => {
+  const tileOf = (trends: Trend[]) => trendTile({ ...greece, trends, normals: [] }, measurement);
+
+  it("gives a clear rise since 1971 as warming, with its interval", () => {
+    expect(tileOf([trend("since_1971", 0.346, 0.282, 0.41)])).toEqual({
+      id: "trend",
+      label: "Warming since 1971",
+      figure: "+0.35 °C",
+      unit: "per decade",
+      note: "95 % interval 0.28 to 0.41 °C.",
+      tone: "rise",
+    });
+  });
+
+  it("gives a clear fall as cooling, and an interval with zero as no clear trend", () => {
+    expect(tileOf([trend("since_1971", -0.2, -0.3, -0.1)])).toMatchObject({
+      label: "Cooling since 1971",
+      figure: "−0.20 °C",
+      tone: "fall",
+    });
+    expect(tileOf([trend("since_1971", 0.05, -0.02, 0.11)])).toMatchObject({
+      label: "Trend since 1971",
+      note: "No clear trend: 95 % interval −0.02 to 0.11 °C.",
+      tone: null,
+    });
+  });
+
+  it("has no trend tile without a rate since 1971, even with the record's", () => {
+    expect(tileOf([trend("record", 0.2, 0.1, 0.3), trend("since_1971", null)])).toBeNull();
+    expect(tileOf([])).toBeNull();
+  });
+
+  it("adds the change between the normals to the trend tile", () => {
+    const tile = trendTile(greece, measurement);
+    expect(tile?.note).toMatch(
+      / The 1991–2020 mean is \d\.\d\d °C (higher|lower) than the 1961–1990 mean\.$/,
+    );
+  });
+
+  it("gives the latest year's anomaly as above, below or at the normal", () => {
+    const at = (value: number) => {
+      const anomaly = greece.anomaly.map(() => null as number | null);
+      anomaly[anomaly.length - 1] = value;
+      return latestTile({ ...greece, anomaly }, measurement, 2025);
+    };
+    expect(at(1.2)).toEqual({
+      id: "latest",
+      label: "2025",
+      figure: "+1.20 °C",
+      unit: null,
+      note: "above the 1991–2020 normal",
+      tone: "rise",
+    });
+    expect(at(-0.3)).toMatchObject({ figure: "−0.30 °C", note: "below the 1991–2020 normal" });
+    expect(at(0.001)).toMatchObject({
+      figure: "0.00 °C",
+      note: "at the 1991–2020 normal",
+      tone: null,
+    });
+  });
+
+  it("has no latest tile for a share of the normal or a year without an anomaly", () => {
+    const rain = sample["series/GRC.json"].measurements["precipitation.total"] as SeriesEntry;
+    expect(latestTile(rain, measurement, 2025)).toBeNull();
+    expect(latestTile(greece, measurement, 1900)).toBeNull();
+  });
+
+  it("puts a country's tiles in order, each only where the set has its value", () => {
+    const page = countryPage(open(), "GRC");
+    expect(page.facts.map((f) => f.id)).toEqual(["trend", "latest", "years", "stations"]);
+    expect(page.facts.slice(2)).toEqual([
+      {
+        id: "years",
+        label: "Years covered",
+        figure: "1959–2025",
+        unit: null,
+        note: null,
+        tone: null,
+      },
+      {
+        id: "stations",
+        label: "Weather stations",
+        figure: "32",
+        unit: null,
+        note: page.temperature!.source,
+        tone: null,
+      },
+    ]);
+    expect(countryPage(open(), "ATA").facts.map((f) => f.id)).toEqual(["stations"]);
+    expect(countryPage(open(), "WLD").facts.map((f) => f.id)).toEqual(["years"]);
+  });
+
+  it("names ERA5 on the tiles of an ERA5 headline, and no source under the stations", () => {
+    const files = sampleFiles();
+    files["series/GRC.json"].measurements["temperature.mean"].source = "cckp_era5";
+    files["countries.json"]["GRC"].measurements["temperature.mean"].source = "cckp_era5";
+    const page = countryPage(open(files), "GRC");
+    expect(page.facts.map((f) => f.label)).toEqual([
+      "Warming since 1971, ERA5",
+      "2025, ERA5",
+      "Years covered",
+      "Weather stations",
+    ]);
+    expect(page.facts.at(-1)?.note).toBeNull();
   });
 });
 

@@ -134,6 +134,16 @@ describe("chartModel", () => {
     );
   });
 
+  it("gives the trend as a chart's finding, else the latest decade, and keeps it in the summary", () => {
+    const m = model("temperature.mean", temperature);
+    expect(m.finding).toMatch(/^Mean temperature warmed by about .* per decade since 1971/);
+    expect(m.summary).toContain(m.finding);
+    const flat = model("temperature.mean", { ...temperature, trends: [] });
+    expect(flat.finding).toMatch(/^Mean of the latest decade with enough years, /);
+    const bare = model("temperature.mean", { ...temperature, trends: [], decades: [] });
+    expect(bare.finding).toMatch(/^Highest: /);
+  });
+
   it("marks the decades and draws the comparison line", () => {
     const m = model("temperature.mean", temperature);
     expect(m.decades).toHaveLength(temperature.decades.length);

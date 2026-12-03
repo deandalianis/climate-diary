@@ -1,0 +1,177 @@
+---
+// The top of a country page (docs/design/country-pages.md, "The top"): the warming stripes
+// across the window, fading into the page, with the breadcrumb, the name and one line on
+// the faded part, and the locator globe linking to the map.
+import type { CountryPage } from "../lib/country";
+import { hasLocator, LOCATOR_SIZE } from "../lib/locator";
+import { COUNTRIES_PATH, locatorPath, stripesPath } from "../lib/paths";
+import type { Stripes } from "../lib/stripes/model";
+
+interface Props {
+  page: CountryPage;
+  stripes: Stripes | null;
+}
+
+const { page, stripes } = Astro.props;
+const { code, name, stations, years, mapHref } = page;
+const globe = mapHref !== null && hasLocator(code);
+const line = [
+  page.kind === "region" ? "Region with series of its own" : null,
+  stripes
+    ? `Mean temperature${page.temperature?.reanalysis ? " from the ERA5 reanalysis" : ""}, ` +
+      `one stripe per year, ${stripes.first}–${stripes.last}`
+    : years
+      ? `Climate records ${years.first}–${years.last}`
+      : "No climate series yet",
+  stations === null ? null : `${stations} weather ${stations === 1 ? "station" : "stations"}`,
+].filter(Boolean);
+---
+
+<div class:list={["hero", { "has-stripes": stripes }]}>
+  {stripes && <img class="stripes" src={stripesPath(code, "svg")} alt="" aria-hidden="true" />}
+  <div class="inner">
+    <div class="words">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href={COUNTRIES_PATH}>Countries</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{name}</span>
+      </nav>
+      <h1>{name}</h1>
+      <p class="line">{line.join(" · ")}</p>
+      {mapHref && (
+        <p class:list={["map-text", { always: !globe }]}>
+          <a href={mapHref}>Show {name} on the map →</a>
+        </p>
+      )}
+    </div>
+    {globe && mapHref && (
+      <a class="locator" href={mapHref}>
+        <img src={locatorPath(code)} width={LOCATOR_SIZE} height={LOCATOR_SIZE} alt="" />
+        <span>
+          Show <span class="visually-hidden">{name}</span> on the map →
+        </span>
+      </a>
+    )}
+  </div>
+</div>
+
+<style>
+  /* 400 px tall from 1024 px, 300 px on a phone (visual-design.md, "Country pages"). The
+     stripes fill the box and fade into the page colour; the words start --top below the
+     hero's top, and from there down the page colour covers at least 88 % of the stripes,
+     however tall a long name makes the hero. */
+  .hero {
+    --top: 6.5rem;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .stripes {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .has-stripes {
+    min-height: 18.75rem;
+  }
+
+  .has-stripes::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--bg) 0%, transparent) 0%,
+      color-mix(in srgb, var(--bg) 30%, transparent) calc(var(--top) / 2),
+      color-mix(in srgb, var(--bg) 88%, transparent) calc(var(--top) - 0.25rem),
+      color-mix(in srgb, var(--bg) 96%, transparent) calc(var(--top) + 6rem),
+      var(--bg) 100%
+    );
+  }
+
+  .inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--step-5);
+    width: 100%;
+    max-width: var(--shell);
+    margin: 0 auto;
+    padding: var(--step-6) 1.25rem var(--step-5);
+  }
+
+  .has-stripes .inner {
+    padding-top: var(--top);
+  }
+
+  .crumbs {
+    display: flex;
+    gap: var(--step-2);
+    font-size: var(--type-small);
+    color: var(--text);
+  }
+
+  h1 {
+    margin: var(--step-1) 0 var(--step-2);
+    font-size: var(--type-country);
+  }
+
+  .line {
+    margin: 0;
+    font-size: 0.9375rem;
+  }
+
+  .map-text {
+    margin: var(--step-2) 0 0;
+    font-weight: 600;
+  }
+
+  .locator {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--step-2);
+    flex-shrink: 0;
+    color: var(--text);
+    font-size: var(--type-small);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .locator img {
+    display: block;
+    border-radius: 50%;
+    box-shadow: 0 0 24px rgb(80 140 200 / 0.25);
+  }
+
+  .locator:hover span {
+    text-decoration: underline;
+  }
+
+  @media (min-width: 40rem) {
+    .locator {
+      display: flex;
+    }
+
+    .map-text:not(.always) {
+      display: none;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .hero {
+      --top: 11rem;
+    }
+
+    .has-stripes {
+      min-height: 25rem;
+    }
+  }
+</style>

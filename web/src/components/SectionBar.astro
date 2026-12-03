@@ -1,0 +1,76 @@
+---
+// The section bar of a country page (docs/design/country-pages.md, "The top"): a sticky
+// list of the page's sections that marks the one in view. Without scripts it is a plain
+// list of links.
+interface Props {
+  sections: { id: string; label: string }[];
+}
+
+const { sections } = Astro.props;
+---
+
+{sections.length > 1 && (
+  <nav class="section-bar glass" aria-label="On this page" data-section-bar>
+    <ul>
+      {sections.map((s) => (
+        <li>
+          <a href={`#${s.id}`}>{s.label}</a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+)}
+
+<script>
+  import { initSectionBar } from "../islands/section-bar";
+  initSectionBar();
+</script>
+
+<style>
+  .section-bar {
+    position: sticky;
+    top: var(--header);
+    z-index: 4;
+    margin: var(--step-5) 0 0;
+    padding: var(--step-1);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  ul {
+    display: flex;
+    gap: var(--step-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  a {
+    display: block;
+    padding: var(--step-2) var(--step-3);
+    border-radius: calc(var(--radius) - 4px);
+    color: var(--muted);
+    font-size: 0.9375rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  a:hover {
+    color: var(--text);
+  }
+
+  a[aria-current] {
+    background: var(--surface-2);
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  @media (min-width: 64rem) {
+    .section-bar {
+      width: fit-content;
+      max-width: 100%;
+    }
+  }
+</style>

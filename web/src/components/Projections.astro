@@ -101,17 +101,22 @@ const { country, observed, scenarios, rows } = model;
       The upper end of each range comes partly from models that warm faster than other evidence
       supports, so it is less likely than the lower end (IPCC, 2021).
     </p>
-    <p>
-      {model.offset}
-      {model.otherOffsetSeries &&
-        " That is not the series drawn here, which has too few years in that period."}
-    </p>
-    {model.stationArea && (
-      <p>
-        The observed series covers the parts of the country that have weather stations; the
-        projections average the whole country.
-      </p>
-    )}
+    <details class="chart-more">
+      <summary>How this is made</summary>
+      <div class="chart-summary">
+        <p>
+          {model.offset}
+          {model.otherOffsetSeries &&
+            " That is not the series drawn here, which has too few years in that period."}
+        </p>
+        {model.stationArea && (
+          <p>
+            The observed series covers the parts of the country that have weather stations; the
+            projections average the whole country.
+          </p>
+        )}
+      </div>
+    </details>
     {model.nonCommercial.length > 0 && (
       <>
         <p>

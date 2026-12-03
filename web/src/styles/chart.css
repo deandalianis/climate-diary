@@ -43,7 +43,7 @@
 }
 
 .chart {
-  margin: 0 0 2rem;
+  margin: 0 0 1.25rem;
   padding: 1.25rem 1.5rem 1rem;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -129,7 +129,7 @@
   overflow: visible;
   color: var(--chart-axis);
   font-family: var(--font);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -141,7 +141,7 @@
   display: none;
 }
 
-@container (max-width: 34rem) {
+@container (max-width: 26rem) {
   .chart-wide {
     display: none;
   }
@@ -272,19 +272,44 @@
   font-size: 0.85rem;
 }
 
+.chart-finding {
+  max-width: 46rem;
+  margin: 0.5rem 0 0;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
 .chart-summary {
   max-width: 46rem;
-  margin-top: 0.75rem;
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
 }
 
 .chart-summary p {
   margin: 0 0 0.4rem;
 }
 
+/* The two disclosures under a chart sit side by side while closed. */
+.chart-more,
 .chart-table {
   margin-top: 0.5rem;
 }
 
+.chart-more {
+  display: inline-block;
+  margin-right: 1.25rem;
+  vertical-align: top;
+}
+
+.chart-more[open] {
+  display: block;
+}
+
+.chart-table:not([open]) {
+  display: inline-block;
+}
+
+.chart-more summary,
 .chart-table summary {
   cursor: pointer;
   color: var(--link);

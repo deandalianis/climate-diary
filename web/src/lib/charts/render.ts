@@ -6,9 +6,12 @@ import { parseHTML } from "linkedom";
 import { formatNumber } from "../format";
 import type { ChartModel } from "./model";
 
-/** The two drawings of every chart; the page shows the one that fits its width. */
+/**
+ * The two drawings of every chart; the page shows the one that fits its width. The wide
+ * one is sized for a column of the two from 1024 px (docs/design/country-pages.md).
+ */
 export const SIZES = {
-  wide: { width: 760, height: 300, ticks: 10 },
+  wide: { width: 520, height: 240, ticks: 8 },
   narrow: { width: 380, height: 260, ticks: 5 },
 } as const;
 export type Size = keyof typeof SIZES;

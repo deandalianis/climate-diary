@@ -1,7 +1,7 @@
 ---
 // One chart of a country page (docs/design/country-charts.md): the drawing at two sizes,
-// a legend, a readout for hover and keyboard, a text summary and the same numbers as a
-// table.
+// a legend, a readout for hover and keyboard, its finding in one line, the rest of the
+// text summary under "How this is made" and the same numbers as a table.
 import { drawChart } from "../lib/charts/render";
 import type { ChartModel } from "../lib/charts/model";
 import "../styles/chart.css";
@@ -67,11 +67,18 @@ const { columns, comparisons, rows } = model.table;
   </div>
   <p class="chart-readout" id={`${key}-readout`} aria-live="polite" hidden></p>
 
-  <div class="chart-summary">
-    {model.summary.map((line) => (
-      <p>{line}</p>
-    ))}
-  </div>
+  <p class="chart-finding">{model.finding}</p>
+
+  <details class="chart-more">
+    <summary>How this is made</summary>
+    <div class="chart-summary">
+      {model.summary
+        .filter((line) => line !== model.finding)
+        .map((line) => (
+          <p>{line}</p>
+        ))}
+    </div>
+  </details>
 
   <details class="chart-table">
     <summary>Show as table</summary>

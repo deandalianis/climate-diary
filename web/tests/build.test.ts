@@ -152,7 +152,7 @@ describe("the built site", () => {
   it("draws the charts of a country in groups, each with a summary and a table", () => {
     const page = text("country/grc");
     const markup = html("country/grc");
-    expect(page).toMatch(/Charts Temperature Precipitation Temperature Mean temperature/);
+    expect(page).toMatch(/Charts Temperature Mean temperature/);
     const charts = /<section id="charts"[\s\S]*?(?=<section id="projections")/.exec(markup)![0];
     expect(charts.match(/<figure class="chart chart--/g)).toHaveLength(2);
     expect(charts.match(/<svg[^>]*class="chart-svg chart-wide"/g)).toHaveLength(2);
@@ -160,9 +160,62 @@ describe("the built site", () => {
     expect(page).toContain("Yearly anomalies against the 1991–2020 mean, in °C, from 1959 to 2025");
     expect(page).toMatch(/1984 Not shown: too few stations/);
     expect(page.match(/Show as table/g)).toHaveLength(2);
+    // Each chart, and the projections, keep their longer text in a disclosure.
+    expect(markup.match(/<summary[^>]*>How this is made<\/summary>/g)).toHaveLength(3);
+    expect(charts.match(/<p class="chart-finding">Mean temperature warmed by about/g)).toHaveLength(
+      1,
+    );
+    expect(charts.match(/<div class="chart-grid"/g)).toHaveLength(2);
     // The CSP allows no inline styles (docs/design/deploy.md).
     expect(markup).not.toMatch(/\sstyle="/);
     expect(markup).not.toMatch(/<svg[^>]*>[^]*?<style/);
+  });
+
+  it("opens a country page on its stripes, name, locator, tiles and section bar", () => {
+    const markup = html("country/grc");
+    const top = /<div class="hero[^"]*has-stripes[\s\S]*?(?=<section class="glance")/.exec(
+      markup,
+    )![0];
+    expect(top).toMatch(/<img[^>]*class="stripes"[^>]*src="\/stripes\/grc\.svg"[^>]*alt=""/);
+    expect(top).toMatch(/<nav class="crumbs"[^>]*aria-label="Breadcrumb"/);
+    expect(top).toMatch(/aria-current="page"[^>]*>Greece</);
+    expect(top).toMatch(/<h1[^>]*>Greece<\/h1>/);
+    expect(top).toContain("Mean temperature, one stripe per year, 1959–2025 · 32 weather stations");
+    expect(top).toMatch(/<a class="locator"[^>]*href="\/\?country=grc"/);
+    expect(top).toMatch(/src="\/locator\/grc\.svg"/);
+    // The page's top sits above its column, inside the page's main landmark.
+    expect(markup).toMatch(/<main id="main" class="has-top"[^>]*>\s*<div class="hero/);
+
+    const page = text("country/grc");
+    expect(page).toMatch(/Warming since 1971 \+\d\.\d\d °C per decade 95 % interval/);
+    expect(page).toMatch(/2025 [+−]\d\.\d\d °C (above|below) the 1991–2020 normal/);
+    const bar = /<nav class="section-bar[^>]*aria-label="On this page"[\s\S]*?<\/nav>/.exec(
+      markup,
+    )![0];
+    expect([...bar.matchAll(/href="#([^"]+)"/g)].map((m) => m[1])).toEqual([
+      "stripes",
+      "latest",
+      "charts-temperature",
+      "charts-precipitation",
+      "projections",
+      "sources",
+    ]);
+    for (const id of ["stripes", "latest", "charts-temperature", "projections", "sources"]) {
+      expect(markup).toContain(`id="${id}"`);
+    }
+
+    // A region has a plain top: no stripes in the sample, no locator, no map link.
+    const world = html("country/wld");
+    expect(world).not.toContain("has-stripes");
+    expect(world).not.toContain('class="locator"');
+    expect(readdirSync(join(out, "locator")).sort()).toEqual([
+      "ata.svg",
+      "grc.svg",
+      "isl.svg",
+      "ken.svg",
+      "tcd.svg",
+    ]);
+    expect(readFileSync(join(out, "locator", "grc.svg"), "utf8")).toMatch(/^<svg xmlns=/);
   });
 
   it("shows a country's projections, every projected number from its file", () => {

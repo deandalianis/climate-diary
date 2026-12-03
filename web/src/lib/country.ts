@@ -90,8 +90,8 @@ export function normalsChangeText(entry: SeriesEntry, measurement: Measurement):
 function sourceNote(entry: SeriesEntry, sources: Manifest["sources"]): string | null {
   if (entry.source === ERA5) {
     return (
-      "Too few weather stations here for a country series; this is the ERA5 reanalysis, " +
-      "a model reconstruction of the weather from observations."
+      "The weather station records here do not make a country series; this is the ERA5 " +
+      "reanalysis, a model reconstruction of the weather from observations."
     );
   }
   const missing = entry.primary_missing;

@@ -172,7 +172,7 @@ describe("countryPage", () => {
     });
     const page = countryPage(open(files), "KEN");
     expect(page.temperature?.source).toBe("ERA5 reanalysis (Copernicus, via the World Bank)");
-    expect(page.temperature?.note).toMatch(/Too few weather stations/);
+    expect(page.temperature?.note).toMatch(/station records here do not make a country series/);
     expect(page.latest[0]).toMatchObject({ stations: null, anomaly: null });
   });
 

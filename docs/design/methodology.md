@@ -293,8 +293,8 @@ so it does not take the place of the station series where that series stands up.
   "(NOAA GSOY)", for the GSOY line) and "ERA5 reanalysis (Copernicus, via the World
   Bank)". The ERA5 line is dashed and in its own colour.
 - Where ERA5 is the headline, the chart title and every number taken from it say so
-  ("ERA5 reanalysis"), with one sentence why: "Too few weather stations here for a
-  country series; this is the ERA5 reanalysis, a model reconstruction of the weather
+  ("ERA5 reanalysis"), with one sentence why: "The weather station records here do not make
+  a country series; this is the ERA5 reanalysis, a model reconstruction of the weather
   from observations."
 - On the map, a country whose value comes from ERA5 is drawn with a hatch pattern, and
   the legend explains it. Tooltips name the source.

@@ -5,6 +5,11 @@ gsoy_importer/container/
 grafana/container/
 nginx/logs/
 
+# Legacy Python services run outside Docker
+log/
+gsoy_importer/gsoy_data/
+gsoy_importer/last_run/
+
 # Environment variables
 .env
 .env.*

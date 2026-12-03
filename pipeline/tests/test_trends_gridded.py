@@ -10,12 +10,13 @@ from climate_diary.country_series import SCHEMA, write_country_series
 from climate_diary.sources.cckp_era5.compare import gridded_trend
 from climate_diary.trends.gridded import YEARLY_SCHEMA, anomalies
 from climate_diary.trends.method import TrendsError, load_method
-from climate_diary.trends.run import DECADAL_SCHEMA, TRENDS_SCHEMA, run
+from climate_diary.trends.run import DECADAL_SCHEMA, SMOOTHED_SCHEMA, TRENDS_SCHEMA, run
 
 OUTPUTS = (
     "cckp_era5-country-yearly.parquet",
     "cckp_era5-country-decadal.parquet",
     "cckp_era5-country-trends.parquet",
+    "cckp_era5-country-smoothed.parquet",
 )
 REPORT = "cckp_era5-country-trends-report.json"
 
@@ -97,7 +98,7 @@ def test_only_differences_are_re_zeroed() -> None:
 def test_writes_yearly_decadal_and_trend_tables(data: Path) -> None:
     report = run(data, source="cckp_era5")
 
-    yearly, decadal, trends = (pl.read_parquet(data / name) for name in OUTPUTS)
+    yearly, decadal, trends, smooth = (pl.read_parquet(data / name) for name in OUTPUTS)
     assert yearly.schema == YEARLY_SCHEMA
     assert decadal.schema == DECADAL_SCHEMA
     assert trends.schema == TRENDS_SCHEMA
@@ -124,6 +125,13 @@ def test_writes_yearly_decadal_and_trend_tables(data: Path) -> None:
     assert not bbb["given"].any()
     assert bbb["reason"].unique().to_list() == ["no shown years"]
     assert not decadal.filter(pl.col("country") == "BBB")["given"].any()
+
+    # AAA is a straight line, so the smoothed line is its anomalies; BBB has none.
+    assert smooth.schema == SMOOTHED_SCHEMA
+    assert smooth["country"].unique().to_list() == ["AAA"]
+    assert smooth["anomaly_smooth"].to_list() == pytest.approx(
+        yearly.filter(pl.col("country") == "AAA")["anomaly"].to_list()
+    )
 
     assert report["source"] == "cckp_era5"
     assert report["inputs"] == {

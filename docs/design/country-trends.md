@@ -1,6 +1,8 @@
-# Decadal values and trends of the country series
+# Decadal values, trends and the smoothed line of the country series
 
-Design for CLIMATEDIARY-17, extended to the ERA5 series by CLIMATEDIARY-57. The stage runs after the [country yearly series](country-yearly-series.md).
+Design for CLIMATEDIARY-17, extended to the ERA5 series by CLIMATEDIARY-57 and with the
+smoothed line by CLIMATEDIARY-53. The stage runs after the
+[country yearly series](country-yearly-series.md).
 It applies "Decades and trends" of [the methodology](methodology.md), so the site only draws
 what the pipeline computed: in 2023, Grafana's Flux queries worked out decades and trend
 lines on every page load.
@@ -11,10 +13,13 @@ lines on every page load.
 flowchart LR
   y["gsoy-country-yearly.parquet<br/>shown years, anomalies"] --> d["Decades and 30-year<br/>normal periods"]
   y --> t["Trends since 1971<br/>and over the record"]
+  y --> s["Smoothed (LOWESS) line"]
   d --> o1["gsoy-country-decadal.parquet"]
   t --> o2["gsoy-country-trends.parquet"]
+  s --> o3["gsoy-country-smoothed.parquet"]
   d --> r["gsoy-country-trends-report.json"]
   t --> r
+  s --> r
 ```
 
 `uv run climate-diary trends --data-dir <dir>` runs it after `aggregate`; `--source` picks
@@ -28,8 +33,9 @@ Only shown years count (the methodology's coverage and baseline rules decided wh
 are the anomalies against 1991–2020, in the measurement's unit or, for precipitation, in
 percent of normal, so a precipitation trend is in percentage points per decade.
 
-The station-based series and the [ERA5 series](#the-era5-series) get decades and trends.
-The CO2 and sea ice series of the common country-series table do not (Dean, 2026-12-03).
+The station-based series and the [ERA5 series](#the-era5-series) get decades, trends and a
+smoothed line. The CO2 and sea ice series of the common country-series table do not (Dean,
+2026-12-03).
 
 ## The ERA5 series
 
@@ -43,9 +49,9 @@ and trends from the pipeline too (CLIMATEDIARY-57).
 flowchart LR
   s["cckp_era5-country-series.parquet<br/>absolute °C"] --> y["Anomalies against<br/>1991–2020"]
   y --> oy["cckp_era5-country-yearly.parquet"]
-  y --> c["Decades, 30-year means<br/>and trends (as above)"]
+  y --> c["Decades, 30-year means,<br/>trends and smoothed line"]
   g["gsoy-country-trends<br/>run: end of the window"] --> c
-  c --> o["cckp_era5-country-decadal.parquet<br/>cckp_era5-country-trends.parquet<br/>cckp_era5-country-trends-report.json"]
+  c --> o["cckp_era5-country-decadal.parquet<br/>cckp_era5-country-trends.parquet<br/>cckp_era5-country-smoothed.parquet<br/>cckp_era5-country-trends-report.json"]
 ```
 
 The country-series table holds only values, so the stage first makes the yearly table:
@@ -58,7 +64,8 @@ The country-series table holds only values, so the stage first makes the yearly 
   `no 1991–2020 baseline`, as a station series does.
 - A year the series does not have stays absent; nothing is filled.
 
-Decades, normal periods and trends then follow the rules below unchanged. The `since_1971`
+Decades, normal periods, trends and the smoothed line then follow the rules below
+unchanged. The `since_1971`
 window ends in the **same year as the station trends** of the measurement (the last year
 shown in any country by GSOY), so the two lines of a country, and station and ERA5
 countries on one map, compare like with like. A row's `last_year` is the end of that window,
@@ -80,9 +87,9 @@ numbers.
 | `shown` | bool | Whether the series has a baseline |
 | `reason` | string, null | `no 1991–2020 baseline` |
 
-The decadal and trends tables have the layout below, with `source` = `cckp_era5`. The
-report's `inputs` hold the SHA-256 of the series table and of the station trends table the
-window came from, its `baseline` the base period, and its `outputs` all three tables.
+The decadal, trends and smoothed tables have the layout below, with `source` =
+`cckp_era5`. The report's `inputs` hold the SHA-256 of the series table and of the station trends table the
+window came from, its `baseline` the base period, and its `outputs` all four tables.
 
 ## Decadal values
 
@@ -139,8 +146,33 @@ The trend itself:
 
 There are **no break points**: the methodology rules out automatic break points and
 polynomial degrees, for the reasons in its "Decades and trends" section and in
-[the `trend_fix` note](../research/2026-12-03-trend-fix-branch.md). The smoothed LOWESS line
-the charts draw is CLIMATEDIARY-53.
+[the `trend_fix` note](../research/2026-12-03-trend-fix-branch.md).
+
+## The smoothed line
+
+Charts draw it over the yearly anomalies as a guide for the eye; no number is read from it.
+It is LOWESS (W. S. Cleveland, "Robust locally weighted regression and smoothing
+scatterplots", *JASA* 74, 1979): at each shown year, a straight line fitted by least squares
+to the shown anomalies around it, with tricube weights (1 − (d / h)³)³ for a year d years
+away and nothing at h or beyond, and evaluated at that year. Dean decided the three points
+the methodology left open (2026-12-03):
+
+- **Span: 20 calendar years**, not a number of shown years. h is 10, so 10 years either
+  side. Within 9 years of the line's first or last year, h grows by the years missing on
+  that side, up to 19 at the end itself, so that the window still covers 20 years. On a
+  series without gaps this is LOWESS with the nearest 20 points; a gap never stretches the
+  window.
+- **Gaps:** up to **5 years** not shown are bridged. A longer gap ends the line, and each
+  line is smoothed from its own years only, its ends being ends as above. A stretch with
+  **under 10 shown years** gets no line.
+- **No robustness iterations:** every shown year counts. The usual extra passes that
+  down-weight outlying years would make the line largely ignore unusually wet, dry, hot or
+  cold years.
+
+Only shown years get a value: nothing is filled in for the others, and a chart joins the
+points of one line across a bridged gap. Where the line of a count or total would pass
+below a value of zero (the measurements the yearly series floors at zero), it is held
+there.
 
 ## The tables
 
@@ -175,9 +207,21 @@ the charts draw is CLIMATEDIARY-53.
 | `given` | bool | Whether the trend is given |
 | `reason` | string, null | Why not, as above |
 
+`gsoy-country-smoothed.parquet`, one row per shown year with an anomaly, sorted by country,
+measurement and year:
+
+| Column | Type | Meaning |
+|---|---|---|
+| `source`, `country`, `measurement` | string | As in the yearly table |
+| `year` | int16 | The year |
+| `anomaly_smooth` | float64, null | The smoothed anomaly, in `anomaly_unit` |
+| `anomaly_unit` | string | As in the yearly table |
+| `line` | int16, null | Which of the series' lines the year is on, from 1: join only years of the same line. Empty, like the value, in a stretch too short for a line |
+
 `gsoy-country-trends-report.json` has the input and its SHA-256, the method numbers, and per
 measurement: the window's end year, the number of series, decades given, trends given per
-period, trends not given per reason, and the series whose Theil–Sen slope is outside the
-interval. Its `outputs` hold both tables' SHA-256. As in the other stages, the tables and
+period, trends not given per reason, the series whose Theil–Sen slope is outside the
+interval, and the years with and without a smoothed value. Its `outputs` hold the SHA-256
+of the tables the run wrote. As in the other stages, the tables and
 report are written to temporary files first; the old report is removed, and the new one moved
 in last.

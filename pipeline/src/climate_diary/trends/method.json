@@ -10,5 +10,6 @@
     "min_share": 0.7,
     "min_years": 30,
     "interval": 0.95
-  }
+  },
+  "smooth": { "span": 20, "max_gap": 5, "min_shown": 10 }
 }

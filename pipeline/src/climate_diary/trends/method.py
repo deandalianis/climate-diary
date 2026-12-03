@@ -20,6 +20,9 @@ class Method:
     min_share: float
     min_years: int
     interval: float
+    smooth_span: int
+    smooth_max_gap: int
+    smooth_min_shown: int
 
 
 @cache
@@ -34,4 +37,7 @@ def load_method() -> Method:
         min_share=raw["trend"]["min_share"],
         min_years=raw["trend"]["min_years"],
         interval=raw["trend"]["interval"],
+        smooth_span=raw["smooth"]["span"],
+        smooth_max_gap=raw["smooth"]["max_gap"],
+        smooth_min_shown=raw["smooth"]["min_shown"],
     )

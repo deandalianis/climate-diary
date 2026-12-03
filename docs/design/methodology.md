@@ -199,8 +199,8 @@ data" and the country page lists its stations instead.
   breaks are left to the smoothed line and to the reader. Of that branch, only the idea of
   computing each country's trend once in the pipeline, rather than in every chart query,
   was kept; its degree choice, its scores and its curve were not.
-- How the pipeline computes all this, and the tables it writes, is in
-  [decadal values and trends](country-trends.md).
+- How the pipeline computes all this, the span and gap rules of the smoothed line
+  included, and the tables it writes, is in [decadal values and trends](country-trends.md).
 
 ## When two sources give the same measurement
 
@@ -417,6 +417,10 @@ pipeline first runs on real GSOY data.
   ("Station sources and their terms"): values from ECA&D and non-US synoptic summaries are
   published in separate files under their own non-commercial terms, an exception to the
   reuse rule, and sources with no terms found are published and said to be so.
+- 2026-12-03, CLIMATEDIARY-53: Dean settled the smoothed line
+  ([decadal values and trends](country-trends.md)): a span of 20 calendar years, kept at
+  the ends by reaching further inwards; gaps of up to 5 years bridged, no line for a stretch
+  of under 10 shown years; no robustness iterations. The ERA5 series get the line too.
 
 Later changes are added here with their date and work item.
 

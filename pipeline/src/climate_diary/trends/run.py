@@ -1,4 +1,5 @@
-"""Read the country yearly series, compute decadal values and trends and write them.
+"""Read the country yearly series, compute decadal values, trends and the smoothed line,
+and write them.
 
 A station source's yearly series come from the aggregate stage. A gridded source (ERA5)
 has only the country-series table, so its yearly table is made and written here first.
@@ -15,10 +16,13 @@ from pathlib import Path
 
 import polars as pl
 
+from climate_diary.aggregate.method import load_method as load_aggregate_method
+from climate_diary.aggregate.run import RATIO_UNIT
 from climate_diary.sources.gsoy import SOURCE
 from climate_diary.trends.gridded import GRIDDED_SOURCES, anomalies, baseline
 from climate_diary.trends.method import Method, TrendsError, load_method
 from climate_diary.trends.series import DECADE_SCHEMA, RECORD, SINCE, TREND_SCHEMA, decades, trends
+from climate_diary.trends.smooth import SMOOTH_SCHEMA, smoothed
 
 YEARLY = "{source}-country-yearly.parquet"
 YEARLY_REPORT = "{source}-country-yearly-report.json"
@@ -26,6 +30,7 @@ SERIES = "{source}-country-series.parquet"
 SERIES_REPORT = "{source}-report.json"
 DECADAL = "{source}-country-decadal.parquet"
 TRENDS = "{source}-country-trends.parquet"
+SMOOTHED = "{source}-country-smoothed.parquet"
 REPORT = "{source}-country-trends-report.json"
 
 KEY_SCHEMA = {"source": pl.String, "country": pl.String, "measurement": pl.String}
@@ -50,6 +55,15 @@ TRENDS_SCHEMA = pl.Schema(
             for name in TREND_SCHEMA.names()
             if name not in ("period", "first_year", "last_year", "years")
         },
+    }
+)
+SMOOTHED_SCHEMA = pl.Schema(
+    {
+        **KEY_SCHEMA,
+        "year": SMOOTH_SCHEMA["year"],
+        "anomaly_smooth": SMOOTH_SCHEMA["anomaly_smooth"],
+        "anomaly_unit": pl.String,
+        "line": SMOOTH_SCHEMA["line"],
     }
 )
 
@@ -107,13 +121,15 @@ def gridded_input(data_dir: Path, source: str) -> tuple[dict[str, str], pl.DataF
 
 def compute(
     yearly: pl.DataFrame, method: Method, end_years: Mapping[str, int] | None = None
-) -> tuple[pl.DataFrame, pl.DataFrame, dict[str, dict[str, object]]]:
-    """Decadal values and trends of every country and measurement in the yearly table,
-    and counts for the report. The `since` window of a measurement ends at its year in
+) -> tuple[pl.DataFrame, pl.DataFrame, pl.DataFrame, dict[str, dict[str, object]]]:
+    """Decadal values, trends and smoothed lines of every country and measurement in the
+    yearly table, and counts for the report. The `since` window of a measurement ends at its year in
     `end_years`, or without them at the last year shown in any country of the table."""
     since = SINCE.format(year=method.since)
     decadal_parts: list[pl.DataFrame] = []
     trend_parts: list[pl.DataFrame] = []
+    smooth_parts: list[pl.DataFrame] = []
+    never_below_zero = load_aggregate_method().never_below_zero
     summary: dict[str, dict[str, object]] = {}
     for (measurement,), part in yearly.sort("measurement").group_by(
         "measurement", maintain_order=True
@@ -127,6 +143,7 @@ def compute(
         not_given: Counter[str] = Counter()
         disagree: list[str] = []
         decades_given = 0
+        years_smoothed = years_without_line = 0
         series = 0
         for (country,), rows in part.sort("country", "year").group_by(
             "country", maintain_order=True
@@ -150,6 +167,20 @@ def compute(
                     anomaly_unit=pl.lit(anomaly_unit),
                 ).select(TRENDS_SCHEMA.names())
             )
+            floor = None
+            normal = rows["normal"].drop_nulls()
+            if measurement in never_below_zero and normal.len():
+                # The anomaly of a value of zero.
+                floor = 0.0 if anomaly_unit == RATIO_UNIT else -float(normal[0])
+            line = smoothed(rows, method, floor=floor)
+            years_smoothed += line["line"].count()
+            years_without_line += line["line"].null_count()
+            smooth_parts.append(
+                line.with_columns(
+                    **{name: pl.lit(value) for name, value in keys.items()},
+                    anomaly_unit=pl.lit(anomaly_unit),
+                ).select(SMOOTHED_SCHEMA.names())
+            )
             for trend in fitted.iter_rows(named=True):
                 if not trend["given"]:
                     not_given[trend["reason"]] += 1
@@ -164,6 +195,8 @@ def compute(
             "trends_given": {period: given[period] for period in sorted((RECORD, since))},
             "trends_not_given": dict(sorted(not_given.items())),
             "theil_sen_outside_interval": disagree,
+            "years_smoothed": years_smoothed,
+            "years_without_line": years_without_line,
         }
     decadal = (
         pl.concat(decadal_parts).cast(DECADAL_SCHEMA)
@@ -175,17 +208,23 @@ def compute(
         if trend_parts
         else pl.DataFrame(schema=TRENDS_SCHEMA)
     )
+    smooth_table = (
+        pl.concat(smooth_parts).cast(SMOOTHED_SCHEMA)
+        if smooth_parts
+        else pl.DataFrame(schema=SMOOTHED_SCHEMA)
+    )
     return (
         decadal.sort("country", "measurement", "kind", "first_year"),
         trend_table.sort("country", "measurement", "period"),
+        smooth_table.sort("country", "measurement", "year"),
         summary,
     )
 
 
 def run(data_dir: Path, *, source: str = SOURCE) -> dict[str, object]:
-    """Write `<source>-country-decadal.parquet`, `<source>-country-trends.parquet` and
-    their report into `data_dir`; for a gridded source, `<source>-country-yearly.parquet`
-    (its anomalies) too.
+    """Write `<source>-country-decadal.parquet`, `<source>-country-trends.parquet`,
+    `<source>-country-smoothed.parquet` and their report into `data_dir`; for a gridded
+    source, `<source>-country-yearly.parquet` (its anomalies) too.
 
     Raises TrendsError or OSError; the outputs are then unchanged. The report is removed
     first and written last, with the tables' SHA-256.
@@ -202,10 +241,11 @@ def run(data_dir: Path, *, source: str = SOURCE) -> dict[str, object]:
     else:
         inputs, end_years = check_input(data_dir, source), None
         yearly = pl.read_parquet(data_dir / YEARLY.format(source=source))
-    decadal, trend_table, summary = compute(yearly, method, end_years)
+    decadal, trend_table, smooth_table, summary = compute(yearly, method, end_years)
 
     tables[DECADAL.format(source=source)] = decadal
     tables[TRENDS.format(source=source)] = trend_table
+    tables[SMOOTHED.format(source=source)] = smooth_table
     report_path = data_dir / REPORT.format(source=source)
     staged = {name: data_dir / f".{name}.part" for name in tables}
     staged_report = data_dir / f".{report_path.name}.part"
@@ -222,6 +262,7 @@ def run(data_dir: Path, *, source: str = SOURCE) -> dict[str, object]:
             **extra,
             "decadal_rows": decadal.height,
             "trend_rows": trend_table.height,
+            "smoothed_rows": smooth_table.height,
             "measurements": summary,
             "seconds": round(time.monotonic() - started, 1),
             "outputs": {name: _sha256(path) for name, path in staged.items()},

@@ -112,7 +112,9 @@ The `trends` command reads `gsoy-country-yearly.parquet` (checked against its re
 writes `gsoy-country-decadal.parquet`, the decade and 30-year means of each series' shown
 years with the number of years behind each, and `gsoy-country-trends.parquet`, each series'
 trend per decade since 1971 and over its whole shown record with a 95 % interval and the
-Theil–Sen slope, or the reason it has none. `gsoy-country-trends-report.json` has the input,
+Theil–Sen slope, or the reason it has none. It also writes `gsoy-country-smoothed.parquet`,
+the smoothed (LOWESS) line charts draw over each series, one value per shown year.
+`gsoy-country-trends-report.json` has the input,
 the method's numbers (`src/climate_diary/trends/method.json`) and counts per measurement.
 `--data-dir` changes the folder and `--source` the source (default `gsoy`; for `cckp_era5`
 see below); it
@@ -131,8 +133,9 @@ match its report. `--file <file>` reads a local copy; `--offline`, `--data-dir` 
 `--cache-dir` work as above.
 
 `trends --source cckp_era5` then writes that series' anomalies against 1991–2020
-(`cckp_era5-country-yearly.parquet`) and its decades and trends
-(`cckp_era5-country-decadal.parquet`, `cckp_era5-country-trends.parquet` and their report),
+(`cckp_era5-country-yearly.parquet`) and its decades, trends and smoothed line
+(`cckp_era5-country-decadal.parquet`, `cckp_era5-country-trends.parquet`,
+`cckp_era5-country-smoothed.parquet` and their report),
 by the same method as for the stations, with the window since 1971 ending where the station
 trends end, so `trends` must have run first. The `compare-era5` command compares the ERA5
 series with

@@ -8,7 +8,7 @@ import pytest
 from climate_diary.__main__ import main
 from climate_diary.aggregate.run import TABLE_SCHEMA as YEARLY_SCHEMA
 from climate_diary.trends.method import TrendsError
-from climate_diary.trends.run import DECADAL_SCHEMA, TRENDS_SCHEMA, run
+from climate_diary.trends.run import DECADAL_SCHEMA, SMOOTHED_SCHEMA, TRENDS_SCHEMA, run
 
 
 def _sha256(path: Path) -> str:
@@ -110,13 +110,29 @@ def test_writes_decadal_values_trends_and_report(data: Path) -> None:
     ).row(0, named=True)
     assert (last["years"], last["given"]) == (5, False)
 
+    smooth = pl.read_parquet(data / "gsoy-country-smoothed.parquet")
+    assert smooth.schema == SMOOTHED_SCHEMA
+    # One row per shown year: 75 for each of AAA's two series, 60 for BBB, none for 2026.
+    assert smooth.height == report["smoothed_rows"] == 210
+    aaa_smooth = smooth.filter(
+        (pl.col("country") == "AAA") & (pl.col("measurement") == "temperature.mean")
+    )
+    assert aaa_smooth["year"].to_list() == list(range(1951, 2026))
+    assert aaa_smooth["anomaly_smooth"][-1] == pytest.approx(0.4)
+    assert aaa_smooth["anomaly_unit"].unique().to_list() == ["°C"]
+
     assert report["outputs"] == {
         name: _sha256(data / name)
-        for name in ("gsoy-country-decadal.parquet", "gsoy-country-trends.parquet")
+        for name in (
+            "gsoy-country-decadal.parquet",
+            "gsoy-country-trends.parquet",
+            "gsoy-country-smoothed.parquet",
+        )
     }
     mean = report["measurements"]["temperature.mean"]
     assert mean["end_year"] == 2025
     assert mean["series"] == 2
+    assert (mean["years_smoothed"], mean["years_without_line"]) == (135, 0)
     assert mean["trends_given"] == {"record": 2, "since_1971": 1}
     assert mean["trends_not_given"] == {"no shown year in the last decade": 1}
     saved = json.loads((data / "gsoy-country-trends-report.json").read_text("utf-8"))
@@ -146,6 +162,40 @@ def test_flags_theil_sen_outside_the_interval(data: Path) -> None:
     assert result["measurements"]["temperature.mean"]["theil_sen_outside_interval"] == [
         "BBB record"
     ]
+
+
+@pytest.mark.parametrize(
+    ("measurement", "normal", "anomaly_unit", "floor"),
+    [
+        ("precipitation.total", 500.0, "% of normal", 0.0),
+        ("days.min_at_most_0c", 5.0, "days", -5.0),
+        ("temperature.mean", 5.0, "°C", None),
+    ],
+)
+def test_a_smoothed_count_or_total_is_never_below_zero(
+    data: Path, measurement: str, normal: float, anomaly_unit: str, floor: float | None
+) -> None:
+    low = floor if floor is not None else -5.0
+    rows = [
+        row("AAA", measurement, year, max(0.0, 100.0 - 10 * (year - 1971)) + low)
+        for year in range(1971, 2001)
+    ]
+    table = pl.DataFrame(rows, schema=YEARLY_SCHEMA).with_columns(
+        normal=pl.lit(normal), anomaly_unit=pl.lit(anomaly_unit)
+    )
+    table.write_parquet(data / "gsoy-country-yearly.parquet")
+    report = {
+        "outputs": {"gsoy-country-yearly.parquet": _sha256(data / "gsoy-country-yearly.parquet")}
+    }
+    (data / "gsoy-country-yearly-report.json").write_text(json.dumps(report), encoding="utf-8")
+
+    run(data)
+
+    smallest = pl.read_parquet(data / "gsoy-country-smoothed.parquet")["anomaly_smooth"].min()
+    if floor is None:
+        assert smallest < low
+    else:
+        assert smallest == floor
 
 
 def test_refuses_an_input_that_does_not_match_its_report(data: Path) -> None:

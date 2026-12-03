@@ -4,17 +4,17 @@ import { test as base, expect, type Locator, type Page } from "@playwright/test"
 
 export { expect };
 
-export const test = base.extend<{ allowedErrors: RegExp[]; noErrors: void }>({
-  /** Console errors a test expects. */
-  allowedErrors: [[], { option: true }],
+export const test = base.extend<{ missing: string; noErrors: void }>({
+  /** The path of a page a test expects to be missing, which the browser reports. */
+  missing: ["", { option: true }],
   noErrors: [
-    async ({ context, allowedErrors }, use) => {
+    async ({ context, missing }, use) => {
       const errors: string[] = [];
       context.on("weberror", (error) => errors.push(error.error().message));
       context.on("console", (message) => {
-        const text = message.text();
-        if (message.type() === "error" && !allowedErrors.some((e) => e.test(text)))
-          errors.push(text);
+        const { url } = message.location();
+        const expected = missing !== "" && url.endsWith(missing);
+        if (message.type() === "error" && !expected) errors.push(`${message.text()} ${url}`);
       });
       await use();
       expect(errors, "errors in the browser").toEqual([]);
@@ -86,7 +86,8 @@ export async function openFromMap(
     await mapCanvas(page).click({ position: at });
   } else {
     await mapCanvas(page).tap({ position: at });
-    const atOnce = await page.waitForURL(opened, { timeout: 3_000 }).then(
+    // "commit": the new address counts as soon as it is there, however slowly it loads.
+    const atOnce = await page.waitForURL(opened, { timeout: 3_000, waitUntil: "commit" }).then(
       () => true,
       () => false,
     );

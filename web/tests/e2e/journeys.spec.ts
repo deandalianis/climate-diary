@@ -22,13 +22,13 @@ const params = (url: string) => Object.fromEntries(new URL(url).searchParams);
 test("the home page shows a coloured map", async ({ page, hasTouch }) => {
   await openMap(page);
   await expect(page.getByRole("heading", { level: 1, name: "Climate Diary" })).toBeVisible();
-  // The value view's ramp has no grey, so a country with data is certainly coloured.
-  await page.locator("[data-map-controls] [name=view][value=value]").check();
+  // The view a visitor gets first: Kenya is well above its normal in the sample's last year.
   await expect.poll(() => chroma(page, KENYA)).toBeGreaterThan(COLOURED);
   expect(await chroma(page, BRAZIL)).toBeLessThan(GREY);
   if (!hasTouch) {
     await pointAt(page, KENYA, hasTouch);
-    await expect(tooltip(page)).toContainText("Kenya, 2025:");
+    await expect(tooltip(page)).toBeVisible();
+    await expect(tooltip(page)).toContainText(/Kenya, 2025: .*°C/);
   }
 });
 
@@ -47,7 +47,7 @@ test("changing the measurement and the year changes the address", async ({ page 
   await expect.poll(() => params(page.url())).toEqual({ m: "precipitation.total", year: "2000" });
 });
 
-test("a shared address opens the same view", async ({ page, context }) => {
+test("a shared address opens the same view", async ({ page, context, hasTouch }) => {
   await openMap(page);
   const form = page.locator("[data-map-controls]");
   await form.locator("[name=m]").selectOption("precipitation.total");
@@ -79,6 +79,12 @@ test("a shared address opens the same view", async ({ page, context }) => {
   // In the sample Iceland's precipitation is shown and Kenya's is not enough.
   await expect.poll(() => chroma(other, ICELAND)).toBeGreaterThan(COLOURED);
   expect(await chroma(other, KENYA)).toBeLessThan(GREY);
+  // The map itself, not only its controls, is at the shared year. A tap would leave the map.
+  if (!hasTouch) {
+    await pointAt(other, ICELAND, hasTouch);
+    await expect(tooltip(other)).toBeVisible();
+    await expect(tooltip(other)).toContainText(/Iceland, 1990: .*mm/);
+  }
 });
 
 test("from the map to a country page and back", async ({ page, hasTouch }) => {
@@ -105,10 +111,12 @@ test("a country with no data says so", async ({ page, hasTouch }) => {
   expect(await chroma(page, BRAZIL)).toBeLessThan(GREY);
   expect(await chroma(page, KENYA)).toBeLessThan(GREY);
   await pointAt(page, BRAZIL, hasTouch);
+  await expect(tooltip(page)).toBeVisible();
   await expect(tooltip(page)).toContainText("No data");
   // A tap on a country with a page may open it, so only the mouse names Kenya.
   if (!hasTouch) {
     await pointAt(page, KENYA, hasTouch);
+    await expect(tooltip(page)).toBeVisible();
     await expect(tooltip(page)).toHaveText("Kenya, 2025: No data");
   }
 
@@ -121,7 +129,7 @@ test("a country with no data says so", async ({ page, hasTouch }) => {
 });
 
 test.describe("an address with no page", () => {
-  test.use({ allowedErrors: [/status of 404/] });
+  test.use({ missing: "/country/zzz/" });
 
   test("gets the 404 page, which leads back to the map", async ({ page }) => {
     const response = await page.goto("/country/zzz/");

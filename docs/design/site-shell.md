@@ -118,10 +118,9 @@ in its tokens, font, header and footer.
 - **Header.** A glass bar that sticks to the top, 64 px high from 1024 px and 56 px
   below. From 1024 px it holds the logo's mark and the site name, the navigation (Map,
   Countries, Methodology, Data, About; the current page in the text colour, the others
-  muted), a "Find a country" link to the Countries page (CLIMATEDIARY-88 turns it into a
-  search box) and the theme button. Below 1024 px it holds the mark and name, the same
-  link as a search icon and a menu button; the menu is a solid sheet under the bar
-  (so its links read clearly over any page) with the five pages and the theme
+  muted), [Find a country](#find-a-country) and the theme button. Below 1024 px it holds
+  the mark and name, a search button and a menu button; the menu is a solid sheet under
+  the bar (so its links read clearly over any page) with the five pages and the theme
   button. The sheet is an HTML popover, so it needs no script: it opens from its button,
   closes with Escape, a click outside or the button, and its links follow the button in
   the tab order. The bar never wraps, down to 320 px.
@@ -161,6 +160,39 @@ in its tokens, font, header and footer.
   mark inline, so its ink follows the theme. The other icons, the web manifest and the
   pages' metadata are in [page metadata](seo.md).
 
+## Find a country
+
+A search over every country and region of `countries.json`, in the header of every page
+(CLIMATEDIARY-88; [visual design](visual-design.md)). The names and codes are written into
+each page at build time, so it asks for nothing while it is used, and it sends nothing:
+no form, no `?q=` in an address and no analytics event
+([analytics](analytics.md)).
+
+- **Without scripts** (or before they run) it is a link to `/countries/`.
+- **Shape.** From 1024 px a box in the header with its list under it. Below 1024 px a
+  search button, which opens the box and a close button full width over the header; a tap
+  elsewhere, tabbing on or the close button closes it.
+- **Matching** is the Countries list's ([country pages](country-pages.md), "The list"):
+  any part of a name, or the start of a code, without accents or case
+  (`src/lib/search.ts`). The best come first: a code typed in full, names that start with
+  the text, names with a word that does, then the rest; equals keep the Countries list's
+  order (regions first, then by name). Every match is listed.
+- **Keys**, as the ARIA combobox pattern with a list popup. `/` focuses the box (opening
+  it below 1024 px), except while typing in a text field or a list. Typing opens the list
+  with the first result ready. Down and up move, round at the ends (Alt+Down opens the
+  list without moving, Alt+Up closes it); Enter chooses; Escape closes the list, then
+  empties the box, then closes the search and gives focus back. Home and End move in the
+  text.
+- **Screen readers** hear the number of results from a status line, worded as on the
+  Countries page ("3 matches.", "Nothing matches.").
+- **Choosing** a result sends `climate-diary:find-country` (`FIND_COUNTRY_EVENT`) on
+  `document`, cancelable, with `detail: { code, name }`. A page that shows the country
+  itself, as the home page's globe can, calls `preventDefault()` and the search closes;
+  otherwise the country's page opens. No page takes it over yet.
+
+Code: `web/src/components/FindCountry.astro` (markup and style),
+`web/src/islands/find-country.ts` (behaviour).
+
 ## Decisions
 
 - 2026-12-03, CLIMATEDIARY-19: country slugs are lower-case codes; map state uses the
@@ -174,3 +206,5 @@ in its tokens, font, header and footer.
 - 2026-12-03, CLIMATEDIARY-85 (own defaults, not Dean's words): Inter in 400, 600 and 800
   with the Latin, Latin Extended and Greek subsets; the phone layout below 1024 px; the
   menu as an HTML popover; the Find a country link until CLIMATEDIARY-88.
+- 2026-12-04, CLIMATEDIARY-88 (own defaults, not Dean's words): the `/` shortcut; every
+  match listed, best first; the names written into each page rather than fetched.

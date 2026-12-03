@@ -82,7 +82,7 @@ for (const country of countries) {
 </Base>
 
 <script>
-  import { matchesSearch } from "../../lib/search";
+  import { matchCount, matchesSearch } from "../../lib/search";
 
   const input = document.querySelector<HTMLInputElement>("#country-search");
   const result = document.querySelector<HTMLElement>("[data-search-result]");
@@ -112,11 +112,7 @@ for (const country of countries) {
     if (letters) letters.hidden = searching;
     if (heading) heading.hidden = !countriesFound;
     if (result) {
-      result.textContent = !searching
-        ? ""
-        : found === 0
-          ? "Nothing matches."
-          : `${found} ${found === 1 ? "match" : "matches"}.`;
+      result.textContent = searching ? matchCount(found) : "";
     }
   };
 

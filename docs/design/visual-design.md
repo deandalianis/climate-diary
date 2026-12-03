@@ -280,7 +280,8 @@ visitor starts.
 - **Find a country**: a combobox over the names in `countries.json` (accents and case
   ignored, as on the Countries page), which opens the country's page; on the home page
   it also turns the globe to the country. `/` focuses it. Without JavaScript it is a
-  link to the Countries page.
+  link to the Countries page. [Site shell](site-shell.md) ("Find a country") gives the
+  keys and the event the home page takes to turn the globe.
 - **Footer** (not on home): one band with the data version and its link, the code's
   licence, Privacy and Cookie settings, and the credits as a compact list of each
   source's credit line in small type. The credit lines keep the exact wording the

@@ -1,0 +1,98 @@
+---
+// A country or region (CLIMATEDIARY-22 fills in the charts). For now: what the set has.
+import type { GetStaticPaths } from "astro";
+import Base from "../../layouts/Base.astro";
+import { dataSet } from "../../lib/data/load";
+import { STATUS_LABELS } from "../../lib/data/site";
+import { countrySlug } from "../../lib/paths";
+
+export const getStaticPaths = (() =>
+  Object.keys(dataSet().countries()).map((code) => ({
+    params: { slug: countrySlug(code) },
+    props: { code },
+  }))) satisfies GetStaticPaths;
+
+const { code } = Astro.props;
+const data = dataSet();
+const country = data.countries()[code];
+if (!country) throw new Error(`No country ${code}`);
+const measurements = data.measurements();
+const rows = Object.entries(country.measurements)
+  .map(([id, entry]) => ({ id, name: measurements[id]?.name ?? id, ...entry }))
+  .sort((a, b) => a.name.localeCompare(b.name, "en"));
+---
+
+<Base title={country.name} description={`Yearly climate records for ${country.name}.`}>
+  <p class="crumbs">
+    <a href="/country/">Countries</a> / <span class="num">{code}</span>
+  </p>
+  <h1>{country.name}</h1>
+  {country.kind === "country" ? (
+    <p class="lead">
+      <span class="num">{country.stations}</span> weather stations are in {country.name}.
+    </p>
+  ) : (
+    <p class="lead">A region with series of its own.</p>
+  )}
+
+  <p class="placeholder">Charts, decades and trends of every measurement come next.</p>
+
+  <h2>Measurements</h2>
+  {rows.length === 0 ? (
+    <p class="muted">This data version has no series for {country.name}.</p>
+  ) : (
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Measurement</th>
+            <th scope="col">Status</th>
+            <th scope="col">Shown years</th>
+            <th scope="col">From</th>
+            <th scope="col">To</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr>
+              <td>{row.name}</td>
+              <td>
+                <span class:list={["status", row.status]}>{STATUS_LABELS[row.status]}</span>
+              </td>
+              <td class="num">{row.shown_years}</td>
+              <td class="num">{row.first_year ?? "–"}</td>
+              <td class="num">{row.last_year ?? "–"}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</Base>
+
+<style>
+  .crumbs {
+    margin: 0 0 0.5rem;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .placeholder {
+    margin: 1.5rem 0;
+  }
+
+  .status {
+    display: inline-block;
+    padding: 0.1rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+
+  .status.shown {
+    background: color-mix(in srgb, var(--cool) 18%, transparent);
+    color: var(--text);
+  }
+</style>

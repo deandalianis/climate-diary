@@ -1,0 +1,177 @@
+---
+import Base from "../layouts/Base.astro";
+import { dataSet } from "../lib/data/load";
+import { REPOSITORY, releaseAssetUrl, releaseUrl } from "../lib/paths";
+import { utcDay } from "../lib/years";
+
+const { manifest } = dataSet();
+const version = manifest.data_version;
+const tables = manifest.files.filter((f) => f.path.endsWith(".parquet"));
+const commit = manifest.pipeline.commit;
+
+function size(bytes: number): string {
+  const units = ["B", "KB", "MB", "GB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000;
+    unit += 1;
+  }
+  return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`;
+}
+---
+
+<Base
+  title="Data"
+  description="The data version, sources, licences and downloads behind Climate Diary."
+>
+  <h1>Data</h1>
+  <p class="lead">
+    Everything on this site comes from one published data set. Its files, with the pipeline that
+    made them, are on GitHub.
+  </p>
+
+  <dl class="facts card">
+    <div>
+      <dt>Data version</dt>
+      <dd class="num">
+        <a href={releaseUrl(version)}>{version}</a>
+      </dd>
+    </div>
+    <div>
+      <dt>Built</dt>
+      <dd>
+        <time datetime={manifest.generated_at}>{utcDay(manifest.generated_at)}</time> (UTC)
+      </dd>
+    </div>
+    <div>
+      <dt>Pipeline</dt>
+      <dd>
+        <span class="num">{manifest.pipeline.version}</span>
+        {commit && (
+          <>
+            at commit{" "}
+            <a class="num" href={`${REPOSITORY}/tree/${commit}`}>
+              {commit.slice(0, 7)}
+            </a>
+          </>
+        )}
+      </dd>
+    </div>
+  </dl>
+
+  <h2>Sources</h2>
+  <div class="sources">
+    {manifest.sources.map((source) => (
+      <article class="card source">
+        <h3>{source.name}</h3>
+        <dl>
+          <dt>Credit</dt>
+          <dd>{source.credit}</dd>
+          <dt>Licence</dt>
+          <dd>{source.licence}</dd>
+          {source.citation && (
+            <>
+              <dt>Citation</dt>
+              <dd>{source.citation}</dd>
+            </>
+          )}
+          {source.date && (
+            <>
+              <dt>Newest file</dt>
+              <dd class="num">{source.date}</dd>
+            </>
+          )}
+        </dl>
+      </article>
+    ))}
+  </div>
+
+  <h2>Downloads</h2>
+  <p>
+    Full tables for analysis, as Parquet files, from the release{" "}
+    <a href={releaseUrl(version)}>data-{version}</a>.
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">File</th>
+          <th scope="col">Size</th>
+          <th scope="col">SHA-256</th>
+        </tr>
+      </thead>
+      <tbody>
+        {tables.map((file) => {
+          const name = file.path.split("/").at(-1) ?? file.path;
+          return (
+            <tr>
+              <td>
+                <a href={releaseAssetUrl(version, name)}>{name}</a>
+              </td>
+              <td class="num">{size(file.bytes)}</td>
+              <td class="num hash">{file.sha256}</td>
+            </tr>
+          );
+        })}
+        <tr>
+          <td>
+            <a href={releaseAssetUrl(version, "manifest.json")}>manifest.json</a>
+          </td>
+          <td class="muted" colspan="2">
+            Versions, licences and checksums of every file
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</Base>
+
+<style>
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 3rem;
+    margin: 0;
+  }
+
+  .facts dt,
+  .source dt {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+  }
+
+  .facts dd {
+    margin: 0.2rem 0 0;
+    font-size: 1.1rem;
+  }
+
+  .sources {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  }
+
+  .source h3 {
+    margin: 0 0 0.75rem;
+    font-size: 1.05rem;
+  }
+
+  .source dl {
+    margin: 0;
+    font-size: 0.92rem;
+  }
+
+  .source dd {
+    margin: 0.1rem 0 0.75rem;
+    overflow-wrap: anywhere;
+  }
+
+  .hash {
+    font-size: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+</style>

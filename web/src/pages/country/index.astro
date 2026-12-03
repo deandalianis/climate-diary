@@ -1,0 +1,102 @@
+---
+import Base from "../../layouts/Base.astro";
+import { dataSet } from "../../lib/data/load";
+import { sortedCountries } from "../../lib/data/site";
+import { countryPath } from "../../lib/paths";
+
+const all = sortedCountries(dataSet().countries());
+const regions = all.filter((c) => c.kind === "region");
+const countries = all.filter((c) => c.kind === "country");
+
+// Group countries by the first letter of their name, without accents (Åland under A).
+const groups = new Map<string, typeof countries>();
+for (const country of countries) {
+  const letter = country.name.normalize("NFD").charAt(0).toUpperCase();
+  groups.set(letter, [...(groups.get(letter) ?? []), country]);
+}
+---
+
+<Base
+  title="Countries"
+  description="Every country and region with climate records on Climate Diary."
+>
+  <h1>Countries and regions</h1>
+  <p class="lead">Every country of the world map, and the regions with series of their own.</p>
+
+  <h2>Regions</h2>
+  <ul class="tiles">
+    {regions.map((r) => (
+      <li>
+        <a href={countryPath(r.code)}>{r.name}</a>
+      </li>
+    ))}
+  </ul>
+
+  <h2>Countries</h2>
+  <nav aria-label="Letters" class="letters">
+    {[...groups.keys()].map((letter) => (
+      <a href={`#letter-${letter}`}>{letter}</a>
+    ))}
+  </nav>
+  {[...groups].map(([letter, list]) => (
+    <section aria-labelledby={`letter-${letter}`} class="group">
+      <h3 id={`letter-${letter}`}>{letter}</h3>
+      <ul class="tiles">
+        {list.map((c) => (
+          <li>
+            <a href={countryPath(c.code)}>{c.name}</a>
+            <span class="muted num">{c.code}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>
+
+<style>
+  .tiles {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 0.25rem 1.5rem;
+  }
+
+  .tiles li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tiles .num {
+    font-size: 0.8rem;
+  }
+
+  .letters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .letters a {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2rem;
+    height: 2rem;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  .group h3 {
+    margin: 1.5rem 0 0.5rem;
+    color: var(--accent);
+    scroll-margin-top: 5rem;
+  }
+</style>

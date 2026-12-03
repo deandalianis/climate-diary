@@ -1,0 +1,20 @@
+---
+import Base from "../layouts/Base.astro";
+import { REPOSITORY } from "../lib/paths";
+---
+
+<Base
+  title="Methodology"
+  description="How Climate Diary turns station records into country values and trends."
+>
+  <div class="prose">
+    <h1>Methodology</h1>
+    <p class="lead">
+      How station records become one value per country and year, and when a year is shown.
+    </p>
+    <p class="placeholder">
+      This page will carry the methodology in plain words. Until then, the full method is in
+      <a href={`${REPOSITORY}/blob/main/docs/design/methodology.md`}>docs/design/methodology.md</a>.
+    </p>
+  </div>
+</Base>

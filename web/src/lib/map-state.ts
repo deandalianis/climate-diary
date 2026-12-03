@@ -1,0 +1,73 @@
+// The map's view in the query string (docs/design/site-shell.md, "Map state in the URL"):
+// `m` (measurement), `year`, and `from`/`to` (the time slider's range). Pure functions,
+// so the map item (CLIMATEDIARY-20) wires them to its controls and tests cover them here.
+import { clampYear, parseYear } from "./years";
+
+/** The years a measurement's map file covers, from its `first_year` and `last_year`. */
+export interface YearSpan {
+  first: number;
+  last: number;
+}
+
+export interface MapStateOptions {
+  /** Map years of every measurement that has a map file, keyed by measurement ID. */
+  spans: Readonly<Record<string, YearSpan>>;
+  /** The measurement shown when the URL names none or one without a map. */
+  defaultMeasurement: string;
+}
+
+export interface MapState {
+  measurement: string;
+  year: number;
+  from: number;
+  to: number;
+}
+
+/** The state of a measurement with nothing in the URL: its last year, over all its years. */
+export function defaultState(measurement: string, span: YearSpan): MapState {
+  return { measurement, year: span.last, from: span.first, to: span.last };
+}
+
+function spanOf(measurement: string, options: MapStateOptions): YearSpan {
+  const span = options.spans[measurement];
+  if (!span) throw new Error(`No map years for ${measurement}`);
+  return span;
+}
+
+/**
+ * Reads the map state from a query string. Anything missing or out of place falls back:
+ * an unknown measurement to the default one, years to the measurement's map years, a
+ * reversed range is put in order, and the year is kept within the range.
+ */
+export function readMapState(search: string | URLSearchParams, options: MapStateOptions): MapState {
+  const params = typeof search === "string" ? new URLSearchParams(search) : search;
+  const asked = params.get("m");
+  const measurement = asked !== null && asked in options.spans ? asked : options.defaultMeasurement;
+  const span = spanOf(measurement, options);
+
+  const yearIn = (key: string, fallback: number): number => {
+    const year = parseYear(params.get(key));
+    return year === null ? fallback : clampYear(year, span.first, span.last);
+  };
+  let from = yearIn("from", span.first);
+  let to = yearIn("to", span.last);
+  if (from > to) [from, to] = [to, from];
+  const year = clampYear(yearIn("year", to), from, to);
+  return { measurement, year, from, to };
+}
+
+/**
+ * The query string of a map state (`?m=…&year=…`), or `""` for the default view. Values
+ * equal to their default are left out, so the plain address stays the default view and a
+ * link names only what differs.
+ */
+export function writeMapState(state: MapState, options: MapStateOptions): string {
+  const span = spanOf(state.measurement, options);
+  const params = new URLSearchParams();
+  if (state.measurement !== options.defaultMeasurement) params.set("m", state.measurement);
+  if (state.year !== state.to) params.set("year", String(state.year));
+  if (state.from !== span.first) params.set("from", String(state.from));
+  if (state.to !== span.last) params.set("to", String(state.to));
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}

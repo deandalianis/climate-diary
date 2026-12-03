@@ -1,0 +1,27 @@
+---
+import Base from "../layouts/Base.astro";
+import { REPOSITORY } from "../lib/paths";
+---
+
+<Base title="About" description="What Climate Diary is and where its numbers come from.">
+  <div class="prose">
+    <h1>About Climate Diary</h1>
+    <p class="lead">
+      Climate Diary turns public climate records into maps, charts and trends for every country, for
+      anyone to read.
+    </p>
+    <p>
+      Its numbers come from weather stations around the world, collected by NOAA's National Centers
+      for Environmental Information, and from a few series of their own: atmospheric CO2, sea ice
+      and a reanalysis of the climate. A pipeline turns them into one yearly value per country and
+      measurement, compares each year with the country's 1991–2020 normal and fits trends. The site
+      only shows what that pipeline published; the
+      <a href="/methodology/">methodology</a> says how, and the <a href="/data/">data page</a> lists
+      the sources and the files to download.
+    </p>
+    <p>
+      The project is open source under the MIT licence. Code, issues and data releases are on
+      <a href={REPOSITORY}>GitHub</a>.
+    </p>
+  </div>
+</Base>

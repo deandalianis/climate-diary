@@ -1,0 +1,239 @@
+---
+// The shell every page sits in (docs/design/site-shell.md, "Layout and theme").
+import "../styles/global.css";
+import ThemeToggle from "../components/ThemeToggle.astro";
+import { dataSet } from "../lib/data/load";
+import { NAVIGATION, REPOSITORY, isCurrent, releaseUrl } from "../lib/paths";
+import { utcDay } from "../lib/years";
+
+interface Props {
+  /** The page's own title; the site name is added after it. */
+  title?: string;
+  description?: string;
+}
+
+const SITE = "Climate Diary";
+const {
+  title,
+  description = "Yearly climate records for every country, as maps, charts and trends anyone can read.",
+} = Astro.props;
+const fullTitle = title ? `${title} · ${SITE}` : SITE;
+const { manifest } = dataSet();
+const pathname = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      // Apply a stored theme before the first paint (key as in src/lib/theme.ts).
+      try {
+        const theme = localStorage.getItem("theme");
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+      } catch {
+        // Storage off: follow the system setting.
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">
+      Skip to content
+    </a>
+    <header class="site-header">
+      <div class="bar">
+        <a class="brand" href="/">
+          <img src="/favicon.svg" alt="" width="28" height="28" />
+          <span>{SITE}</span>
+        </a>
+        <nav aria-label="Main">
+          <ul>
+            {NAVIGATION.map(({ href, label }) => (
+              <li>
+                <a href={href} aria-current={isCurrent(href, pathname) ? "page" : undefined}>
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <ThemeToggle />
+      </div>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="bar footer-grid">
+        <section aria-labelledby="footer-data">
+          <h2 id="footer-data">Data</h2>
+          <p>
+            Data version{" "}
+            <a class="num" href={releaseUrl(manifest.data_version)}>
+              {manifest.data_version}
+            </a>
+            , built
+            <time datetime={manifest.generated_at}>{utcDay(manifest.generated_at)}</time> (UTC).
+            <a href="/data/">Sources, licences and downloads</a>.
+          </p>
+        </section>
+        <section aria-labelledby="footer-credits">
+          <h2 id="footer-credits">Credits</h2>
+          <ul class="credits">
+            {manifest.sources.map((source) => (
+              <li>{source.credit}</li>
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="footer-code">
+          <h2 id="footer-code">Code</h2>
+          <p>
+            Open source under the MIT licence, on <a href={REPOSITORY}>GitHub</a>.
+          </p>
+        </section>
+      </div>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: absolute;
+    left: 1rem;
+    top: -3rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--surface);
+    border-radius: var(--radius);
+    z-index: 10;
+  }
+
+  .skip:focus {
+    top: 0.75rem;
+  }
+
+  .bar {
+    max-width: var(--shell);
+    margin: 0 auto;
+    padding: 0 1.25rem;
+  }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .site-header .bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 4rem;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 700;
+    font-size: 1.15rem;
+    color: var(--text);
+    text-decoration: none;
+    letter-spacing: -0.01em;
+  }
+
+  nav {
+    margin-left: auto;
+  }
+
+  nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  nav a {
+    display: block;
+    padding: 0.4rem 0.75rem;
+    border-radius: 999px;
+    color: var(--text);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  nav a:hover {
+    background: var(--surface-2);
+  }
+
+  nav a[aria-current="page"] {
+    background: var(--text);
+    color: var(--bg);
+  }
+
+  @media (max-width: 40rem) {
+    .site-header {
+      position: static;
+    }
+
+    nav {
+      order: 3;
+      margin-left: 0;
+      width: 100%;
+      padding-bottom: 0.75rem;
+    }
+  }
+
+  .site-footer {
+    border-top: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 0.875rem;
+    padding: 2rem 0 2.5rem;
+  }
+
+  .footer-grid {
+    display: grid;
+    gap: 1.5rem 2.5rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  @media (max-width: 52rem) {
+    .footer-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .site-footer h2 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: 0 0 0.5rem;
+    color: var(--text);
+  }
+
+  .site-footer p {
+    margin: 0;
+  }
+
+  .credits {
+    margin: 0;
+    padding-left: 1.1rem;
+  }
+
+  .credits li + li {
+    margin-top: 0.35rem;
+  }
+</style>

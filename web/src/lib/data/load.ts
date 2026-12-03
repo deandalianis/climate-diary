@@ -1,0 +1,169 @@
+// Reads one published output set at build time (docs/design/site-shell.md, "Data at build
+// time"). Runs in Node during `astro build` and `astro dev` only; nothing here reaches the
+// browser.
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { Ajv2020 } from "ajv/dist/2020.js";
+import type { ValidateFunction } from "ajv";
+import countriesSchema from "../../../../pipeline/schema/countries.schema.json";
+import manifestSchema from "../../../../pipeline/schema/manifest.schema.json";
+import mapSchema from "../../../../pipeline/schema/map.schema.json";
+import measurementsSchema from "../../../../pipeline/schema/measurements.schema.json";
+import seriesSchema from "../../../../pipeline/schema/series.schema.json";
+import type { Countries, Manifest, MapFile, Measurements, Series } from "./schema";
+
+/** Schema versions this build of the site can read. */
+export const SUPPORTED_SCHEMA_VERSIONS: readonly number[] = [1];
+
+/** A published set that is missing, incomplete, changed or of a shape the site cannot read. */
+export class DataError extends Error {
+  override name = "DataError";
+}
+
+type Schema = Record<string, unknown>;
+
+// Strict mode lints schema authoring (it rejects valid patterns the schemas use, such as
+// `required` inside `not`); the pipeline's tests own the schemas, so only validate here.
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+const validators = {
+  manifest: ajv.compile<Manifest>(manifestSchema as Schema),
+  measurements: ajv.compile<Measurements>(measurementsSchema as Schema),
+  countries: ajv.compile<Countries>(countriesSchema as Schema),
+  series: ajv.compile<Series>(seriesSchema as Schema),
+  map: ajv.compile<MapFile>(mapSchema as Schema),
+};
+
+function sha256(bytes: Buffer): string {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+function describeErrors(validate: ValidateFunction): string {
+  return (validate.errors ?? [])
+    .slice(0, 5)
+    .map((e) => `${e.instancePath || "/"} ${e.message ?? "is not valid"}`)
+    .join("; ");
+}
+
+/** One output set: the manifest and typed readers for its JSON files. */
+export interface DataSet {
+  readonly dir: string;
+  readonly manifest: Manifest;
+  measurements(): Measurements;
+  countries(): Countries;
+  /** The series file of a code (`GRC`), or `null` when the set has none for it. */
+  series(code: string): Series | null;
+  /** The map file of a measurement, or `null` when the set has none for it. */
+  map(measurement: string): MapFile | null;
+}
+
+/**
+ * Opens the set in `dir`: reads and validates the manifest, refuses a schema version the
+ * site does not support, and checks every JSON file the manifest lists (size and SHA-256).
+ * Files are read and validated against their schema the first time they are asked for.
+ */
+export function openDataSet(dir: string): DataSet {
+  const manifestPath = join(dir, "manifest.json");
+  if (!existsSync(manifestPath)) {
+    throw new DataError(`No output set in ${dir}: manifest.json is missing`);
+  }
+  const raw = parseJson(readFileSync(manifestPath), "manifest.json");
+  const version = (raw as { schema_version?: unknown } | null)?.schema_version;
+  if (typeof version !== "number" || !SUPPORTED_SCHEMA_VERSIONS.includes(version)) {
+    throw new DataError(
+      `manifest.json has schema_version ${String(version)}; this site reads ${SUPPORTED_SCHEMA_VERSIONS.join(", ")}`,
+    );
+  }
+  if (!validators.manifest(raw)) {
+    throw new DataError(
+      `manifest.json does not match its schema: ${describeErrors(validators.manifest)}`,
+    );
+  }
+
+  const manifest: Manifest = raw;
+
+  const listed = new Map<string, Manifest["files"][number]>();
+  for (const file of manifest.files) {
+    listed.set(file.path, file);
+    if (!file.path.endsWith(".json")) continue; // Parquet tables are release assets only.
+    const path = join(dir, ...file.path.split("/"));
+    if (!existsSync(path)) {
+      throw new DataError(`${file.path} is listed in the manifest but missing from ${dir}`);
+    }
+    const bytes = readFileSync(path);
+    if (bytes.length !== file.bytes || sha256(bytes) !== file.sha256) {
+      throw new DataError(`${file.path} does not match its size or SHA-256 in the manifest`);
+    }
+  }
+
+  const cache = new Map<string, unknown>();
+  function read<T>(path: string, validate: ValidateFunction<T>): T | null {
+    if (cache.has(path)) return cache.get(path) as T;
+    if (!listed.has(path)) return null;
+    const data = parseJson(readFileSync(join(dir, ...path.split("/"))), path);
+    if (!validate(data)) {
+      throw new DataError(`${path} does not match its schema: ${describeErrors(validate)}`);
+    }
+    if (
+      typeof data === "object" &&
+      data !== null &&
+      "data_version" in data &&
+      data.data_version !== manifest.data_version
+    ) {
+      throw new DataError(
+        `${path} is from data version ${String(data.data_version)}, not ${manifest.data_version}`,
+      );
+    }
+    cache.set(path, data);
+    return data;
+  }
+  function required<T>(path: string, validate: ValidateFunction<T>): T {
+    const data = read(path, validate);
+    if (data === null) throw new DataError(`${path} is not listed in the manifest`);
+    return data;
+  }
+
+  return {
+    dir,
+    manifest,
+    measurements: () => required("measurements.json", validators.measurements),
+    countries: () => required("countries.json", validators.countries),
+    series: (code) => read(`series/${code}.json`, validators.series),
+    map: (measurement) => read(`map/${measurement}.json`, validators.map),
+  };
+}
+
+function parseJson(bytes: Buffer, path: string): unknown {
+  try {
+    return JSON.parse(bytes.toString("utf8")) as unknown;
+  } catch (error) {
+    throw new DataError(`${path} is not valid JSON: ${(error as Error).message}`);
+  }
+}
+
+/**
+ * The folder of the set the site builds from: `DATA_DIR` when set (relative to `web/`),
+ * else `web/.data/<version>/`, where `npm run data` puts the release named in
+ * `web/data-version.txt`.
+ */
+export function dataDir(
+  env: Record<string, string | undefined> = process.env,
+  webRoot = __WEB_ROOT__,
+): string {
+  const fromEnv = env["DATA_DIR"];
+  if (fromEnv) return resolve(webRoot, fromEnv);
+  const versionFile = join(webRoot, "data-version.txt");
+  if (!existsSync(versionFile)) {
+    throw new DataError(`Neither DATA_DIR nor ${versionFile} names a data set`);
+  }
+  const version = readFileSync(versionFile, "utf8").trim();
+  return join(webRoot, ".data", version);
+}
+
+let current: DataSet | undefined;
+
+/** The set this build reads, opened once. */
+export function dataSet(): DataSet {
+  current ??= openDataSet(dataDir());
+  return current;
+}

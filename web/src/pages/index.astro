@@ -1,21 +1,246 @@
 ---
-const title = "Climate Diary";
-const description =
-  "Yearly climate records for every country, as maps, charts and trends anyone can read.";
+import Base from "../layouts/Base.astro";
+import { dataSet } from "../lib/data/load";
+import { mapStateOptions } from "../lib/data/site";
+
+const data = dataSet();
+const measurements = data.measurements();
+const options = mapStateOptions(data);
+const ids = Object.keys(options.spans).sort((a, b) =>
+  (measurements[a]?.name ?? a).localeCompare(measurements[b]?.name ?? b, "en"),
+);
+const defaultSpan = options.spans[options.defaultMeasurement];
+const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? id]));
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-  </head>
-  <body>
-    <main>
-      <h1>{title}</h1>
-      <p>{description}</p>
-      <p>The site is being rebuilt.</p>
-    </main>
-  </body>
-</html>
+<Base>
+  <section class="intro">
+    <h1>Climate Diary</h1>
+    <p class="lead">
+      Yearly climate records for every country, from weather stations around the world. Pick a
+      measurement and a year to see how each country compares with its own 1991–2020 normal.
+    </p>
+  </section>
+
+  <section class="map-shell card" aria-labelledby="map-heading">
+    <h2 id="map-heading" class="visually-hidden">
+      Map
+    </h2>
+    <form
+      class="controls"
+      data-map-controls
+      data-options={JSON.stringify(options)}
+      data-names={JSON.stringify(names)}
+    >
+      <label>
+        <span>Measurement</span>
+        <select name="m">
+          {ids.map((id) => (
+            <option value={id}>{names[id]}</option>
+          ))}
+        </select>
+      </label>
+      <label class="year">
+        <span>
+          Year{" "}
+          <output name="year-out" class="num">
+            {defaultSpan?.last}
+          </output>
+        </span>
+        <input
+          type="range"
+          name="year"
+          min={defaultSpan?.first}
+          max={defaultSpan?.last}
+          value={defaultSpan?.last}
+        />
+      </label>
+      <fieldset class="range">
+        <legend>Years on the slider</legend>
+        <label>
+          <span class="visually-hidden">From</span>
+          <input type="number" name="from" class="num" />
+        </label>
+        <span aria-hidden="true">–</span>
+        <label>
+          <span class="visually-hidden">To</span>
+          <input type="number" name="to" class="num" />
+        </label>
+      </fieldset>
+    </form>
+    <div class="map-placeholder">
+      <p class="state" data-map-summary aria-live="polite"></p>
+      <p class="muted">
+        The world map comes next. The address bar already keeps this view, so a link reproduces it.
+      </p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import {
+    readMapState,
+    writeMapState,
+    type MapState,
+    type MapStateOptions,
+  } from "../lib/map-state";
+
+  const form = document.querySelector<HTMLFormElement>("[data-map-controls]");
+  if (form) {
+    const options = JSON.parse(form.dataset["options"] ?? "{}") as MapStateOptions;
+    const names = JSON.parse(form.dataset["names"] ?? "{}") as Record<string, string>;
+    const field = <T extends Element>(name: string) => form.elements.namedItem(name) as T;
+    const select = field<HTMLSelectElement>("m");
+    const year = field<HTMLInputElement>("year");
+    const from = field<HTMLInputElement>("from");
+    const to = field<HTMLInputElement>("to");
+    const yearOut = field<HTMLOutputElement>("year-out");
+    const summary = document.querySelector<HTMLElement>("[data-map-summary]");
+
+    const show = (state: MapState): void => {
+      const span = options.spans[state.measurement];
+      select.value = state.measurement;
+      for (const input of [from, to]) {
+        input.min = String(span?.first);
+        input.max = String(span?.last);
+      }
+      from.value = String(state.from);
+      to.value = String(state.to);
+      year.min = String(state.from);
+      year.max = String(state.to);
+      year.value = String(state.year);
+      yearOut.value = String(state.year);
+      if (summary)
+        summary.textContent = `${names[state.measurement] ?? state.measurement}, ${state.year}`;
+    };
+
+    const write = (state: MapState): void => {
+      show(state);
+      history.replaceState(
+        null,
+        "",
+        `${location.pathname}${writeMapState(state, options)}${location.hash}`,
+      );
+    };
+
+    const fromForm = (): MapState =>
+      readMapState(
+        new URLSearchParams({ m: select.value, year: year.value, from: from.value, to: to.value }),
+        options,
+      );
+
+    show(readMapState(location.search, options));
+    // A new measurement starts on its own years.
+    select.addEventListener("change", () =>
+      write(readMapState(new URLSearchParams({ m: select.value }), options)),
+    );
+    year.addEventListener("input", () => write(fromForm()));
+    from.addEventListener("change", () => write(fromForm()));
+    to.addEventListener("change", () => write(fromForm()));
+    form.addEventListener("submit", (event) => event.preventDefault());
+  }
+</script>
+
+<style>
+  .intro {
+    margin-bottom: 1.75rem;
+  }
+
+  .map-shell {
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: minmax(12rem, 2fr) minmax(12rem, 3fr) auto;
+    gap: 1rem 1.5rem;
+    align-items: end;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  @media (max-width: 48rem) {
+    .controls {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  label > span,
+  legend {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 0.35rem;
+  }
+
+  .year output {
+    color: var(--text);
+    font-size: 0.95rem;
+    margin-left: 0.4rem;
+    text-transform: none;
+  }
+
+  select,
+  input[type="number"] {
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.45rem 0.6rem;
+    width: 100%;
+  }
+
+  input[type="number"] {
+    width: 5.5rem;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+
+  .range {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .range legend {
+    padding: 0;
+  }
+
+  .map-placeholder {
+    min-height: 26rem;
+    display: grid;
+    place-content: center;
+    text-align: center;
+    padding: 2rem;
+    background:
+      radial-gradient(
+        circle at 30% 40%,
+        color-mix(in srgb, var(--cool) 14%, transparent),
+        transparent 55%
+      ),
+      radial-gradient(
+        circle at 70% 60%,
+        color-mix(in srgb, var(--warm) 14%, transparent),
+        transparent 55%
+      ),
+      var(--surface-2);
+  }
+
+  .state {
+    font-size: 1.5rem;
+    font-weight: 650;
+    margin: 0 0 0.25rem;
+  }
+</style>

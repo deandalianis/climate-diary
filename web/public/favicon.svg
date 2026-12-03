@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Climate Diary</title>
+  <circle cx="16" cy="16" r="14" fill="#2b6cb0"/>
+  <path d="M2.5 13h27M2.5 19h27" stroke="#f8f6f1" stroke-width="1.5" opacity="0.6"/>
+  <path d="M16 2a14 14 0 0 1 0 28" fill="#c2410c"/>
+  <circle cx="16" cy="16" r="14" fill="none" stroke="#1b2129" stroke-width="1.5" opacity="0.25"/>
+</svg>

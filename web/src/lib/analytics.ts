@@ -61,22 +61,21 @@ export function createAnalytics(measurementId: string, host: AnalyticsHost): Ana
       // eslint-disable-next-line prefer-rest-params
       dataLayer.push(arguments);
     };
-    const page = pageContext(host.href, host.referrer);
     gtag("consent", "default", {
       analytics_storage: "granted",
       ad_storage: "denied",
       ad_user_data: "denied",
       ad_personalization: "denied",
     });
+    // Set for every event, before the tag starts: fields given only to `config` or to one
+    // event do not reach what the tag records on its own (docs/design/analytics.md).
+    gtag("set", pageContext(host.href, host.referrer));
     gtag("js", new Date());
-    // The page fields given here hold for the events GA adds later too.
+    // Sends the page view.
     gtag("config", measurementId, {
-      send_page_view: false,
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
-      ...page,
     });
-    gtag("event", "page_view", page);
     host.loadScript(
       `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`,
     );

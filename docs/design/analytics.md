@@ -53,22 +53,28 @@ author's earlier site.
 
 ## What is measured
 
-Page views only, with the events GA4 adds itself (first visit, session start, engagement
-time).
+Page views, with the events GA4 adds itself (first visit, session start, engagement time),
+and the web stream's **Enhanced measurement**, which Dean chose on 2026-12-03 to keep on:
+scrolls, outbound clicks, file downloads, form interactions, site search and a page view
+on each history change, as when the map's year or measurement changes [G2].
 
-- The page address is sent without query or fragment (the map keeps its state there),
-  and of the referrer only the origin.
+- `page_location` (without query or fragment) and `page_referrer` (origin only) are set
+  with `gtag("set", …)` before the config, and the config sends the one page view. Seen
+  on this property on 2026-12-03: with `send_page_view: false` and the fields given to the
+  config and a `page_view` event, the tag still sent a page view of its own with the full
+  address and referrer, so each load counted twice.
+- History page views and form events carry the page's real address, query included (the
+  map keeps its state there). The privacy page says so.
 - Google signals and advertising personalisation are off in the tag; advertising consent
   is `denied`.
-- **Enhanced measurement must be off** in the GA4 web stream: it would send page views on
-  the map's history changes, outbound clicks and form events [G2].
 
 ## Property settings
 
 Set in Google Analytics, not in code, and stated on the privacy page, so all of them are
 set **before** `PUBLIC_GA_MEASUREMENT_ID`:
 
-- Enhanced measurement off.
+- Enhanced measurement on (its events are listed on the privacy page; changing which are
+  on means changing that page).
 - Data sharing with Google (account settings) off; data processing terms accepted [G3].
 - Google signals not activated; no link to Google Ads.
 - Event and user data retention: 14 months [G4].
@@ -116,7 +122,7 @@ tag. The sitemap is described in [page metadata](seo.md).
 ## Tests
 
 - `web/tests/analytics.test.ts`: with a stand-in for the browser, no script and no `_ga`
-  cookie before consent or after a reject; page view after accept; cleanup.
+  cookie before consent or after a reject; one page view set up after accept; cleanup.
 - `web/tests/security-headers.test.ts`: the CSP with and without analytics.
 - `web/tests/build.test.ts`: a build without the settings has no banner, no Google source
   and no tag; a build with them has the banner, the sources and no Google script in any page.

@@ -136,26 +136,12 @@ describe("an answer given elsewhere", () => {
 });
 
 describe("after consent", () => {
-  it("loads the tag once and records the page view without query or referrer path", () => {
+  it("loads the tag once, with one page view that has no query or referrer path", () => {
     const page = browser();
     page.consent.start();
     page.consent.choose("granted");
     expect(page.requests).toEqual([`https://www.googletagmanager.com/gtag/js?id=${ID}`]);
-    const context = {
-      page_location: "https://climate-diary.pages.dev/",
-      page_referrer: "https://www.example.org",
-    };
-    expect(page.sent()).toContainEqual(["event", "page_view", context]);
-    expect(page.sent()).toContainEqual([
-      "config",
-      ID,
-      {
-        send_page_view: false,
-        allow_google_signals: false,
-        allow_ad_personalization_signals: false,
-        ...context,
-      },
-    ]);
+    expect(page.sent().map(([command]) => command)).toEqual(["consent", "set", "js", "config"]);
     expect(page.sent()[0]).toEqual([
       "consent",
       "default",
@@ -165,6 +151,20 @@ describe("after consent", () => {
         ad_user_data: "denied",
         ad_personalization: "denied",
       },
+    ]);
+    // Set before the config, so the events Google's tag adds itself get them too.
+    expect(page.sent()[1]).toEqual([
+      "set",
+      {
+        page_location: "https://climate-diary.pages.dev/",
+        page_referrer: "https://www.example.org",
+      },
+    ]);
+    // The config sends the page view; a second page_view event would count it twice.
+    expect(page.sent()[3]).toEqual([
+      "config",
+      ID,
+      { allow_google_signals: false, allow_ad_personalization_signals: false },
     ]);
     page.consent.choose("denied");
     page.consent.choose("granted");

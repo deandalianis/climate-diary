@@ -82,6 +82,7 @@ class Inputs:
     # (country, measurement, station source) -> whether that station series' trend since
     # 1971 differs from ERA5's (compare-era5); None where one of the two has no trend
     trends_differ: dict[tuple[str, str, str], bool | None] = field(default_factory=dict)
+    comparison: dict | None = None  # cckp_era5-comparison.json, where there is an ERA5 series
     # the CMIP6 projections, where made: role (scenarios, levels) -> table
     projections: dict[str, Path] = field(default_factory=dict)
     reports: dict[str, dict] = field(default_factory=dict)  # source -> its run report
@@ -276,6 +277,7 @@ def _comparison(inputs: Inputs) -> None:
         for country, result in report["countries"].items():
             key = (country, report["measurement"], result["station_source"])
             inputs.trends_differ[key] = result["trends_differ"]
+        inputs.comparison = report
     except (AttributeError, KeyError, TypeError) as error:
         raise PublishError(f"{COMPARISON} has an unexpected layout; run `{command}`") from error
 

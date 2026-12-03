@@ -12,6 +12,7 @@ each field, the rounding, the data version and the release are in
 | `series.schema.json`       | `series/<CODE>.json`      |
 | `map.schema.json`          | `map/<measurement>.json`  |
 | `projections.schema.json`  | `projections/<CODE>.json` |
+| `comparison.schema.json`   | `comparison-era5.json`    |
 
 `tables.json` is not a JSON Schema: it describes every column of the Parquet and CSV
 tables, for the site's Data page ([data downloads](../../docs/design/data-downloads.md)),

@@ -191,7 +191,7 @@ CLIMATEDIARY-52). The code is `publish/restricted.py`.
   not split: a series file that shows a restricted series, a comparison line of one or
   the shown years of a missing primary series, the facts of a station series ERA5 stands in
   for (`station_series`), a map with a country whose series is
-  restricted, and `countries.json` (statuses and shown years) when any series it
+  restricted, `comparison-era5.json` where a row compares a restricted station series, and `countries.json` (statuses and shown years) when any series it
   describes is restricted, list the sources in `restricted`. `measurements.json` holds
   no values and is never restricted. The site can tell these files apart by `restricted`
   or by their licences; it shows them as before. The release packs them apart: the
@@ -214,6 +214,7 @@ The sources of a file:
 | `series/<CODE>.json` | The source of every series in it, of its comparison lines, of `primary_missing` and of `station_series`; `naturalearth` for a country, and for a region with station-derived or ERA5 series |
 | `map/<measurement>.json` | The source of every country on it (for an empty map, of the measurement's station series), and `naturalearth` |
 | `countries.json` | The sources of the series the site shows, the station sources (station counts), `cckp_era5` where a country has `trends_differ`, and `naturalearth` |
+| `comparison-era5.json` | The station source of each row, `cckp_era5` and `naturalearth` |
 | `measurements.json` | Every source with a country series |
 | `tables/station-years.parquet` and `-restricted` | The station sources |
 | `tables/stations.parquet`, `country-decadal.parquet`, `country-trends.parquet`, `country-smoothed.parquet`, and the last three's `-restricted` | The station sources and `naturalearth` |
@@ -238,6 +239,7 @@ data/publish/2026.11.28/
   countries.json
   series/<CODE>.json        one per country or region with a series
   map/<measurement>.json    one per measurement with country values
+  comparison-era5.json      only when a reference country has both series
   tables/stations.parquet
   tables/station-years.parquet
   tables/station-years-restricted.parquet
@@ -404,6 +406,21 @@ ERA5 headline is on the map, and its `source` tells the map to mark it. Countrie
 a shown series and the reserved codes are left out; the map colours them "not enough data"
 from `countries.json`.
 
+### `comparison-era5.json`
+
+How the station and ERA5 mean temperature series of the reference countries compare, for
+the site's Methodology page (CLIMATEDIARY-70). The figures are those of
+`cckp_era5-comparison.json` ([gridded temperature](gridded-temperature.md#comparison-with-the-station-series)),
+as `compare-era5` wrote them: correlations, differences and trends to 3 decimals. It holds
+`schema_version`, `data_version`, `measurement`, `unit` (of the differences, and of the
+trends per decade), `source` (`cckp_era5`), `trend_first_year` and `countries`: one row per
+reference country that has both series, in the order the methodology names them, each with
+`code`, `name`, `station_source`, `all_years` and `shown_years` (`years`, `first_year`,
+`last_year`, `correlation`, `rms_difference`, `mean_offset`; `shown_years` is `null` where
+fewer than 10), `trend_end_year`, `trend_since_1971` (`station` and `era5`, each
+`per_decade`, `low` and `high`, or `null`) and `trends_differ`. The file is optional: a set
+without an ERA5 series, or whose comparison has none of the reference countries, has none.
+
 ### Parquet tables
 
 For downloads and analysis ([data downloads](data-downloads.md)). All are sorted by their
@@ -528,6 +545,9 @@ valid ([data downloads](data-downloads.md), "URLs").
 
 ## Decisions
 
+- 2026-12-03, CLIMATEDIARY-70: the comparison of the reference countries is published in
+  `comparison-era5.json`, only where there is one. The new file is optional and
+  `schema_version` stays 1.
 - 2026-12-03, CLIMATEDIARY-63: the smoothed lines of the trends stage are published, in
   the series files and in tables of their own, split and licensed as the decades and trends
   are. A series file carries the line of its shown series only, not of comparison lines.

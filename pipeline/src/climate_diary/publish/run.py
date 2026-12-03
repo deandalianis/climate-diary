@@ -14,7 +14,7 @@ from pathlib import Path
 import polars as pl
 
 from climate_diary import __version__
-from climate_diary.publish import licences, projections, restricted, site, tables
+from climate_diary.publish import comparison, licences, projections, restricted, site, tables
 from climate_diary.publish.inputs import Inputs, PublishError, data_version, find_inputs, sha256
 
 MANIFEST = "manifest.json"
@@ -237,6 +237,21 @@ def build(inputs: Inputs, version: str) -> Build:
             licences.map_file_sources(document, set(station_rows["source"])),
             is_restricted.in_map_file(document),
         )
+    if inputs.comparison:
+        compared = comparison.document(
+            inputs.comparison,
+            names,
+            info[inputs.comparison["measurement"]].unit,
+            site.SCHEMA_VERSION,
+            version,
+        )
+        if compared:
+            add(
+                comparison.FILE,
+                site.dumps(compared),
+                comparison.file_sources(compared),
+                comparison.restricted_sources(compared, is_restricted),
+            )
     add(TABLES["stations"], pl.read_parquet(inputs.files["inventory"]), with_shapes)
 
     station_years: dict[bool, pl.DataFrame] = {}

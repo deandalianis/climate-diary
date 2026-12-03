@@ -13,7 +13,7 @@ from jsonschema import Draft202012Validator
 from publish_fixtures import write_era5_stages, write_stage_outputs
 
 from climate_diary.__main__ import main
-from climate_diary.publish import licences, site
+from climate_diary.publish import comparison, licences, site
 from climate_diary.publish import run as publish_run
 from climate_diary.publish.inputs import PublishError
 from climate_diary.publish.restricted import Keys, is_flagged, is_restricted, listed_suppliers
@@ -24,7 +24,7 @@ from climate_diary.trends.run import run as trends_run
 SCHEMA_DIR = Path(__file__).parents[1] / "schema"
 SCHEMAS = {
     name: json.loads((SCHEMA_DIR / f"{name}.schema.json").read_text("utf-8"))
-    for name in ("manifest", "measurements", "countries", "series", "map")
+    for name in ("manifest", "measurements", "countries", "series", "map", "comparison")
 }
 MOMENT = datetime(2026, 12, 3, 10, 15, tzinfo=UTC)
 
@@ -36,6 +36,8 @@ def schema_for(path: str) -> str:
         return "series"
     if path.startswith("map/"):
         return "map"
+    if path == "comparison-era5.json":
+        return "comparison"
     return path.removesuffix(".json")
 
 
@@ -1093,3 +1095,85 @@ def test_a_trends_run_without_smoothed_lines_is_refused(tmp_path: Path) -> None:
     report_path.write_text(json.dumps(report), encoding="utf-8")
     with pytest.raises(PublishError, match="run `climate-diary trends`"):
         run(stages, tmp_path / "publish")
+
+
+def _with_reference_countries(tmp_path: Path, *codes: str) -> Path:
+    """Stage outputs with a trend since 1971, whose comparison names these reference
+    countries (the real ones are not among the made-up countries)."""
+    stages = write_stage_outputs(tmp_path / "out", since_given=True)
+    path = stages / "cckp_era5-comparison.json"
+    report = json.loads(path.read_text("utf-8"))
+    report["reference_countries"] = list(codes)
+    path.write_text(json.dumps(report), "utf-8")
+    return stages
+
+
+def test_the_comparison_of_the_reference_countries_is_published(tmp_path: Path) -> None:
+    stages = _with_reference_countries(tmp_path, "SML", "BIG", "NON")
+    run(stages, tmp_path / "publish")
+    folder = tmp_path / "publish" / "2026.11.28"
+    document = read(folder, "comparison-era5.json")
+    assert list(Draft202012Validator(SCHEMAS["comparison"]).iter_errors(document)) == []
+    report = json.loads((stages / "cckp_era5-comparison.json").read_text("utf-8"))
+    assert document["data_version"] == "2026.11.28"
+    assert document["measurement"] == "temperature.mean" and document["unit"] == "°C"
+    assert document["source"] == "cckp_era5" and document["trend_first_year"] == 1971
+    # One without both series (SML has no ERA5, NON no stations) is left out
+    assert [c["code"] for c in document["countries"]] == ["BIG"]
+    for country in document["countries"]:
+        compared = report["countries"][country["code"]]
+        source = compared["station_source"]
+        assert country["station_source"] == source
+        assert country["name"] == "Big"
+        assert country["trend_end_year"] == report["trend_window"]["last"][source]
+        for key in ("all_years", "shown_years", "trend_since_1971", "trends_differ"):
+            assert country[key] == compared[key], key
+    entry = _files(folder)["comparison-era5.json"]
+    used = {c["station_source"] for c in document["countries"]}
+    assert entry["sources"] == sorted(used | {"cckp_era5", "naturalearth"})
+
+
+def test_a_set_without_a_reference_country_has_no_comparison_file(published: Path) -> None:
+    assert not (published / "comparison-era5.json").exists()
+    assert "comparison-era5.json" not in _files(published)
+
+
+def test_the_comparison_keeps_the_order_of_the_reference_countries_and_writes_no_minus_zero() -> (
+    None
+):
+    row = {
+        "station_source": "gsoy",
+        "all_years": {"mean_offset": -0.0},
+        "shown_years": None,
+        "trend_since_1971": {"station": None, "era5": None},
+        "trends_differ": None,
+    }
+    report = {
+        "measurement": "temperature.mean",
+        "reference_countries": ["SML", "NON", "BIG"],
+        "trend_window": {"first": 1971, "last": {"gsoy": 2020}},
+        "countries": {"BIG": row, "SML": row, "ZZZ": row},
+    }
+    names = {"BIG": "Big", "SML": "Small"}
+    document = comparison.document(report, names, "°C", 1, "2026.11.28")
+    assert [c["code"] for c in document["countries"]] == ["SML", "BIG"]
+    assert document["countries"][0]["trend_end_year"] == 2020
+    assert b"-0.0" not in site.dumps(document)
+    report["reference_countries"] = ["NON"]
+    assert comparison.document(report, names, "°C", 1, "2026.11.28") is None
+
+
+def test_the_comparison_lists_the_sources_of_its_restricted_series() -> None:
+    document = {
+        "measurement": "temperature.mean",
+        "countries": [
+            {"code": "SML", "station_source": "ghcnm"},
+            {"code": "BIG", "station_source": "gsoy"},
+        ],
+    }
+    keys = pl.DataFrame(
+        [("ghcnm", "SML", "temperature.mean"), ("gsoy", "BIG", "precipitation.total")],
+        schema=["source", "country", "measurement"],
+        orient="row",
+    )
+    assert comparison.restricted_sources(document, Keys(keys)) == {"ghcnm"}

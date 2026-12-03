@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "comparison.schema.json",
+  "title": "Station and ERA5 comparison",
+  "description": "comparison-era5.json: how the station and ERA5 mean temperature series of the reference countries compare (docs/design/published-outputs.md). Absent from a set that compares none",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "data_version",
+    "measurement",
+    "unit",
+    "source",
+    "trend_first_year",
+    "countries"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "data_version": {
+      "type": "string",
+      "pattern": "^\\d{4}\\.\\d{2}\\.\\d{2}(\\.[1-9]\\d*)?$"
+    },
+    "measurement": {
+      "const": "temperature.mean"
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Of the differences, and of the trends per decade"
+    },
+    "source": {
+      "const": "cckp_era5",
+      "description": "The gridded source the station series are compared with"
+    },
+    "trend_first_year": {
+      "type": "integer",
+      "description": "First year of both trends"
+    },
+    "countries": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The reference countries that have both series, in the methodology's order",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "name",
+          "station_source",
+          "all_years",
+          "shown_years",
+          "trend_end_year",
+          "trend_since_1971",
+          "trends_differ"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "station_source": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "description": "The source of the station series compared"
+          },
+          "all_years": {
+            "$ref": "#/$defs/closeness",
+            "description": "Over every year where both have a value, shown or not"
+          },
+          "shown_years": {
+            "oneOf": [{ "$ref": "#/$defs/closeness" }, { "type": "null" }],
+            "description": "Over the station series' shown years only; null where fewer than 10"
+          },
+          "trend_end_year": {
+            "type": ["integer", "null"],
+            "description": "Last year of the window of both trends"
+          },
+          "trend_since_1971": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["station", "era5"],
+            "properties": {
+              "station": {
+                "oneOf": [{ "$ref": "#/$defs/comparedTrend" }, { "type": "null" }],
+                "description": "null where there is not enough data"
+              },
+              "era5": {
+                "oneOf": [{ "$ref": "#/$defs/comparedTrend" }, { "type": "null" }]
+              }
+            }
+          },
+          "trends_differ": {
+            "type": ["boolean", "null"],
+            "description": "Whether the two trends are further apart than the sum of their half-intervals; null where one has no trend"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "closeness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "years",
+        "first_year",
+        "last_year",
+        "correlation",
+        "rms_difference",
+        "mean_offset"
+      ],
+      "properties": {
+        "years": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "first_year": {
+          "type": "integer"
+        },
+        "last_year": {
+          "type": "integer"
+        },
+        "correlation": {
+          "type": ["number", "null"],
+          "minimum": -1,
+          "maximum": 1
+        },
+        "rms_difference": {
+          "type": "number",
+          "minimum": 0,
+          "description": "After each series has its own mean over these years removed"
+        },
+        "mean_offset": {
+          "type": "number",
+          "description": "Station mean minus ERA5 mean over these years"
+        }
+      }
+    },
+    "comparedTrend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["per_decade", "low", "high"],
+      "properties": {
+        "per_decade": {
+          "type": "number"
+        },
+        "low": {
+          "type": "number",
+          "description": "Of the 95 % interval"
+        },
+        "high": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

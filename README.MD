@@ -1,6 +1,21 @@
-[![Climate Diary](https://img.shields.io/badge/Climate%20Diary%20Live-Click%20Here-blue)](http://climatediary.ddns.net:9000/) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/dean-dalianis/dataVisualisation/blob/master/LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 # Climate Diary
+
+> **Being rebuilt.** The 2023 site is offline and is being replaced by a static site
+> fed by a reproducible data pipeline. The new design is in
+> [docs/design/architecture.md](docs/design/architecture.md), and the review that led
+> to it is in [docs/research/2026-12-03-codebase-review.md](docs/research/2026-12-03-codebase-review.md).
+> The rest of this README describes the 2023 stack, which stays in the repository
+> until the new site replaces it.
+
+```mermaid
+flowchart LR
+  sources["Data sources<br/>NOAA GSOY first"] --> pipeline["pipeline/<br/>Python"]
+  pipeline --> outputs["Versioned outputs<br/>JSON + Parquet"]
+  outputs --> web["web/<br/>Astro static site"]
+  web --> host["Static host<br/>HTTPS, CDN"]
+```
 
 The Climate Diary is an open-source project designed to aggregate, simplify, and visualize complex climate data. The platform makes this information accessible and easy to understand, fostering meaningful climate change discussions among a broad audience, from scientists and policymakers to students and the general public. Future enhancements include expanding the diversity of data, integrating real-time data sources, and conducting rigorous assessments of data quality and relevance. Additionally, a comprehensive technical evaluation will optimize the platform's software stack, potentially exploring alternatives for data storage, stream processing, backend and frontend programming, and data visualization. As an open-source initiative, the Climate Diary warmly welcomes contributions from the wider community for continuous improvement and innovation. Furthermore, the platform is open to potential collaborations in the future to enrich its data sources and strengthen its impact.
 

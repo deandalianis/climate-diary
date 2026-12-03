@@ -1,6 +1,6 @@
 # Architecture
 
-Status: **proposed**, waiting for Dean's decision (CLIMATEDIARY-2).
+Status: **accepted** by Dean on 2026-12-03 (CLIMATEDIARY-2).
 
 This note fixes the shape of the rebuilt Climate Diary. Every build item from
 CLIMATEDIARY-8 onwards follows it; a change to it is a new decision recorded below.
@@ -24,10 +24,14 @@ So the whole system is a batch job that turns the GSOY archive into files, and a
 built from those files. There is no database, no API server and no process that has
 to stay alive between refreshes.
 
-```
-NOAA GSOY archive ──► pipeline/ ──► published outputs ──► web/ build ──► static host
- + station inventory   (Python)     (JSON + Parquet,       (Astro)        (HTTPS, CDN)
- + country boundaries               versioned)
+```mermaid
+flowchart LR
+  sources["Data sources<br/>NOAA GSOY, station inventory,<br/>country boundaries, later more"]
+  pipeline["pipeline/<br/>Python: adapters, quality,<br/>aggregation, trends"]
+  outputs["Published outputs<br/>JSON + Parquet, versioned<br/>GitHub releases"]
+  web["web/ build<br/>Astro"]
+  host["Static host<br/>HTTPS, CDN"]
+  sources --> pipeline --> outputs --> web --> host
 ```
 
 ## Decisions
@@ -243,5 +247,8 @@ removes it in one change and the old home-server deployment is shut down.
 
 ## Decision
 
-Pending. When Dean decides, record it here: the date, "accepted" or what changed, and
-the work item.
+- 2026-12-03, CLIMATEDIARY-2: Dean accepted this architecture as written, after asking
+  for two additions that are part of it: the free-tier constraint and data-source
+  adapters (decision 8).
+
+Later changes are added here with their date and work item.

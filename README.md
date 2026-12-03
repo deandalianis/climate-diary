@@ -31,7 +31,7 @@ reanalysis temperature (Copernicus), from the
 [World Bank Climate Change Knowledge Portal](https://climateknowledgeportal.worldbank.org),
 over each country ([how](docs/design/gridded-temperature.md)). Temperature projections per
 country (CMIP6 models under five emission scenarios) come from the same portal,
-re-based to 1991–2020 with each country's GSOY or ERA5 series
+re-based to 1991–2020 with each country's headline station series or ERA5
 ([how](docs/design/projections.md)). Each data version is
 published as a GitHub release (`data-<version>`) holding JSON files for the site and
 Parquet tables for downloads; the files and their schemas are described in

@@ -27,6 +27,7 @@ uv run climate-diary quality    # mark which station values in data/out/ to use 
 uv run climate-diary assign     # a country for every station: the station inventory
 uv run climate-diary aggregate  # each country's yearly series from its stations (--source)
 uv run climate-diary trends     # decades, trends and smoothed lines of those series (--source)
+# run quality, aggregate and trends with --source ghcnm too: the stages below need both sources
 uv run climate-diary cckp-era5  # ERA5 yearly temperature averaged over each country
 uv run climate-diary trends --source cckp_era5  # ERA5 anomalies, decades, trends, smoothed lines
 uv run climate-diary compare-era5  # compare the station and ERA5 temperature series

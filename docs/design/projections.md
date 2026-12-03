@@ -162,7 +162,7 @@ countries re-based with stations, ERA5's offset would differ by 0.03 °C in the 
 and 0.26 °C at most.
 
 With the headline station series (CLIMATEDIARY-64), the yearly tables of the same day
-give 248 areas an offset: 121 from GHCN-Monthly, 4 from GSOY (Guatemala, Palau, North
+give 248 countries and areas an offset: 121 from GHCN-Monthly, 4 from GSOY (Guatemala, Palau, North
 Korea and the US Virgin Islands) and 123 from ERA5; Albania, whose GHCN-Monthly series
 has 12 shown years in 1995–2014, gets none. In the 125 countries re-based with stations,
 ERA5's offset would differ by 0.03 °C in the median and 0.21 °C at most. The CCKP answers

@@ -74,3 +74,52 @@ jobs:
       - name: Type check and build web
         run: npm run build
         working-directory: web
+
+      # Kept for the deploy job; a day is enough.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: web/dist/
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy to Cloudflare Pages
+    needs: ci
+    # docs/design/deploy.md. Pushes to main go to production; pull requests from this
+    # repository get a preview. Forks and Dependabot get no secrets, so no preview.
+    if: >-
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.actor != 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Deploys of one branch queue, so the last push wins.
+    concurrency:
+      group: deploy-${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist
+
+      # Wrangler 4 needs Node 22.12 or later, whatever the runner image ships.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+
+      # Wrangler is pinned here, not in web/; Dependabot does not update it.
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BRANCH: ${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          npm exec --yes --package=wrangler@4.170.0 -- wrangler pages deploy dist \
+            --project-name=climate-diary --branch="$BRANCH" --commit-hash="$COMMIT" \
+            --commit-dirty=true | tee deploy.log
+          url=$(grep -o 'https://[^ ]*\.pages\.dev' deploy.log | tail -n 1)
+          echo "Deployed $BRANCH to $url" >> "$GITHUB_STEP_SUMMARY"

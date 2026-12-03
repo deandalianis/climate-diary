@@ -1,14 +1,19 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
+import securityHeaders from "./scripts/security-headers.mjs";
 
 export default defineConfig({
   // URLs are lower case and end in a slash, one index.html per folder
   // (docs/design/site-shell.md, "URLs").
   trailingSlash: "always",
-  build: { format: "directory" },
+  // Every stylesheet and script in a file of its own, so the CSP needs no 'unsafe-inline';
+  // dist/_headers is written after the build (docs/design/deploy.md).
+  build: { format: "directory", inlineStylesheets: "never" },
+  integrations: [securityHeaders()],
   vite: {
     // The data loader finds data-version.txt and .data/ from here, whatever the working
     // folder of the command that runs Astro.
     define: { __WEB_ROOT__: JSON.stringify(fileURLToPath(new URL(".", import.meta.url))) },
+    build: { assetsInlineLimit: 0 },
   },
 });

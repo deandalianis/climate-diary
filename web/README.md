@@ -33,3 +33,11 @@ only what it holds. It takes the first of:
   real data. Every page built from it says it shows sample data.
 
 The build checks every file against the manifest and the schemas and stops on a mismatch.
+
+## Deploy
+
+CI deploys every push to `main` to <https://climate-diary.pages.dev> (Cloudflare Pages)
+and every pull request from this repository to a preview. The response headers (CSP,
+HSTS, caching) are in `deploy/_headers`; the build writes them to `dist/_headers` with the
+hashes of the inline scripts, and stops if a page has an inline style or event handler the
+CSP would block. See [../docs/design/deploy.md](../docs/design/deploy.md).

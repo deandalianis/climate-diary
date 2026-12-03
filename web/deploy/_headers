@@ -1,0 +1,26 @@
+# Response headers for Cloudflare Pages (docs/design/deploy.md). After every build,
+# scripts/security-headers.mjs writes this file to dist/_headers with the placeholder in the CSP
+# replaced by the hashes of the inline scripts in the built pages. A header value must
+# stay on one line.
+
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' {{script-hashes}}; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: accelerometer=(), autoplay=(), browsing-topics=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), publickey-credentials-get=(), serial=(), usb=(), xr-spatial-tracking=()
+  X-Frame-Options: DENY
+  Cross-Origin-Opener-Policy: same-origin
+  ! Access-Control-Allow-Origin
+
+# Astro names every bundled file by its content hash.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The boundary file has its hash in its name.
+/boundaries/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Data files: at most a day.
+/files/*
+  Cache-Control: public, max-age=86400

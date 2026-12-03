@@ -45,7 +45,7 @@ const file = (format: "svg" | "png") =>
         </p>
         {stripes.gaps.length > 0 && (
           <p>
-            Hatched grey, {yearRanges(stripes.gaps)}: no value, because the{" "}
+            Hatched, {yearRanges(stripes.gaps)}: no value, because the{" "}
             {stripes.gapYears === 1 ? "year does" : "years do"} not meet the{" "}
             <a href="/methodology/#coverage">coverage rule</a>
             {stripes.gapReasons.length > 0 && ` (${stripes.gapReasons.join("; ")})`}.

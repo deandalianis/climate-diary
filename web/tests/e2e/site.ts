@@ -1,6 +1,7 @@
 // What the end-to-end tests share: a test that fails on script errors, and the map, found
 // by the data attributes its own script uses.
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
+import { HATCH_TILE, MAP_COLOURS } from "../../src/lib/map/colour";
 
 export { expect };
 
@@ -95,38 +96,62 @@ export async function openFromMap(
   await expect(page).toHaveURL((url) => url.pathname === path);
 }
 
-/**
- * How colourful the map is at a place: the spread of its red, green and blue, averaged
- * over a few pixels. The quiet hatch of "no records" has little.
- */
-export async function chroma(page: Page, place: { lon: number; lat: number }): Promise<number> {
+/** The mean colour of a square of the map's pixels around a place. */
+async function colourAt(
+  page: Page,
+  place: { lon: number; lat: number },
+  size: number,
+): Promise<number[]> {
   const at = await position(page, place);
   const image = await mapCanvas(page).screenshot({ scale: "css" });
   return page.evaluate(
-    async ({ base64, x, y }) => {
+    async ({ base64, x, y, size }) => {
       const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
       const bitmap = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
       const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
       const context = canvas.getContext("2d")!;
       context.drawImage(bitmap, 0, 0);
-      const { data } = context.getImageData(Math.round(x) - 1, Math.round(y) - 1, 3, 3);
-      let sum = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        const rgb = [data[i]!, data[i + 1]!, data[i + 2]!];
-        sum += Math.max(...rgb) - Math.min(...rgb);
-      }
-      return sum / (data.length / 4);
+      const half = Math.floor(size / 2);
+      const { data } = context.getImageData(Math.round(x) - half, Math.round(y) - half, size, size);
+      return [0, 1, 2].map((channel) => {
+        let sum = 0;
+        for (let i = channel; i < data.length; i += 4) sum += data[i]!;
+        return sum / (data.length / 4);
+      });
     },
-    { base64: image.toString("base64"), x: at.x, y: at.y },
+    { base64: image.toString("base64"), x: at.x, y: at.y, size },
   );
 }
 
-/**
- * Below QUIET a place has no colour of a scale: neither tone of the "no records" hatch
- * spreads further than 25 on a light page (MAP_COLOURS). Above COLOURED it has one.
- */
+/** How colourful the map is at a place: the spread of its red, green and blue. */
+export async function chroma(page: Page, place: { lon: number; lat: number }): Promise<number> {
+  const rgb = await colourAt(page, place, 3);
+  return Math.max(...rgb) - Math.min(...rgb);
+}
+
+/** Above this a place has a colour of a scale. */
 export const COLOURED = 30;
-export const QUIET = 26;
+
+/** The mean colour of a tile of the light page's "no records" hatch. */
+const HATCH_TONE = (() => {
+  const { hatchBase, hatchLine } = MAP_COLOURS.light;
+  const share = HATCH_TILE.line / (HATCH_TILE.size / Math.SQRT2);
+  const channel = (colour: string, i: number) => parseInt(colour.slice(1 + 2 * i, 3 + 2 * i), 16);
+  return [0, 1, 2].map((i) => channel(hatchBase, i) * (1 - share) + channel(hatchLine, i) * share);
+})();
+
+/**
+ * How far a place is from the "no records" hatch: the largest difference in red, green or
+ * blue between one tile's worth of pixels there and the tile's own mean. The sea, which
+ * is quiet too, is more than 15 away.
+ */
+export async function offHatch(page: Page, place: { lon: number; lat: number }): Promise<number> {
+  const rgb = await colourAt(page, place, HATCH_TILE.size);
+  return Math.max(...rgb.map((value, i) => Math.abs(value - HATCH_TONE[i]!)));
+}
+
+/** Below this a place is hatched. */
+export const HATCHED = 8;
 
 /** The view as the controls and the legend show it. */
 export async function view(page: Page) {

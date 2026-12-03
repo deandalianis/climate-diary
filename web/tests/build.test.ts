@@ -216,7 +216,7 @@ describe("the built site", () => {
     expect(page).toContain("Warming stripes");
     expect(page).toContain("from 1959 to 2025");
     expect(page).toContain("difference from the 1991–2020 mean");
-    expect(page).toContain("Hatched grey, 1983–1985: no value");
+    expect(page).toContain("Hatched, 1983–1985: no value");
     expect(page).toContain("Professor Ed Hawkins (University of Reading)");
     expect(markup).toContain('href="https://showyourstripes.info/"');
     expect(markup).toMatch(/<img[^>]*src="\/stripes\/grc\.svg"/);

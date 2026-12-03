@@ -156,7 +156,7 @@ export function stripesDescription(s: Stripes): string {
     `Mean temperature, one stripe per year from ${s.first} to ${s.last}: each year's ` +
       `difference from the ${BASELINE} mean, blue below and red above, on a scale of ` +
       `${STRIPE_SPREAD} °C each side shared by every country.`,
-    s.gaps.length ? `Hatched grey: no value (${yearRanges(s.gaps)}).` : "",
+    s.gaps.length ? `Hatched: no value (${yearRanges(s.gaps)}).` : "",
     `Data: ${s.source}, as processed by Climate Diary. Credit: ${s.credit}.`,
     ...s.licences.map((l) => `${l.name}: ${l.conditions} (${l.url})`),
     s.commercialUse ? "" : "Not for commercial use: see the data terms of Climate Diary.",

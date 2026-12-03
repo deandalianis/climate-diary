@@ -139,7 +139,7 @@ export function dataVersionLd(data: DataSet, site: URL, path: string): JsonLd {
   return dataset(data, site, path, {
     name: `${SITE_NAME} data version ${manifest.data_version}`,
     description: [
-      `Yearly climate records by country and region${span ? `, ${span.first}–${span.last}` : ""}:`,
+      `Yearly climate records by country and region${span ? `, shown from ${span.first} to ${span.last}` : ""}:`,
       `${names.join(", ")}.`,
       `Data version ${manifest.data_version}, made from ${manifest.sources.length} sources.`,
       ...warnings(manifest, manifest.files),
@@ -169,7 +169,7 @@ export function countryDatasetLd(data: DataSet, site: URL, page: CountryPage): J
   const measured = latest.map((row) => inSentence(row.name)).join(", ");
   const headline = temperature && [
     // Every number from the reanalysis says so (docs/design/methodology.md).
-    temperature.reanalysis ? "From the ERA5 reanalysis:" : null,
+    temperature.reanalysis && temperature.summary ? "From the ERA5 reanalysis:" : null,
     temperature.sentence,
     `Source: ${temperature.source}.`,
   ];

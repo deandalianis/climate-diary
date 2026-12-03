@@ -47,16 +47,36 @@ describe("a country's card", () => {
     const card = countryCard(bare, "GRC");
     expect(card.graphic).toMatchObject({ kind: "line", first: 1959, last: 2025 });
     expect(card.headline).toBe("No trend in this data version");
-    expect(card.caption).toMatch(/^Mean temperature of each year\. Source: /);
+    expect(card.caption).toMatch(/^Line: Mean temperature, one value per year\. Source: /);
     expect(countryImage(bare, "GRC").alt).toContain("A line shows the value of each year.");
     expect(cardSvg(card, site, "x")).toMatch(/<path d="M[\d.]+ [\d.]+h0L/);
+  });
+
+  it("says on the picture where the values may not be used commercially", () => {
+    expect(greece.commercialUse).toBe(true);
+    expect(cardSvg(greece, site, "x")).not.toContain("commercial");
+    const manifest = structuredClone(data.manifest);
+    manifest.licences.push({
+      id: "nc",
+      name: "Non-commercial",
+      url: "https://example.org/nc",
+      conditions: "Not for commercial use.",
+      commercial_use: false,
+    });
+    manifest.sources.find((s) => s.id === "sample")!.restricted_licences = ["nc"];
+    manifest.files.find((f) => f.path === "series/GRC.json")!.restricted = ["sample"];
+    const restricted: DataSet = { ...data, manifest };
+    const card = countryCard(restricted, "GRC");
+    expect(card.commercialUse).toBe(false);
+    expect(cardSvg(card, site, "x")).toContain("Not for commercial use: terms at");
+    expect(countryImage(restricted, "GRC").alt).toContain("Not for commercial use.");
   });
 
   it("says so without a temperature series, or without any", () => {
     expect(countryCard(data, "WLD")).toMatchObject({
       title: "World",
       headline: "Climate records 1950–2025",
-      graphic: null,
+      graphic: { kind: "line", first: 1950, last: 2025 },
     });
     expect(countryCard(data, "ATA")).toMatchObject({
       headline: "No climate series yet",
@@ -74,8 +94,15 @@ describe("a country's card", () => {
   });
 
   it("says ERA5 reanalysis where the numbers are its", () => {
+    const manifest = structuredClone(data.manifest);
+    manifest.sources.push({
+      ...manifest.sources[0]!,
+      id: "cckp_era5",
+      credit: "Contains modified Copernicus information. More words.",
+    });
     const era5: DataSet = {
       ...data,
+      manifest,
       series: (code) => {
         const series = structuredClone(data.series(code));
         const entry = series?.measurements["temperature.mean"];
@@ -85,6 +112,7 @@ describe("a country's card", () => {
     };
     expect(countryCard(era5, "GRC").label).toBe("ERA5 reanalysis mean temperature, 1959–2025");
     expect(countryCard(era5, "GRC").caption).toContain("ERA5 reanalysis");
+    expect(countryCard(era5, "GRC").notice).toBe("Contains modified Copernicus information.");
   });
 });
 

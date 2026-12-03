@@ -6,7 +6,7 @@ Design for CLIMATEDIARY-25 (review F29). Page metadata is in [page metadata](seo
 
 schema.org as JSON-LD, one `<script type="application/ld+json">` per object in the
 shell's `<head>`. Such a script is a data block the browser never runs, so the CSP
-([deploy](deploy.md), "Headers") needs no hash for it; `<` is written as `<`, so no
+([deploy](deploy.md), "Headers") needs no hash for it; `<` is written as `\u003c`, so no
 text can close the element. `src/lib/jsonld.ts` builds the objects.
 
 | Page | Objects |
@@ -20,8 +20,8 @@ A `Dataset` says only what the manifest and the country's series file say:
 
 | Property | Country page | Data page |
 |---|---|---|
-| `name`, `description` | Country, years, measurements, the trend sentence | The data version, the number of countries and sources |
-| `temporalCoverage` | First and last shown year, `1959/2025` | The same over every country |
+| `name`, `description` | Country, years, measurements, the trend sentence | The data version, the measurements, the number of sources |
+| `temporalCoverage` | First and last shown year, `1959/2025` | The same over every country; the tables also keep years the site does not show, and the description says the years are the shown ones |
 | `spatialCoverage` | A `Place` with the country's or region's name | "World" |
 | `variableMeasured` | The shown measurements with their units | Every measurement of the manifest |
 | `license` | The URLs of the licences of `series/<code>.json` | Those of every licence in the manifest |
@@ -55,10 +55,17 @@ address fetch it again after a data update.
 A country's image holds its name, the headline trend of its mean temperature as the page
 title words it, the years and the source ("ERA5 reanalysis" where it is that), and a bar
 per year of the difference from the 1991–2020 mean: warmer above the line in the charts'
-red, colder below it in their blue, no bar for a year that is not shown. Without a mean
-temperature series it holds the name and the years of its records, or says that there is
-no series yet. Every number and bar is the pipeline's. An image from sample data says so
-across it, since it travels without the page.
+red, colder below it in their blue, no bar for a year that is not shown. A series without
+anomalies or trend (ERA5 until CLIMATEDIARY-61) is drawn as a line of its yearly values,
+and the image says that this data version gives no trend. Without a mean temperature
+series the image holds the name, the years of its records and a line of the first shown
+series, or says that there is no series yet. Every number, bar and line is the pipeline's.
+
+What a reader must know travels on the picture, since it goes where the page does not: an
+image from sample data says so across it; where the drawn values may not be used
+commercially ([published outputs](published-outputs.md), "Licences") the image and its
+text alternative say so; and an image of ERA5 values carries the Copernicus notice of the
+manifest's credit.
 
 ### Drawing
 

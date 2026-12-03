@@ -2,7 +2,7 @@
 // Words, numbers and bars are the output set's; nothing about the climate is computed here
 // beyond placing them.
 import { countryPage, type SeriesEntry } from "./country";
-import { DEFAULT_MEASUREMENT } from "./data/site";
+import { sourceCommercialUse } from "./data/licences";
 import { isSample, type DataSet } from "./data/load";
 import { countryImagePath, SITE_IMAGE_PATH } from "./paths";
 import { FONT_FAMILY, textWidth, xml } from "./png";
@@ -30,6 +30,8 @@ const COLOURS = {
   axis: "#5a6470",
 } as const;
 const SAMPLE_MARK = "Sample data: made up, not climate records";
+const NOT_COMMERCIAL = "Not for commercial use";
+const ERA5 = "cckp_era5";
 
 export interface Years {
   first: number;
@@ -50,6 +52,10 @@ export interface Card {
   text: string | null;
   graphic: Graphic | null;
   caption: string | null;
+  /** A notice the drawn values' source asks for, for the foot. */
+  notice: string | null;
+  /** False where the drawn values may not be used commercially. */
+  commercialUse: boolean;
   sample: boolean;
 }
 
@@ -57,59 +63,87 @@ const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(
 
 const withVersion = (data: DataSet, path: string) => `${path}?v=${data.manifest.data_version}`;
 
-/** The shown years of a series as its picture draws them. */
-function yearly(entry: SeriesEntry, shown: { first: number; last: number }): Graphic {
+/**
+ * The shown years of a series as its picture draws them: bars of anomalies where `bars`
+ * and the series has them, else a line of its values.
+ */
+function yearly(
+  entry: SeriesEntry,
+  shown: { first: number; last: number },
+  bars: boolean,
+): Graphic {
   const pick = (values: readonly (number | null)[] | null | undefined) =>
     Array.from(
       { length: shown.last - shown.first + 1 },
       (_, i) => values?.[shown.first - entry.first_year + i] ?? null,
     );
   const anomalies = pick(entry.anomaly);
-  return anomalies.some((v) => v !== null)
+  return bars && anomalies.some((v) => v !== null)
     ? { ...shown, kind: "bars", values: anomalies }
     : { ...shown, kind: "line", values: pick(entry.value) };
 }
 
 export function countryCard(data: DataSet, code: string): Card {
   const page = countryPage(data, code);
-  const sample = isSample(data.manifest);
-  const { temperature, name, years } = page;
+  const { temperature, name, years, latest } = page;
   const span = (y: { first: number; last: number } | null) => (y ? `${y.first}–${y.last}` : null);
+  const blank: Card = {
+    title: name,
+    label: null,
+    headline: null,
+    text: null,
+    graphic: null,
+    caption: null,
+    notice: null,
+    commercialUse: true,
+    sample: isSample(data.manifest),
+  };
+  // Mean temperature where the page has it, else the first series it shows.
+  const row = latest[0];
+  if (!row) return { ...blank, headline: "No climate series yet" };
+  const entry = data.series(code)!.measurements[row.id]!;
+  const index = data.countries()[code]!.measurements[row.id]!;
+  const shown =
+    index.first_year !== null && index.last_year !== null
+      ? { first: index.first_year, last: index.last_year }
+      : null;
+  const graphic = shown && yearly(entry, shown, temperature !== null);
+  const drawn =
+    graphic?.kind === "bars"
+      ? "Each year against the 1991–2020 mean."
+      : `Line: ${row.name}, one value per year.`;
+  const terms = {
+    graphic,
+    caption: [graphic && drawn, `Source: ${row.source}.`].filter(Boolean).join(" "),
+    notice: sourceNotice(data, entry.source),
+    commercialUse: sourceCommercialUse(data.manifest, `series/${code}.json`, entry.source),
+  };
   if (temperature) {
-    const entry = data.series(code)!.measurements[DEFAULT_MEASUREMENT]!;
-    const shown = temperature.years;
-    const graphic = shown && yearly(entry, shown);
     // Every number from the reanalysis says so (docs/design/methodology.md).
     const subject = temperature.reanalysis
       ? `ERA5 reanalysis ${temperature.name.toLowerCase()}`
       : temperature.name;
-    const drawn =
-      graphic?.kind === "bars"
-        ? "Each year against the 1991–2020 mean."
-        : `${temperature.name} of each year.`;
     return {
-      title: name,
+      ...blank,
+      ...terms,
       label: [subject, span(shown)].filter(Boolean).join(", "),
       headline: temperature.summary
         ? capitalised(temperature.summary)
         : "No trend in this data version",
-      text: null,
-      graphic,
-      caption: [graphic && drawn, `Source: ${temperature.source}.`].filter(Boolean).join(" "),
-      sample,
     };
   }
   return {
-    title: name,
-    label: null,
-    headline: page.hasData
-      ? ["Climate records", span(years)].filter(Boolean).join(" ")
-      : "No climate series yet",
-    text: page.hasData ? page.latest.map((row) => row.name).join(", ") : null,
-    graphic: null,
-    caption: null,
-    sample,
+    ...blank,
+    ...terms,
+    headline: ["Climate records", span(years)].filter(Boolean).join(" "),
   };
+}
+
+/** The notice ERA5 values travel with: the first sentence of the manifest's credit. */
+function sourceNotice(data: DataSet, source: string): string | null {
+  if (source !== ERA5) return null;
+  const credit = data.manifest.sources.find((s) => s.id === source)?.credit;
+  return credit ? `${credit.split(". ")[0]!.replace(/\.$/, "")}.` : null;
 }
 
 export function siteCard(data: DataSet): Card {
@@ -121,6 +155,8 @@ export function siteCard(data: DataSet): Card {
     text: description,
     graphic: null,
     caption: null,
+    notice: null,
+    commercialUse: true,
     sample: isSample(data.manifest),
   };
 }
@@ -135,10 +171,11 @@ export function countryImage(data: DataSet, code: string): PreviewImage {
   const card = countryCard(data, code);
   const said = [card.label, card.headline].filter(Boolean).join(": ");
   const graphic = card.graphic ? ` ${DRAWN[card.graphic.kind]}` : "";
+  const terms = card.commercialUse ? "" : ` ${NOT_COMMERCIAL}.`;
   const sample = card.sample ? ` ${SAMPLE_MARK}.` : "";
   return {
     path: withVersion(data, countryImagePath(code)),
-    alt: `${card.title}. ${said}.${graphic}${sample}`,
+    alt: `${card.title}. ${said}.${graphic}${terms}${sample}`,
   };
 }
 
@@ -274,8 +311,10 @@ export function cardSvg(card: Card, site: URL | undefined, version: string): str
     parts.push(draw(card.graphic, MARGIN, 310, INNER, 208));
   }
   if (card.caption) parts.push(fitted(card.caption, { y: 558, size: 22, fill: COLOURS.muted }));
-  const foot = `${siteUrl(site).host} · data version ${version}`;
-  parts.push(line(foot, { y: 600, size: 22, fill: COLOURS.muted }));
+  const host = siteUrl(site).host;
+  const terms = card.commercialUse ? null : `${NOT_COMMERCIAL}: terms at ${host}/data/`;
+  const foot = [terms ?? host, `data version ${version}`, card.notice].filter(Boolean).join(" · ");
+  parts.push(fitted(foot, { y: 600, size: 22, fill: COLOURS.muted }));
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" ` +
     `font-family="${FONT_FAMILY}">${parts.join("")}</svg>`

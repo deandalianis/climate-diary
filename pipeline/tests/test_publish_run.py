@@ -327,3 +327,60 @@ def test_fixture_trend_tables_have_the_trends_stage_layout(
         real = pl.read_parquet_schema(copy / name)
         assert pl.read_parquet_schema(stage_outputs / name) == real, name
     run(copy, tmp_path / "publish", now=lambda: MOMENT)
+
+
+def test_a_failed_swap_puts_the_previous_set_back(
+    stage_outputs: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run(stage_outputs, tmp_path, now=lambda: MOMENT)
+    before = (tmp_path / "2026.11.28" / "manifest.json").read_bytes()
+    rename = Path.rename
+
+    def locked(self: Path, target: Path) -> Path:
+        if self.name.endswith(".part"):
+            raise PermissionError("a file is open")
+        return rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", locked)
+    with pytest.raises(PermissionError):
+        run(stage_outputs, tmp_path, now=lambda: datetime(2027, 1, 1, tzinfo=UTC))
+    assert (tmp_path / "2026.11.28" / "manifest.json").read_bytes() == before
+    assert [p.name for p in tmp_path.iterdir()] == ["2026.11.28"]
+
+
+def test_an_input_with_an_unexpected_layout_fails_cleanly(tmp_path: Path) -> None:
+    stages = write_stage_outputs(tmp_path / "out")
+    yearly = pl.read_parquet(stages / "gsoy-country-yearly.parquet").drop("shown")
+    yearly.write_parquet(stages / "gsoy-country-yearly.parquet")
+    report = json.loads((stages / "gsoy-country-yearly-report.json").read_text("utf-8"))
+    report["outputs"]["gsoy-country-yearly.parquet"] = hashlib.sha256(
+        (stages / "gsoy-country-yearly.parquet").read_bytes()
+    ).hexdigest()
+    (stages / "gsoy-country-yearly-report.json").write_text(json.dumps(report), encoding="utf-8")
+    with pytest.raises(PublishError):
+        run(stages, tmp_path / "publish")
+
+
+def test_measurements_give_the_decimals_of_every_number(published: Path) -> None:
+    measurements = read(published, "measurements.json")
+    precipitation = measurements["precipitation.total"]
+    assert (precipitation["decimals"], precipitation["anomaly_decimals"]) == (1, 1)
+    assert precipitation["trend_decimals"] == 2
+    co2 = measurements["co2.concentration.mauna_loa"]
+    assert (co2["anomaly_decimals"], co2["trend_decimals"]) == (None, 3)
+
+
+def test_schema_reasons_are_the_aggregate_stage_reasons() -> None:
+    from climate_diary.aggregate import series
+
+    reasons = SCHEMAS["series"]["$defs"]["reason"]["enum"]
+    expected = {
+        series.NOT_APPLICABLE,
+        series.NO_STATION,
+        series.NO_STATION_THIS_YEAR,
+        series.NOT_SETTLED,
+        series.NO_BASELINE,
+        series.TOO_FEW_STATIONS,
+        series.TOO_FEW_BOXES,
+    }
+    assert set(reasons) == expected | {None}

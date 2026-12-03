@@ -12,7 +12,17 @@
   "additionalProperties": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["name", "unit", "anomaly_unit", "decimals", "source", "kind", "map"],
+    "required": [
+      "name",
+      "unit",
+      "anomaly_unit",
+      "decimals",
+      "anomaly_decimals",
+      "trend_decimals",
+      "source",
+      "kind",
+      "map"
+    ],
     "properties": {
       "name": {
         "type": "string",
@@ -41,6 +51,16 @@
       "map": {
         "type": "boolean",
         "description": "Whether map/<id>.json exists"
+      },
+      "anomaly_decimals": {
+        "type": ["integer", "null"],
+        "minimum": 0,
+        "description": "Decimals anomalies in anomaly_unit are rounded to; null when there are no anomalies"
+      },
+      "trend_decimals": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Decimals trend rates per decade are rounded to"
       }
     }
   }

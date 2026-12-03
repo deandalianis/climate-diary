@@ -55,7 +55,9 @@
         ],
         "properties": {
           "source": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "description": "Source ID, as in manifest.json sources"
           },
           "status": {
             "enum": ["shown", "not_enough_data", "not_applicable"],
@@ -132,7 +134,7 @@
           "reason": {
             "type": "array",
             "items": {
-              "type": ["string", "null"]
+              "$ref": "#/$defs/reason"
             },
             "description": "Station-derived only: why the year is not shown"
           },
@@ -191,7 +193,8 @@
               ],
               "properties": {
                 "period": {
-                  "type": "string"
+                  "enum": ["since_1971", "record"],
+                  "description": "since_1971: 1971 to the last year shown in any country; record: the series' first to last shown year"
                 },
                 "first_year": {
                   "type": ["integer", "null"]
@@ -259,8 +262,49 @@
               }
             }
           }
-        }
+        },
+        "oneOf": [
+          {
+            "description": "A station-derived series",
+            "required": ["stations", "boxes", "reason"],
+            "not": {
+              "required": ["uncertainty"]
+            }
+          },
+          {
+            "description": "A source's own series",
+            "required": ["uncertainty"],
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["stations"]
+                },
+                {
+                  "required": ["boxes"]
+                },
+                {
+                  "required": ["reason"]
+                }
+              ]
+            }
+          }
+        ]
       }
+    }
+  },
+  "$defs": {
+    "reason": {
+      "enum": [
+        "threshold never reached",
+        "no station takes part",
+        "no station takes part this year",
+        "station normals did not settle",
+        "no 1991–2020 baseline",
+        "too few stations",
+        "too few boxes",
+        null
+      ],
+      "description": "Why a year is not shown (docs/design/country-yearly-series.md, 'When a row is shown'); null where shown"
     }
   }
 }

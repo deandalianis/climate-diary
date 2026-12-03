@@ -39,8 +39,8 @@ def gzip_size(data: bytes) -> int:
 
 
 def git_commit(cwd: Path | None = None) -> dict[str, object]:
-    """The pipeline's Git commit and whether the checkout has uncommitted changes."""
-    cwd = cwd or Path(__file__).parent
+    """The pipeline's Git commit and whether `pipeline/` has uncommitted changes."""
+    cwd = cwd or Path(__file__).parents[3]  # pipeline/
 
     def git(*args: str) -> str | None:
         try:
@@ -52,7 +52,7 @@ def git_commit(cwd: Path | None = None) -> dict[str, object]:
         return done.stdout.strip()
 
     commit = os.environ.get("GITHUB_SHA") or git("rev-parse", "HEAD")
-    status = git("status", "--porcelain", "--untracked-files=no")
+    status = git("status", "--porcelain", "--untracked-files=no", "--", ".")
     return {"commit": commit or None, "dirty": bool(status) if status is not None else None}
 
 
@@ -162,6 +162,8 @@ def manifest(
                 "unit": m.unit,
                 "anomaly_unit": m.anomaly_unit,
                 "decimals": m.decimals,
+                "anomaly_decimals": m.anomaly_decimals,
+                "trend_decimals": m.trend_decimals,
             }
             for m in info.values()
         ],
@@ -181,9 +183,19 @@ def run(
 ) -> dict[str, object]:
     """Write `out_dir/<version>/` and return a summary with every file's size.
 
-    Raises PublishError or OSError; then nothing is written. An existing folder of the same
-    version is replaced only once the new one is complete.
+    Raises PublishError or OSError; then no output set is written or changed. An existing
+    folder of the same version is replaced only once the new one is complete.
     """
+    try:
+        return _run(data_dir, out_dir, version=version, now=now)
+    except (KeyError, TypeError, ValueError, pl.exceptions.PolarsError) as error:
+        # A table or report with columns or keys other than the contract expects
+        raise PublishError(f"an input has an unexpected layout: {error!r}") from error
+
+
+def _run(
+    data_dir: Path, out_dir: Path, *, version: str | None, now: Callable[[], datetime]
+) -> dict[str, object]:
     started = time.monotonic()
     inputs = find_inputs(Path(data_dir))
     version = data_version(inputs, version)
@@ -223,7 +235,12 @@ def run(
         shutil.rmtree(old, ignore_errors=True)
         if target.exists():
             target.rename(old)
-        staging.rename(target)
+        try:
+            staging.rename(target)
+        except OSError:
+            if old.exists():  # put the previous set back
+                old.rename(target)
+            raise
         shutil.rmtree(old, ignore_errors=True)
     finally:
         shutil.rmtree(staging, ignore_errors=True)

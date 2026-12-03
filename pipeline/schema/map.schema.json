@@ -72,5 +72,22 @@
         }
       }
     }
+  },
+  "if": {
+    "properties": {
+      "countries": {
+        "minProperties": 1
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "first_year": {
+        "type": "integer"
+      },
+      "last_year": {
+        "type": "integer"
+      }
+    }
   }
 }

@@ -10,13 +10,14 @@ from dataclasses import dataclass
 import polars as pl
 
 from climate_diary.aggregate.method import load_method
+from climate_diary.aggregate.run import SHOWN_YEARS_FOR_A_PAGE
+from climate_diary.aggregate.series import NOT_APPLICABLE as NEVER_REACHED
 from climate_diary.country_series import ANTARCTIC, ARCTIC, WORLD
 from climate_diary.measurements import load_measurements
 from climate_diary.publish.tables import load_precision
 
 SCHEMA_VERSION = 1
-PAGE_MIN_SHOWN_YEARS = 30  # methodology: fewer shown years get no country page series
-NEVER_REACHED = "threshold never reached"
+PAGE_MIN_SHOWN_YEARS = SHOWN_YEARS_FOR_A_PAGE  # fewer shown years: no country page series
 REGION_NAMES = {WORLD: "World", ARCTIC: "Arctic", ANTARCTIC: "Antarctic"}
 SHOWN, NOT_ENOUGH_DATA, NOT_APPLICABLE = "shown", "not_enough_data", "not_applicable"
 
@@ -49,6 +50,7 @@ class MeasurementInfo:
     anomaly_unit: str | None
     decimals: int
     anomaly_decimals: int | None
+    trend_decimals: int
     source: str
     kind: str
     map: bool
@@ -75,6 +77,7 @@ def measurement_info(series: pl.DataFrame) -> dict[str, MeasurementInfo]:
             anomaly_unit=anomaly_unit,
             decimals=precision.decimals(row["unit"]),
             anomaly_decimals=precision.decimals(anomaly_unit) if anomaly_unit else None,
+            trend_decimals=precision.decimals(anomaly_unit or row["unit"]) + precision.trend_extra,
             source=row["source"],
             kind=kinds.get(row["measurement"], "series") if derived else "series",
             map=derived,
@@ -89,6 +92,8 @@ def measurements_document(info: dict[str, MeasurementInfo]) -> dict[str, object]
             "unit": m.unit,
             "anomaly_unit": m.anomaly_unit,
             "decimals": m.decimals,
+            "anomaly_decimals": m.anomaly_decimals,
+            "trend_decimals": m.trend_decimals,
             "source": m.source,
             "kind": m.kind,
             "map": m.map,
@@ -189,7 +194,6 @@ def series_documents(
     data_version: str,
 ) -> dict[str, dict[str, object]]:
     """One document per code with rows."""
-    precision = load_precision()
     decades = {key: rows for key, rows in decadal.group_by("country", "measurement")}
     trend_rows = {key: rows for key, rows in trends.group_by("country", "measurement")}
     documents: dict[str, dict[str, object]] = {}
@@ -224,9 +228,7 @@ def series_documents(
         periods = decades.get((code, measurement)) if visible else None
         entry["decades"] = _periods(periods, "decade", m)
         entry["normals"] = _periods(periods, "normal", m)
-        trend_decimals = (
-            m.anomaly_decimals if m.anomaly_decimals is not None else m.decimals
-        ) + precision.trend_extra
+        trend_decimals = m.trend_decimals
         trend_list = trend_rows.get((code, measurement))
         entry["trends"] = (
             [

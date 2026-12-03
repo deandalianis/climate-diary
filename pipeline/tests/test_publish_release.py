@@ -21,16 +21,24 @@ VERSION = "2026.11.28"
 def published(tmp_path_factory: pytest.TempPathFactory) -> Path:
     stages = write_stage_outputs(tmp_path_factory.mktemp("stages") / "out")
     out = tmp_path_factory.mktemp("publish")
-    run(stages, out, now=lambda: datetime(2026, 12, 3, tzinfo=UTC))
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            "climate_diary.publish.run.git_commit",
+            lambda: {"commit": "a" * 40, "dirty": False},
+        )
+        run(stages, out, now=lambda: datetime(2026, 12, 3, tzinfo=UTC))
     return out / VERSION
 
 
 class FakeGh:
     """Records gh commands; `existing` is the manifest of a release already there, if any."""
 
-    def __init__(self, existing: dict | None = None, create_fails: bool = False) -> None:
+    def __init__(
+        self, existing: dict | None = None, create_fails: bool = False, view_error: str = ""
+    ) -> None:
         self.existing = existing
         self.create_fails = create_fails
+        self.view_error = view_error
         self.commands: list[list[str]] = []
 
     def __call__(self, command: Sequence[str]) -> subprocess.CompletedProcess:
@@ -38,7 +46,10 @@ class FakeGh:
         self.commands.append(command)
         code, error = 0, ""
         if command[:3] == ["gh", "release", "view"]:
-            code = 0 if self.existing is not None else 1
+            if self.view_error:
+                code, error = 1, self.view_error
+            elif self.existing is None:
+                code, error = 1, "release not found"
         elif command[:3] == ["gh", "release", "download"]:
             folder = Path(command[command.index("--dir") + 1])
             (folder / "manifest.json").write_text(json.dumps(self.existing), encoding="utf-8")
@@ -72,6 +83,7 @@ def test_creates_the_release_with_manifest_zip_and_tables(published: Path, tmp_p
     ]
     assert command[command.index("--title") + 1] == "Data 2026.11.28"
     assert command[command.index("--repo") + 1] == "owner/repo"
+    assert command[command.index("--target") + 1] == "a" * 40
     notes = command[command.index("--notes") + 1]
     assert "Global Summary of the Year" in notes and "files of 2026-11-28" in notes
 
@@ -142,3 +154,22 @@ def test_cli_dry_run(published: Path, capsys: pytest.CaptureFixture[str], monkey
     printed = capsys.readouterr().out
     assert "would create release data-2026.11.28" in printed
     shutil.rmtree(published.parent / f".{VERSION}.release")
+
+
+def test_a_gh_error_is_not_taken_for_a_missing_release(published: Path, tmp_path: Path) -> None:
+    gh = FakeGh(view_error="HTTP 401: Bad credentials")
+    with pytest.raises(PublishError, match="Bad credentials"):
+        release(published, dry_run=True, runner=gh, work_dir=tmp_path)
+    assert gh.created() is None
+
+
+def test_a_set_from_uncommitted_changes_is_not_released(published: Path, tmp_path: Path) -> None:
+    folder = copy_of(published, tmp_path)
+    manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
+    manifest["pipeline"]["dirty"] = True
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    gh = FakeGh()
+    assert release(folder, dry_run=True, runner=gh, work_dir=tmp_path / "w").status == "dry run"
+    with pytest.raises(PublishError, match="uncommitted"):
+        release(folder, runner=gh, work_dir=tmp_path / "w")
+    assert gh.created() is None

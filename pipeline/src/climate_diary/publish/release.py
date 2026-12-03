@@ -4,6 +4,7 @@ Uses the GitHub CLI (`gh`). See docs/design/published-outputs.md, "The release".
 """
 
 import json
+import shutil
 import subprocess
 import tempfile
 import zipfile
@@ -111,8 +112,11 @@ def _existing(tag: str, repo: str | None, runner: Runner) -> dict | None:
     command = ["gh", "release", "view", tag, "--json", "tagName"]
     if repo:
         command += ["--repo", repo]
-    if runner(command).returncode != 0:
-        return None
+    viewed = runner(command)
+    if viewed.returncode != 0:
+        if "not found" in (viewed.stderr or "").lower():
+            return None
+        raise PublishError(f"cannot tell whether release {tag} exists: {viewed.stderr.strip()}")
     with tempfile.TemporaryDirectory() as folder:
         download = ["gh", "release", "download", tag, "--pattern", MANIFEST, "--dir", folder]
         if repo:
@@ -122,7 +126,10 @@ def _existing(tag: str, repo: str | None, runner: Runner) -> dict | None:
             raise PublishError(
                 f"release {tag} exists but its manifest cannot be read: {done.stderr}"
             )
-        return json.loads((Path(folder) / MANIFEST).read_text("utf-8"))
+        try:
+            return json.loads((Path(folder) / MANIFEST).read_text("utf-8"))
+        except (OSError, ValueError) as error:
+            raise PublishError(f"the manifest of release {tag} cannot be read") from error
 
 
 def release(
@@ -164,7 +171,14 @@ def release(
         )
     if dry_run:
         return Release(tag, title, files, text, "dry run", command)
+    if manifest["pipeline"].get("dirty"):
+        raise PublishError(
+            "the set was built from uncommitted pipeline changes; commit and push them, "
+            "then publish and release again"
+        )
     done = runner(command)
     if done.returncode != 0:
         raise PublishError(f"gh release create failed: {done.stderr.strip()}")
+    if work_dir is None:
+        shutil.rmtree(work, ignore_errors=True)
     return Release(tag, title, files, text, "created", command)

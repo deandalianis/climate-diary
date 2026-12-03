@@ -117,7 +117,15 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "name", "unit", "anomaly_unit", "decimals"],
+        "required": [
+          "id",
+          "name",
+          "unit",
+          "anomaly_unit",
+          "decimals",
+          "anomaly_decimals",
+          "trend_decimals"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -135,6 +143,14 @@
             "type": ["string", "null"]
           },
           "decimals": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "anomaly_decimals": {
+            "type": ["integer", "null"],
+            "minimum": 0
+          },
+          "trend_decimals": {
             "type": "integer",
             "minimum": 0
           }

@@ -109,6 +109,9 @@ Yearly values are columns, not one object per year, to keep the files small: a s
 `first_year` and arrays that hold one entry per year from `first_year` on, `null` where
 that year has no value to show. The year of entry `i` is `first_year + i`.
 
+Each series and map file carries `schema_version` and `data_version`, so a single file
+still says which set it belongs to.
+
 ### `manifest.json`
 
 | Field | Meaning |
@@ -116,9 +119,9 @@ that year has no value to show. The year of entry `i` is `first_year + i`.
 | `schema_version` | Integer, see "Data version" |
 | `data_version` | `2026.11.28` |
 | `generated_at` | UTC time of the run, `2026-12-03T10:15:00Z`; the only field that differs between two runs on the same inputs |
-| `pipeline` | `version` (the package's), `commit` (Git commit, `null` if unknown) and `dirty` (uncommitted changes in the checkout) |
+| `pipeline` | `version` (the package's), `commit` (Git commit, `null` if unknown) and `dirty` (uncommitted changes under `pipeline/`) |
 | `sources` | One entry per source: `id`, `name`, `licence`, `credit`, `citation` (or `null`), `date` (`YYYY-MM-DD` of its newest file, or `null`), and `files`: each file's name, URL, `last_modified`, `etag`, size and SHA-256 as its run report gives them |
-| `measurements` | Every measurement in the set: `id`, `name`, `unit`, `anomaly_unit` (`null` when there are no anomalies) and `decimals` |
+| `measurements` | Every measurement in the set: `id`, `name`, `unit`, `anomaly_unit` (`null` when there are no anomalies), and `decimals`, `anomaly_decimals` and `trend_decimals` as in "Rounding" |
 | `files` | Every other file of the set: `path` (relative, `/` separators), `bytes`, `sha256`, sorted by path |
 
 Sources are `gsoy` (NOAA NCEI GSOY), `noaa_gml`, `nsidc_sea_ice` and `naturalearth` (the
@@ -127,8 +130,9 @@ boundaries the station assignment used). Their licences and citations are those 
 
 ### `measurements.json`
 
-An object keyed by measurement ID. Each entry has `name`, `unit`, `anomaly_unit`, `decimals`,
-`source`, `kind` (`difference`, `ratio` or `count` for station-derived country series, as in
+An object keyed by measurement ID. Each entry has `name`, `unit`, `anomaly_unit`,
+`decimals`, `anomaly_decimals` and `trend_decimals` (so the site formats numbers without its
+own copy of the rounding table), `source`, `kind` (`difference`, `ratio` or `count` for station-derived country series, as in
 `aggregate/method.json`; `series` for a source's own series) and `map` (whether a map file
 exists).
 
@@ -166,7 +170,7 @@ One file per code with at least one series row. `code`, `name`, `kind`, `data_ve
 | `anomaly`, `anomaly_low`, `anomaly_high` | Anomaly against 1991–2020 and its 95 % band, in `anomaly_unit`; `null` where not shown or not available |
 | `uncertainty` | Source series only: the source's own uncertainty (NOAA GML), or `null` |
 | `stations`, `boxes` | Station-derived only: stations and grid boxes behind each year, also where not shown (the bar under the chart) |
-| `reason` | Station-derived only: why a year is not shown (the table in [country yearly series](country-yearly-series.md)), `null` where shown |
+| `reason` | Station-derived only: why a year is not shown, one of the reasons in [country yearly series](country-yearly-series.md) (the schema lists them, and a test keeps the list equal to the aggregate stage's), `null` where shown |
 | `decades` | `[{first_year, last_year, years, value, anomaly, change}]`: the decades (1991–2000 style) with at least 7 shown years; `change` is the anomaly minus the decade before's |
 | `normals` | The same for the normal periods 1961–1990 and 1991–2020 with at least 21 shown years; `change` on 1991–2020 is the change between the two normals |
 | `trends` | `[{period, first_year, last_year, years, rate, rate_low, rate_high, reason}]` for `record` and `since_1971`, per decade in `anomaly_unit`; `rate` and its bounds `null` with a `reason` when the trend is not given |
@@ -216,8 +220,11 @@ releases). It:
    timestamps, so the same set gives the same zip;
 3. looks for the tag: if a release with the same manifest checksums exists, it says so and
    stops (nothing to do); if one exists with other data, it fails and asks for a new
-   `--version`;
-4. creates the release with the assets `manifest.json`, `site-data.zip` and each Parquet
+   `--version`; any other `gh` error stops it, so a failed lookup is never taken for a
+   missing release;
+4. refuses a set built from uncommitted pipeline changes (`dirty`), since the release is
+   tagged at the manifest's commit, which must be on GitHub;
+5. creates the release with the assets `manifest.json`, `site-data.zip` and each Parquet
    table, and notes listing the sources and their versions.
 
 `--dry-run` does steps 1 to 3 and prints the `gh` command instead of running it. Release

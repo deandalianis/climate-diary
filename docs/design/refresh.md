@@ -107,8 +107,9 @@ CLIMATEDIARY-46 alerts when the published data gets older than expected.
 ## Cost
 
 Standard GitHub-hosted runners are free for a public repository, and so are the Actions
-cache, artifacts and release assets. Most runs end after the downloads, a few minutes;
-a run that publishes takes about half an hour.
+cache, artifacts and release assets. On 2026-12-03 a forced run took 7 minutes on a
+standard runner (2 for the downloads into an empty cache and the check, the rest for the
+pipeline, the checks and the build); most runs end after the check.
 
 ## Decisions
 

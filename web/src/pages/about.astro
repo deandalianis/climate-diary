@@ -76,11 +76,13 @@ const file = (path: string) => `${REPOSITORY}/blob/main/${path}`;
 
     <h2 id="suppliers">Suppliers of station values</h2>
     <p>
-      NOAA's two station collections merge values from many suppliers. A country value or trend that
-      rests on ECA&amp;D values, or on synoptic summaries from outside the United States, should be
-      treated as for non-commercial use only. The{" "}
-      <a href={file("docs/research/station-source-terms.md")}>station source research</a> lists
-      every supplier and what was read of its terms.
+      NOAA's two station collections merge values from many suppliers. ECA&amp;D allows its values
+      for non-commercial research and education only, and NOAA's notice on synoptic summaries from
+      outside the United States says that they, and products derived from them, are not to be passed
+      on to others. Read the terms before reusing a country value or trend that rests on either. The
+      list here follows the source codes of GSOY; those of GHCN-Monthly have been read only in part.
+      The <a href={file("docs/research/station-source-terms.md")}>station source research</a> says
+      what was read of each supplier's terms.
     </p>
     {SUPPLIER_CREDITS.map((supplier) => (
       <section class="credit">

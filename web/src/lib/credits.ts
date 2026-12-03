@@ -55,7 +55,8 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
     use: "Mean temperature on a grid, shown for countries whose stations give no series.",
     credit:
       "Contains modified Copernicus Climate Change Service information 2026. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains. ERA5 from ECMWF, Copernicus Climate Data Store, accessed through the World Bank Climate Change Knowledge Portal. Country averages are calculated by Climate Diary over Natural Earth country shapes; they are not World Bank products, and the World Bank does not endorse this site.",
-    terms: "CC BY 4.0.",
+    terms:
+      "CC BY 4.0. The data page gives the notice of the data version this site was built from.",
     citation:
       "Hersbach, H. et al. (2020). The ERA5 global reanalysis. Q. J. R. Meteorol. Soc. 146, 1999–2049.",
     links: [
@@ -78,7 +79,7 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
     use: "Projected temperature change per country. Not shown on the site yet.",
     credit:
       "World Bank Climate Change Knowledge Portal, from NASA NEX-GDDP-CMIP6 and the CMIP6 models; re-based to 1991–2020 by Climate Diary, and not endorsed by the World Bank. We acknowledge the World Climate Research Programme, which, through its Working Group on Coupled Modelling, coordinated and promoted CMIP6. We thank the climate modeling groups for producing and making available their model output, the Earth System Grid Federation (ESGF) for archiving the data and providing access, and the multiple funding agencies who support CMIP6 and ESGF. Climate scenarios used were from the NEX-GDDP-CMIP6 dataset, prepared by the Climate Analytics Group and NASA Ames Research Center using the NASA Earth Exchange and distributed by the NASA Center for Climate Simulation (NCCS).",
-    terms: "CC BY 4.0.",
+    terms: "CC BY 4.0. The CMIP6 models also fall under the CMIP6 terms of use.",
     citation:
       "Thrasher, B. et al. (2022). NASA Global Daily Downscaled Projections, CMIP6. Sci. Data 9, 262.",
     links: [
@@ -104,6 +105,7 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
     links: [
       { label: "doi:10.15138/9N0H-ZH07", href: "https://doi.org/10.15138/9N0H-ZH07" },
       { label: "NOAA GML trends", href: "https://gml.noaa.gov/ccgg/trends/" },
+      { label: "NOAA GML disclaimer", href: "https://gml.noaa.gov/about/disclaimer.html" },
     ],
   },
   {

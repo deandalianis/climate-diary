@@ -13,6 +13,8 @@ site shows what is in them and works out no climate number itself.
 
 ![The new site, built from the made-up sample data](docs/images/site.png)
 
+*The picture shows made-up sample data; its numbers are not climate records.*
+
 ## How it fits together
 
 ```mermaid
@@ -50,7 +52,8 @@ made-up sample and says so on every page ([how to use real data](web/README.md#d
 
 Needs [uv](https://docs.astral.sh/uv/), which installs the right Python itself. These
 commands, from the repository folder, run the station stages on the six real GSOY station
-files kept for the tests. Only `assign` goes online, for the Natural Earth country shapes.
+files kept for the tests. Apart from uv's own installs, only `assign` goes online, for the
+Natural Earth country shapes.
 
 ```sh
 cd pipeline

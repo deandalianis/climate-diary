@@ -253,4 +253,5 @@ nginx) runs with Docker, from the repository folder.
    docker compose --env-file ./.env -f ./docker-compose.yml up --remove-orphans --build
    ```
 
-`docker compose down` stops it.
+InfluxDB is at `localhost:8086` and Grafana at `localhost:3000`. `docker compose down` stops
+the stack; adding `--volumes` also deletes its data.

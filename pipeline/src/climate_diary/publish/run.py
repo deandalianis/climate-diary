@@ -105,9 +105,15 @@ def _countries(inputs: Inputs) -> tuple[dict[str, str], dict[str, int]]:
     return names, dict(stations.iter_rows())
 
 
-def build(inputs: Inputs, version: str) -> dict[str, bytes | Path | pl.DataFrame]:
+Content = bytes | Path | pl.DataFrame | Callable[[Path], None]
+
+
+def build(
+    inputs: Inputs, version: str
+) -> tuple[dict[str, Content], dict[str, site.MeasurementInfo]]:
     """Every file of the set by its relative path: JSON as bytes, tables as frames, copies as
-    the path to copy."""
+    the path to copy, and the station-years table (the largest) as a function that writes it,
+    so it is read only when its turn comes."""
     series = tables.country_series(inputs)
     decadal = tables.decadal(inputs)
     trends = tables.trends(inputs)
@@ -115,7 +121,7 @@ def build(inputs: Inputs, version: str) -> dict[str, bytes | Path | pl.DataFrame
     names, stations = _countries(inputs)
     countries = site.countries_document(series, info, names, stations)
 
-    out: dict[str, bytes | Path | pl.DataFrame] = {
+    out: dict[str, Content] = {
         "measurements.json": site.dumps(site.measurements_document(info)),
         "countries.json": site.dumps(countries),
     }
@@ -126,7 +132,9 @@ def build(inputs: Inputs, version: str) -> dict[str, bytes | Path | pl.DataFrame
     for measurement, document in site.map_documents(series, info, countries, version).items():
         out[f"map/{measurement}.json"] = site.dumps(document)
     out[TABLES["stations"]] = inputs.files["inventory"]
-    out[TABLES["station_years"]] = tables.station_years(inputs)
+    out[TABLES["station_years"]] = lambda path: tables.write_parquet(
+        tables.station_years(inputs), path
+    )
     out[TABLES["country_series"]] = series
     out[TABLES["decadal"]] = decadal
     out[TABLES["trends"]] = trends
@@ -194,8 +202,10 @@ def run(
                 file.write_bytes(content)
             elif isinstance(content, Path):
                 shutil.copyfile(content, file)
-            else:
+            elif isinstance(content, pl.DataFrame):
                 tables.write_parquet(content, file)
+            else:
+                content(file)
             written[path] = file
         document = manifest(inputs, version, info, written, now())
         (staging / MANIFEST).write_bytes(site.dumps(document, indent=2))

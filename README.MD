@@ -6,8 +6,8 @@
 > fed by a reproducible data pipeline. The new design is in
 > [docs/design/architecture.md](docs/design/architecture.md), and the review that led
 > to it is in [docs/research/2026-12-03-codebase-review.md](docs/research/2026-12-03-codebase-review.md).
-> The rest of this README describes the 2023 stack, which stays in the repository
-> until the new site replaces it.
+> From "Climate Data" onwards, this README describes the 2023 stack, which stays in
+> the repository until the new site replaces it.
 
 ```mermaid
 flowchart LR

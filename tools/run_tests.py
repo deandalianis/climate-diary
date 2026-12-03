@@ -6,8 +6,9 @@ Exit codes:
   2  a suite could not be started (missing tool, broken setup)
 
 Suites are found on their own:
-  - Python: a top-level folder whose `tests/` folder holds `.py` files. Run with `uv run pytest`
-    when the folder has a `pyproject.toml` and uv is installed, else `python -m pytest`.
+  - Python: a top-level folder whose `tests/` folder holds `.py` files. Run with
+    `uv run pytest` when the folder has a `pyproject.toml` (uv must be installed),
+    else `python -m pytest`.
   - Node: a top-level folder whose `package.json` has a `test` script. Run with
     `npm test`; `node_modules` must exist (run `npm ci` once in a new worktree).
 
@@ -31,7 +32,7 @@ def find_suites():
     suites = []
     for folder in sorted(p for p in ROOT.iterdir() if p.is_dir() and p.name not in SKIP):
         tests = folder / "tests"
-        if tests.is_dir() and any(tests.rglob("*.py")):
+        if tests.is_dir() and next(tests.rglob("*.py"), None):
             suites.append(("python", folder))
         package = folder / "package.json"
         if package.is_file():
@@ -45,7 +46,10 @@ def find_suites():
 
 
 def run_python(folder):
-    if (folder / "pyproject.toml").is_file() and shutil.which("uv"):
+    if (folder / "pyproject.toml").is_file():
+        if not shutil.which("uv"):
+            print(f"{folder.name}: uv not found, install uv to run this suite")
+            return BROKEN
         command = ["uv", "run", "pytest"]
     else:
         command = [sys.executable, "-m", "pytest"]

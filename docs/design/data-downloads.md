@@ -23,15 +23,16 @@ flowchart LR
 | `manifest.json` | publish | The version, sources, licences and every file with its checksum |
 | `site-data.zip`, `site-data-restricted.zip` | release | The JSON files the site reads, restricted ones apart |
 | `<table>.parquet` and `<table>-restricted.parquet` | publish | The tables of [published outputs](published-outputs.md#parquet-tables) |
-| `<table>.csv` and `<table>-restricted.csv` | publish | CSV versions of the country series, decadal and trend tables (below) |
+| `<table>.csv` and `<table>-restricted.csv` | publish | CSV versions of the country series, decadal, trend and smoothed-line tables (below) |
 | `country/<code>.csv` | site build | One country's series as its page shows them (below) |
 
 ### CSV tables
 
 The publish stage writes a CSV version beside each of these Parquet tables, from the same
 rows, so the two hold the same numbers: `country-series`, `country-decadal`,
-`country-trends`, their `-restricted` partners and the ERA5 tables
-(`cckp_era5-country-decadal`, `cckp_era5-country-trends`). The station tables stay
+`country-trends`, `country-smoothed`, their `-restricted` partners and the ERA5 tables
+(`cckp_era5-country-decadal`, `cckp_era5-country-trends`, `cckp_era5-country-smoothed`).
+The station tables stay
 Parquet only: `station-years.parquet` is 70 MB compressed and would pass a gigabyte as CSV,
 and its readers are those who can read Parquet. So do the CMIP6 projection tables
 (`cckp_cmip6-country-projections`, `cckp_cmip6-warming-levels`, CLIMATEDIARY-59): they are

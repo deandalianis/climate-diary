@@ -15,16 +15,17 @@ from climate_diary.publish.tables import COUNTRY_SERIES_SCHEMA, csv_bytes
 from climate_diary.sources.cckp_cmip6.levels.run import SCHEMA as LEVELS_SCHEMA
 from climate_diary.sources.cckp_cmip6.run import SCHEMA as SCENARIO_SCHEMA
 from climate_diary.station_tables import OBSERVATIONS_SCHEMA
-from climate_diary.trends.run import DECADAL_SCHEMA, TRENDS_SCHEMA
+from climate_diary.trends.run import DECADAL_SCHEMA, SMOOTHED_SCHEMA, TRENDS_SCHEMA
 
 TABLES_DOC = Path(__file__).parents[1] / "schema" / "tables.json"
 MOMENT = datetime(2026, 12, 3, 10, 15, tzinfo=UTC)
-CSV_TABLES = {"country-series", "country-decadal", "country-trends"}
+CSV_TABLES = {"country-series", "country-decadal", "country-trends", "country-smoothed"}
 # The columns each table is written with, as the stages that make them declare them
 WRITTEN = {
     "country-series": list(COUNTRY_SERIES_SCHEMA),
     "country-decadal": list(DECADAL_SCHEMA),
     "country-trends": list(TRENDS_SCHEMA),
+    "country-smoothed": list(SMOOTHED_SCHEMA),
     "stations": list(INVENTORY_COLUMNS),
     "station-years": [*OBSERVATIONS_SCHEMA, "quality"],
     "projections": list(SCENARIO_SCHEMA),
@@ -86,7 +87,7 @@ def test_a_csv_table_carries_the_terms_of_its_parquet_partner(published: Path) -
     manifest = json.loads((published / "manifest.json").read_text("utf-8"))
     entries = {entry["path"]: entry for entry in manifest["files"]}
     csvs = [path for path in entries if path.endswith(".csv")]
-    assert len(csvs) == 8
+    assert len(csvs) == 11
     for path in csvs:
         partner = entries[path.removesuffix(".csv") + ".parquet"]
         for key in ("sources", "restricted", "licences", "commercial_use"):

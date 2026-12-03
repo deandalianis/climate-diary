@@ -409,7 +409,7 @@ from `countries.json`.
 For downloads and analysis ([data downloads](data-downloads.md)). All are sorted by their
 key and rounded as above. The rows that hold or are computed from restricted values are in
 the `-restricted` table of the same columns ("Restricted values"). The country series,
-decadal and trend tables also have a CSV version of the same rows (`<table>.csv`), and
+decadal, trend and smoothed-line tables also have a CSV version of the same rows (`<table>.csv`), and
 `pipeline/schema/tables.json` describes every column of every table.
 
 | File | Rows | Columns |
@@ -536,7 +536,7 @@ valid ([data downloads](data-downloads.md), "URLs").
   in files of their own, only when they were made; a country whose offset comes from a
   restricted series has its projections in the restricted files. The new files and the
   manifest's `fetched` are optional and `schema_version` stays 1.
-- 2026-12-03, CLIMATEDIARY-38: the country series, decadal and trend tables get CSV versions,
+- 2026-12-03, CLIMATEDIARY-38: the country series, decadal, trend and smoothed-line tables get CSV versions,
   released beside the Parquet tables; `manifest.json` lists them (its `path` pattern takes
   `.csv`, an optional widening that leaves `schema_version` at 1). Their columns, and those
   of every table, are described in `pipeline/schema/tables.json`.

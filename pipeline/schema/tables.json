@@ -320,6 +320,58 @@
       ]
     },
     {
+      "name": "country-smoothed",
+      "title": "Smoothed lines",
+      "files": ["country-smoothed", "country-smoothed-restricted", "cckp_era5-country-smoothed"],
+      "formats": ["parquet", "csv"],
+      "rows": "One per source, country or region, measurement and shown year with an anomaly: the smoothed line a country page draws through the yearly anomalies (LOWESS over 20 years). The station series are in country-smoothed, ERA5's in cckp_era5-country-smoothed.",
+      "key": ["country", "measurement", "source", "year"],
+      "columns": [
+        {
+          "name": "source",
+          "type": "string",
+          "unit": null,
+          "description": "Source ID of the series."
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "unit": null,
+          "description": "ISO 3166-1 alpha-3 code, or WLD, XAR, XAN."
+        },
+        {
+          "name": "measurement",
+          "type": "string",
+          "unit": null,
+          "description": "Measurement ID."
+        },
+        {
+          "name": "year",
+          "type": "integer",
+          "unit": "year",
+          "description": "Year."
+        },
+        {
+          "name": "anomaly_smooth",
+          "type": "number",
+          "unit": "anomaly_unit",
+          "description": "The smoothed anomaly of the year, against 1991–2020, rounded as anomalies are; empty where the year is in no line (a stretch of under 10 shown years)."
+        },
+        {
+          "name": "anomaly_unit",
+          "type": "string",
+          "unit": null,
+          "description": "Unit of anomaly_smooth."
+        },
+        {
+          "name": "line",
+          "type": "integer",
+          "unit": null,
+          "description": "Number of the line the year belongs to: a gap of more than 5 years not shown ends a line. A chart joins the points of one line only; empty where the year is in no line."
+        }
+      ]
+    },
+    {
       "name": "stations",
       "title": "Stations",
       "files": ["stations"],

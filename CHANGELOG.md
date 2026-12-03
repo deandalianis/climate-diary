@@ -25,7 +25,7 @@ data pipeline.
   from the hand-written mark.
 - A [Data page](docs/design/data-downloads.md) that lists every download with its size,
   licences and stable and versioned URLs, describes every column with its unit and says how
-  to cite the data; CSV versions of the country series, decade and trend tables; and a CSV
+  to cite the data; CSV versions of the country series, decade, trend and smoothed-line tables; and a CSV
   of every country page's series.
 - schema.org structured data for the site, the data version and every country page, and a
   [preview image](docs/design/structured-data.md) of every country for shared links,

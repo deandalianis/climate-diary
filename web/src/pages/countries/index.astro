@@ -3,6 +3,7 @@ import Base from "../../layouts/Base.astro";
 import { dataSet } from "../../lib/data/load";
 import { sortedCountries } from "../../lib/data/site";
 import { countryPath } from "../../lib/paths";
+import { countriesMeta } from "../../lib/seo";
 import type { CountryEntry } from "../../lib/data/site";
 
 const all = sortedCountries(dataSet().countries());
@@ -19,10 +20,7 @@ for (const country of countries) {
 }
 ---
 
-<Base
-  title="Countries"
-  description="Every country and region with climate records on Climate Diary."
->
+<Base {...countriesMeta(dataSet())}>
   <h1>Countries and regions</h1>
   <p class="lead">Every country of the world map, and the regions with series of their own.</p>
 

@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import { anyRestricted, fileTerms } from "../lib/data/licences";
 import { dataSet, isSample } from "../lib/data/load";
 import { REPOSITORY } from "../lib/paths";
+import { dataMeta } from "../lib/seo";
 import { utcDay } from "../lib/years";
 
 const { manifest } = dataSet();
@@ -25,10 +26,7 @@ function size(bytes: number): string {
 }
 ---
 
-<Base
-  title="Data"
-  description="The data version, sources, licences and downloads behind Climate Diary."
->
+<Base {...dataMeta(dataSet())}>
   <h1>Data</h1>
   <p class="lead">
     Everything on this site comes from one published data set. Its files, with the pipeline that

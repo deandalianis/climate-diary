@@ -1,0 +1,32 @@
+---
+// What a page's <head> says about it (docs/design/seo.md).
+import { SITE_NAME, siteUrl, type PageText } from "../lib/seo";
+
+interface Props extends PageText {
+  /** The page of addresses that do not exist: no address of its own, never indexed. */
+  notFound?: boolean;
+  /** A page built from the made-up sample, which stays out of search engines. */
+  sample: boolean;
+}
+
+const { title, description, notFound = false, sample } = Astro.props;
+const url = notFound ? null : new URL(Astro.url.pathname, siteUrl(Astro.site)).href;
+---
+
+<title>{title} · {SITE_NAME}</title>
+<meta name="description" content={description} />
+{(sample || notFound) && <meta name="robots" content="noindex" />}
+{url && <link rel="canonical" href={url} />}
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content={SITE_NAME} />
+<meta property="og:locale" content="en_GB" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+{url && <meta property="og:url" content={url} />}
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<link rel="icon" href="/favicon.ico" sizes="32x32" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />

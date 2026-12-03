@@ -1,0 +1,64 @@
+# Page metadata, sitemap, robots and icons
+
+Design for CLIMATEDIARY-24. The 2023 site had one static title, no description, no
+sitemap and a favicon that broke on `/about` (review F27, F30). Preview images and
+structured data are CLIMATEDIARY-25.
+
+## Site address
+
+Canonical URLs, `og:url`, the sitemap and `robots.txt` use `site` in
+`web/astro.config.mjs`: `https://climate-diary.pages.dev` ([hosting](hosting.md)), unless
+the build is given `SITE_URL`. The site is served from the root of that address.
+
+## What each page says
+
+`src/components/PageMeta.astro`, in the shell's `<head>`: title (with " · Climate
+Diary"), description, canonical URL, Open Graph (`type`, `site_name`, `locale`, `title`,
+`description`, `url`) and a `summary` Twitter card. Every page passes its own title and
+description; those that depend on the data are put together in `src/lib/seo.ts`.
+
+| Page | Title | Description |
+|---|---|---|
+| `/` | World climate map and the years of the default map | Those years and how many measurements the map has |
+| `/countries/` | Countries and regions | How many of each |
+| Country with mean temperature | "Greece: mean temperature 1959–2025, +0.35 °C per decade since 1971" | The page's trend sentence, with its interval and source |
+| Country without it | "…: climate records 1959–2025" | The measurements it shows |
+| Country without any series | "…: no climate series yet" | The same in a sentence |
+| `/data/` | The data version | The version and the number of sources |
+| `/about/`, `/methodology/`, `/privacy/` | Fixed | Fixed |
+
+Numbers are the pipeline's. A title names a rate only when its 95 % interval leaves out
+zero, else "no clear trend"; the trend since 1971 comes first, else the whole record's.
+
+The 404 page is the answer to any unknown address, so it has no canonical URL or
+`og:url` and is always `noindex`.
+
+## Search engines
+
+- **Sample data.** While the site is built from the made-up sample, every page is
+  `noindex` ([deploy](deploy.md), "Data", Dean's choice). CLIMATEDIARY-69 ends that with
+  the first build from real data.
+- **Previews.** Cloudflare serves every preview and per-deploy address with
+  `X-Robots-Tag: noindex`; their canonical URLs name the production site.
+- **Robots.** `/robots.txt` allows everything, so that crawlers can read the `noindex`,
+  and names the sitemap.
+- **Sitemap.** `/sitemap.xml` lists the pages of the navigation, the privacy page and
+  every country page.
+  `lastmod` is the day in the data version, the date of the newest source file
+  ([published outputs](published-outputs.md), "Data version"): the day the data behind a
+  page last changed. A change of wording or code does not move it.
+
+## Icons
+
+In `web/public/`, linked from absolute paths: `favicon.svg` (the source of the others),
+`favicon.ico` (16, 32 and 48 px), `apple-touch-icon.png` (180 px, on the page
+background, as iOS paints transparency black), and `icon-192.png` and `icon-512.png` for
+`site.webmanifest`. The raster files were rendered from the SVG once (with sharp); render
+them again if the SVG changes.
+
+## Tests
+
+`tests/build.test.ts` builds the site and fails when a page lacks a title, description,
+canonical URL or card tags, when two pages share a title or description, when a page has
+not exactly one `h1` or skips a heading level, when the sitemap and the pages differ, or
+when an icon or the manifest is missing. `tests/seo.test.ts` covers the wording.

@@ -49,6 +49,7 @@ async function build(outDir: string, settings: Record<string, string>): Promise<
     PUBLIC_GA_MEASUREMENT_ID: "",
     PUBLIC_GOOGLE_SITE_VERIFICATION: "",
     PUBLIC_BING_SITE_VERIFICATION: "",
+    SITE_URL: "",
     ...settings,
   };
   delete env["VITEST"];
@@ -156,7 +157,9 @@ describe("the built site", () => {
 
   it("asks no third party for anything", () => {
     for (const path of ["countries", "country/grc"]) {
-      const external = [...html(path).matchAll(/(?:src|<link[^>]+href)="(https?:[^"]*)"/g)];
+      // The canonical link names the page; the browser fetches nothing for it.
+      const requests = html(path).replace(/<link rel="canonical"[^>]*>/, "");
+      const external = [...requests.matchAll(/(?:src|<link[^>]+href)="(https?:[^"]*)"/g)];
       expect(external).toEqual([]);
     }
   });
@@ -211,5 +214,132 @@ describe("a build with a measurement ID", () => {
     expect(page).toContain("_ga_TEST123");
     expect(page).toContain("climate-diary.analytics-consent");
     expect(page).toContain("14 months");
+  });
+});
+
+const SITE = "https://climate-diary.pages.dev";
+
+/** Every page written, as its address: `/`, `/country/grc/`. The 404 page has none. */
+function addresses(dir = out): string[] {
+  return readdirSync(dir, { recursive: true, encoding: "utf8" })
+    .map((file) => `/${file.replaceAll("\\", "/")}`)
+    .filter((file) => file.endsWith("/index.html"))
+    .map((file) => file.slice(0, -"index.html".length))
+    .sort();
+}
+
+const source = (path: string, dir = out) =>
+  readFileSync(join(dir, ...path.split("/"), path.endsWith("/") ? "index.html" : ""), "utf8");
+
+/** The values of an attribute on every `<meta>` or `<link>` whose `key` is `name`. */
+function head(page: string, tag: "meta" | "link", key: string, name: string): string[] {
+  const value = tag === "meta" ? "content" : "href";
+  return [...page.matchAll(new RegExp(`<${tag}\\b[^>]*>`, "g"))]
+    .map(([element]) => element)
+    .filter((element) => element.includes(` ${key}="${name}"`))
+    .map((element) => new RegExp(` ${value}="([^"]*)"`).exec(element)?.[1] ?? "");
+}
+
+const titlesOf = (page: string) =>
+  [...page.matchAll(/<head>[\s\S]*?<\/head>/g)].flatMap(([h]) =>
+    [...h.matchAll(/<title>([\s\S]*?)<\/title>/g)].map((m) => m[1]!.trim()),
+  );
+
+function only(values: string[], what: string): string {
+  expect(values, what).toHaveLength(1);
+  expect(values[0]?.trim(), what).not.toBe("");
+  return values[0]!;
+}
+
+describe("page metadata", () => {
+  it("gives every page one title, description and canonical URL, with card tags", () => {
+    expect(addresses()).toContain("/country/grc/");
+    for (const path of addresses()) {
+      const page = source(path);
+      expect(page, path).toMatch(/<html lang="en"[ >]/);
+      only(titlesOf(page), `${path} title`);
+      const description = only(head(page, "meta", "name", "description"), `${path} description`);
+      expect(only(head(page, "link", "rel", "canonical"), `${path} canonical`)).toBe(SITE + path);
+      expect(only(head(page, "meta", "property", "og:url"), path)).toBe(SITE + path);
+      expect(only(head(page, "meta", "property", "og:description"), path)).toBe(description);
+      expect(only(head(page, "meta", "name", "twitter:description"), path)).toBe(description);
+      only(head(page, "meta", "property", "og:title"), path);
+      only(head(page, "meta", "property", "og:type"), path);
+      only(head(page, "meta", "name", "twitter:card"), path);
+      only(head(page, "meta", "name", "twitter:title"), path);
+    }
+  });
+
+  it("shares no title or description between pages", () => {
+    for (const values of [
+      addresses().map((path) => titlesOf(source(path))[0]),
+      addresses().map((path) => head(source(path), "meta", "name", "description")[0]),
+    ]) {
+      expect(values.filter((v, i) => values.indexOf(v) !== i)).toEqual([]);
+    }
+  });
+
+  it("keeps the sample build and the 404 page out of search engines", () => {
+    for (const path of [...addresses(), "/404.html"]) {
+      expect(head(source(path), "meta", "name", "robots"), path).toEqual(["noindex"]);
+    }
+    expect(head(source("/404.html"), "link", "rel", "canonical")).toEqual([]);
+  });
+
+  it("has one h1 per page and skips no heading level", () => {
+    // With analytics too: its banner has a heading of its own.
+    const built = [out, measuredOut].flatMap((dir) =>
+      [...addresses(dir), "/404.html"].map((path) => [path, source(path, dir)] as const),
+    );
+    for (const [path, page] of built) {
+      const body = page.replace(/<(script|style)[\s\S]*?<\/\1>/g, "");
+      const levels = [...body.matchAll(/<h([1-6])[\s>]/g)].map((m) => Number(m[1]));
+      expect(
+        levels.filter((l) => l === 1),
+        path,
+      ).toHaveLength(1);
+      expect(levels[0], path).toBe(1);
+      levels.forEach((level, i) => {
+        if (i > 0)
+          expect(level, `${path} heading ${i + 1}`).toBeLessThanOrEqual(levels[i - 1]! + 1);
+      });
+    }
+  });
+
+  it("lists every page in the sitemap, dated by the data, and robots.txt points to it", () => {
+    const entries = [
+      ...source("/sitemap.xml").matchAll(/<loc>([^<]*)<\/loc><lastmod>([^<]*)<\/lastmod>/g),
+    ];
+    expect(entries.map((m) => m[1]).sort()).toEqual(addresses().map((path) => SITE + path));
+    expect(new Set(entries.map((m) => m[2]))).toEqual(new Set(["2000-01-01"]));
+    expect(source("/robots.txt")).toContain(`Sitemap: ${SITE}/sitemap.xml`);
+  });
+
+  it("serves its icons and web manifest from absolute paths", () => {
+    for (const path of [...addresses(), "/404.html"]) {
+      const page = source(path);
+      const links = [
+        ...head(page, "link", "rel", "icon"),
+        ...head(page, "link", "rel", "apple-touch-icon"),
+        ...head(page, "link", "rel", "manifest"),
+      ];
+      expect(links.sort(), path).toEqual([
+        "/apple-touch-icon.png",
+        "/favicon.ico",
+        "/favicon.svg",
+        "/site.webmanifest",
+      ]);
+      for (const link of links) expect(existsSync(join(out, link.slice(1))), link).toBe(true);
+    }
+    const manifest = JSON.parse(source("/site.webmanifest")) as {
+      name: string;
+      icons: { src: string; sizes: string }[];
+    };
+    expect(manifest.name).toBe("Climate Diary");
+    expect(manifest.icons.map((i) => i.sizes)).toEqual(["192x192", "512x512"]);
+    for (const { src } of manifest.icons) {
+      expect(src.startsWith("/")).toBe(true);
+      expect(existsSync(join(out, src.slice(1))), src).toBe(true);
+    }
   });
 });

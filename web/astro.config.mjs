@@ -7,6 +7,8 @@ import { siteSettings } from "./scripts/site-settings.mjs";
 const { gaMeasurementId, verification } = siteSettings(process.env);
 
 export default defineConfig({
+  // The address canonical URLs and the sitemap use (docs/design/seo.md, "Site address").
+  site: process.env.SITE_URL || "https://climate-diary.pages.dev",
   // URLs are lower case and end in a slash, one index.html per folder
   // (docs/design/site-shell.md, "URLs").
   trailingSlash: "always",

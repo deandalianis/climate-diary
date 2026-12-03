@@ -57,6 +57,12 @@ depend on; a library that reaches the browser therefore belongs in `dependencies
 `devDependencies`. The Methodology page takes the method's numbers from the pipeline's
 method files.
 
+## Search engines
+
+Titles, descriptions, canonical URLs, the sitemap, `robots.txt` and the icons are
+described in [../docs/design/seo.md](../docs/design/seo.md). The site's address is
+`https://climate-diary.pages.dev`; set `SITE_URL` to build for another.
+
 ## Deploy
 
 CI deploys every push to `main` to <https://climate-diary.pages.dev> (Cloudflare Pages)

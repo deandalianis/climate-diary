@@ -9,6 +9,7 @@ import { countryPage } from "../../lib/country";
 import { dataSet } from "../../lib/data/load";
 import { STATUS_LABELS } from "../../lib/data/site";
 import { COUNTRIES_PATH, countrySlug } from "../../lib/paths";
+import { countryMeta } from "../../lib/seo";
 
 export const getStaticPaths = (() =>
   Object.keys(dataSet().countries()).map((code) => ({
@@ -20,12 +21,9 @@ const { code } = Astro.props;
 const page = countryPage(dataSet(), code);
 const { name, stations, years, temperature, latest, notShown } = page;
 const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
-const description = temperature
-  ? `${name}, ${temperature.source}: ${temperature.sentence}`
-  : `Yearly climate records for ${name}.`;
 ---
 
-<Base title={name} description={description}>
+<Base {...countryMeta(page)}>
   <p class="crumbs">
     <a href={COUNTRIES_PATH}>Countries</a> / <span class="num">{code}</span>
   </p>

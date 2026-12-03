@@ -1,7 +1,7 @@
 // What a country page shows (docs/design/country-pages.md), picked from an output set and
 // formatted. No climate number is computed here: values, rates and bounds are the
 // pipeline's.
-import { formatAnomaly, formatNumber, formatValue } from "./format";
+import { formatAnomaly, formatNumber, formatSigned, formatValue } from "./format";
 import { writeMapState } from "./map-state";
 import { DEFAULT_MEASUREMENT, mapStateOptions } from "./data/site";
 import type { DataSet } from "./data/load";
@@ -26,6 +26,39 @@ export function sourceLabel(id: string, sources: Manifest["sources"]): string {
   return SOURCE_LABELS[id] ?? sources.find((s) => s.id === id)?.name ?? id;
 }
 
+type Trend = SeriesEntry["trends"][number];
+
+const given = (trend: Trend | undefined): trend is Trend =>
+  trend != null && trend.rate !== null && trend.rate_low !== null && trend.rate_high !== null;
+
+/** The decimals of a trend: the usual ones, or the trend's own where those would lose it. */
+function trendDigits(trend: Trend, measurement: Measurement): number {
+  const usual = measurement.anomaly_decimals ?? measurement.decimals;
+  // A small trend takes the pipeline's trend decimals, so no number rounds away to zero.
+  const lost = [trend.rate, trend.rate_low, trend.rate_high].some(
+    (n) => n !== null && n !== 0 && Number(n.toFixed(usual)) === 0,
+  );
+  return lost ? (measurement.trend_decimals ?? usual) : usual;
+}
+
+/**
+ * The headline trend in a few words, for a page title: the one since 1971, else the whole
+ * record's. A rate is named only when its 95 % interval leaves out zero. `null` when the
+ * series has no trend.
+ */
+export function trendSummary(entry: SeriesEntry, measurement: Measurement): string | null {
+  const since = entry.trends.find((t) => t.period === "since_1971");
+  const trend = given(since) ? since : entry.trends.find((t) => t.period === "record");
+  if (!given(trend)) return null;
+  const when =
+    trend.period === "since_1971"
+      ? `since ${trend.first_year}`
+      : `from ${trend.first_year} to ${trend.last_year}`;
+  if (trend.rate_low! <= 0 && trend.rate_high! >= 0) return `no clear trend ${when}`;
+  const rate = formatSigned(trend.rate!, trendDigits(trend, measurement));
+  return `${rate} ${entry.anomaly_unit ?? entry.unit} per decade ${when}`;
+}
+
 /**
  * The headline trend of a series in words (docs/design/country-pages.md). `verbs` say
  * how a rise and a fall read: "warmed" and "cooled" for a temperature.
@@ -39,15 +72,12 @@ export function trendText(
   const record = entry.trends.find((t) => t.period === "record");
   if (!since && !record) return "This data version gives no trend for this series.";
 
-  const usual = measurement.anomaly_decimals ?? measurement.decimals;
   const unit = entry.anomaly_unit ?? entry.unit;
   const name = measurement.name;
   const sentence = (trend: SeriesEntry["trends"][number], when: string): string | null => {
     const { rate, rate_low: low, rate_high: high } = trend;
     if (rate === null || low === null || high === null) return null;
-    // A small trend takes the pipeline's trend decimals, so no number rounds away to zero.
-    const lost = [rate, low, high].some((n) => n !== 0 && Number(n.toFixed(usual)) === 0);
-    const digits = lost ? (measurement.trend_decimals ?? usual) : usual;
+    const digits = trendDigits(trend, measurement);
     if (low <= 0 && high >= 0) {
       return (
         `No clear trend in ${name.charAt(0).toLowerCase()}${name.slice(1)} ${when} (95 % interval ` +
@@ -118,6 +148,10 @@ export interface Temperature {
   source: string;
   note: string | null;
   sentence: string;
+  /** The trend in a few words, as `trendSummary` gives it. */
+  summary: string | null;
+  /** First and last shown year of the series. */
+  years: { first: number; last: number } | null;
   change: string | null;
 }
 
@@ -239,6 +273,11 @@ export function countryPage(data: DataSet, code: string): CountryPage {
         source,
         note: sourceNote(entry, sources),
         sentence: trendText(entry, measurement),
+        summary: trendSummary(entry, measurement),
+        years:
+          index.first_year !== null && index.last_year !== null
+            ? { first: index.first_year, last: index.last_year }
+            : null,
         change: normalsChangeText(entry, measurement),
       };
     }

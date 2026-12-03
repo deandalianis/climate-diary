@@ -2,24 +2,17 @@
 // The shell every page sits in (docs/design/site-shell.md, "Layout and theme").
 import "../styles/global.css";
 import Analytics from "../components/Analytics.astro";
+import PageMeta from "../components/PageMeta.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
 import { dataSet, isSample } from "../lib/data/load";
 import { NAVIGATION, PRIVACY_PATH, REPOSITORY, currentOf } from "../lib/paths";
+import { SITE_NAME, type PageText } from "../lib/seo";
 import { GA_MEASUREMENT_ID, SITE_VERIFICATION } from "../lib/settings";
 import { utcDay } from "../lib/years";
 
-interface Props {
-  /** The page's own title; the site name is added after it. */
-  title?: string;
-  description?: string;
-}
+type Props = PageText & { notFound?: boolean };
 
-const SITE = "Climate Diary";
-const {
-  title,
-  description = "Yearly climate records for every country, as maps, charts and trends anyone can read.",
-} = Astro.props;
-const fullTitle = title ? `${title} · ${SITE}` : SITE;
+const { title, description, notFound = false } = Astro.props;
 const { manifest } = dataSet();
 const sample = isSample(manifest);
 const pathname = Astro.url.pathname;
@@ -30,14 +23,10 @@ const pathname = Astro.url.pathname;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{fullTitle}</title>
-    <meta name="description" content={description} />
-    {/* Made-up data stays out of search engines (docs/design/deploy.md, "Data"). */}
-    {sample && <meta name="robots" content="noindex" />}
+    <PageMeta title={title} description={description} notFound={notFound} sample={sample} />
     {SITE_VERIFICATION.map(({ name, content }) => (
       <meta name={name} content={content} />
     ))}
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="color-scheme" content="light dark" />
     <script is:inline>
       // Apply a stored theme before the first paint (key as in src/lib/theme.ts), and say
@@ -59,7 +48,7 @@ const pathname = Astro.url.pathname;
       <div class="bar">
         <a class="brand" href="/">
           <img src="/favicon.svg" alt="" width="28" height="28" />
-          <span>{SITE}</span>
+          <span>{SITE_NAME}</span>
         </a>
         <nav aria-label="Main">
           <ul>

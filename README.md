@@ -4,7 +4,9 @@
 # Climate Diary
 
 > **Being rebuilt.** The 2023 site is offline and is being replaced by a static site
-> fed by a reproducible data pipeline. The new design is in
+> fed by a reproducible data pipeline, deployed from `main` to
+> <https://climate-diary.pages.dev> (for now with made-up sample data;
+> [how](docs/design/deploy.md)). The new design is in
 > [docs/design/architecture.md](docs/design/architecture.md), and the review that led
 > to it is in [docs/research/2026-12-03-codebase-review.md](docs/research/2026-12-03-codebase-review.md).
 > How country values and trends are computed from station data is in
@@ -17,7 +19,7 @@ flowchart LR
   sources["Data sources<br/>NOAA GSOY and<br/>GHCN-Monthly,<br/>NOAA GML CO2,<br/>NSIDC sea ice,<br/>ERA5 and CMIP6 via World Bank"] --> pipeline["pipeline/<br/>Python"]
   pipeline --> outputs["Versioned outputs<br/>JSON + Parquet"]
   outputs --> web["web/<br/>Astro static site"]
-  web --> host["Static host<br/>HTTPS, CDN"]
+  web --> host["Cloudflare Pages<br/>HTTPS, CDN"]
 ```
 
 The pipeline reads station data from NOAA's Global Summary of the Year and, as the primary

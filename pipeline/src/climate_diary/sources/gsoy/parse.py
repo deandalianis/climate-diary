@@ -143,7 +143,7 @@ def parse_month_day(part: str) -> tuple[int | None, int | None]:
         return month, None
     if not part[2:].isdigit():
         raise ValueError("the date is not MMDD")
-    if part[2:] == "99":  # day not known (110 Australian rows in the real archive)
+    if part[2:] == "99":  # day not known (148 rows, mostly Australian, in the real archive)
         return month, None
     day = int(part[2:])
     if not 1 <= day <= 31:

@@ -116,10 +116,19 @@ class _Collector:
         )
         self._reset()
 
-    def tables(self) -> tuple[pl.DataFrame, pl.DataFrame]:
+    def tables(self, exclude: set[str]) -> tuple[pl.DataFrame, pl.DataFrame]:
+        """The collected tables, without the stations in `exclude`."""
         self.flush()
-        observations = pl.concat(self.frames).sort("station", "year", "source_measurement")
-        stations = pl.DataFrame(self.stations, schema=STATIONS_SCHEMA, orient="row").sort("station")
+        observations = (
+            pl.concat(self.frames)
+            .filter(~pl.col("station").is_in(sorted(exclude)))
+            .sort("station", "year", "source_measurement")
+        )
+        stations = (
+            pl.DataFrame(self.stations, schema=STATIONS_SCHEMA, orient="row")
+            .filter(~pl.col("station").is_in(sorted(exclude)))
+            .sort("station")
+        )
         return observations, stations
 
 
@@ -131,12 +140,26 @@ def build_tables(archive: Path, *, max_failed_share: float = DEFAULT_MAX_FAILED_
     errors: list[dict[str, object]] = []
     skipped: Counter[str] = Counter()
     entries = station_years = 0
+    collected: dict[str, int] = {}  # station -> its station-years, for read files
+    duplicated: set[str] = set()
 
     try:
         for entry in read_entries(archive):
             entries += 1
             if entry.data is None:
                 errors.append({"entry": entry.name, "line": None, "message": entry.error})
+                station = entry.name.removesuffix(".csv")
+                if entry.duplicate and station in collected and station not in duplicated:
+                    # Which copy is right is unknown, so neither is used.
+                    duplicated.add(station)
+                    station_years -= collected[station]
+                    errors.append(
+                        {
+                            "entry": entry.name,
+                            "line": None,
+                            "message": "first copy, rejected because the station appears again",
+                        }
+                    )
                 continue
             try:
                 parsed = parse_station_file(entry.name, entry.data, mapping)
@@ -144,6 +167,7 @@ def build_tables(archive: Path, *, max_failed_share: float = DEFAULT_MAX_FAILED_
                 errors.append({"entry": entry.name, "line": error.line, "message": error.message})
                 continue
             station_years += parsed.row_count
+            collected[parsed.station] = parsed.row_count
             skipped.update(parsed.skipped)
             collector.add(parsed)
     except ArchiveError as error:
@@ -160,7 +184,7 @@ def build_tables(archive: Path, *, max_failed_share: float = DEFAULT_MAX_FAILED_
             errors,
         )
 
-    observations, stations = collector.tables()
+    observations, stations = collector.tables(exclude=duplicated)
     by_measurement = observations.group_by("source_measurement").len().sort("source_measurement")
     report: dict[str, object] = {
         "source": SOURCE,
@@ -199,6 +223,8 @@ def run(
     """Get the archive (a local file, the cache, or a conditional download) and write the tables.
 
     Raises DownloadError or RunFailed; on either, the outputs in `out_dir` are unchanged.
+    The report is removed first and written last, with the SHA-256 of each table, so a
+    set left half-replaced (a file locked by another program) has no report.
     """
     if archive is not None:
         archive = Path(archive)
@@ -223,9 +249,13 @@ def run(
     try:
         tables.observations.write_parquet(staged["observations"])
         tables.stations.write_parquet(staged["stations"])
+        report["outputs"] = {
+            OUTPUT_NAMES[key]: _file_sha256(staged[key]) for key in ("observations", "stations")
+        }
         staged["report"].write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-        for key, path in staged.items():
-            os.replace(path, out_dir / OUTPUT_NAMES[key])
+        (out_dir / OUTPUT_NAMES["report"]).unlink(missing_ok=True)
+        for key in ("observations", "stations", "report"):
+            os.replace(staged[key], out_dir / OUTPUT_NAMES[key])
     finally:
         for path in staged.values():
             path.unlink(missing_ok=True)

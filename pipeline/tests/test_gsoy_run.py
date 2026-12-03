@@ -104,6 +104,20 @@ def test_rejected_files_are_reported_and_drop_no_other_station(make_archive: Mak
     assert result.observations["station"].n_unique() == 6
 
 
+def test_a_station_appearing_twice_is_not_used_at_all(make_archive: MakeArchive) -> None:
+    copy = tar_entry("USW00012979.csv", gsoy_fixture("USW00012979"))
+    result = build_tables(make_archive(extra=[copy]), max_failed_share=0.5)
+    assert "USW00012979" not in result.observations["station"].to_list()
+    assert "USW00012979" not in result.stations["station"].to_list()
+    assert result.report["files"] == {"entries": 7, "read": 5, "rejected": 2}
+    assert [error["entry"] for error in result.report["errors"]] == ["USW00012979.csv"] * 2
+    assert result.report["station_years"] == sum(
+        gsoy_fixture(station).count(b"\n") - 1
+        for station in GSOY_STATIONS
+        if station != "USW00012979"
+    )
+
+
 def test_too_many_rejected_files_fail_the_run(make_archive: MakeArchive) -> None:
     with pytest.raises(RunFailed, match="1 of 7"):
         build_tables(make_archive(extra=[tar_entry("readme.txt", b"hello")]), max_failed_share=0.1)
@@ -129,6 +143,7 @@ def test_run_writes_outputs_and_report(make_archive: MakeArchive, tmp_path: Path
     assert observations.height == report["observations"]
     assert stations.height == 6
     assert written["archive"]["sha256"]
+    assert set(written["outputs"]) == {"gsoy-observations.parquet", "gsoy-stations.parquet"}
     assert sorted(path.name for path in out.iterdir()) == [
         "gsoy-observations.parquet",
         "gsoy-report.json",
@@ -170,7 +185,7 @@ def test_cli_partial_run_says_so(make_archive: MakeArchive, tmp_path: Path, caps
         ]
     )
     output = capsys.readouterr()
-    assert code == 0
+    assert code == 2
     assert "PARTIAL" in output.out
     assert "readme.txt" in output.err
 

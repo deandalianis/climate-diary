@@ -157,8 +157,10 @@ def test_cached_file_that_no_longer_matches_is_downloaded_again(server, tmp_path
         ({"content_encoding": "gzip"}, "Content-Encoding"),
         ({"status": 503}, "503"),
         ({"claimed_length": 3 * 1024**3}, "larger"),
+        ({"status": 204}, "204"),
+        ({"body": b""}, "empty"),
     ],
-    ids=["short-body", "no-length", "encoded", "server-error", "too-large"],
+    ids=["short-body", "no-length", "encoded", "server-error", "too-large", "no-content", "empty"],
 )
 def test_failed_download_keeps_the_previous_archive(
     server, tmp_path: Path, change, message
@@ -173,6 +175,20 @@ def test_failed_download_keeps_the_previous_archive(
         fetch(url, tmp_path)
     assert first.path.read_bytes() == ARCHIVE
     assert cached_archive(tmp_path).sha256 == first.sha256
+    assert list(tmp_path.glob("*.part")) == []
+
+
+def test_slow_download_stops_at_the_deadline(server, tmp_path: Path) -> None:
+    url, _ = server
+    with pytest.raises(DownloadError, match="too slow"):
+        fetch(url, tmp_path, deadline_seconds=-1)
+    assert list(tmp_path.glob("*.part")) == []
+
+
+def test_stale_partial_files_are_removed(server, tmp_path: Path) -> None:
+    url, _ = server
+    (tmp_path / ".gsoy-killed.part").write_bytes(b"x" * 100)
+    fetch(url, tmp_path)
     assert list(tmp_path.glob("*.part")) == []
 
 

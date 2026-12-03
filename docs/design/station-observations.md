@@ -71,15 +71,18 @@ archive is metric throughout.
 - Conditional `GET` with `If-None-Match` (the cached `ETag`) and `If-Modified-Since` (the
   cached `Last-Modified`). `304` means the cached archive is used, after its SHA-256 is
   checked against the one recorded when it was downloaded; a mismatch downloads again.
-- `200`: the body is streamed to a temporary file in the cache folder, asking for no
+- `200` (any other status fails): the body is streamed to a temporary file in the cache folder, asking for no
   content encoding. The download counts as complete only if the server sent
   `Content-Length` and exactly that many bytes arrived. Only then are the archive and its
   metadata (URL, `ETag`, `Last-Modified`, size, SHA-256, time) moved into place, archive
   first. A failed download leaves the previous archive as it was.
-- Only `https` URLs are followed, redirects included. Sizes above a limit (2 GiB) are
-  refused before reading.
-- The gzip checksum and the tar end-of-archive are checked while the archive is read, so a
-  file that is cut short or damaged fails the run.
+- Only `https` URLs are followed, redirects included. Sizes above a limit (2 GiB) and
+  empty bodies are refused before reading. Each network read times out after 60 s and the
+  whole download after an hour. Temporary files left by a killed run are removed.
+- The gzip checksum is checked at the end of the stream, and the tar must end in its
+  zero blocks with nothing but zeros after them. `tarfile` stops reading quietly at a
+  damaged header or a missing end, so without this check a damaged archive inside a valid
+  gzip would look like a smaller complete one.
 
 ## Reading the archive safely
 
@@ -92,10 +95,13 @@ also be:
   code, then letters, digits, hyphens or underscores (1,968 real IDs such as
   `BR00A6-0010` and `US10box_001` use lower case, `-` or `_`);
 - at most 16 MiB (the largest real file is 134 KB), and the archive at most 8 GiB in
-  total once decompressed (it is 0.99 GB), so a decompression bomb stops the run;
-- not a second entry with a name already seen.
+  total once decompressed (it is 0.99 GB), so a decompression bomb stops the run; tar's
+  long-name and PAX records are limited to 64 KiB before `tarfile` reads them;
+- the only entry with its name. If a station appears twice, both copies are rejected:
+  which one is right is unknown.
 
-An entry that breaks one of these rules is rejected and counted as a failed file. These
+An entry that breaks one of these rules is rejected and counted as a failed file. Its name
+is shortened and made printable before it goes into the report. These
 checks stand in for `tarfile.data_filter`, which guards extraction to disk: with nothing
 extracted and only flat names allowed, it would add nothing, and on Windows it resolved
 real paths for every entry, a third of the run time.
@@ -124,8 +130,12 @@ A rejected file contributes no rows at all, so no station ends up with part of i
   more than a configured share of the archive's entries is rejected (`--max-failed-share`,
   default 0.001, about 86 files), the run fails and writes no outputs. An archive with no
   station files fails too.
-- Below that share the outputs are written, the report's status is `partial` and the
-  command says how many files were rejected; it never reports a clean run after losing a
-  file. A clean run has status `complete`.
+- Below that share the outputs are written, the report's status is `partial`, the
+  command says how many files were rejected and exits with code 2; it never reports a
+  clean run after losing a file. A clean run has status `complete` and exits with 0; a
+  failed run exits with 1.
 - Outputs are written to temporary files and renamed into place, so a failed run leaves
-  the previous outputs as they were.
+  the previous outputs as they were. The old report is removed first and the new one,
+  which holds the SHA-256 of each table, is moved in last: if renaming stops part-way (a
+  file locked by another program), the folder has no report, and a table that does not
+  match its report's checksum is not from that run.

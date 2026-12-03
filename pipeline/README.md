@@ -32,8 +32,9 @@ in memory without extracting it, and writes to `data/out/`:
 - `gsoy-report.json`: the archive version (ETag, SHA-256), counts, and every rejected file
   with its line and reason.
 
-A rejected file contributes no rows. The run fails and writes nothing if more than
-`--max-failed-share` of the archive's files are rejected (default 0.001). Other options:
+A rejected file contributes no rows. The run fails (exit code 1) and writes nothing if more
+than `--max-failed-share` of the archive's files are rejected (default 0.001); below that
+it writes the outputs, says so and exits with code 2. Other options:
 `--archive <file>` reads a local archive, `--offline` uses the cache without asking NCEI,
 `--out` and `--cache-dir` change the folders. `data/` is not committed.
 

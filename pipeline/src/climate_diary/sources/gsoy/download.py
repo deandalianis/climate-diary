@@ -9,7 +9,9 @@ import hashlib
 import http.client
 import json
 import os
+import re
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass
@@ -23,6 +25,8 @@ ARCHIVE_NAME = "gsoy-latest.tar.gz"
 METADATA_NAME = "gsoy-latest.json"
 MAX_DOWNLOAD_BYTES = 2 * 1024**3  # the archive is 142 MB
 CHUNK_BYTES = 1024 * 1024
+DEADLINE_SECONDS = 60 * 60  # the whole download; `timeout` is per network read
+CONTENT_LENGTH = re.compile(r"[0-9]{1,15}")
 
 
 class DownloadError(Exception):
@@ -115,6 +119,7 @@ def fetch_archive(
     cache_dir: Path,
     *,
     timeout: float = 60,
+    deadline_seconds: float = DEADLINE_SECONDS,
     allowed_schemes: tuple[str, ...] = ("https",),
     max_bytes: int = MAX_DOWNLOAD_BYTES,
 ) -> ArchiveInfo:
@@ -126,6 +131,8 @@ def fetch_archive(
     _check_scheme(url, allowed_schemes)
     cache_dir = Path(cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
+    for stale in cache_dir.glob(".gsoy-*.part"):  # left by a run that was killed
+        stale.unlink(missing_ok=True)
 
     cached = _read_metadata(cache_dir)
     if cached is not None and (cached.url != url or not _matches(cached)):
@@ -140,7 +147,10 @@ def fetch_archive(
 
     try:
         with _opener(allowed_schemes).open(request, timeout=timeout) as response:
-            return _store(response, url, cache_dir, max_bytes)
+            if response.status != 200:
+                raise DownloadError(f"{url}: HTTP {response.status} instead of 200")
+            deadline = time.monotonic() + deadline_seconds
+            return _store(response, url, cache_dir, max_bytes, deadline)
     except urllib.error.HTTPError as error:
         if error.code == 304 and cached is not None:
             return cached
@@ -150,16 +160,18 @@ def fetch_archive(
 
 
 def _store(
-    response: http.client.HTTPResponse, url: str, cache_dir: Path, max_bytes: int
+    response: http.client.HTTPResponse, url: str, cache_dir: Path, max_bytes: int, deadline: float
 ) -> ArchiveInfo:
     headers = response.headers
     encoding = headers.get("Content-Encoding", "identity").strip().lower()
     if encoding != "identity":
         raise DownloadError(f"{url}: the server sent Content-Encoding {encoding!r}")
     length_header = headers.get("Content-Length")
-    if length_header is None or not length_header.strip().isdigit():
+    if length_header is None or not CONTENT_LENGTH.fullmatch(length_header.strip()):
         raise DownloadError(f"{url}: no Content-Length, so a complete download cannot be checked")
     expected = int(length_header)
+    if expected == 0:
+        raise DownloadError(f"{url}: the server sent an empty file")
     if expected > max_bytes:
         raise DownloadError(f"{url}: {expected:,} bytes is larger than the limit of {max_bytes:,}")
 
@@ -178,6 +190,10 @@ def _store(
                         break
                     digest.update(chunk)
                     temporary.write(chunk)
+                    if time.monotonic() > deadline:
+                        raise DownloadError(
+                            f"{url}: download too slow, stopped after {received:,} bytes"
+                        )
             except (OSError, http.client.HTTPException) as error:
                 raise DownloadError(
                     f"{url}: download broke off after {received:,} bytes: {error}"

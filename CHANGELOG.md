@@ -22,6 +22,9 @@ data pipeline.
 - Cloudflare Pages chosen to [host](docs/design/hosting.md) the new site.
 - Contributing guide, code of conduct, security policy, data and licence notices,
   and issue and pull request templates.
+- The first pipeline stage: `climate-diary gsoy` downloads NOAA's GSOY archive when it
+  changes and writes every station's yearly values, from 1763 on, to
+  [station tables](docs/design/station-observations.md).
 
 ### Removed
 

@@ -165,8 +165,10 @@ flowchart LR
   source is an adapter in `pipeline/src/climate_diary/sources/<source>/` that
   downloads its data, records the source version and checksum, and writes it into
   one of two common tables:
-  - **station observations**: source, station, location, year, measurement, value,
-    unit, and the quality attributes the source has (days missing, flags);
+  - **station observations**: source, station, year, measurement, value, unit, and the
+    quality attributes the source has (days missing, flags), with each station's
+    location in a companion stations table
+    ([station-observations.md](station-observations.md));
   - **country series**: source, country, year, measurement, value, unit, for sources
     that already come per country or as grids aggregated to countries (CO2 emissions
     in CLIMATEDIARY-41, gridded temperature in CLIMATEDIARY-42).

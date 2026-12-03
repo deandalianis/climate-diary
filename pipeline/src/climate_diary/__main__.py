@@ -8,6 +8,8 @@ from pathlib import Path
 from climate_diary import __version__
 
 MAX_ERRORS_SHOWN = 20
+EXIT_FAILED = 1
+EXIT_PARTIAL = 2  # outputs written, but some archive files were rejected
 
 
 def _share(text: str) -> float:
@@ -45,11 +47,14 @@ def _gsoy(args: argparse.Namespace) -> int:
         )
     except DownloadError as error:
         print(f"FAILED: download: {error}", file=sys.stderr)
-        return 1
+        return EXIT_FAILED
     except RunFailed as error:
         print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
         _print_errors(error.errors)
-        return 1
+        return EXIT_FAILED
+    except OSError as error:
+        print(f"FAILED: writing the outputs: {error}", file=sys.stderr)
+        return EXIT_FAILED
 
     files = report["files"]
     years = report["years"]
@@ -64,6 +69,7 @@ def _gsoy(args: argparse.Namespace) -> int:
             f"(limit {report['max_failed_share']:.3%}); see {args.out / 'gsoy-report.json'}."
         )
         _print_errors(report["errors"])
+        return EXIT_PARTIAL
     return 0
 
 

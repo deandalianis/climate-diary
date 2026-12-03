@@ -46,7 +46,8 @@ is committed; `npm run boundaries` rewrites it from `../pipeline/data/out/bounda
 ## Deploy
 
 CI deploys every push to `main` to <https://climate-diary.pages.dev> (Cloudflare Pages)
-and every pull request from this repository to a preview. The response headers (CSP,
-HSTS, caching) are in `deploy/_headers`; the build writes them to `dist/_headers` with the
-hashes of the inline scripts, and stops if a page has an inline style or event handler the
-CSP would block. See [../docs/design/deploy.md](../docs/design/deploy.md).
+and every pull request from this repository to a preview. The response headers (HSTS,
+caching and the rest) are in `deploy/_headers`; the CSP is built by
+`contentSecurityPolicy()` in `scripts/security-headers.mjs`. The build writes both to
+`dist/_headers`, with the hashes of the inline scripts, and stops if a page has an inline
+style or event handler the CSP would block. See [../docs/design/deploy.md](../docs/design/deploy.md).

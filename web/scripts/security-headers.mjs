@@ -1,15 +1,43 @@
 // An Astro integration that writes dist/_headers for Cloudflare Pages after every build
-// (docs/design/deploy.md). It fills the hashes of the built pages' inline scripts into the
-// CSP of deploy/_headers, and stops the build when a page holds something the CSP would
-// block (inline styles, style attributes, inline event handlers) or when the output passes
-// the Pages limits. tests/security-headers.test.ts checks the parts.
+// (docs/design/deploy.md). The Content-Security-Policy is built here, in
+// contentSecurityPolicy() and nowhere else; the other headers and the cache rules are in
+// deploy/_headers. It adds the hashes of the built pages' inline scripts to the CSP, and
+// stops the build when a page holds something the CSP would block (inline styles, style
+// attributes, inline event handlers) or when the output passes the Pages limits.
+// tests/security-headers.test.ts checks the parts.
 import { createHash } from "node:crypto";
 import { readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const TEMPLATE = fileURLToPath(new URL("../deploy/_headers", import.meta.url));
-export const PLACEHOLDER = "{{script-hashes}}";
+export const PLACEHOLDER = "{{content-security-policy}}";
+
+/**
+ * The site's Content-Security-Policy: its own origin only. There are no basemap tiles,
+ * web fonts or third-party scripts; MapLibre loads its worker from its own file and its
+ * controls use data: icons (docs/design/deploy.md, "Headers"). A source another origin
+ * needs (analytics, CLIMATEDIARY-45) is added here, behind an option the build passes.
+ * @param {{ scriptHashes?: string[] }} [options]
+ */
+export function contentSecurityPolicy({ scriptHashes = [] } = {}) {
+  /** @type {Array<[string, string[]]>} */
+  const directives = [
+    ["default-src", ["'none'"]],
+    ["script-src", ["'self'", ...[...new Set(scriptHashes)].sort()]],
+    ["style-src", ["'self'"]],
+    ["img-src", ["'self'", "data:", "blob:"]],
+    ["font-src", ["'self'"]],
+    ["connect-src", ["'self'"]],
+    ["worker-src", ["'self'"]],
+    ["manifest-src", ["'self'"]],
+    ["base-uri", ["'none'"]],
+    ["form-action", ["'self'"]],
+    ["frame-ancestors", ["'none'"]],
+    ["upgrade-insecure-requests", []],
+  ];
+  return directives.map(([name, sources]) => [name, ...sources].join(" ")).join("; ");
+}
 
 /** Cloudflare Pages limits: files per deploy, bytes per file, characters per header line. */
 export const MAX_FILES = 20_000;
@@ -47,13 +75,11 @@ export function cspProblems(html) {
   return problems;
 }
 
-/** The headers file with the script hashes filled in; throws if a line gets too long. */
+/** The headers file with the CSP filled in; throws if a line gets too long. */
 export function renderHeaders(template, hashes) {
-  const slot = ` ${PLACEHOLDER}`;
-  if (template.split(slot).length !== 2)
-    throw new Error(`deploy/_headers must hold "${slot}" once`);
-  const sources = [...new Set(hashes)].sort().map((hash) => ` ${hash}`);
-  const text = template.replace(slot, sources.join(""));
+  if (template.split(PLACEHOLDER).length !== 2)
+    throw new Error(`deploy/_headers must hold "${PLACEHOLDER}" once`);
+  const text = template.replace(PLACEHOLDER, contentSecurityPolicy({ scriptHashes: hashes }));
   for (const line of text.split("\n")) {
     if (line.length > MAX_LINE) {
       throw new Error(

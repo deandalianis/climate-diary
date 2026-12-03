@@ -37,6 +37,10 @@ flowchart LR
   pin; update it by hand.
 - **Failures.** The deploy step runs with `pipefail` and fails when Wrangler prints no
   deployment address, so a rejected deploy turns the job red.
+- **Build settings.** The site is built once, in the CI job's "Type check and build web"
+  step, and the deploy job uploads that build unchanged. A setting the build reads, such
+  as the `PUBLIC_GA_MEASUREMENT_ID` that CLIMATEDIARY-45 will add, goes in that step's
+  `env` (from a repository variable), not in the deploy job.
 - **Limits.** The build stops when the site passes the Pages limits: 20,000 files, or one
   file over 25 MiB.
 
@@ -51,10 +55,13 @@ CLIMATEDIARY-69.
 
 ## Headers
 
-The headers are in [`web/deploy/_headers`](../../web/deploy/_headers), in Cloudflare's
-`_headers` format. After every build an Astro integration
-(`web/scripts/security-headers.mjs`) writes it to `dist/_headers`, with the SHA-256 hashes
-of the page's inline scripts filled into the CSP.
+The headers and cache rules are in [`web/deploy/_headers`](../../web/deploy/_headers), in
+Cloudflare's `_headers` format, except the CSP. The CSP is defined in one place,
+`contentSecurityPolicy()` in `web/scripts/security-headers.mjs`, as a list of directives
+and their sources. After every build that file's Astro integration writes `dist/_headers`
+with the CSP, including the SHA-256 hashes of the pages' inline scripts, in place of the
+template's placeholder. Analytics (CLIMATEDIARY-45) will add its sources there, only
+when a build setting switches it on.
 
 | Header | Value | Why |
 |---|---|---|

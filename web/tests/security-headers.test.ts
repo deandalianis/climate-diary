@@ -7,6 +7,7 @@ import {
   MAX_FILES,
   MAX_LINE,
   TEMPLATE,
+  contentSecurityPolicy,
   cspProblems,
   inlineScripts,
   limitProblems,
@@ -66,6 +67,15 @@ describe("the headers file", () => {
     );
     const data = rule(text, "/files/*").get("Cache-Control") ?? "";
     expect(Number(/max-age=(\d+)/.exec(data)?.[1])).toBeLessThanOrEqual(86_400);
+  });
+
+  it("takes its CSP from contentSecurityPolicy() only", () => {
+    expect(template).not.toMatch(/default-src|script-src/);
+    expect(all.get("Content-Security-Policy")).toBe(
+      contentSecurityPolicy({ scriptHashes: [scriptHash("a"), scriptHash("b")] }),
+    );
+    expect(contentSecurityPolicy()).toMatch(/^default-src 'none'; script-src 'self'; /);
+    expect(contentSecurityPolicy()).toMatch(/; upgrade-insecure-requests$/);
   });
 
   it("leaves no space before the semicolon when there are no inline scripts", () => {

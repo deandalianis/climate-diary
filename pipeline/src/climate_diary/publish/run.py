@@ -63,8 +63,9 @@ def _sources(inputs: Inputs) -> list[dict[str, object]]:
         text = dict(texts.get(source, {}))
         report = inputs.reports.get(source, {})
         series = report.get("series") if isinstance(report.get("series"), list) else []
-        citations = sorted({s["citation"] for s in series if s.get("citation")})
-        credits_ = sorted({s["credit"] for s in series if s.get("credit")})
+        found = [report, *series]  # a report may name them once, or per series
+        citations = sorted({s["citation"] for s in found if isinstance(s.get("citation"), str)})
+        credits_ = sorted({s["credit"] for s in found if isinstance(s.get("credit"), str)})
         dates = [f.date() for f in source_files]
         entries.append(
             {

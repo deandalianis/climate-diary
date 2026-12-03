@@ -152,6 +152,39 @@ def _quality(args: argparse.Namespace) -> int:
     return 0
 
 
+def _assign(args: argparse.Namespace) -> int:
+    from climate_diary.assign.naturalearth import DownloadError
+    from climate_diary.assign.run import OUTPUT_NAMES, RunFailed, run
+
+    try:
+        report = run(out_dir=args.out, cache_dir=args.cache_dir, offline=args.offline)
+    except DownloadError as error:
+        print(f"FAILED: download: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    except (RunFailed, OSError) as error:
+        print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
+        return EXIT_FAILED
+
+    counts = report["counts"]
+    print(
+        f"Stations: {counts['stations']} stations, {counts['inside']} inside a country, "
+        f"{counts['within_25_km']} within 25 km of one, {counts['offshore']} offshore; "
+        f"{counts['coordinates_corrected']} coordinates corrected, {counts['review']} for review; "
+        f"{counts['countries_with_stations']} of {counts['countries']} countries have stations, "
+        f"in {report['seconds']} s. Written to {args.out}."
+    )
+    unassigned = report["unassigned"]
+    for station in unassigned[:MAX_ERRORS_SHOWN]:
+        print(f"  unassigned {station['station']} ({station['name']}): {station['reason']}")
+    if len(unassigned) > MAX_ERRORS_SHOWN:
+        print(f"  ... and {len(unassigned) - MAX_ERRORS_SHOWN} more")
+    print(
+        f"Unassigned: {len(unassigned)} stations"
+        + (f"; see {args.out / OUTPUT_NAMES['report']}." if unassigned else ".")
+    )
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="climate-diary",
@@ -244,6 +277,30 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="folder with the gsoy outputs, written to as well (default: data/out)",
     )
     quality.set_defaults(handler=_quality)
+
+    assign = commands.add_parser(
+        "assign",
+        help="give every station a country and write the station inventory",
+        description="Build the country boundary file from Natural Earth and give every "
+        "station of the station tables in --out a country; write the station inventory, "
+        "the boundary file and a report.",
+    )
+    assign.add_argument(
+        "--out",
+        type=Path,
+        default=Path("data/out"),
+        help="folder with the station tables, and for the outputs (default: data/out)",
+    )
+    assign.add_argument(
+        "--cache-dir",
+        type=Path,
+        default=Path("data/cache/naturalearth"),
+        help="Natural Earth download cache (default: data/cache/naturalearth)",
+    )
+    assign.add_argument(
+        "--offline", action="store_true", help="use the cached Natural Earth files only"
+    )
+    assign.set_defaults(handler=_assign)
 
     args = parser.parse_args(argv)
     if args.command is None:

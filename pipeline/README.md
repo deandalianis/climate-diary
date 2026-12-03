@@ -23,6 +23,7 @@ uv run climate-diary gsoy       # NOAA GSOY station data into data/out/
 uv run climate-diary noaa-gml   # NOAA GML atmospheric CO2 into data/out/
 uv run climate-diary nsidc-sea-ice  # NSIDC sea ice extent into data/out/
 uv run climate-diary quality    # mark which GSOY values in data/out/ to use
+uv run climate-diary assign     # a country for every station: the station inventory
 ```
 
 The `gsoy` command downloads NOAA's Global Summary of the Year archive into `data/cache/`
@@ -71,6 +72,21 @@ area codes `XAR` for the Arctic and `XAN` for the Antarctic) and
 any file cannot be read, nothing is written (exit code 1). `--files <folder>` reads local
 copies; `--offline`, `--out` and `--cache-dir` work as above. The rules are in
 [../docs/design/sea-ice.md](../docs/design/sea-ice.md).
+
+The `assign` command reads the station tables in `data/out/`, builds the country
+boundaries from Natural Earth 5.1.1 (three files pinned by SHA-256, downloaded once into
+`data/cache/naturalearth/`) and writes:
+
+- `stations.parquet`: the station inventory, one row per station, with its first and last
+  year, its country (ISO alpha-3, alpha-2 and name) and how it was assigned (distance,
+  `offshore`, corrected coordinates);
+- `boundaries.geojson`: the 249 countries, unsimplified;
+- `stations-report.json`: counts, the stations without a country and why, corrected
+  coordinates, offshore stations, and stations far from the country their ID names.
+
+It prints the number of stations without a country last. `--offline` uses only the cached
+Natural Earth files. The rule is in
+[../docs/design/station-inventory.md](../docs/design/station-inventory.md).
 
 The JSON, YAML and Markdown files here (not test fixtures) are formatted by Prettier:
 `npm run format` in [`../web/`](../web/README.md).

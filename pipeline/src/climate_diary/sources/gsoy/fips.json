@@ -1,0 +1,13 @@
+{
+  "EU": { "iso3": "ATF", "fips_name": "Europa Island" },
+  "IS": { "iso3": "ISR", "fips_name": "Israel" },
+  "JQ": { "iso3": "UMI", "fips_name": "Johnston Atoll" },
+  "JU": { "iso3": "ATF", "fips_name": "Juan de Nova Island" },
+  "LQ": { "iso3": "UMI", "fips_name": "Palmyra Atoll" },
+  "MQ": { "iso3": "UMI", "fips_name": "Midway Islands" },
+  "NN": { "iso3": "SXM", "fips_name": "Sint Maarten" },
+  "SV": { "iso3": "SJM", "fips_name": "Svalbard" },
+  "TE": { "iso3": "ATF", "fips_name": "Tromelin Island" },
+  "UC": { "iso3": "CUW", "fips_name": "Curaçao" },
+  "WQ": { "iso3": "UMI", "fips_name": "Wake Island" }
+}

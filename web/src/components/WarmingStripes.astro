@@ -63,6 +63,21 @@ const file = (format: "svg" | "png") =>
           Download SVG
         </a>
       </p>
+      {stripes.restrictions.length > 0 && (
+        <div class="restricted">
+          <p>
+            <strong>This series includes restricted values.</strong> Its stripes, downloaded or
+            embedded, stay under these terms:
+          </p>
+          <ul>
+            {stripes.restrictions.map((licence) => (
+              <li>
+                <a href={licence.url}>{licence.name}</a>: {licence.conditions}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <details>
         <summary>Embed on your site</summary>
         <p>Copy this HTML (one click selects it). It links back to this page.</p>
@@ -125,6 +140,11 @@ const file = (format: "svg" | "png") =>
     border-radius: 4px;
     font-size: 0.8rem;
     user-select: all;
+  }
+
+  .restricted {
+    max-width: 46rem;
+    font-size: 0.9rem;
   }
 
   .credit {

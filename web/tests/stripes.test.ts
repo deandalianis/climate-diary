@@ -12,7 +12,13 @@ import {
   stripeColour,
 } from "../src/lib/map/colour";
 import type { Manifest } from "../src/lib/data/schema";
-import { commercialUseOf, embedSnippet, stripesPage, yearRanges } from "../src/lib/stripes/model";
+import {
+  commercialUseOf,
+  embedSnippet,
+  restrictionsOf,
+  stripesPage,
+  yearRanges,
+} from "../src/lib/stripes/model";
 import { stripesPng } from "../src/lib/stripes/png";
 import { HEIGHT, stripeEdges, stripesSvg, WIDTH } from "../src/lib/stripes/svg";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
@@ -281,5 +287,43 @@ describe("commercial use", () => {
       '<a href="https://example.test/data/">Not for commercial use</a>',
     );
     expect(stripesSvg(greece())).not.toContain("commercial");
+  });
+});
+
+describe("restricted series", () => {
+  const ecad = {
+    id: "ecad",
+    name: "ECA&D data policy",
+    url: "https://www.ecad.eu/policy.pdf",
+    commercial_use: false,
+    conditions: "For non-commercial research and education only. Acknowledge ECA&D.",
+  };
+  const manifest = (restricted: string[]) =>
+    ({
+      licences: [ecad],
+      sources: [{ id: "a", licences: [], restricted_licences: ["ecad"] }],
+      files: [{ path: "series/GRC.json", restricted }],
+    }) as unknown as Manifest;
+
+  it("takes the supplier terms only where the file holds restricted values of the source", () => {
+    expect(restrictionsOf(manifest(["a"]), "series/GRC.json", "a")).toEqual([ecad]);
+    expect(restrictionsOf(manifest([]), "series/GRC.json", "a")).toEqual([]);
+    expect(restrictionsOf(manifest(["b"]), "series/GRC.json", "a")).toEqual([]);
+  });
+
+  const stripes = { ...greece(), commercialUse: false, restrictions: [ecad] };
+
+  it("states the supplier terms inside both files", () => {
+    const words = "ECA&D data policy: For non-commercial research and education only.";
+    expect(stripesSvg(stripes)).toContain(words.replaceAll("&", "&amp;"));
+    expect(readPng(stripesPng(stripes)).texts["Description"]).toContain(words);
+  });
+
+  it("states them in the snippet, with a link to the terms", () => {
+    const snippet = embedSnippet(stripes, new URL("https://example.test/"));
+    const { document } = parseHTML(`<!doctype html><body>${snippet}</body>`);
+    const caption = document.querySelector("figcaption")!;
+    expect(caption.textContent).toContain("Acknowledge ECA&D.");
+    expect(caption.querySelector(`a[href="${ecad.url}"]`)!.textContent).toBe(ecad.name);
   });
 });

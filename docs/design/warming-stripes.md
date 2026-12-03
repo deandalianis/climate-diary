@@ -68,9 +68,15 @@ no year; a note on commercial use in it is the one of the day it was copied.
 Below the mean temperature headline: the picture; beneath it the years, the baseline, the
 source and the gaps with their reason; a colour key; the two downloads; and a snippet of
 HTML to embed the PNG, linking back to the country page and crediting the data source,
-Climate Diary and Ed Hawkins. The snippet needs no script (one click selects it). Where the series' file is
-not free for commercial use ([published outputs](published-outputs.md), "Licences"), the
-page and the file metadata say so and link the data page.
+Climate Diary and Ed Hawkins. The snippet needs no script (one click selects it). Where a
+licence of the series' source forbids commercial use
+([published outputs](published-outputs.md), "Licences"), the page, the file metadata and
+the snippet say so and link the data page.
+
+A series that includes restricted values (ECA&D, synoptic summaries of stations outside
+the United States; [published outputs](published-outputs.md), "Restricted values") keeps
+its downloads and its snippet, and all three state the suppliers' terms as the manifest
+words them, with a link to each, as the restricted release files do (Dean, 2026-12-03).
 
 ## Credit
 
@@ -92,3 +98,5 @@ the baseline, the gaps and the credit.
 - 2026-12-03, CLIMATEDIARY-36: one scale for every country, 2 °C each side on nine
   ColorBrewer steps; 1991–2020 as the centre; stable file paths; pictures without
   lettering.
+- 2026-12-03, CLIMATEDIARY-36 (Dean): restricted series keep download and embed, with
+  their suppliers' terms.

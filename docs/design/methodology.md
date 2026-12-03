@@ -168,7 +168,8 @@ data" and the country page lists its stations instead.
   show how change sped up or slowed down. It is labelled as a guide for the eye and no
   number is read from it.
 - **No automatic break points or polynomial degrees.** The 2023 `trend_fix` branch
-  chose a polynomial degree 1–5 by a mix of AIC and BIC. The test found this stable on
+  ([recorded here](../research/2026-12-03-trend-fix-branch.md)) chose a polynomial
+  degree 1–5 by a mix of AIC and BIC. The test found this stable on
   a long, dense series, but on a short or gappy one the chosen shape, the break year and
   the recent slope changed with every year added (Chad: the slope after the "best"
   break swung from +0.73 to −0.18 °C per decade between 2010 and 2020), and polynomial

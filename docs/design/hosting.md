@@ -158,7 +158,9 @@ flowchart LR
   Notifications, System, Actions: email, failed workflows only); nothing is sent when a run
   passes.
 - **Testing an alert.** Run the workflow by hand with *max_lag_days* set to `-1`: the
-  freshness check fails and the email goes out.
+  freshness check fails and whoever started the run gets the email. To test the email of a
+  scheduled run, set the repository variable `MONITOR_MAX_LAG_DAYS` to `-1` until the next
+  06:47 UTC run has failed, then delete it.
 - **Staying on.** Like the refresh, each run enables its own workflow again, so GitHub does
   not turn the schedule off after 60 quiet days.
 - **Not covered.** The checks run on GitHub: while Actions itself is down or late, nothing

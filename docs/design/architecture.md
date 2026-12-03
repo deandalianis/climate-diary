@@ -216,7 +216,7 @@ web/                 Astro site (npm)
 docs/design/         decisions (this note, methodology, data contract notes)
 docs/research/       findings
 tools/               repository tooling (run_tests.py)
-.github/workflows/   CI, refresh and deploy
+.github/workflows/   CI, refresh, deploy and monitoring
 ```
 
 `tools/run_tests.py` already finds `pipeline/tests`, and `web`'s `npm test` and

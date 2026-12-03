@@ -122,10 +122,11 @@ in its tokens, font, header and footer.
   closes with Escape, a click outside or the button, and its links follow the button in
   the tab order. The bar never wraps, down to 320 px.
 - **Footer.** One band in small type: the data version (linking its release) and when
-  the data was last refreshed (the day the set was published), the Data page ("Sources, licences and downloads"), the code's MIT
-  licence and GitHub, Privacy and cookies, and Cookie settings where analytics is on
-  (CLIMATEDIARY-45). Under it, the credit line of every source in the manifest
-  (`credit`), with its wording unchanged and each line once where sources share one.
+  the data was last refreshed (the day the set was published), the Data page ("Sources,
+  licences and downloads"), the code's MIT licence and GitHub, Privacy and cookies, and
+  Cookie settings where analytics is on (CLIMATEDIARY-45). Under it, the credit line of
+  every source in the manifest (`credit`), with its wording unchanged and each line once
+  where sources share one.
 - **Tokens.** `src/styles/global.css` holds the colour tokens of
   [visual design](visual-design.md) ("Tokens") as `light-dark()` pairs, day and night,
   the type scale (phone sizes, desktop sizes from 1024 px), the 4 px spacing steps, the

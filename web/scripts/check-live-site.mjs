@@ -121,7 +121,7 @@ export async function checkLiveSite({
 
   // The newest of the source files, asked now, against the date in the data version. They
   // are asked all at once, so a host that hangs costs the time of one request, not of each.
-  const files = manifest.sources
+  const files = (manifest.sources ?? [])
     .filter(({ id }) => CHECKED_SOURCES.includes(id))
     .flatMap(({ id, files }) => files.map(({ url }) => ({ source: id, url })));
   const answered = await Promise.all(

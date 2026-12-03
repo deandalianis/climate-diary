@@ -53,4 +53,5 @@ jobs:
         run: node scripts/check-live-site.mjs
         working-directory: web
         env:
-          MAX_LAG_DAYS: ${{ inputs.max_lag_days }}
+          # The repository variable lets a scheduled run be made to fail, to test the alert.
+          MAX_LAG_DAYS: ${{ inputs.max_lag_days || vars.MONITOR_MAX_LAG_DAYS }}

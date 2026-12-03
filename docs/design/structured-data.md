@@ -59,9 +59,11 @@ at 400, 600 and 800; the logo's wordmark keeps its bold).
 ### A country's image
 
 The warming stripes of the country fill a band across the whole width, below the logo:
-one stripe per shown year of the mean temperature's difference from the 1991–2020 mean, in
-the [warming stripes](warming-stripes.md) colours and scale, hatched in the night "no
-records" tones for a year that is not shown. The band fades into the page colour, and the
+the same years and values as on its page ([warming stripes](warming-stripes.md)), one
+stripe per year of the mean temperature's difference from the 1991–2020 mean, in the
+stripes' colours and scale, hatched in the night "no records" tones for a year that is not
+shown. The line under the figures names the band's years, which can reach past the last
+shown year. The band fades into the page colour, and the
 name sits on the part where that colour covers at least 85 % of the stripes, in the type of
 a country page's hero. Below come the years and the source ("ERA5 reanalysis" where it is
 that) and the headline trend as the page title words it, in the accent where it is a rise.
@@ -76,11 +78,10 @@ series yet.
 A globe in space, turned to 20° E, 30° N as the phone's first view is, shows the latest
 year of the measurement the map opens on: every country in the night map's colour for its
 value, "no records" hatched, ERA5 countries dotted. Beside it are the page's title and
-description, the measurement and that year in large type, and under the globe the legend
-with its unit, ends and middle, and what the dots mean. `src/lib/og-globe.ts` draws the
-globe at build time from the map's boundary file (an orthographic view; outlines that run
-over the horizon follow the rim) and the map file, so no MapLibre and no browser is
-involved.
+description, the measurement and that year in large type, and over the globe's lower
+right the legend with its unit, ends and middle, the "no records" swatch and what the dots
+mean. `src/lib/og-globe.ts` draws the globe at build time with d3-geo's orthographic view
+from the map's boundary file and the map file, so no MapLibre and no browser is involved.
 
 Every number, stripe, line and country colour is the pipeline's.
 

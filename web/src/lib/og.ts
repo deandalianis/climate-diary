@@ -8,13 +8,19 @@ import { mapStateOptions } from "./data/site";
 import { ERA5 } from "./era5";
 import { inSentence } from "./format";
 import { MARK_INSET, markSvg, WORDMARK } from "./logo";
-import { colourStops, MAP_COLOURS, scaleFor, stripeColour } from "./map/colour";
+import { colourStops, MAP_COLOURS, middleColour, scaleFor, stripeColour } from "./map/colour";
 import { legendFor, type Legend } from "./map/legend";
 import { globeSvg, type GlobeFill } from "./og-globe";
 import { countryImagePath, SITE_IMAGE_PATH } from "./paths";
 import { FONT_FAMILY, textWidth, xml, type Weight } from "./png";
 import { homeMeta, SITE_NAME, siteUrl } from "./seo";
-import { BASELINE, commercialUseOf, CONCEPT_AUTHOR, CONCEPT_URL } from "./stripes/model";
+import {
+  BASELINE,
+  commercialUseOf,
+  CONCEPT_AUTHOR,
+  CONCEPT_URL,
+  stripesPage,
+} from "./stripes/model";
 import { valueIn } from "./years";
 
 export const OG_WIDTH = 1200;
@@ -33,7 +39,9 @@ export const NIGHT = {
   background: "#070b10",
   spaceCentre: "#0d1826",
   spaceEdge: "#04070b",
+  /** The glass of floating panels. */
   panel: "#0c1219",
+  panelOpacity: 0.85,
   line: "#ffffff",
   lineOpacity: 0.12,
   text: "#eef2f6",
@@ -42,7 +50,7 @@ export const NIGHT = {
 } as const;
 /** The band a country's stripes fill, and where they start to fade into the page. */
 export const BAND = { top: 96, fade: 186, covered: 292, bottom: 398 } as const;
-const GLOBE = { x: 902, y: 272, r: 252 } as const;
+const GLOBE = { x: 902, y: 264, r: 252 } as const;
 /** The home page's column of words beside the globe. */
 const COLUMN = 520;
 const STARS: readonly [x: number, y: number, r: number][] = [
@@ -55,15 +63,12 @@ const STARS: readonly [x: number, y: number, r: number][] = [
   [1140, 392, 1.3],
   [600, 505, 0.7],
   [488, 40, 0.9],
-  [352, 118, 0.7],
-  [540, 330, 0.8],
   [1096, 22, 0.7],
   [250, 28, 0.9],
   [38, 244, 0.8],
   [30, 450, 1],
   [610, 142, 1],
   [1178, 486, 0.9],
-  [420, 400, 0.7],
 ];
 const SAMPLE_MARK = "Sample data: made up, not climate records";
 const NOT_COMMERCIAL = "Not for commercial use";
@@ -118,25 +123,28 @@ const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(
 
 const withVersion = (data: DataSet, path: string) => `${path}?v=${data.manifest.data_version}`;
 
-/**
- * The shown years of a series as its picture draws them: stripes of anomalies where
- * `stripes` and the series has them, else a line of its values.
- */
+/** The shown years of a series as a line of its values draws them. */
 function yearly(
   entry: SeriesEntry,
   shown: { first: number; last: number },
-  stripes: boolean,
   of: string,
 ): SeriesGraphic {
-  const pick = (values: readonly (number | null)[] | null | undefined) =>
-    Array.from(
-      { length: shown.last - shown.first + 1 },
-      (_, i) => values?.[shown.first - entry.first_year + i] ?? null,
-    );
-  const anomalies = pick(entry.anomaly);
-  return stripes && entry.anomaly_unit === "°C" && anomalies.some((v) => v !== null)
-    ? { ...shown, of, kind: "stripes", values: anomalies }
-    : { ...shown, of, kind: "line", values: pick(entry.value) };
+  const values = Array.from(
+    { length: shown.last - shown.first + 1 },
+    (_, i) => entry.value[shown.first - entry.first_year + i] ?? null,
+  );
+  return { ...shown, of, kind: "line", values };
+}
+
+/**
+ * The country's warming stripes as its page draws them (to the series' last year, with the
+ * years that fail hatched), or `null` where it has none.
+ */
+function stripesGraphic(data: DataSet, code: string, of: string): SeriesGraphic | null {
+  const page = stripesPage(data, code);
+  if (!page || !("stripes" in page)) return null;
+  const { first, last, values } = page.stripes;
+  return { kind: "stripes", of, first, last, values };
 }
 
 export function countryCard(data: DataSet, code: string): Card {
@@ -163,10 +171,13 @@ export function countryCard(data: DataSet, code: string): Card {
     index.first_year !== null && index.last_year !== null
       ? { first: index.first_year, last: index.last_year }
       : null;
-  const graphic = shown && yearly(entry, shown, temperature !== null, row.name);
+  const graphic =
+    (temperature && stripesGraphic(data, code, row.name)) ??
+    (shown && yearly(entry, shown, row.name));
+  const gaps = graphic?.values.includes(null) ? " Hatched: no value." : "";
   const drawn =
     graphic?.kind === "stripes"
-      ? `One stripe per year against the ${BASELINE} mean.`
+      ? `One stripe per year, ${graphic.first}–${graphic.last}, against the ${BASELINE} mean.${gaps}`
       : `Line: ${row.name}, one value per year.`;
   const terms = {
     graphic,
@@ -491,30 +502,41 @@ function countryParts(card: Card): string[] {
   return parts;
 }
 
-/** The legend of the globe's colours, on a panel at its lower right. */
+/** The legend of the globe's colours, on a panel over its lower right. */
 function legendSvg({ legend, ramp }: GlobeGraphic): string {
   const width = 320;
   const x = OG_WIDTH - 24 - width;
-  const height = legend.reanalysis ? 118 : 96;
-  const y = 524 - height;
+  const height = legend.reanalysis ? 142 : 118;
+  const y = GLOBE.y + GLOBE.r - height;
   const left = x + 16;
   const bar = width - 32;
-  const small = (text: string, options: Omit<Line, "size" | "fill">) =>
-    fitted(text, { ...options, size: 14, fill: NIGHT.muted }, bar);
+  const small = (text: string, options: Omit<Line, "size" | "fill">, room = bar) =>
+    fitted(text, { ...options, size: 14, fill: NIGHT.muted }, room);
   const stops = ramp.map(
     (colour, i) => `<stop offset="${n(i / (ramp.length - 1))}" stop-color="${colour}"/>`,
   );
   const [low, middle, high] = legend.ticks;
+  // A swatch of the map's pattern and what it means.
+  const key = (pattern: string, text: string, top: number) =>
+    `<rect x="${left}" y="${top}" width="24" height="14" rx="3" fill="url(#${pattern})"/>` +
+    small(text, { x: left + 32, y: top + 12 }, bar - 32);
   return [
     `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="14" fill="${NIGHT.panel}" ` +
-      `fill-opacity="0.9" stroke="${NIGHT.line}" stroke-opacity="${NIGHT.lineOpacity}"/>`,
+      `fill-opacity="${NIGHT.panelOpacity}" stroke="${NIGHT.line}" ` +
+      `stroke-opacity="${NIGHT.lineOpacity}"/>`,
     small(legend.title, { x: left, y: y + 26 }),
     `<defs><linearGradient id="ramp">${stops.join("")}</linearGradient></defs>`,
     `<rect x="${left}" y="${y + 40}" width="${bar}" height="12" rx="6" fill="url(#ramp)"/>`,
-    small(low, { x: left, y: y + 74 }),
-    small(middle, { x: left + bar / 2, y: y + 74, anchor: "middle" }),
-    small(high, { x: left + bar, y: y + 74, anchor: "end" }),
-    legend.reanalysis ? small(`Dots: ${legend.reanalysis}`, { x: left, y: y + 101 }) : "",
+    small(low, { x: left, y: y + 72 }),
+    small(middle, { x: left + bar / 2, y: y + 72, anchor: "middle" }),
+    small(high, { x: left + bar, y: y + 72, anchor: "end" }),
+    key("none", "No records for this year", y + 86),
+    legend.reanalysis
+      ? // The dots are shown on the tone of a normal year.
+        `<rect x="${left}" y="${y + 110}" width="24" height="14" rx="3" ` +
+        `fill="${middleColour(ramp)}"/>` +
+        key("era5", legend.reanalysis, y + 110)
+      : "",
   ].join("");
 }
 

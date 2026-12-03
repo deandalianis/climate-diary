@@ -1,9 +1,11 @@
 // The social preview images (docs/design/structured-data.md, "Preview images").
 import { readFileSync } from "node:fs";
+import { geoPath } from "d3-geo";
 import { describe, expect, it } from "vitest";
 import { SAMPLE_DIR } from "../scripts/sample-set.mjs";
 import { countryPage } from "../src/lib/country";
 import { openDataSet, type DataSet } from "../src/lib/data/load";
+import { stripesPage } from "../src/lib/stripes/model";
 import {
   BAND,
   cardSvg,
@@ -18,7 +20,7 @@ import {
   wrap,
   type GlobeGraphic,
 } from "../src/lib/og";
-import { GLOBE_CENTRE, outline, project } from "../src/lib/og-globe";
+import { GLOBE_CENTRE, projectionOnto, turned } from "../src/lib/og-globe";
 import { colourStops, MAP_COLOURS, scaleFor, stripeColour } from "../src/lib/map/colour";
 import { svgToPng, textWidth } from "../src/lib/png";
 
@@ -35,6 +37,32 @@ describe("a country's card", () => {
     expect(greece.caption).toContain(`Source: ${countryPage(data, "GRC").temperature!.source}.`);
     expect(greece.graphic).toMatchObject({ kind: "stripes", first: 1959, last: 2025 });
     expect(greece.graphic).toHaveProperty("values", entry.anomaly!.slice(1959 - entry.first_year));
+  });
+
+  it("keeps the stripes of the page where the last years are not shown", () => {
+    const stopped: DataSet = {
+      ...data,
+      series: (code) => {
+        const series = structuredClone(data.series(code));
+        const entry = series?.measurements["temperature.mean"];
+        if (entry) {
+          entry.value.splice(-3, 3, null, null, null);
+          entry.anomaly!.splice(-3, 3, null, null, null);
+        }
+        return series;
+      },
+      countries: () => {
+        const countries = structuredClone(data.countries());
+        countries.GRC!.measurements["temperature.mean"]!.last_year = 2022;
+        return countries;
+      },
+    };
+    const card = countryCard(stopped, "GRC");
+    const page = stripesPage(stopped, "GRC");
+    expect(card.graphic).toMatchObject({ kind: "stripes", last: 2025 });
+    expect(card.graphic).toHaveProperty("values", page && "stripes" in page && page.stripes.values);
+    expect(card.caption).toContain("1959–2025, against the 1991–2020 mean. Hatched: no value.");
+    expect(cardSvg(card, site, "x")).toMatch(/data-year="2025"[^>]*fill="url\(#gap\)"/);
   });
 
   it("draws the stripes across the whole width, with the name in the hero's type below", () => {
@@ -204,7 +232,8 @@ describe("the home page's image", () => {
     expect(svg).toContain(`>${file.last_year}</text>`);
     expect(svg).toContain("MEAN TEMPERATURE");
     expect(svg).toContain("Difference from the 1991–2020 normal (°C)");
-    expect(svg).toContain("Dots: ERA5 reanalysis");
+    expect(svg).toContain("No records for this year");
+    expect(svg).toContain("ERA5 reanalysis, a model, not stations");
     expect(card.notice).toContain("Country shapes: Natural Earth.");
     expect(siteImage(data).alt).toContain(
       `A globe coloured by each country's mean temperature in ${file.last_year}.`,
@@ -242,24 +271,29 @@ describe("the home page's image", () => {
     ]);
   });
 
-  it("turns the globe to its centre and keeps the far side at the rim", () => {
-    const disc = { x: 100, y: 100, r: 50 };
-    expect(project([GLOBE_CENTRE.lon, GLOBE_CENTRE.lat], disc)).toEqual({
-      x: 100,
-      y: 100,
-      near: true,
-    });
-    const far = project([GLOBE_CENTRE.lon + 150, 0], disc);
-    expect(far.near).toBe(false);
-    expect(Math.hypot(far.x - 100, far.y - 100)).toBeCloseTo(50);
-    const square = (lon: number): [number, number][] => [
-      [lon, 0],
-      [lon + 5, 0],
-      [lon + 5, 5],
-      [lon, 0],
-    ];
-    expect(outline({ type: "Polygon", coordinates: [square(20)] }, disc)).toMatch(/^M.+Z$/);
-    expect(outline({ type: "Polygon", coordinates: [square(-165)] }, disc)).toBe("");
+  it("turns the globe to its centre and leaves out the far side", () => {
+    const projection = projectionOnto({ x: 100, y: 100, r: 50 });
+    const [x, y] = projection([GLOBE_CENTRE.lon, GLOBE_CENTRE.lat])!;
+    expect([x, y]).toEqual([100, 100]);
+    // A square as GeoJSON has it, anticlockwise.
+    const square = (lon: number) =>
+      turned({
+        type: "Polygon",
+        coordinates: [
+          [
+            [lon, 0],
+            [lon + 5, 0],
+            [lon + 5, 5],
+            [lon, 5],
+            [lon, 0],
+          ],
+        ],
+      });
+    const path = geoPath(projection);
+    expect(path.area(square(20))).toBeGreaterThan(0);
+    // Turned the right way round, it is the small square, not the rest of the sphere.
+    expect(path.area(square(20))).toBeLessThan(100);
+    expect(path(square(-165))).toBeNull();
   });
 });
 
@@ -275,6 +309,8 @@ describe("the night scene", () => {
     expect(css).toContain(`--space-centre: ${NIGHT.spaceCentre};`);
     expect(css).toContain(`--space-edge: ${NIGHT.spaceEdge};`);
     expect(css).toContain(`--sea: ${MAP_COLOURS.dark.sea};`);
+    expect(css).toContain(`rgb(12 18 25 / ${NIGHT.panelOpacity})`);
+    expect(css).toContain(`rgb(255 255 255 / ${NIGHT.lineOpacity})`);
     for (const image of [greece, siteCard(data)]) {
       expect(cardSvg(image, site, "x")).not.toContain("#f8f6f1");
     }

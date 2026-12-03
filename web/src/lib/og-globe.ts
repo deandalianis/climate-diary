@@ -3,7 +3,8 @@
 // value. Only places on the page are computed here; the values are the set's.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Geometry, Position } from "geojson";
+import { geoOrthographic, geoPath, type GeoProjection } from "d3-geo";
+import type { MultiPolygon, Polygon, Position } from "geojson";
 import { BOUNDARIES_URL } from "./map/boundaries";
 import { HATCH_TILE, MAP_COLOURS } from "./map/colour";
 
@@ -22,53 +23,35 @@ export interface GlobeFill {
   reanalysis: boolean;
 }
 
-interface Disc {
+export interface Disc {
   x: number;
   y: number;
   r: number;
 }
 
-const radians = (degrees: number) => (degrees * Math.PI) / 180;
-
-/**
- * Where a place falls on the disc of an orthographic view, and whether it is on the near
- * side. A place on the far side is pushed out to the rim in its direction, so an outline
- * that runs over the horizon follows the rim there.
- */
-export function project([lon, lat]: Position, disc: Disc) {
-  const phi = radians(lat!);
-  const centre = radians(GLOBE_CENTRE.lat);
-  const turn = radians(lon! - GLOBE_CENTRE.lon);
-  const east = Math.cos(phi) * Math.sin(turn);
-  const north =
-    Math.cos(centre) * Math.sin(phi) - Math.sin(centre) * Math.cos(phi) * Math.cos(turn);
-  const near =
-    Math.sin(centre) * Math.sin(phi) + Math.cos(centre) * Math.cos(phi) * Math.cos(turn) >= 0;
-  const out = near ? 1 : 1 / (Math.hypot(east, north) || 1);
-  return { x: disc.x + disc.r * east * out, y: disc.y - disc.r * north * out, near };
+/** The view of the earth on a disc: orthographic, cut at the horizon. */
+export function projectionOnto({ x, y, r }: Disc): GeoProjection {
+  return geoOrthographic()
+    .rotate([-GLOBE_CENTRE.lon, -GLOBE_CENTRE.lat])
+    .translate([x, y])
+    .scale(r)
+    .clipAngle(90);
 }
 
-/** The path of a country's outlines; rings wholly on the far side are left out. */
-export function outline(geometry: Geometry, disc: Disc): string {
-  const polygons =
-    geometry.type === "Polygon"
-      ? [geometry.coordinates]
-      : geometry.type === "MultiPolygon"
-        ? geometry.coordinates
-        : [];
-  return polygons
-    .flat()
-    .map((ring) => {
-      const points = ring.map((position) => project(position, disc));
-      if (!points.some((p) => p.near)) return "";
-      return `M${points.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("L")}Z`;
-    })
-    .join("");
+/**
+ * A boundary with every ring turned round: the file's rings run anticlockwise, as GeoJSON
+ * has them, which d3-geo takes for the rest of the sphere.
+ */
+export function turned(geometry: Polygon | MultiPolygon): Polygon | MultiPolygon {
+  const rings = (polygon: Position[][]) => polygon.map((ring) => ring.toReversed());
+  return geometry.type === "Polygon"
+    ? { type: "Polygon", coordinates: rings(geometry.coordinates) }
+    : { type: "MultiPolygon", coordinates: geometry.coordinates.map(rings) };
 }
 
 interface Boundary {
   properties: { iso3: string };
-  geometry: Geometry;
+  geometry: Polygon | MultiPolygon;
 }
 
 let boundaries: Boundary[] | undefined;
@@ -79,7 +62,7 @@ function countries(): Boundary[] {
     JSON.parse(readFileSync(join(__WEB_ROOT__, "public", BOUNDARIES_URL), "utf8")) as {
       features: Boundary[];
     }
-  ).features;
+  ).features.map((f) => ({ ...f, geometry: turned(f.geometry) }));
   return boundaries;
 }
 
@@ -89,7 +72,7 @@ function countries(): Boundary[] {
  */
 export function globeSvg(fills: Readonly<Record<string, GlobeFill>>, disc: Disc): string {
   const { x, y, r } = disc;
-  const air = r * 1.14;
+  const air = r * 1.1;
   const { size, line } = HATCH_TILE;
   const half = DOTS.tile / 2;
   const defs =
@@ -104,8 +87,10 @@ export function globeSvg(fills: Readonly<Record<string, GlobeFill>>, disc: Disc)
     `<circle cx="${half}" cy="${half}" r="${DOTS.ring}" fill="${COLOURS.dotRing}"/>` +
     `<circle cx="${half}" cy="${half}" r="${DOTS.dot}" fill="${COLOURS.dot}"/></pattern>` +
     `</defs>`;
+  const draw = geoPath(projectionOnto(disc)).digits(1);
   const land = countries().map(({ properties: { iso3 }, geometry }) => {
-    const d = outline(geometry, disc);
+    // Nothing is left of a country on the far side.
+    const d = draw(geometry);
     if (!d) return "";
     const fill = Object.hasOwn(fills, iso3) ? fills[iso3] : undefined;
     const path = (paint: string, extra: string) =>

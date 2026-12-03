@@ -188,7 +188,8 @@ no form, no `?q=` in an address and no analytics event
 - **Choosing** a result sends `climate-diary:find-country` (`FIND_COUNTRY_EVENT`) on
   `document`, cancelable, with `detail: { code, name }`. A page that shows the country
   itself, as the home page's globe can, calls `preventDefault()` and the search closes;
-  otherwise the country's page opens. No page takes it over yet.
+  otherwise the country's page opens. The home page takes it over where its map can show
+  the country ([world map](world-map.md), "A searched country").
 
 Code: `web/src/components/FindCountry.astro` (markup and style),
 `web/src/islands/find-country.ts` (behaviour).

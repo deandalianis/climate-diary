@@ -403,6 +403,7 @@ const sample = isSample(data.manifest);
   import { attempts, type LoadingView } from "../lib/map/loading";
   import { yearSentence, type YearCounts } from "../lib/map/sentence";
   import { COUNTRIES_PATH } from "../lib/paths";
+  import { FIND_COUNTRY_EVENT } from "../lib/search";
   import { nextPlayState, PLAY_STEP_MS, playStart, stepYear } from "../lib/map/playback";
   import {
     stripeColours,
@@ -872,6 +873,18 @@ const sample = isSample(data.manifest);
       if (Math.abs(moved) < 24) return;
       dragged = true;
       openSheet(moved < 0);
+    });
+
+    // Find a country in the header turns the globe to the choice (docs/design/world-map.md,
+    // "A searched country"). While the map is not drawn, or a message covers it, and for a
+    // place it has no shape for, the search opens the place's page as everywhere else.
+    document.addEventListener(FIND_COUNTRY_EVENT, (event) => {
+      const { code } = event.detail;
+      if (!map || canvasBox?.inert || !map.find(code)) return;
+      event.preventDefault();
+      // The card, not the open sheet, is what was asked for.
+      openSheet(false);
+      write({ ...state, country: code });
     });
 
     // The map loads after the first paint, in chunks of its own, with its files in parallel.

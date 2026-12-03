@@ -111,6 +111,16 @@ sequenceDiagram
 - **A linked country.** A country page links to the map with `country=<code>` in the URL
   (CLIMATEDIARY-22); the globe turns to it (to the middle of its largest part, in 1.2 s,
   or at once under reduced motion) and outlines it, and the controls keep it in the URL.
+- **A searched country** (CLIMATEDIARY-98). On the home page, choosing a result of
+  [Find a country](site-shell.md#find-a-country) turns the globe to it the same way, also
+  when it is already the outlined one, closes the phone's sheet, shows its card with
+  focus on the card's link, says the card's words in the live region and writes
+  `country=<code>` to the URL. The card waits in the middle of the view while the globe
+  flies, then keeps to the country as a tapped card does. It takes clicks, and a mouse
+  moving over other countries on its way to it does not take it away: it gives way when
+  the mouse rests half a second on another country, on a click on the sea or in space, a
+  tap elsewhere, or keyboard use of the map. A region, a country without a shape, and any
+  choice while the map is not drawn or a message covers it, open the place's page.
 - **Click** (of a mouse) opens the country's page (`/country/<code>/`), from the `iso3` of the
   feature; no reverse-geocoding service is called (F13). Only codes the set lists get a
   link and a pointer cursor.

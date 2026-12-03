@@ -4,7 +4,7 @@
 import {
   AttributionControl,
   type ErrorEvent,
-  type LngLat,
+  LngLat,
   type LngLatLike,
   Map as MapLibreMap,
   type MapMouseEvent,
@@ -52,6 +52,8 @@ const WIDE = "(min-width: 64rem)";
 const TURN_SPEED = 360 / 120_000;
 /** How long the flight to a linked country takes. */
 const FLIGHT_MS = 1200;
+/** How long a mouse rests on another country before a found country's card gives way. */
+const REST_MS = 500;
 /** Past this zoom the globe has turned into the flat map; the countries need no more. */
 const MAX_ZOOM = 7;
 /**
@@ -94,7 +96,7 @@ export interface WorldMapOptions {
   onInteraction?: () => void;
   /**
    * Called with the country the map names whenever it changes: the hovered or tapped one,
-   * else the one selected with the keyboard, else the linked one, else null.
+   * else the one selected with the keyboard, else the linked or found one, else null.
    */
   onCountry?: (code: string | null) => void;
 }
@@ -107,6 +109,11 @@ export interface WorldMap {
   zoomOut(): void;
   /** Stops the globe's first slow turn for good. */
   stopTurning(): void;
+  /**
+   * Turns to a country chosen in Find a country, outlines it and shows its card, with focus
+   * on the card's link. False where the map has no shape or page for the code.
+   */
+  find(code: string): boolean;
   /** Where a place is in the map's own box, or null where it cannot be seen. */
   project(lng: number, lat: number): { x: number; y: number } | null;
 }
@@ -420,8 +427,17 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   // Where it was tapped; null while a mouse hovers.
   let tapped: LngLat | null = null;
   let selected: string | null = null;
-  // The country a country page linked with (`country` in the URL), kept outlined.
+  // The country a country page linked with or Find a country chose (`country` in the URL),
+  // kept outlined.
   let pointed: string | null = null;
+  // Set while a found country's card stays against a mouse passing over other countries,
+  // as the way to its link crosses them.
+  let held = false;
+  let resting: ReturnType<typeof setTimeout> | undefined;
+  const release = () => {
+    clearTimeout(resting);
+    held = false;
+  };
   let request = 0;
   // The country last told to onCountry; undefined before the first.
   let told: string | null | undefined;
@@ -550,6 +566,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     tell();
   };
   const hideCard = () => {
+    release();
     if (hovered) setState(hovered, { hover: false });
     hovered = null;
     tapped = null;
@@ -557,17 +574,32 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     map.getCanvas().style.cursor = "";
     tell();
   };
-  map.on("mousemove", "no-data", (event: MapLayerMouseEvent) => {
-    if (touching) return;
-    const code = onEarth(event.point) ? event.features?.[0]?.id : undefined;
-    if (typeof code !== "string") return hideCard();
+  const name = (code: string, point: { x: number; y: number }) => {
+    release();
     tapped = null;
     hover(code);
-    showCard(code, event.point, false);
-    map.getCanvas().style.cursor = hasPage(code) ? "pointer" : "";
+    showCard(code, point, false);
+  };
+  map.on("mousemove", "no-data", (event: MapLayerMouseEvent) => {
+    if (touching) return;
+    const found = onEarth(event.point) ? event.features?.[0]?.id : undefined;
+    const code = typeof found === "string" ? found : null;
+    map.getCanvas().style.cursor = code && hasPage(code) ? "pointer" : "";
+    // A found country's card gives way only to a mouse that rests on another country.
+    if (held && !card.box.hidden) {
+      clearTimeout(resting);
+      const { point } = event;
+      if (code && code !== hovered) resting = setTimeout(() => name(code, point), REST_MS);
+      return;
+    }
+    if (!code) return hideCard();
+    name(code, event.point);
   });
   map.on("mouseleave", "no-data", () => {
-    if (!touching) hideCard();
+    if (touching) return;
+    if (!held) return hideCard();
+    clearTimeout(resting);
+    map.getCanvas().style.cursor = "";
   });
   // A click opens the country's page. A first tap only shows its card and outlines it, as
   // the mouse does on its way to a click; a second tap on the country so named opens it.
@@ -575,8 +607,10 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     const code = countryAt(event.point);
     if (!touching) {
       if (code && hasPage(code)) location.assign(countryPath(code));
+      else if (held) hideCard();
       return;
     }
+    release();
     const again = code === hovered && tapped !== null && !card.box.hidden;
     if (code && again) {
       if (hasPage(code)) location.assign(countryPath(code));
@@ -614,7 +648,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   labelCanvas();
   const centrePoint = () => map.project(map.getCenter());
   const select = () => {
-    if (tapped) hideCard();
+    if (tapped || held) hideCard();
     const centre = centrePoint();
     const next = countryAt(centre);
     if (selected && selected !== next) setState(selected, { selected: false });
@@ -693,6 +727,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
         // A later call has already moved on; it draws its own state.
         if (ticket !== request) return;
         map.removeFeatureState({ source: SOURCE });
+        release();
         hovered = selected = null;
         tapped = null;
         card.box.hidden = true;
@@ -735,6 +770,33 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       map.zoomOut();
     },
     stopTurning,
+    find(code) {
+      const middle = middleOf(features.get(code));
+      if (!middle || !hasPage(code)) return false;
+      const place = LngLat.convert(middle);
+      unselect();
+      hideCard();
+      if (pointed && pointed !== code) setState(pointed, { pointed: false });
+      pointed = code;
+      setState(code, { pointed: true });
+      // Flies even when the country is already the outlined one: the map may have moved.
+      flyTo(code);
+      hover(code);
+      held = true;
+      // The card waits in the middle of the view, where the country is coming to.
+      showCard(code, centrePoint(), true);
+      live.textContent = describe(code);
+      card.open.focus();
+      // Once there, it keeps to the country, as a tapped card does.
+      const arrive = () => {
+        if (!held || hovered !== code || card.box.hidden) return;
+        tapped = place;
+        showCard(code, map.project(place), true);
+      };
+      if (map.isMoving()) map.once("moveend", arrive);
+      else arrive();
+      return true;
+    },
     project(lng, lat) {
       const point = map.project([lng, lat]);
       return Number.isFinite(point.x) && Number.isFinite(point.y)

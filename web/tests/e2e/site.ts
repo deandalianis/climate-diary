@@ -51,7 +51,7 @@ export async function openMap(page: Page, path = "/"): Promise<void> {
  * projection on its frame for such checks (the globe does not turn in these tests, as
  * they ask for reduced motion).
  */
-async function position(page: Page, place: { lon: number; lat: number }) {
+export async function position(page: Page, place: { lon: number; lat: number }) {
   const at = await mapFrame(page).evaluate(
     (frame, { lon, lat }) =>
       (

@@ -76,8 +76,10 @@ sequenceDiagram
   them), so in the value view such a country is not hatched: it takes a plain tone that is
   in no scale, under the dots. The tooltip names the source ("ERA5 reanalysis") and, in
   the value view, says that this map has only anomalies for it and gives the anomaly. The
-  legend explains the dots for a measurement whose map holds an ERA5 country, in each view's
-  words ([methodology](methodology.md#mean-temperature-from-era5)).
+  legend explains the dots
+  for a measurement whose map holds an ERA5 country, in each view's words
+  ([methodology](methodology.md#mean-temperature-from-era5)). The sample set holds one
+  such country (Chad), and tests cover its colouring, tooltip and legend in both views.
 - **Theme.** The map's own colours (sea, borders, outline, hatch, dots) are a light and a dark
   set in `colour.ts`; the map switches sets when the page's theme changes (the toggle or
   the system setting), without reloading.

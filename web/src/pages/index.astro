@@ -325,7 +325,6 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
       pair(MAP_COLOURS.light.hatchLine, MAP_COLOURS.dark.hatchLine),
     );
     for (const [name, colour] of [
-      ["--dot-base", "reanalysisBase"],
       ["--dot", "dot"],
       ["--dot-ring", "dotRing"],
     ] as const) {
@@ -339,6 +338,12 @@ const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
       const { title, ticks, reanalysis } = legendFor(scale, info);
       if (legendReanalysis) legendReanalysis.hidden = reanalysis === null;
       if (legendReanalysisText) legendReanalysisText.textContent = reanalysis;
+      // The dots lie on the scale's colours, or on the tone of the view without a number.
+      const base = (theme: "light" | "dark"): string =>
+        scale.field === "value"
+          ? MAP_COLOURS[theme].reanalysisBase
+          : PALETTES[scale.palette][theme][1];
+      legendDots?.style.setProperty("--dot-base", pair(base("light"), base("dark")));
       if (legendTitle) legendTitle.textContent = title;
       legendTicks.forEach((tick, i) => (tick.textContent = ticks[i] ?? ""));
       const { light, dark } = PALETTES[scale.palette];

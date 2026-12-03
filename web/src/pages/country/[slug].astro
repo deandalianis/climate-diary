@@ -96,12 +96,15 @@ const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
                 is larger than their two 95 % margins of error added together.
               </p>
               <ul>
-                {temperature.differs.map((s) => (
+                {temperature.differs.trends.map((s) => (
                   <li>
                     {s.source}: <span class="num">{s.trend}</span>
                   </li>
                 ))}
               </ul>
+              {temperature.differs.unequalYears && (
+                <p>The two were compared over the same years, those of the weather stations.</p>
+              )}
             </div>
           )}
           {temperature.change && <p>{temperature.change}</p>}

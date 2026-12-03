@@ -148,15 +148,25 @@ export interface SeriesTrend {
   trend: string;
 }
 
+export interface DifferingTrends {
+  trends: SeriesTrend[];
+  /**
+   * The two rates end in different years. The pipeline compares both over the station
+   * source's years, so the ERA5 rate shown is then not quite the one compared.
+   */
+  unequalYears: boolean;
+}
+
 /**
- * Both trends since 1971, where the set says the station series shown and ERA5 differ by
- * more than the sum of their intervals (`trends_differ`); else `null`.
+ * Both trends since 1971, where the set says the station series shown and ERA5 differ
+ * (`trends_differ`: the gap is more than the half widths of their intervals added
+ * together); else `null`.
  */
 export function differingTrends(
   entry: SeriesEntry,
   measurement: Measurement,
   sources: Manifest["sources"],
-): SeriesTrend[] | null {
+): DifferingTrends | null {
   const era5 = entry.comparison?.find((line) => line.source === ERA5);
   if (!era5?.trends_differ) return null;
   const since = (trends: readonly Trend[] | undefined) =>
@@ -170,7 +180,7 @@ export function differingTrends(
   if (!given(station!.trend) || !given(reanalysis!.trend)) return null;
   const digits = Math.max(...both.map((s) => trendDigits(s.trend!, measurement)));
   const unit = entry.anomaly_unit ?? entry.unit;
-  return both.map(({ source, trend }) => {
+  const trends = both.map(({ source, trend }) => {
     const { rate, rate_low: low, rate_high: high, first_year, last_year } = trend!;
     return {
       source: sourceLabel(source, sources),
@@ -179,6 +189,7 @@ export function differingTrends(
         `(95 % interval ${formatSigned(low!, digits)} to ${formatSigned(high!, digits)})`,
     };
   });
+  return { trends, unequalYears: station!.trend.last_year !== reanalysis!.trend.last_year };
 }
 
 /** The station years behind an ERA5 headline, and why they make no series. */
@@ -257,7 +268,7 @@ export interface Temperature {
   years: { first: number; last: number } | null;
   change: string | null;
   /** Set where the station and ERA5 trends differ: both of them. */
-  differs: SeriesTrend[] | null;
+  differs: DifferingTrends | null;
   /** Set under an ERA5 headline. */
   stationRecords: StationRecords | null;
 }

@@ -47,6 +47,8 @@ numbers; values beyond an end take the end colour, and the legend marks such an 
 Under the map: what is coloured and its unit (the measurement's own, F8), the colour bar
 with its ends and middle, and the hatched "No data" swatch. Zero is a value: it has a
 colour of the scale, never the hatch (F5, tested against MapLibre's expression engine).
+Where the map holds an ERA5 country, a dotted swatch explains its dots
+([world map](world-map.md), "Drawing").
 
 ## Year range
 
@@ -58,7 +60,8 @@ put in order. Years stay plain integers (F6, `lib/years.ts`).
 
 Hovering a country, or selecting it with the keyboard at the centre of the map, shows its
 name, the year, value and anomaly with units, and the stations and grid boxes behind the
-year, as the methodology asks. The map files hold no counts, so the build writes
+year, as the methodology asks. An ERA5 country has no stations; its tooltip names the
+source instead ([world map](world-map.md), "Drawing"). The map files hold no counts, so the build writes
 `/files/<version>/support/<measurement>.json` from the series files: `first_year` and
 `countries`, each with `stations` and `boxes` for the map file's years. It only
 rearranges the set's numbers and stops if a mapped country has no matching series. It is

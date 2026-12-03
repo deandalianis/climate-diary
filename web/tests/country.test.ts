@@ -189,18 +189,26 @@ describe("countryPage", () => {
 
   it("gives both trends where the station and ERA5 trends differ", () => {
     const differs = countryPage(open(), "GRC").temperature?.differs;
-    expect(differs?.map((s) => s.source)).toEqual([
+    expect(differs?.trends.map((s) => s.source)).toEqual([
       expect.stringContaining("Sample data"),
       "ERA5 reanalysis (Copernicus, via the World Bank)",
     ]);
     const line = greece.comparison![0]!;
     for (const [i, trends] of [greece.trends, line.trends!].entries()) {
       const since = trends.find((t) => t.period === "since_1971")!;
-      expect(differs?.[i]?.trend).toBe(
+      expect(differs?.trends[i]?.trend).toBe(
         `+${since.rate!.toFixed(2)} °C per decade, 1971–2025 ` +
           `(95 % interval +${since.rate_low!.toFixed(2)} to +${since.rate_high!.toFixed(2)})`,
       );
     }
+  });
+
+  it("says when the two rates shown end in different years", () => {
+    expect(countryPage(open(), "GRC").temperature?.differs?.unequalYears).toBe(false);
+    const files = sampleFiles();
+    const line = files["series/GRC.json"].measurements["temperature.mean"].comparison[0];
+    line.trends.find((t: Trend) => t.period === "since_1971").last_year = 2024;
+    expect(countryPage(open(files), "GRC").temperature?.differs?.unequalYears).toBe(true);
   });
 
   it("says nothing of two trends the set does not call different", () => {

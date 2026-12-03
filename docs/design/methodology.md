@@ -305,8 +305,8 @@ so it does not take the place of the station series where that series stands up.
   the legend explains it. Tooltips name the source. In the value view, where the
   map has no number for ERA5, the legend and the tooltip say that it holds only anomalies
   for it.
-- Where the two trends since 1971 differ by more than the sum of their intervals, the
-  country page says so next to the trend.
+- Where the two trends since 1971 differ by more than the half widths of their intervals
+  added together, the country page says so next to the trend.
 
 **How the two compare** (the run of 3 December 2026: GHCN-Monthly 4.0.1.20261202, GSOY
 archive of 28 November 2026, ERA5 1950–2025), for the reference countries. The station

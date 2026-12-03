@@ -70,7 +70,7 @@ export function describeValue(
     anomaly === null || info.anomaly_unit === null
       ? null
       : `${formatAnomaly(anomaly, info.anomaly_unit, info.anomaly_decimals ?? info.decimals)} against 1991–2020`;
-  if (reanalysis) {
+  if (reanalysis && against !== null) {
     return field === "value"
       ? `ERA5 reanalysis, only anomalies on this map: ${against}`
       : `${against}, ERA5 reanalysis`;

@@ -29,9 +29,10 @@ values jump where the sensor changes, in August 1987 and from January 2008 (NSID
 guide).
 
 From January 2025 NSIDC computes the values from another satellite sensor (AMSR2, data set
-NSIDC-0803) than before (NSIDC-0051 and, for the Antarctic in May 2024, also NSIDC-0081). The adapter does
-not adjust for this; NSIDC makes the series continuous. NSIDC also cautions that single
-extent values mean little outside the series, since they depend on the algorithm.
+NSIDC-0803) than before (NSIDC-0051 and, for the Antarctic in May 2024, also NSIDC-0081).
+The adapter does not adjust for this; NSIDC makes the series continuous. NSIDC also
+cautions that single extent values mean little outside the series, since they depend on
+the algorithm.
 
 ## Yearly values
 

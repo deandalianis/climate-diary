@@ -40,8 +40,8 @@ letters, or a measurement or unit that `measurements.json` does not have.
 ## Series that are not a country
 
 - **`WLD`** marks a global series. It is not an ISO 3166-1 code, and the World Bank uses it
-  for the world in the same way. Steps that map or rank countries leave it,
-  and every other reserved code, out.
+  for the world in the same way. Steps that map or rank countries leave it, and every other
+  reserved code, out.
 - **Only areas get codes.** A region or hemisphere series gets its own reserved code, added
   to this list and to `country_series.py` by the item that first needs it. A reserved code
   must not be one ISO 3166-1 assigns to a country. `XAR` is the Arctic and `XAN` the

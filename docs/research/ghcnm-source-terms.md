@@ -277,7 +277,17 @@ GSOY or ERA5 would stand in on a country page was not run.
 
 ## Decision
 
-Not taken yet. Until Dean decides and the pipeline follows, every GHCN-Monthly file
-keeps `ghcnm-unchecked`, which forbids commercial use. That licence does not carry the
-statement HadISD's terms ask for, and values flagged `k` `]` `h` `:` are not yet in the
-restricted files.
+Dean, 2026-12-03:
+
+- `k` `]` `h` `:` are **kept and published as ECA&D's values are**: restricted everywhere,
+  in the files marked restricted, each under its own terms. Chosen over leaving HadISD, or
+  all four, out of every output.
+- `a` and the unsettled flags are **published on NCEI's distribution**, named, with the
+  note that their own terms were not found, and `ghcnm-unchecked` is removed, though the
+  basis is weaker than for GSOY (above).
+
+The pipeline does not do this yet. Until it does, every GHCN-Monthly file keeps
+`ghcnm-unchecked`, which forbids commercial use; that licence does not carry the statement
+HadISD's terms ask for, and values flagged `k` `]` `h` `:` are not yet in the restricted
+files. What stays open, as for ECA&D: some of these terms allow non-commercial research
+only, and nothing read says whether a free public site is that.

@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import { dataSet } from "../lib/data/load";
+import { websiteLd } from "../lib/jsonld";
 import { mapStateOptions } from "../lib/data/site";
 import { BOUNDARIES_URL } from "../lib/map/boundaries";
 import { scaleFor } from "../lib/map/colour";
@@ -9,7 +10,7 @@ import { legendFor } from "../lib/map/legend";
 import { pickerGroups, unmapped } from "../lib/map/picker";
 import { COUNTRIES_PATH, countryPath } from "../lib/paths";
 import { rangeChoices } from "../lib/map-state";
-import { homeMeta } from "../lib/seo";
+import { homeMeta, siteUrl } from "../lib/seo";
 
 const data = dataSet();
 const measurements = data.measurements();
@@ -57,7 +58,7 @@ const defaultSpan = options.spans[options.defaultMeasurement]!;
 const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
 ---
 
-<Base {...homeMeta(data)}>
+<Base {...homeMeta(data)} structuredData={[websiteLd(data, siteUrl(Astro.site))]}>
   <section class="intro">
     <h1>Climate Diary</h1>
     <p class="lead">

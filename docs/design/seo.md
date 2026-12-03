@@ -2,7 +2,7 @@
 
 Design for CLIMATEDIARY-24. The 2023 site had one static title, no description, no
 sitemap and a favicon that broke on `/about` (review F27, F30). Preview images and
-structured data are CLIMATEDIARY-25.
+structured data are in [structured data and preview images](structured-data.md).
 
 ## Site address
 
@@ -14,7 +14,7 @@ the build is given `SITE_URL`. The site is served from the root of that address.
 
 `src/components/PageMeta.astro`, in the shell's `<head>`: title (with " · Climate
 Diary"), description, canonical URL, Open Graph (`type`, `site_name`, `locale`, `title`,
-`description`, `url`) and a `summary` Twitter card. Every page passes its own title and
+`description`, `url`, `image`) and a `summary_large_image` Twitter card. Every page passes its own title and
 description; those that depend on the data are put together in `src/lib/seo.ts`.
 
 | Page | Title | Description |

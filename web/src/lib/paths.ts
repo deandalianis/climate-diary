@@ -15,6 +15,17 @@ export function countryPath(code: string): string {
   return `/country/${countrySlug(code)}/`;
 }
 
+/** The social preview image of a country or region (docs/design/structured-data.md). */
+export function countryImagePath(code: string): string {
+  return `/og/country/${countrySlug(code)}.png`;
+}
+
+/** The preview image of every other page. */
+export const SITE_IMAGE_PATH = "/og/site.png";
+
+/** The data page. */
+export const DATA_PATH = "/data/";
+
 /** The list of every country and region. */
 export const COUNTRIES_PATH = "/countries/";
 
@@ -55,7 +66,7 @@ export const NAVIGATION: readonly { href: string; label: string }[] = [
   { href: COUNTRIES_PATH, label: "Countries" },
   { href: "/about/", label: "About" },
   { href: "/methodology/", label: "Methodology" },
-  { href: "/data/", label: "Data" },
+  { href: DATA_PATH, label: "Data" },
 ];
 
 /**

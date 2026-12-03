@@ -1,5 +1,7 @@
 ---
-// What a page's <head> says about it (docs/design/seo.md).
+// What a page's <head> says about it (docs/design/seo.md, docs/design/structured-data.md).
+import { jsonLdText, type JsonLd } from "../lib/jsonld";
+import { OG_HEIGHT, OG_WIDTH, type PreviewImage } from "../lib/og";
 import { SITE_NAME, siteUrl, type PageText } from "../lib/seo";
 
 interface Props extends PageText {
@@ -7,10 +9,14 @@ interface Props extends PageText {
   notFound?: boolean;
   /** A page built from the made-up sample, which stays out of search engines. */
   sample: boolean;
+  /** The picture a shared link shows. */
+  image: PreviewImage;
+  structuredData?: JsonLd[];
 }
 
-const { title, description, notFound = false, sample } = Astro.props;
+const { title, description, notFound = false, sample, image, structuredData = [] } = Astro.props;
 const url = notFound ? null : new URL(Astro.url.pathname, siteUrl(Astro.site)).href;
+const imageUrl = new URL(image.path, siteUrl(Astro.site)).href;
 ---
 
 <title>{title} · {SITE_NAME}</title>
@@ -23,10 +29,20 @@ const url = notFound ? null : new URL(Astro.url.pathname, siteUrl(Astro.site)).h
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 {url && <meta property="og:url" content={url} />}
-<meta name="twitter:card" content="summary" />
+<meta property="og:image" content={imageUrl} />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content={String(OG_WIDTH)} />
+<meta property="og:image:height" content={String(OG_HEIGHT)} />
+<meta property="og:image:alt" content={image.alt} />
+<meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={imageUrl} />
+<meta name="twitter:image:alt" content={image.alt} />
 <link rel="icon" href="/favicon.ico" sizes="32x32" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <link rel="manifest" href="/site.webmanifest" />
+{structuredData.map((object) => (
+  <script is:inline type="application/ld+json" set:html={jsonLdText(object)} />
+))}

@@ -117,6 +117,15 @@ describe("the headers file", () => {
   });
 });
 
+describe("structured data", () => {
+  it("needs no hash, being data the browser never runs", () => {
+    const html =
+      '<script type="application/ld+json">{"a":1}</script><script type="module">b()</script>' +
+      "<script>c()</script>";
+    expect(inlineScripts(html)).toEqual(["b()", "c()"]);
+  });
+});
+
 describe("inline scripts", () => {
   it("are found and hashed as the browser does", () => {
     const html = `<head><script>let a = 1;</script><script type="module" src="/_astro/x.js"></script>

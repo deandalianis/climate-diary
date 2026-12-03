@@ -9,8 +9,10 @@ import { countryCharts } from "../../lib/charts/page";
 import { countryPage } from "../../lib/country";
 import { dataSet } from "../../lib/data/load";
 import { STATUS_LABELS } from "../../lib/data/site";
+import { countryLd } from "../../lib/jsonld";
+import { countryImage } from "../../lib/og";
 import { COUNTRIES_PATH, countrySlug } from "../../lib/paths";
-import { countryMeta } from "../../lib/seo";
+import { countryMeta, siteUrl } from "../../lib/seo";
 import { stripesPage } from "../../lib/stripes/model";
 
 export const getStaticPaths = (() =>
@@ -26,7 +28,11 @@ const stripes = stripesPage(dataSet(), code);
 const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
 ---
 
-<Base {...countryMeta(page)}>
+<Base
+  {...countryMeta(page)}
+  image={countryImage(dataSet(), code)}
+  structuredData={countryLd(dataSet(), siteUrl(Astro.site), page)}
+>
   <p class="crumbs">
     <a href={COUNTRIES_PATH}>Countries</a> / <span class="num">{code}</span>
   </p>

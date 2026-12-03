@@ -350,7 +350,7 @@ describe("page metadata", () => {
       expect(only(head(page, "meta", "name", "twitter:description"), path)).toBe(description);
       only(head(page, "meta", "property", "og:title"), path);
       only(head(page, "meta", "property", "og:type"), path);
-      only(head(page, "meta", "name", "twitter:card"), path);
+      expect(only(head(page, "meta", "name", "twitter:card"), path)).toBe("summary_large_image");
       only(head(page, "meta", "name", "twitter:title"), path);
     }
   });
@@ -426,5 +426,64 @@ describe("page metadata", () => {
       expect(src.startsWith("/")).toBe(true);
       expect(existsSync(join(out, src.slice(1))), src).toBe(true);
     }
+  });
+});
+
+/** The path in `dist/` of the preview image a page names, which must be the same for both. */
+function previewImage(page: string, path: string): string {
+  const image = new URL(only(head(page, "meta", "property", "og:image"), `${path} og:image`));
+  expect(image.origin, path).toBe(SITE);
+  expect(only(head(page, "meta", "name", "twitter:image"), path)).toBe(image.href);
+  only(head(page, "meta", "property", "og:image:alt"), path);
+  expect(image.searchParams.get("v"), path).toBe("2000.01.01");
+  return image.pathname;
+}
+
+describe("preview images", () => {
+  it("names an existing 1200×630 PNG on every page, one of its own on every country page", () => {
+    for (const path of addresses()) {
+      const name = previewImage(source(path), path);
+      const country = /^\/country\/([a-z]{3})\/$/.exec(path)?.[1];
+      expect(name, path).toBe(country ? `/og/country/${country}.png` : "/og/site.png");
+      const png = readFileSync(join(out, ...name.split("/")));
+      expect(png.subarray(1, 4).toString(), name).toBe("PNG");
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)], name).toEqual([1200, 630]);
+    }
+    expect(previewImage(source("/404.html"), "/404.html")).toBe("/og/site.png");
+  });
+});
+
+/** The structured data objects of a page. */
+function structured(path: string): Record<string, unknown>[] {
+  return [...source(path).matchAll(/<script type="application\/ld\+json">([^]*?)<\/script>/g)].map(
+    (m) => JSON.parse(m[1]!) as Record<string, unknown>,
+  );
+}
+
+describe("structured data", () => {
+  it("describes the site, the data and each country, and nothing else", () => {
+    const expected: Record<string, string[]> = {
+      "/": ["WebSite"],
+      "/data/": ["Dataset"],
+      "/country/grc/": ["Dataset", "BreadcrumbList"],
+      "/country/isl/": ["Dataset", "BreadcrumbList"],
+      "/country/ken/": ["Dataset", "BreadcrumbList"],
+      "/country/wld/": ["Dataset", "BreadcrumbList"],
+      // No series, so no data to describe.
+      "/country/ata/": ["BreadcrumbList"],
+    };
+    for (const path of addresses()) {
+      const objects = structured(path);
+      expect(
+        objects.map((o) => o["@type"]),
+        path,
+      ).toEqual(expected[path] ?? []);
+      for (const object of objects) expect(object["@context"]).toBe("https://schema.org");
+    }
+  });
+
+  it("leaves the CSP without a hash for it", () => {
+    const hashes = readFileSync(join(out, "_headers"), "utf8").match(/'sha256-/g);
+    expect(hashes).toHaveLength(1);
   });
 });

@@ -68,7 +68,9 @@ Their colours are with the map's in `src/lib/map/colour.ts`.
 ## Search engines
 
 Titles, descriptions, canonical URLs, the sitemap, `robots.txt` and the icons are
-described in [../docs/design/seo.md](../docs/design/seo.md). The site's address is
+described in [../docs/design/seo.md](../docs/design/seo.md), the schema.org structured
+data and the social preview images, drawn at build time, in
+[../docs/design/structured-data.md](../docs/design/structured-data.md). The site's address is
 `https://climate-diary.pages.dev`; set `SITE_URL` to build for another.
 
 ## Deploy

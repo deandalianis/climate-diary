@@ -5,14 +5,21 @@ import Analytics from "../components/Analytics.astro";
 import PageMeta from "../components/PageMeta.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
 import { dataSet, isSample } from "../lib/data/load";
+import type { JsonLd } from "../lib/jsonld";
+import { siteImage, type PreviewImage } from "../lib/og";
 import { NAVIGATION, PRIVACY_PATH, REPOSITORY, currentOf, releaseUrl } from "../lib/paths";
 import { SITE_NAME, type PageText } from "../lib/seo";
 import { GA_MEASUREMENT_ID, SITE_VERIFICATION } from "../lib/settings";
 import { utcDay } from "../lib/years";
 
-type Props = PageText & { notFound?: boolean };
+type Props = PageText & {
+  notFound?: boolean;
+  /** The page's own preview image, where it has one. */
+  image?: PreviewImage;
+  structuredData?: JsonLd[];
+};
 
-const { title, description, notFound = false } = Astro.props;
+const { title, description, notFound = false, image, structuredData = [] } = Astro.props;
 const { manifest } = dataSet();
 const sample = isSample(manifest);
 const pathname = Astro.url.pathname;
@@ -23,7 +30,14 @@ const pathname = Astro.url.pathname;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <PageMeta title={title} description={description} notFound={notFound} sample={sample} />
+    <PageMeta
+      title={title}
+      description={description}
+      notFound={notFound}
+      sample={sample}
+      image={image ?? siteImage(dataSet())}
+      structuredData={structuredData}
+    />
     {SITE_VERIFICATION.map(({ name, content }) => (
       <meta name={name} content={content} />
     ))}

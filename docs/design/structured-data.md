@@ -1,0 +1,81 @@
+# Structured data and social preview images
+
+Design for CLIMATEDIARY-25 (review F29). Page metadata is in [page metadata](seo.md).
+
+## Structured data
+
+schema.org as JSON-LD, one `<script type="application/ld+json">` per object in the
+shell's `<head>`. Such a script is a data block the browser never runs, so the CSP
+([deploy](deploy.md), "Headers") needs no hash for it; `<` is written as `<`, so no
+text can close the element. `src/lib/jsonld.ts` builds the objects.
+
+| Page | Objects |
+|---|---|
+| `/` | `WebSite` |
+| `/data/` | `Dataset`: the whole data version |
+| Country or region with series | `Dataset`, `BreadcrumbList` |
+| Country without any series | `BreadcrumbList` only: there is no data to describe |
+
+A `Dataset` says only what the manifest and the country's series file say:
+
+| Property | Country page | Data page |
+|---|---|---|
+| `name`, `description` | Country, years, measurements, the trend sentence | The data version, the number of countries and sources |
+| `temporalCoverage` | First and last shown year, `1959/2025` | The same over every country |
+| `spatialCoverage` | A `Place` with the country's or region's name | "World" |
+| `variableMeasured` | The shown measurements with their units | Every measurement of the manifest |
+| `license` | The URLs of the licences of `series/<code>.json` | Those of every licence in the manifest |
+| `isBasedOn`, `citation` | The sources of that file, with their credits and citations | Every source |
+| `creator` | The Climate Diary project | The same |
+| `distribution` | The release assets that hold the country: the zip with its series file and the country series tables | Every release asset |
+
+Where a licence of the data forbids commercial use, the description says that some values
+may not be used commercially. A build from the made-up sample says so in every
+description.
+
+`distribution` names only files that can be downloaded: assets of the GitHub release of
+the data version ([published outputs](published-outputs.md), "The release"). A sample
+build has no release, so it has none.
+
+A `BreadcrumbList` is "Countries" (`/countries/`) and then the country.
+
+## Preview images
+
+Every page names a 1200×630 PNG as `og:image` and `twitter:image`, with its size and a
+text alternative, and the Twitter card is `summary_large_image`.
+
+| Page | Image |
+|---|---|
+| Country or region | `/og/country/<slug>.png` |
+| Every other page | `/og/site.png` |
+
+The address carries `?v=<data version>`, so that services which keep an image by its
+address fetch it again after a data update.
+
+A country's image holds its name, the headline trend of its mean temperature as the page
+title words it, the years and the source ("ERA5 reanalysis" where it is that), and a bar
+per year of the difference from the 1991–2020 mean: warmer above the line in the charts'
+red, colder below it in their blue, no bar for a year that is not shown. Without a mean
+temperature series it holds the name and the years of its records, or says that there is
+no series yet. Every number and bar is the pipeline's. An image from sample data says so
+across it, since it travels without the page.
+
+### Drawing
+
+`src/lib/og.ts` writes the image as SVG and `src/lib/png.ts` turns it into a PNG with
+[resvg](https://github.com/thx/resvg-js) at build time, from two static endpoints under
+`src/pages/og/`. Text is drawn with the Inter font files of the
+`@expo-google-fonts/inter` package (SIL Open Font License) and no system fonts, so
+Windows and CI draw the same image. Long names are measured with resvg and shrunk to fit.
+
+About 260 images of some tens of kilobytes each stay far inside the Pages limits
+(20,000 files, 25 MiB a file), which the build checks.
+
+## Tests
+
+`tests/build.test.ts` fails when a country page names no preview image or one that is not
+in the build, when an image is not 1200×630, or when a page lacks its structured data.
+`tests/jsonld.test.ts` and `tests/og.test.ts` cover the contents.
+
+The JSON-LD of sample pages was checked with the Schema.org validator and Google's Rich
+Results Test; the results are kept in the work item.

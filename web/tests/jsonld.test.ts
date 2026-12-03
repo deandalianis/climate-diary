@@ -1,0 +1,179 @@
+// The structured data of the pages (docs/design/structured-data.md).
+import { describe, expect, it } from "vitest";
+import { SAMPLE_DIR } from "../scripts/sample-set.mjs";
+import { countryPage } from "../src/lib/country";
+import { openDataSet, type DataSet } from "../src/lib/data/load";
+import type { Manifest } from "../src/lib/data/schema";
+import {
+  breadcrumbLd,
+  countryDatasetLd,
+  countryLd,
+  dataVersionLd,
+  jsonLdText,
+  websiteLd,
+} from "../src/lib/jsonld";
+
+const sample = openDataSet(SAMPLE_DIR);
+const site = new URL("https://climate-diary.pages.dev");
+const release = "https://github.com/deandalianis/climate-diary/releases/download/data-2000.01.01/";
+
+/** The sample set under a manifest as a real one would be: other sources, and tables. */
+function released(restricted: boolean): DataSet {
+  const manifest = structuredClone(sample.manifest) as Manifest;
+  for (const source of manifest.sources) {
+    source.id = source.id.replace("sample", "station");
+    source.citation = `Cite ${source.id}`;
+  }
+  manifest.licences.push({
+    id: "nc",
+    name: "Non-commercial",
+    url: "https://example.org/nc",
+    conditions: "Not for commercial use.",
+    commercial_use: false,
+  });
+  for (const file of manifest.files) {
+    const [head, ...rest] = file.sources.map((id) => id.replace("sample", "station"));
+    file.sources = [head!, ...rest];
+    if (restricted && file.path === "series/GRC.json") {
+      file.restricted = ["station"];
+      file.licences = ["mit", "nc"];
+      file.commercial_use = false;
+    }
+  }
+  const table = manifest.files[0]!;
+  const tables = ["country-series", "country-series-restricted", "stations"].map((name) => {
+    const held = name.endsWith("restricted");
+    return {
+      ...table,
+      path: `tables/${name}.parquet`,
+      licences: [held ? "nc" : "mit"] as typeof table.licences,
+      restricted: held ? ["station"] : [],
+      commercial_use: !held,
+    };
+  });
+  manifest.files.push(...tables);
+  return { ...sample, manifest };
+}
+
+const greece = (data: DataSet) => countryDatasetLd(data, site, countryPage(data, "GRC"))!;
+const downloads = (object: Record<string, unknown>) =>
+  (object["distribution"] as { contentUrl: string }[]).map((d) => d.contentUrl);
+
+describe("a country's dataset", () => {
+  it("says what the series is, where, when, under which terms and from what", () => {
+    const object = greece(sample);
+    expect(object).toMatchObject({
+      "@type": "Dataset",
+      url: "https://climate-diary.pages.dev/country/grc/",
+      name: "Greece: yearly climate records 1959–2025",
+      temporalCoverage: "1959/2025",
+      spatialCoverage: { "@type": "Place", name: "Greece" },
+      license: "https://opensource.org/license/mit",
+      creator: { "@type": "Organization", name: "Climate Diary" },
+      version: "2000.01.01",
+      dateModified: "2000-01-01",
+    });
+    const description = object["description"] as string;
+    expect(description).toContain("mean temperature, total precipitation");
+    expect(description).toMatch(/Mean temperature warmed by about/);
+    expect(description).toContain("made-up sample data");
+    expect(description.length).toBeGreaterThan(50);
+    expect(description.length).toBeLessThan(5000);
+    const names = (object["isBasedOn"] as { name: string }[]).map((s) => s.name);
+    expect(names).toEqual(sample.manifest.sources.map((s) => s.name));
+    expect(object["variableMeasured"]).toContainEqual({
+      "@type": "PropertyValue",
+      name: "Mean temperature",
+      unitText: "°C",
+    });
+  });
+
+  it("names no download for the sample, which has no release", () => {
+    expect(greece(sample)).not.toHaveProperty("distribution");
+    expect(dataVersionLd(sample, site, "/data/")).not.toHaveProperty("distribution");
+  });
+
+  it("links the release assets that hold the country", () => {
+    expect(downloads(greece(released(false)))).toEqual([
+      `${release}country-series.parquet`,
+      `${release}site-data.zip`,
+    ]);
+    const object = greece(released(true));
+    expect(downloads(object)).toEqual([
+      `${release}country-series-restricted.parquet`,
+      `${release}country-series.parquet`,
+      `${release}site-data-restricted.zip`,
+    ]);
+    expect(object["license"]).toEqual([
+      "https://opensource.org/license/mit",
+      "https://example.org/nc",
+    ]);
+    expect(object["description"]).toContain("may not be used commercially");
+    expect(object["citation"]).toEqual(["Cite station", "Cite station_gridded"]);
+  });
+
+  it("says ERA5 reanalysis where the numbers are its", () => {
+    const page = countryPage(sample, "GRC");
+    const temperature = { ...page.temperature!, reanalysis: true };
+    const object = countryDatasetLd(sample, site, { ...page, temperature })!;
+    expect(object["description"]).toContain("From the ERA5 reanalysis: Mean temperature");
+  });
+
+  it("is left out where there is no series, which leaves the breadcrumb", () => {
+    const page = countryPage(sample, "ATA");
+    expect(countryDatasetLd(sample, site, page)).toBeNull();
+    expect(countryLd(sample, site, page).map((o) => o["@type"])).toEqual(["BreadcrumbList"]);
+  });
+});
+
+describe("the data version's dataset", () => {
+  it("covers the whole set and links every asset", () => {
+    const object = dataVersionLd(released(true), site, "/data/");
+    expect(object).toMatchObject({
+      "@type": "Dataset",
+      url: "https://climate-diary.pages.dev/data/",
+      temporalCoverage: "1950/2025",
+      spatialCoverage: { name: "World" },
+    });
+    expect(downloads(object)).toEqual(
+      [
+        "manifest.json",
+        "country-series-restricted.parquet",
+        "country-series.parquet",
+        "site-data-restricted.zip",
+        "site-data.zip",
+        "stations.parquet",
+      ].map((name) => release + name),
+    );
+  });
+});
+
+describe("the other objects", () => {
+  it("names the site and the way to a country", () => {
+    expect(websiteLd(sample, site)).toMatchObject({
+      "@type": "WebSite",
+      name: "Climate Diary",
+      url: "https://climate-diary.pages.dev/",
+    });
+    expect(breadcrumbLd(site, { code: "GRC", name: "Greece" })["itemListElement"]).toEqual([
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Countries",
+        item: "https://climate-diary.pages.dev/countries/",
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Greece",
+        item: "https://climate-diary.pages.dev/country/grc/",
+      },
+    ]);
+  });
+
+  it("cannot close its script element", () => {
+    const text = jsonLdText({ name: "</script><script>alert(1)</script>" });
+    expect(text).not.toContain("<");
+    expect(JSON.parse(text)).toEqual({ name: "</script><script>alert(1)</script>" });
+  });
+});

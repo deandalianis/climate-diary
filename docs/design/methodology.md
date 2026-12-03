@@ -69,7 +69,7 @@ flowchart TD
   ([quality rules](quality-rules.md)). GSOY also contains yearly precipitation totals
   of 0.0 at wet stations (for example a Texas airport in 2021): a total of 0.0, with
   or without the trace flag, is dropped where the median of the station's other totals
-  above zero, from at least 3 years, is over 100 mm. The wettest day and the
+  above zero that pass the other rules, from at least 3 years, is over 100 mm. The wettest day and the
   precipitation day counts of that station-year are dropped with it.
 - **The current year is not used** for counts that have no completeness rule (days
   with thunder or fog), because GSOY publishes partial-year values for them.

@@ -49,31 +49,34 @@ The bounds are meant to catch impossible values, not unusual ones. Limits are in
 
 | Measurements | Lowest | Highest | Set from | Range in the 2026-11-28 archive |
 |---|---|---|---|---|
-| Highest and lowest temperature of the year | −89.2 °C | 56.7 °C | World records | −85.0 to 56.7 |
+| Highest and lowest temperature of the year | −89.2 °C | 56.7 °C | World records ([list](https://en.wikipedia.org/wiki/List_of_weather_records)) | −85.0 to 56.7 |
 | Mean temperature | −70 °C | 42 °C | A margin beyond any yearly mean measured | −56.68 to 33.33 |
 | Mean daily maximum | −70 °C | 46 °C | As above | −51.18 to 42.93 |
 | Mean daily minimum | −70 °C | 40 °C | As above | −62.18 to 27.92 |
-| Precipitation total | 0 mm | 26,470 mm | World record for 12 months | 0 to 18,805 |
-| Wettest day | 0 mm | 1,825 mm | World record for 24 hours | 0 to 1,750 |
-| Snowfall total | 0 mm | 31,500 mm | Just above the largest recorded season | 0 to 28,079 |
-| Snowiest day | 0 mm | 1,930 mm | Record daily snowfall | 0 to 1,651 |
-| Greatest snow depth | 0 mm | 11,820 mm | Record snow depth | 0 to 8,900 |
+| Precipitation total | 0 mm | 26,470 mm | Just above the 12-month record, 26,461 mm at [Cherrapunji](https://en.wikipedia.org/wiki/Cherrapunji) | 0 to 18,805 |
+| Wettest day | 0 mm | 1,825 mm | The 24-hour world record as commonly cited | 0 to 1,750 |
+| Snowfall total | 0 mm | 31,500 mm | Above the largest season commonly cited | 0 to 28,079 |
+| Snowiest day | 0 mm | 1,930 mm | The United States 24-hour record as commonly cited | 0 to 1,651 |
+| Greatest snow depth | 0 mm | 11,820 mm | The greatest depth commonly cited | 0 to 8,900 |
 | Day counts | 0 | 366 | Days in a year | 0 to 366 |
 | Heating degree days | 0 | 30,000 | A margin beyond the archive | 0 to 27,137.8 |
 | Cooling degree days | 0 | 7,000 | A margin beyond the archive | 0 to 5,460.2 |
 
-On that archive the bounds drop nothing. They guard against later releases and sources.
+The wettest-day and snow limits were not checked against an official record table. On that
+archive the bounds drop nothing. They guard against later releases and sources.
 
 ### Zero precipitation totals
 
 A total of 0.0, with or without the trace flag, is dropped when the **median of the same
 station's other totals above zero is more than 100 mm**, taken from **at least 3 years**
-that passed the rules above. Other zero years never lower that normal. Deserts and the
-Antarctic plateau, where a dry year is possible, stay below the limit; a station with fewer
-than 3 other years cannot be judged and keeps its zero.
+that passed the rules above. Other zero years never lower that normal. Stations with a
+normal of 100 mm or less, among them the Antarctic plateau and the driest deserts, keep
+their zeros, as does a station with fewer than 3 other years, which cannot be judged.
 
 The wettest day and the three precipitation day counts of a dropped station-year are
-dropped with it: in the 2026-11-28 archive all 846 such years report them as zero too.
+dropped with it: in the 2026-11-28 archive all 846 years with a dropped total report them
+as zero too. A zero total already dropped as `synoptic_source` is judged the same way, so
+its wettest day, which keeps source `S` values otherwise, goes as well (10 years).
 
 ### The current year
 
@@ -86,5 +89,5 @@ this rule drops nothing.
 ## What it drops today
 
 On the 2026-11-28 archive (25,463,817 values): 57,452 `synoptic_source` (14,363 each of the
-precipitation total and the three day counts), 4,230 `implausible_zero` (846 station-years
-times five measurements), nothing else.
+precipitation total and the three day counts), 4,240 `implausible_zero` (846 station-years
+times five measurements, and 10 wettest days of synoptic zero years), nothing else.

@@ -177,6 +177,20 @@ def test_precipitation_of_a_dropped_zero_year_is_dropped_too(measurement: str) -
     assert statuses(*rows)[4:] == ["implausible_zero", "used", "used"]
 
 
+def test_a_synoptic_zero_total_takes_the_wettest_day_with_it() -> None:
+    rows = [
+        *station_totals(500, 500, 500, source_flag="S"),
+        row(0, WETTEST, year=2010, source_flag="S"),
+    ]
+    result = statuses(*rows)
+    assert (result[0], result[-1]) == ("synoptic_source", "implausible_zero")
+
+
+def test_an_out_of_bounds_total_is_not_a_zero_year() -> None:
+    rows = [*station_totals(500, 500, 500), row(0, WETTEST, year=2011), row(-1, year=2011)]
+    assert statuses(*rows)[-2:] == ["used", "out_of_bounds"]
+
+
 @pytest.mark.parametrize("measurement", ["temperature.mean", "snowfall.total"])
 def test_other_measurements_of_a_dropped_zero_year_are_kept(measurement: str) -> None:
     rows = [*station_totals(500, 500, 500), row(0, measurement, year=2010)]

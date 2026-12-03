@@ -112,18 +112,20 @@ def _partial_year(rules: Rules) -> pl.Expr:
 
 
 def _implausible_zero_years(judged: pl.DataFrame, zero: ZeroTotal) -> pl.DataFrame:
-    """The station-years whose zero total the station's other years rule out."""
-    totals = judged.filter(
-        (pl.col("quality") == USED) & (pl.col("measurement") == zero.measurement)
-    )
+    """The station-years whose zero total the station's other years rule out.
+
+    The normal comes from used totals only, but every zero total within bounds is judged,
+    so that one dropped for its source still takes the year's other values with it.
+    """
+    totals = judged.filter(pl.col("measurement") == zero.measurement)
     wet = (
-        totals.filter(pl.col("value") > 0)
+        totals.filter((pl.col("quality") == USED) & (pl.col("value") > 0))
         .group_by("source", "station")
         .agg(pl.col("value").median().alias("normal"), pl.len().alias("years"))
         .filter((pl.col("years") >= zero.min_years) & (pl.col("normal") > zero.normal_over))
     )
     return (
-        totals.filter(pl.col("value") == 0)
+        totals.filter((pl.col("value") == 0) & (pl.col("quality") != "out_of_bounds"))
         .join(wet, on=["source", "station"], how="semi")
         .select(STATION_YEAR)
         .with_columns(pl.lit(True).alias("zero_year"))

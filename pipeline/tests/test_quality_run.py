@@ -96,6 +96,16 @@ def test_out_of_bounds_value_in_an_archive(
     assert "  out_of_bounds: 1\n    temperature.mean: 1" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("content", ["{", "{}", "[]"])
+def test_unreadable_report_fails(
+    data: Path, content: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (data / "gsoy-report.json").write_text(content, encoding="utf-8")
+    assert main(["quality", "--data-dir", str(data)]) == 1
+    assert "FAILED" in capsys.readouterr().err
+    assert not (data / "gsoy-quality.parquet").exists()
+
+
 @pytest.mark.parametrize("missing", ["gsoy-observations.parquet", "gsoy-report.json"])
 def test_missing_input_fails(data: Path, missing: str, capsys: pytest.CaptureFixture[str]) -> None:
     (data / missing).unlink()

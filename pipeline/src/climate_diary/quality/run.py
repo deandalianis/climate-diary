@@ -23,11 +23,15 @@ def _read_input(data_dir: Path, source: str) -> tuple[pl.DataFrame, dict[str, ob
     for needed in (report_path, path):
         if not needed.is_file():
             raise QualityError(f"{needed} is missing; run `climate-diary {source}` first")
-    report = json.loads(report_path.read_text("utf-8"))
+    try:
+        report = json.loads(report_path.read_text("utf-8"))
+        expected, status = report["outputs"][path.name], report["status"]
+    except (ValueError, KeyError, TypeError) as error:
+        raise QualityError(f"{report_path} cannot be read; run `climate-diary {source}`") from error
     checksum = _file_sha256(path)
-    if report["outputs"].get(path.name) != checksum:
+    if expected != checksum:
         raise QualityError(f"{path} does not match {report_path}; run `climate-diary {source}`")
-    version = {"file": path.name, "sha256": checksum, "status": report["status"]}
+    version = {"file": path.name, "sha256": checksum, "status": status}
     return pl.read_parquet(path), version
 
 

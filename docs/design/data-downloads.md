@@ -113,7 +113,7 @@ page links at the pipeline commit of the set, and by [published outputs](publish
   A release that went out is never deleted or replaced: a correction is a new version
   (`<version>.1`), so a versioned URL keeps serving the same bytes.
 - **Latest.** `https://climate-diary.pages.dev/data/latest/<asset>` redirects (302) to the
-  same asset of the version the site is built from (`web/data-version.txt`). The build
+  same asset of the version the site is built from (the newest data release). The build
   writes these rules to `dist/_redirects`, one per asset of the manifest, so the link
   moves with each deploy and never points at an asset the release does not have.
 - **Country CSV.** `/data/latest/country/<code>.csv` (or `<code>-restricted.csv`) is a

@@ -167,9 +167,11 @@ is `shown`; otherwise a source's own series where there is one (ERA5 mean temper
 headline where the station series has too little data or none); otherwise the
 station-derived series, whose page says why it is not shown. Two sources besides the
 station series for one code and measurement stop the run. Every series of every source
-stays in `country-series.parquet`. ERA5's anomalies, decades and trends, and ERA5 as a
-comparison line beside a shown station series, come with CLIMATEDIARY-57: an optional
-field, so `schema_version` stays 1. Each entry:
+stays in `country-series.parquet`. The trends stage writes ERA5's anomalies, decades and
+trends (`cckp_era5-country-yearly`, `-decadal`, `-trends`); this set does not read them
+yet. They, and ERA5 as a comparison line beside a shown station series, come with
+CLIMATEDIARY-61 (a second station source and its comparison line with CLIMATEDIARY-51):
+optional fields, so `schema_version` stays 1. Each entry:
 
 | Field | Meaning |
 |---|---|

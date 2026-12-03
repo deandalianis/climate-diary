@@ -123,6 +123,8 @@ def read_entries(
                     error = _check(member, seen, max_entry_bytes)
                     if error is not None:
                         duplicate = member.name in seen
+                        if STATION_FILE.fullmatch(member.name):
+                            seen.add(member.name)  # so a later copy is not used either
                         yield Entry(shown_name(member.name), None, error, duplicate)
                         continue
                     content = archive.extractfile(member)

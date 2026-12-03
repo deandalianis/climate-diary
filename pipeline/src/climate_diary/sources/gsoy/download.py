@@ -131,8 +131,13 @@ def fetch_archive(
     _check_scheme(url, allowed_schemes)
     cache_dir = Path(cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
-    for stale in cache_dir.glob(".gsoy-*.part"):  # left by a run that was killed
-        stale.unlink(missing_ok=True)
+    # Remove what a killed run left; a file younger than the deadline may be a running one.
+    for stale in cache_dir.glob(".gsoy-*.part"):
+        try:
+            if time.time() - stale.stat().st_mtime > deadline_seconds:
+                stale.unlink()
+        except OSError:
+            pass
 
     cached = _read_metadata(cache_dir)
     if cached is not None and (cached.url != url or not _matches(cached)):
@@ -184,7 +189,9 @@ def _store(
         ) as temporary:
             temporary_path = Path(temporary.name)
             try:
-                while chunk := response.read(CHUNK_BYTES):
+                # read1 returns what has arrived, so the deadline is checked even when a
+                # server sends a byte at a time.
+                while chunk := response.read1(CHUNK_BYTES):
                     received += len(chunk)
                     if received > expected:
                         break

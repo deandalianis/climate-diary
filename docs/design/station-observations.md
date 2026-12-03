@@ -78,7 +78,8 @@ archive is metric throughout.
   first. A failed download leaves the previous archive as it was.
 - Only `https` URLs are followed, redirects included. Sizes above a limit (2 GiB) and
   empty bodies are refused before reading. Each network read times out after 60 s and the
-  whole download after an hour. Temporary files left by a killed run are removed.
+  whole download after an hour, checked as bytes arrive. Temporary files a killed run
+  left are removed once they are older than that hour.
 - The gzip checksum is checked at the end of the stream, and the tar must end in its
   zero blocks with nothing but zeros after them. `tarfile` stops reading quietly at a
   damaged header or a missing end, so without this check a damaged archive inside a valid

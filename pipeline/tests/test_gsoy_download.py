@@ -1,6 +1,8 @@
 import hashlib
 import json
+import os
 import threading
+import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -32,6 +34,7 @@ class Behaviour:
     content_encoding: str | None = None
     redirect_to: str | None = None
     honour_conditions: bool = True
+    drip_seconds: float = 0
     requests: list[dict[str, str]] = field(default_factory=list)
 
 
@@ -78,7 +81,13 @@ def server() -> Iterator[tuple[str, Behaviour]]:
                 length = behaviour.claimed_length or len(behaviour.body)
                 self.send_header("Content-Length", str(length))
             self.end_headers()
-            self.wfile.write(behaviour.body)
+            if behaviour.drip_seconds:
+                for index in range(len(behaviour.body)):
+                    self.wfile.write(behaviour.body[index : index + 1])
+                    self.wfile.flush()
+                    time.sleep(behaviour.drip_seconds)
+            else:
+                self.wfile.write(behaviour.body)
             self.close_connection = True
 
     httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -185,11 +194,27 @@ def test_slow_download_stops_at_the_deadline(server, tmp_path: Path) -> None:
     assert list(tmp_path.glob("*.part")) == []
 
 
+def test_server_sending_a_byte_at_a_time_hits_the_deadline(server, tmp_path: Path) -> None:
+    url, behaviour = server
+    behaviour.body = bytes(40)
+    behaviour.drip_seconds = 0.1
+    started = time.monotonic()
+    with pytest.raises(DownloadError, match="too slow"):
+        fetch(url, tmp_path, deadline_seconds=0.5)
+    assert time.monotonic() - started < 2.5  # the whole drip would take 4 s
+
+
 def test_stale_partial_files_are_removed(server, tmp_path: Path) -> None:
     url, _ = server
-    (tmp_path / ".gsoy-killed.part").write_bytes(b"x" * 100)
+    stale = tmp_path / ".gsoy-killed.part"
+    running = tmp_path / ".gsoy-running.part"
+    stale.write_bytes(b"x" * 100)
+    running.write_bytes(b"x" * 100)
+    old = time.time() - 2 * 3600
+    os.utime(stale, (old, old))
     fetch(url, tmp_path)
-    assert list(tmp_path.glob("*.part")) == []
+    assert not stale.exists()
+    assert running.exists()  # may belong to another run still downloading
 
 
 def test_redirect_to_a_disallowed_scheme_is_refused(server, tmp_path: Path) -> None:

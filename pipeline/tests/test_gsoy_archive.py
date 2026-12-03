@@ -210,6 +210,15 @@ def test_rejected_names_are_shortened_and_made_printable(make_archive: MakeArchi
     assert len(rejected[0].name) < 120
 
 
+def test_copy_after_a_rejected_first_copy_is_not_used(make_archive: MakeArchive) -> None:
+    first = tar_entry("USC00999999.csv", b"x" * 12_000)  # too large, so rejected
+    second = tar_entry("USC00999999.csv", gsoy_fixture("USC00506672"))
+    entries = list(read_entries(make_archive(extra=[first, second]), max_entry_bytes=11_000))
+    copies = [entry for entry in entries if entry.name == "USC00999999.csv"]
+    assert [entry.data for entry in copies] == [None, None]
+    assert copies[1].duplicate is True
+
+
 def test_second_copy_of_a_station_is_marked_duplicate(make_archive: MakeArchive) -> None:
     copy = tar_entry("USW00012979.csv", gsoy_fixture("USW00012979"))
     entries = list(read_entries(make_archive(extra=[copy])))

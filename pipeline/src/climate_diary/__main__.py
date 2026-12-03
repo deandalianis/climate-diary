@@ -53,7 +53,7 @@ def _gsoy(args: argparse.Namespace) -> int:
         _print_errors(error.errors)
         return EXIT_FAILED
     except OSError as error:
-        print(f"FAILED: writing the outputs: {error}", file=sys.stderr)
+        print(f"FAILED: {error}", file=sys.stderr)
         return EXIT_FAILED
 
     files = report["files"]

@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  # Pushes get a group each, so every commit on main keeps its own result.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    name: Test, lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # uv installs the Python version in pipeline/.python-version on its own.
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
+        with:
+          version: "0.13.12"
+          working-directory: pipeline
+          enable-cache: true
+          # Paths are relative to working-directory.
+          cache-dependency-glob: |
+            uv.lock
+            .python-version
+          cache-python: true
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install pipeline dependencies
+        run: uv sync --locked
+        working-directory: pipeline
+
+      - name: Lint pipeline
+        run: uv run --locked ruff check
+        working-directory: pipeline
+
+      - name: Check pipeline formatting
+        run: uv run --locked ruff format --check
+        working-directory: pipeline
+
+      - name: Install web dependencies
+        run: npm ci
+        working-directory: web
+
+      - name: Run tests
+        run: python tools/run_tests.py
+
+      - name: Type check and build web
+        run: npm run build
+        working-directory: web

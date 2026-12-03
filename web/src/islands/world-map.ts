@@ -399,7 +399,9 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     touched = true;
     options.onInteraction?.();
   };
-  for (const type of ["pointerdown", "wheel", "keydown"] as const)
+  // Focus counts too: a keyboard reaching the map by Tab would otherwise hear the country
+  // at the centre change as the globe turns.
+  for (const type of ["pointerdown", "wheel", "keydown", "focusin"] as const)
     container.addEventListener(type, interacted, { capture: true, passive: true });
   map.on("movestart", (event) => {
     if (event.originalEvent) moved = true;
@@ -589,10 +591,12 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   // Keyboard: arrows turn the globe (or pan the flat map), + and - zoom; the country under
   // the centre is selected, and Enter opens its page.
   const canvas = map.getCanvas();
-  canvas.setAttribute(
-    "aria-label",
-    "World map. Arrow keys turn the globe, plus and minus zoom. The country at the centre is selected; Enter opens its page.",
-  );
+  const labelCanvas = () =>
+    canvas.setAttribute(
+      "aria-label",
+      `World map. Arrow keys ${projection === "globe" ? "turn the globe" : "move the map"}, plus and minus zoom. The country at the centre is selected; Enter opens its page.`,
+    );
+  labelCanvas();
   const centrePoint = () => map.project(map.getCenter());
   const select = () => {
     if (tapped) hideCard();
@@ -618,10 +622,25 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   canvas.addEventListener("focus", () => {
     if (canvas.matches(":focus-visible")) select();
   });
-  // Focus moving into the card (its link) keeps the selection.
-  canvas.addEventListener("blur", (event) => {
-    if (!card.box.contains(event.relatedTarget as Node | null)) unselect();
+  // Tab from the map goes to the card's link, and Shift+Tab from the link back to the map,
+  // keeping the selection; the card sits elsewhere in the page, after MapLibre's controls.
+  const linkShown = () => !card.box.hidden && !card.open.hidden;
+  canvas.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab" || event.shiftKey || !selected || !linkShown()) return;
+    event.preventDefault();
+    card.open.focus();
   });
+  card.open.addEventListener("keydown", (event) => {
+    if (event.key !== "Tab" || !event.shiftKey || !selected) return;
+    event.preventDefault();
+    canvas.focus();
+  });
+  const leaves = (event: FocusEvent) => {
+    const next = event.relatedTarget as Node | null;
+    if (next !== canvas && !card.box.contains(next)) unselect();
+  };
+  canvas.addEventListener("blur", leaves);
+  card.box.addEventListener("focusout", leaves);
   map.on("moveend", () => {
     if (document.activeElement === canvas && canvas.matches(":focus-visible")) select();
   });
@@ -641,6 +660,8 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     const centre = middleOf(features.get(code));
     if (!centre) return;
     stopTurning();
+    // A new window size keeps the country in view.
+    moved = true;
     if (stillness.matches) map.jumpTo({ center: centre });
     else map.flyTo({ center: centre, duration: FLIGHT_MS, essential: false });
   };
@@ -682,12 +703,19 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       projection = next;
       stopTurning();
       map.setProjection(PROJECTIONS[next]);
+      labelCanvas();
       moved = false;
       // Framed once the change has settled, as the camera then follows the new projection.
       map.once("idle", firstView);
     },
-    zoomIn: () => map.zoomIn(),
-    zoomOut: () => map.zoomOut(),
+    zoomIn: () => {
+      moved = true;
+      map.zoomIn();
+    },
+    zoomOut: () => {
+      moved = true;
+      map.zoomOut();
+    },
     stopTurning,
     project(lng, lat) {
       const point = map.project([lng, lat]);

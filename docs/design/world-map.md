@@ -117,7 +117,7 @@ sequenceDiagram
 - **Keyboard.** The map is one tab stop. `+`/`-` zoom and arrow keys turn the globe, or
   pan the flat map (MapLibre's own keys); the country under the centre of the map is
   selected, outlined, shown on the card and named with its value in a live region, and
-  Enter opens its page; Tab moves on to the card's link, keeping the selection. Enter only opens a country already named: after a mouse click on the
+  Enter opens its page; Tab moves on to the card's link and Shift+Tab back to the map, keeping the selection; focus reaching the map stops the slow turn. Enter only opens a country already named: after a mouse click on the
   map, the first Enter selects. A crosshair marks the
   centre while the map has keyboard focus. The Countries page (`/countries/`) lists every
   country for anyone who prefers a list.

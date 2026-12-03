@@ -725,25 +725,30 @@ const sample = isSample(data.manifest);
       handle?.setAttribute("aria-expanded", String(open));
       form.toggleAttribute("data-open", open);
     };
-    handle?.addEventListener("click", () =>
-      openSheet(handle.getAttribute("aria-expanded") !== "true"),
-    );
+    // A drag decides on its own; the click that may follow it must not undo it. Touch
+    // browsers send no click after a drag, so the flag is cleared by the next press too.
+    let dragged = false;
+    handle?.addEventListener("click", () => {
+      if (dragged) {
+        dragged = false;
+        return;
+      }
+      openSheet(handle.getAttribute("aria-expanded") !== "true");
+    });
     let dragFrom: number | null = null;
     handle?.addEventListener("pointerdown", (event) => {
+      dragged = false;
       dragFrom = event.clientY;
       handle.setPointerCapture(event.pointerId);
     });
+    handle?.addEventListener("pointercancel", () => (dragFrom = null));
     handle?.addEventListener("pointerup", (event) => {
       if (dragFrom === null) return;
       const moved = event.clientY - dragFrom;
       dragFrom = null;
       if (Math.abs(moved) < 24) return;
-      // A drag decides on its own; the click that follows it must not undo it.
+      dragged = true;
       openSheet(moved < 0);
-      handle.addEventListener("click", (click) => click.stopImmediatePropagation(), {
-        capture: true,
-        once: true,
-      });
     });
 
     // The map loads after the first paint, in chunks of its own, with its files in parallel.
@@ -759,6 +764,7 @@ const sample = isSample(data.manifest);
       if (!element) throw new Error(`The map's ${selector} is missing`);
       return element;
     };
+    let closedSheet = 0;
     const startMap = async (): Promise<WorldMap> => {
       const container = part<HTMLElement>("[data-map-canvas]");
       const live = part<HTMLElement>("[data-map-live]");
@@ -786,10 +792,12 @@ const sample = isSample(data.manifest);
         live,
         credits: mapData.credits,
         projection: projectionOf(state),
-        // On a phone the globe's centre sits above the closed sheet.
-        padding: () => ({
-          bottom: matchMedia("(min-width: 64rem)").matches ? 0 : form.offsetHeight,
-        }),
+        // On a phone the globe's centre sits above the closed sheet, even while it is open.
+        padding: () => {
+          if (matchMedia("(min-width: 64rem)").matches) return { bottom: 0 };
+          if (!form.hasAttribute("data-open")) closedSheet = form.offsetHeight;
+          return { bottom: closedSheet };
+        },
         // The sheet makes way for the map once the visitor moves it.
         onInteraction: () => openSheet(false),
       });
@@ -1186,6 +1194,30 @@ const sample = isSample(data.manifest);
     padding: var(--step-3) var(--step-4);
     font-size: var(--type-small);
     background: var(--glass);
+  }
+
+  /* Solid like .glass where there is no blur or less transparency is asked for: these
+     rules would otherwise outrank its fallback. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .legend,
+    .zoom button {
+      background: var(--surface);
+    }
+
+    .zoom {
+      background: var(--surface-2);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .legend,
+    .zoom button {
+      background: var(--surface);
+    }
+
+    .zoom {
+      background: var(--surface-2);
+    }
   }
 
   .legend p {

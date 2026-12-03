@@ -241,6 +241,12 @@ const credits = [...new Set(manifest.sources.map((source) => source.credit))];
     overflow: hidden;
   }
 
+  /* The consent banner is sticky in the page's flow, which on home has no height. */
+  :global(body.home .consent) {
+    position: fixed;
+    inset: auto 0 1rem;
+  }
+
   .home .site-header {
     position: fixed;
     inset: 0 0 auto;

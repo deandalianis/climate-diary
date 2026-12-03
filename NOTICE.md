@@ -30,6 +30,12 @@ The map data of the 2023 site, `diary/src/utils/geoData.js`, is derived from Nat
 Earth Admin 0 countries with changes, described in
 [this note](docs/research/2026-12-03-geodata-cleaner.md).
 
+## Logo and icon of the 2023 site
+
+The origin of the logo (`diary/src/components/Logo.jsx`) and the icon
+(`diary/favicon.ico`) is not recorded. They are not offered under the MIT licence and
+will be removed with the 2023 site.
+
 ## Services used by the 2023 site
 
 The 2023 frontend in `diary/` loads these at run time; none of their data is stored

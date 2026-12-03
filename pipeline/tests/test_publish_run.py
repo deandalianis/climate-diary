@@ -10,7 +10,7 @@ from pathlib import Path
 import polars as pl
 import pytest
 from jsonschema import Draft202012Validator
-from publish_fixtures import write_stage_outputs
+from publish_fixtures import write_era5_stages, write_stage_outputs
 
 from climate_diary.__main__ import main
 from climate_diary.publish import licences, site
@@ -85,6 +85,8 @@ def test_folder_has_the_layout_of_the_contract(published: Path) -> None:
         "series/NON.json",
         "series/SML.json",
         "series/WLD.json",
+        "tables/cckp_era5-country-decadal.parquet",
+        "tables/cckp_era5-country-trends.parquet",
         "tables/country-decadal-restricted.parquet",
         "tables/country-decadal.parquet",
         "tables/country-series-restricted.parquet",
@@ -201,9 +203,10 @@ def test_values_are_rounded_by_unit(published: Path) -> None:
 
 def test_map_holds_only_countries_with_a_shown_series(published: Path) -> None:
     temperature = read(published, "map/temperature.mean.json")
-    assert set(temperature["countries"]) == {"BIG", "SML"}  # NON's ERA5 has no anomalies
-    assert temperature["first_year"] == 1961 and temperature["last_year"] == 2020
-    assert len(temperature["countries"]["BIG"]["anomaly"]) == 60
+    assert set(temperature["countries"]) == {"BIG", "NON", "SML"}
+    assert temperature["countries"]["NON"]["source"] == "cckp_era5"
+    assert temperature["first_year"] == 1950 and temperature["last_year"] == 2025  # ERA5's
+    assert len(temperature["countries"]["BIG"]["anomaly"]) == 76
     assert temperature["countries"]["BIG"]["source"] == "ghcnm"
     assert temperature["countries"]["SML"]["source"] == "gsoy"
     assert read(published, "map/degree_days.heating.json")["countries"] == {}
@@ -337,6 +340,7 @@ def test_fixture_trend_tables_have_the_trends_stage_layout(
     predict); the real stage must write the same columns and types."""
     copy = Path(shutil.copytree(stage_outputs, tmp_path / "out"))
     trends_run(copy)
+    write_era5_stages(copy)  # the comparison reads the new station trends
     for name in ("gsoy-country-decadal.parquet", "gsoy-country-trends.parquet"):
         real = pl.read_parquet_schema(copy / name)
         assert pl.read_parquet_schema(stage_outputs / name) == real, name
@@ -408,7 +412,7 @@ def test_the_site_shows_the_station_series_and_another_source_only_where_there_i
     non = read(published, "series/NON.json")["measurements"]["temperature.mean"]
     assert non["source"] == "cckp_era5" and non["status"] == "shown"
     assert non["first_year"] == 1950 and non["value"][0] == 26.0
-    assert non["anomaly_unit"] is None and "stations" not in non
+    assert non["anomaly_unit"] == "°C" and "stations" not in non
     assert read(published, "measurements.json")["temperature.mean"]["sources"] == [
         "cckp_era5",
         "ghcnm",
@@ -449,6 +453,15 @@ def test_another_source_is_the_headline_where_the_station_series_has_too_little_
     big = documents["BIG"]["measurements"]["temperature.mean"]
     assert big["source"] == "cckp_era5" and big["status"] == "shown"
     assert big["decades"] == big["normals"] == big["trends"] == []  # never the station series'
+    assert big["station_series"]["source"] == "ghcnm"
+    assert big["station_series"]["status"] == "not_enough_data"
+    assert big["station_series"]["shown_years"] == 20
+    assert len(big["station_series"]["stations"]) == len(big["station_series"]["reason"]) == 60
+    assert "comparison" not in big
+    assert licences.series_file_sources(documents["BIG"]) >= {"cckp_era5", "ghcnm"}
+    assert Keys(
+        pl.DataFrame({"source": ["ghcnm"], "country": ["BIG"], "measurement": ["temperature.mean"]})
+    ).in_series_file(documents["BIG"]) == {"ghcnm"}
     assert countries["BIG"]["measurements"]["temperature.mean"]["source"] == "cckp_era5"
     heating = site.site_series(table).filter(
         (pl.col("country") == "BIG") & (pl.col("measurement") == "degree_days.heating")
@@ -460,8 +473,13 @@ def test_the_primary_station_source_has_the_other_as_a_comparison_line(published
     big = read(published, "series/BIG.json")["measurements"]
     temperature = big["temperature.mean"]
     assert temperature["source"] == "ghcnm" and "primary_missing" not in temperature
-    (comparison,) = temperature["comparison"]
-    assert comparison["source"] == "gsoy" and comparison["first_year"] == 1961
+    comparison, era5 = temperature["comparison"]
+    assert era5["source"] == "cckp_era5"
+    assert (
+        comparison["source"] == "gsoy"
+        and "trends" not in comparison
+        and comparison["first_year"] == 1961
+    )
     assert len(comparison["anomaly"]) == 60 and None not in comparison["anomaly"]
     assert [d["first_year"] for d in temperature["decades"]][0] == 1961
     rain = big["precipitation.total"]
@@ -560,9 +578,9 @@ def test_each_file_names_the_sources_it_is_made_from(published: Path) -> None:
     everything = ["cckp_era5", "ghcnm", "gsoy", "naturalearth", "noaa_gml"]
     assert sources["series/WLD.json"] == ["noaa_gml"]
     assert sources["series/NON.json"] == ["cckp_era5", "naturalearth"]
-    assert sources["series/BIG.json"] == stations
+    assert sources["series/BIG.json"] == ["cckp_era5", *stations]  # ERA5 runs beside
     assert sources["series/SML.json"] == stations  # GHCN-Monthly says why GSOY stands in
-    assert sources["map/temperature.mean.json"] == stations
+    assert sources["map/temperature.mean.json"] == ["cckp_era5", *stations]
     assert sources["map/precipitation.total.json"] == ["gsoy", "naturalearth"]
     assert sources["map/degree_days.heating.json"] == ["gsoy", "naturalearth"]  # empty map
     assert sources["countries.json"] == everything
@@ -733,7 +751,8 @@ def test_every_table_states_its_terms_in_its_metadata(published: Path) -> None:
     for path in (p for p in files if p.endswith(".parquet")):
         meta = pl.read_parquet_metadata(published / path)
         assert meta["climate_diary.licences"] == ", ".join(files[path]["licences"]), path
-        assert meta["climate_diary.commercial_use"] == "no", path  # GHCN-Monthly in all
+        own = path.startswith("tables/cckp_era5-")  # GHCN-Monthly is in all the others
+        assert meta["climate_diary.commercial_use"] == ("yes" if own else "no"), path
         restricted = ", ".join(files[path]["restricted"]) or "none"
         assert meta["climate_diary.restricted"] == restricted, path
     meta = pl.read_parquet_metadata(published / "tables/country-series-restricted.parquet")
@@ -810,3 +829,147 @@ def test_restricted_values_need_a_source_and_its_licences() -> None:
         "licences": ["ecad", "ncei"],
         "commercial_use": False,
     }
+
+
+def test_the_era5_headline_has_anomalies_decades_normals_and_trends(published: Path) -> None:
+    non = read(published, "series/NON.json")["measurements"]["temperature.mean"]
+    # 26 + 0.03 a year from 1950; the 1991–2020 mean is the value of 2005.5
+    assert non["normal"] == 27.67 and non["first_year"] == 1950
+    assert non["anomaly"][0] == -1.67 and len(non["anomaly"]) == 76
+    assert set(non["anomaly_low"]) == set(non["anomaly_high"]) == {None}
+    assert non["decades"][1]["first_year"] == 1961 and non["decades"][1]["change"] == 0.3
+    first, second = non["normals"]
+    assert (first["first_year"], second["first_year"]) == (1961, 1991)
+    assert second["anomaly"] == 0 and second["change"] == 0.9
+    trends = {trend["period"]: trend for trend in non["trends"]}
+    assert trends["since_1971"]["rate"] == 0.3
+    # The window ends where the station trends of the primary source do, as the trends
+    # stage computed it
+    assert trends["since_1971"]["last_year"] == 2020
+    assert trends["record"]["first_year"] == 1950 and trends["record"]["last_year"] == 2025
+    assert "station_series" not in non and "comparison" not in non
+
+
+def test_era5_is_a_comparison_line_beside_a_shown_station_series(published: Path) -> None:
+    temperature = read(published, "series/BIG.json")["measurements"]["temperature.mean"]
+    assert temperature["source"] == "ghcnm"
+    era5 = temperature["comparison"][-1]
+    assert era5["source"] == "cckp_era5" and era5["first_year"] == 1950
+    assert len(era5["anomaly"]) == 76 and era5["normal"] == 10.66
+    assert [n["first_year"] for n in era5["normals"]] == [1961, 1991]
+    assert era5["decades"][0]["first_year"] == 1951
+    assert {t["period"]: t["rate"] for t in era5["trends"]}["since_1971"] == 0.3
+    assert era5["trends_differ"] is None  # the station series has no trend since 1971
+    summary = read(published, "countries.json")["BIG"]["measurements"]["temperature.mean"]
+    assert summary["source"] == "ghcnm" and "trends_differ" not in summary
+    rain = read(published, "series/BIG.json")["measurements"]["precipitation.total"]
+    assert "comparison" not in rain
+
+
+def test_countries_whose_station_and_era5_trends_differ_are_marked(tmp_path: Path) -> None:
+    stages = write_stage_outputs(tmp_path / "out", since_given=True)
+    run(stages, tmp_path / "publish")
+    folder = tmp_path / "publish" / "2026.11.28"
+    comparison = json.loads((stages / "cckp_era5-comparison.json").read_text("utf-8"))
+    assert comparison["trends_differ"] == ["BIG"]
+    temperature = read(folder, "series/BIG.json")["measurements"]["temperature.mean"]
+    assert temperature["comparison"][-1]["trends_differ"] is True
+    countries = read(folder, "countries.json")
+    marked = [
+        (code, measurement)
+        for code, entry in countries.items()
+        for measurement, summary in entry["measurements"].items()
+        if summary.get("trends_differ")
+    ]
+    assert marked == [("BIG", "temperature.mean")]
+    assert "cckp_era5" in _files(folder)["countries.json"]["sources"]
+    for path, schema in (("countries.json", "countries"), ("series/BIG.json", "series")):
+        assert list(Draft202012Validator(SCHEMAS[schema]).iter_errors(read(folder, path))) == []
+
+
+def test_era5_tables_keep_their_own_licence(published: Path) -> None:
+    series = pl.read_parquet(published / "tables/country-series.parquet")
+    era5 = series.filter(pl.col("source") == "cckp_era5")
+    assert era5.height == 152 and era5["anomaly"].null_count() == 0
+    assert set(era5["anomaly_unit"]) == {"°C"} and era5["shown"].all()
+    assert era5.filter(pl.col("country") == "NON")["normal"].unique().to_list() == [27.67]
+    for name in ("decadal", "trends"):
+        path = f"tables/cckp_era5-country-{name}.parquet"
+        table = pl.read_parquet(published / path)
+        assert set(table["source"]) == {"cckp_era5"}
+        assert set(table["country"]) == {"BIG", "NON"}
+        entry = _files(published)[path]
+        assert entry["sources"] == ["cckp_era5", "naturalearth"]
+        assert entry["licences"] == ["cc-by-4.0", "natural-earth"]
+        assert entry["commercial_use"] is True and entry["restricted"] == []
+        metadata = pl.read_parquet_metadata(published / path)
+        assert metadata["climate_diary.licences"] == "cc-by-4.0, natural-earth"
+        station = pl.read_parquet(published / f"tables/country-{name}.parquet")
+        assert "cckp_era5" not in set(station["source"])
+    trends = pl.read_parquet(published / "tables/cckp_era5-country-trends.parquet")
+    rates = trends["rate"].drop_nulls()
+    assert (rates == rates.round(3)).all()
+
+
+def test_a_source_series_without_a_baseline_is_not_shown(published: Path) -> None:
+    table = pl.read_parquet(published / "tables/country-series.parquet")
+    table = table.filter(pl.col("source") == "cckp_era5").with_columns(
+        shown=pl.lit(False),
+        anomaly=pl.lit(None, dtype=pl.Float64),
+        normal=pl.lit(None, dtype=pl.Float64),
+    )
+    info = site.measurement_info(table)
+    countries = site.countries_document(site.site_series(table), info, {"NON": "Non"}, {})
+    assert countries["NON"]["measurements"]["temperature.mean"]["status"] == "not_enough_data"
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "cckp_era5-country-yearly.parquet",
+        "cckp_era5-country-decadal.parquet",
+        "cckp_era5-country-trends.parquet",
+    ],
+)
+def test_a_changed_era5_input_is_refused(tmp_path: Path, name: str) -> None:
+    stages = write_stage_outputs(tmp_path / "out")
+    table = pl.read_parquet(stages / name)
+    table.head(table.height - 1).write_parquet(stages / name)
+    with pytest.raises(PublishError, match="climate-diary trends --source cckp_era5"):
+        run(stages, tmp_path / "publish")
+    assert not (tmp_path / "publish").exists()
+
+
+def test_era5_trends_are_needed_and_from_these_inputs(tmp_path: Path) -> None:
+    stages = write_stage_outputs(tmp_path / "out")
+    report_path = stages / "cckp_era5-country-trends-report.json"
+    report = json.loads(report_path.read_text("utf-8"))
+    for name in ("cckp_era5-country-series.parquet", "ghcnm-country-trends.parquet"):
+        changed = {**report, "inputs": {**report["inputs"], name: "0" * 64}}
+        report_path.write_text(json.dumps(changed), "utf-8")
+        with pytest.raises(PublishError, match="climate-diary trends --source cckp_era5"):
+            run(stages, tmp_path / "publish")
+    report_path.unlink()
+    with pytest.raises(PublishError, match="climate-diary trends --source cckp_era5"):
+        run(stages, tmp_path / "publish")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "cckp_era5-country-series.parquet",
+        "ghcnm-country-yearly.parquet",
+        "gsoy-country-trends.parquet",
+    ],
+)
+def test_a_comparison_of_other_inputs_is_refused(tmp_path: Path, name: str) -> None:
+    stages = write_stage_outputs(tmp_path / "out")
+    path = stages / "cckp_era5-comparison.json"
+    comparison = json.loads(path.read_text("utf-8"))
+    comparison["inputs"][name] = "0" * 64
+    path.write_text(json.dumps(comparison), "utf-8")
+    with pytest.raises(PublishError, match="climate-diary compare-era5"):
+        run(stages, tmp_path / "publish")
+    path.unlink()
+    with pytest.raises(PublishError, match="climate-diary compare-era5"):
+        run(stages, tmp_path / "publish")

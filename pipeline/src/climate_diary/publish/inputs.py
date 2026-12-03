@@ -8,7 +8,12 @@ from datetime import UTC
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
+from climate_diary.headline import station_order
 from climate_diary.sources import STATION_SOURCES
+from climate_diary.sources.cckp_era5 import SOURCE as ERA5
+from climate_diary.sources.cckp_era5.compare import MEASUREMENT as COMPARED
+from climate_diary.sources.cckp_era5.compare import OUTPUT as COMPARISON
+from climate_diary.trends.gridded import GRIDDED_SOURCES
 
 YEARLY = "{source}-country-yearly.parquet"
 YEARLY_REPORT = "{source}-country-yearly-report.json"
@@ -61,6 +66,11 @@ class Inputs:
     files: dict[str, Path] = field(default_factory=dict)  # role -> path
     stations: dict[str, dict[str, Path]] = field(default_factory=dict)  # source -> role -> path
     series: dict[str, Path] = field(default_factory=dict)  # source -> country-series table
+    # gridded source -> role (yearly, decadal, trends) -> path
+    gridded: dict[str, dict[str, Path]] = field(default_factory=dict)
+    # (country, measurement, station source) -> whether that station series' trend since
+    # 1971 differs from ERA5's (compare-era5); None where one of the two has no trend
+    trends_differ: dict[tuple[str, str, str], bool | None] = field(default_factory=dict)
     reports: dict[str, dict] = field(default_factory=dict)  # source -> its run report
     source_files: dict[str, list[SourceFile]] = field(default_factory=dict)
 
@@ -197,6 +207,57 @@ def _station_source(inputs: Inputs, source: str) -> None:
     inputs.source_files[source] = _unique(_files_in(source_report.get("archive")))
 
 
+def _gridded_source(inputs: Inputs, source: str) -> None:
+    """The anomalies, decades and trends the trends stage computed from a gridded source's
+    country series, checked to come from this series and these station trends (the end of
+    the window since 1971 is theirs)."""
+    data_dir = inputs.data_dir
+    report_name = TRENDS_REPORT.format(source=source)
+    command = f"climate-diary trends --source {source}"
+    report = _report(data_dir, report_name, command)
+    files = {
+        role: _checked(data_dir, template.format(source=source), report, report_name, command)
+        for role, template in (("yearly", YEARLY), ("decadal", DECADAL), ("trends", TRENDS))
+    }
+    series = inputs.series[source]
+    try:
+        used = {series.name: sha256(series)}
+        for station in report["window_end_from"].values():
+            table = inputs.stations[station]["trends"]
+            used[table.name] = sha256(table)
+        stale = sorted(
+            name for name, checksum in used.items() if report["inputs"][name] != checksum
+        )
+    except (AttributeError, KeyError, TypeError) as error:
+        raise PublishError(f"{report_name} has an unexpected layout; run `{command}`") from error
+    if stale:
+        raise PublishError(f"{report_name} was not computed from this {stale[0]}; run `{command}`")
+    inputs.gridded[source] = files
+
+
+def _comparison(inputs: Inputs) -> None:
+    """Which station series' trends since 1971 differ from ERA5's, from the comparison
+    `compare-era5` wrote, checked to compare these inputs."""
+    command = "climate-diary compare-era5"
+    report = _report(inputs.data_dir, COMPARISON, command)
+    compared = [inputs.series[ERA5]] + [
+        inputs.stations[source][role]
+        for source in station_order(COMPARED)
+        for role in ("yearly", "trends")
+    ]
+    try:
+        for path in compared:
+            if report["inputs"].get(path.name) != sha256(path):
+                raise PublishError(
+                    f"{COMPARISON} does not compare this {path.name}; run `{command}`"
+                )
+        for country, result in report["countries"].items():
+            key = (country, report["measurement"], result["station_source"])
+            inputs.trends_differ[key] = result["trends_differ"]
+    except (AttributeError, KeyError, TypeError) as error:
+        raise PublishError(f"{COMPARISON} has an unexpected layout; run `{command}`") from error
+
+
 def find_inputs(data_dir: Path) -> Inputs:
     """Every input of the publish stage, each checked against the report of its stage, and
     the stages checked to come from one another's outputs."""
@@ -228,6 +289,11 @@ def find_inputs(data_dir: Path) -> Inputs:
         )
         inputs.reports[source] = report
         inputs.source_files[source] = _unique(_files_in(report))
+    for source in GRIDDED_SOURCES:
+        if source in inputs.series:
+            _gridded_source(inputs, source)
+    if ERA5 in inputs.series:
+        _comparison(inputs)
     return inputs
 
 

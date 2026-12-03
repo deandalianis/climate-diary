@@ -20,7 +20,8 @@ flowchart LR
   dec["&lt;station source&gt;-country-decadal.parquet<br/>and -trends.parquet"] --> pub
   quality["&lt;station source&gt;-quality.parquet"] --> pub
   inv["stations.parquet<br/>boundaries.geojson"] --> pub
-  other["&lt;source&gt;-country-series.parquet<br/>(NOAA GML, NSIDC)"] --> pub
+  other["&lt;source&gt;-country-series.parquet<br/>(NOAA GML, NSIDC, ERA5)"] --> pub
+  era5["cckp_era5-country-yearly.parquet,<br/>-decadal and -trends,<br/>cckp_era5-comparison.json"] --> pub
   pub["climate-diary publish<br/>check, round, shape"] --> set["data/publish/&lt;version&gt;/<br/>manifest, JSON, Parquet"]
   set --> rel["climate-diary release<br/>GitHub release data-&lt;version&gt;"]
 ```
@@ -31,6 +32,13 @@ the report of the stage that wrote it, as the other stages do; a missing or chan
 stops the run and nothing is written. The set is written to a temporary folder and moved
 into place last, so a folder named after a version is always complete. The code is in
 `pipeline/src/climate_diary/publish/`.
+
+Where there is an ERA5 country series, the run also needs `trends --source cckp_era5` and
+`compare-era5` (CLIMATEDIARY-61). The ERA5 yearly, decadal and trend tables are checked
+against that trends report, and the report must name this series table and the station
+trends table its window since 1971 ends with. `cckp_era5-comparison.json` has no report of
+its own: the SHA-256 of its `inputs` must be those of the series, yearly and trends tables
+this run reads.
 
 At the end the run prints every file with its size and gzip size, largest last. It fails
 if the largest map file is over 300 KB gzipped (the budget the site loads whole when a
@@ -195,6 +203,7 @@ The sources of a file:
 | `measurements.json` | Every source with a country series |
 | `tables/station-years.parquet` and `-restricted` | The station sources |
 | `tables/stations.parquet`, `country-decadal.parquet`, `country-trends.parquet`, and the last two's `-restricted` | The station sources and `naturalearth` |
+| `tables/cckp_era5-country-decadal.parquet`, `cckp_era5-country-trends.parquet` | `cckp_era5` and `naturalearth` |
 | `tables/country-series.parquet` and `-restricted` | Every source with a country series, and `naturalearth` |
 
 `manifest.json` itself is the list of the set and has no entry in it.
@@ -222,6 +231,8 @@ data/publish/2026.11.28/
   tables/country-decadal-restricted.parquet
   tables/country-trends.parquet
   tables/country-trends-restricted.parquet
+  tables/cckp_era5-country-decadal.parquet
+  tables/cckp_era5-country-trends.parquet
 ```
 
 Codes are ISO 3166-1 alpha-3 for countries and the reserved codes for areas that are not
@@ -276,14 +287,16 @@ An object keyed by code. Each entry has `name`, `kind` (`country` or `region`), 
 regions) and `measurements`: for each
 measurement with rows, `source` (of the series the site shows, as in the series file),
 `status`, `shown_years`, and `first_year` and `last_year` of the shown years (`null` when
-none), all of the series the site shows.
+none), all of the series the site shows. `trends_differ` is there, and `true`, only where
+that is a station series whose trend since 1971 differs from ERA5's (the ERA5 line,
+below): these are the countries where the two disagree.
 
 `status` says what the site does with a series:
 
 | `status` | When | Site |
 |---|---|---|
-| `shown` | At least 30 shown years (methodology, "When a country-year is shown"); every source series | Chart and map |
-| `not_enough_data` | Fewer than 30 shown years | "Not enough data"; the country page lists stations instead |
+| `shown` | At least 30 shown years (methodology, "When a country-year is shown"); a source's own series with any shown year | Chart and map |
+| `not_enough_data` | Fewer than 30 shown years; a source's own series with none (ERA5 without a 1991–2020 baseline) | "Not enough data"; the country page lists stations instead |
 | `not_applicable` | Every row's reason is `threshold never reached` (DT00 in the tropics) | "Not applicable", not a flat zero line |
 
 The 249 countries of the boundary file are all listed, with an empty `measurements` object
@@ -304,19 +317,21 @@ One file per code with at least one series row. `code`, `name`, `kind`, `data_ve
    one (ERA5 mean temperature, the headline where the station series has too little data
    or none); otherwise the station series, whose page says why it is not shown.
 
-Where ERA5 is the headline, the station series' years (and why they are not shown) are in
-`country-series.parquet` only for now; the site JSON gets them with CLIMATEDIARY-61. Two
-sources besides the station series for one code and measurement stop the run. Every series
-of every source stays in `country-series.parquet`. The trends stage writes ERA5's
-anomalies, decades and trends (`cckp_era5-country-yearly`, `-decadal`, `-trends`); this
-set does not read them yet. They, and ERA5 as a comparison line beside a shown station
-series, come with CLIMATEDIARY-61: optional fields, so `schema_version` stays 1. Each
-entry:
+Two sources besides the station series for one code and measurement stop the run. Every
+series of every source stays in `country-series.parquet`.
+
+So **ERA5 is the headline** of a country where the entry's `source` is `cckp_era5`, and
+**a comparison line** where `cckp_era5` is in the entry's `comparison`. Its anomalies,
+normals, decades and trends are those the trends stage wrote
+([decadal values and trends](country-trends.md#the-era5-series)). Where it is the
+headline, `station_series` keeps the station years that exist and why they are not shown.
+Each entry:
 
 | Field | Meaning |
 |---|---|
 | `source` | Source ID |
 | `status` | As in `countries.json` |
+| `station_series` | Only on a source's own series, where the code has station rows of the measurement: `{source, status, shown_years, first_year, stations, boxes, reason}` of the station series it stands in for (the headline source's, else the first with any rows). No values: the downloads have them |
 | `unit`, `anomaly_unit` | As in `measurements.json` |
 | `normal` | The 1991–2020 country normal in `unit`, or `null` |
 | `first_year` | Year of the first array entry |
@@ -326,28 +341,38 @@ entry:
 | `stations`, `boxes` | Station-derived only: stations and grid boxes behind each year, also where not shown (the bar under the chart) |
 | `reason` | Station-derived only: why a year is not shown, one of the reasons in [country yearly series](country-yearly-series.md) (the schema lists them, and a test keeps the list equal to the aggregate stage's), `null` where shown |
 | `primary_missing` | Only where the series is not of the measurement's primary station source: `{source, shown_years, reason}` of that source. `reason` is why it has no series (one of the reasons above), `null` where it only has fewer than 30 shown years. The site shows this series under its own name and says why |
-| `comparison` | Only beside a shown station series: `[{source, first_year, anomaly}]`, the other station sources whose own series has at least 30 shown years, as anomaly lines against 1991–2020 |
+| `comparison` | Only beside a shown station series: `[{source, first_year, anomaly}]`, the other station sources whose own series has at least 30 shown years, then ERA5 where it has the code, as anomaly lines, each against its own 1991–2020 mean. The ERA5 line has more, below |
 | `decades` | `[{first_year, last_year, years, value, anomaly, change}]`: the decades (1991–2000 style) with at least 7 shown years; `change` is the anomaly minus the decade before's |
 | `normals` | The same for the normal periods 1961–1990 and 1991–2020 with at least 21 shown years; `change` on 1991–2020 is the change between the two normals |
 | `trends` | `[{period, first_year, last_year, years, rate, rate_low, rate_high, reason}]` for `record` and `since_1971`, per decade in `anomaly_unit`; `rate` and its bounds `null` with a `reason` when the trend is not given |
 
+The ERA5 comparison line also has its own `normal`, `decades`, `normals` and `trends`
+(shaped as the entry's), so that no number is taken from a mix of the two series, and
+`trends_differ`: whether the trends since 1971 of the station series shown and of ERA5
+differ by more than the sum of the half widths of their intervals, `null` where one of the
+two has no such trend. It is the result of `compare-era5`
+([gridded temperature](gridded-temperature.md)), which takes both trends over the window
+of that station source.
+
 Arrays cover the years from the first to the last row of the series. For a series whose
 status is not `shown` the value arrays are all `null` (the downloads keep the numbers);
 `stations`, `boxes` and `reason` stay, so the page can say why. Decades, normals and
-trends come from CLIMATEDIARY-17 ([decadal values and trends](country-trends.md)), always
-of the entry's own `source`, never of another series; only station-derived series have
-them in this set.
+trends come from the trends stage ([decadal values and trends](country-trends.md)), always
+of the entry's own `source`, never of another series: station-derived and ERA5 series have
+them, the CO2 and sea ice series none.
 
 ### `map/<measurement>.json`
 
 One per measurement that has station-derived country series. `measurement`, `unit`,
 `anomaly_unit`, `data_version`, `first_year`, `last_year`, and `countries`: for every
 country whose status is `shown` and whose shown series has anomalies, that series (as in
-its series file): `source`, and `anomaly` and `value` arrays from `first_year` to
-`last_year` of the file (`null` where not shown). A shown series without anomalies (ERA5
-until CLIMATEDIARY-61) is not on the map, since absolute values of two kinds of series are
-not mixed; the map colours such a country "no map value" from its `source` in
-`countries.json`. Countries without a shown series and the reserved codes are left out; the map colours them "not enough data" from `countries.json`.
+its series file), a station series or ERA5: `source`, and `anomaly` and `value` arrays from
+`first_year` to `last_year` of the file (`null` where not shown). A shown series without
+anomalies is not on the map, since absolute values of two kinds of series are not mixed;
+the map colours such a country "no map value" from its `source` in `countries.json`. An
+ERA5 headline is on the map, and its `source` tells the map to mark it. Countries without
+a shown series and the reserved codes are left out; the map colours them "not enough data"
+from `countries.json`.
 
 ### Parquet tables
 
@@ -359,9 +384,10 @@ above. The rows that hold or are computed from restricted values are in the
 |---|---|---|
 | `stations.parquet` | One per source and station (join on both: the station sources share many IDs) | The station inventory as `assign` writes it ([station inventory](station-inventory.md)) |
 | `station-years.parquet` | One per source, station, year and measurement | The source's value with its attributes and the `quality` status: `used`, or the rule that dropped it ([quality rules](quality-rules.md)) |
-| `country-series.parquet` | One per source, code, measurement and year | `source`, `country`, `measurement`, `year`, `value`, `unit`, `uncertainty`, `anomaly`, `anomaly_unit`, `anomaly_low`, `anomaly_high`, `normal`, `stations`, `boxes`, `boxes_ever`, `coverage`, `shown`, `reason`. Station-derived rows as in [country yearly series](country-yearly-series.md); source series have `shown` true and the station columns empty |
+| `country-series.parquet` | One per source, code, measurement and year | `source`, `country`, `measurement`, `year`, `value`, `unit`, `uncertainty`, `anomaly`, `anomaly_unit`, `anomaly_low`, `anomaly_high`, `normal`, `stations`, `boxes`, `boxes_ever`, `coverage`, `shown`, `reason`. Station-derived rows as in [country yearly series](country-yearly-series.md); source series have the station columns empty and `shown` true, except an ERA5 series without a baseline; ERA5's anomalies and normal are those of `cckp_era5-country-yearly.parquet`, the CO2 and sea ice series have none |
 | `country-decadal.parquet` | One per station source, code, measurement and period (decade or 30-year normal), given or not | As the trends stage writes it ([decadal values and trends](country-trends.md)): `kind`, `first_year`, `last_year`, `years`, `value`, `anomaly`, `change`, `given`, `reason` |
 | `country-trends.parquet` | One per station source, code, measurement and period (`since_1971`, `record`) | As the trends stage writes it: the OLS `rate` per decade with its 95 % interval, `theil_sen`, `r1`, `n_eff`, `given`, `reason` |
+| `cckp_era5-country-decadal.parquet`, `cckp_era5-country-trends.parquet` | As the two above, for ERA5 | The same columns. In tables of their own, so that ERA5's CC BY 4.0, commercial use included, applies to them and not the terms of the station sources |
 
 ## Reproducible
 
@@ -406,6 +432,10 @@ release.
 
 ## Decisions
 
+- 2026-12-03, CLIMATEDIARY-61: ERA5's anomalies, decades and trends are published. Its
+  decades and trends get tables of their own under CC BY 4.0; its comparison line carries
+  its own trends and `trends_differ`. The new fields are optional and `schema_version`
+  stays 1.
 - 2026-12-03, CLIMATEDIARY-62: restricted values (ECA&D, non-US synoptic summaries) and
   every series computed from one go to `-restricted` tables and `site-data-restricted.zip`,
   and site files that hold them say so in `restricted`; a series with one such value is

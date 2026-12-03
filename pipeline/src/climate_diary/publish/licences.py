@@ -152,8 +152,9 @@ def series_file_sources(document: Mapping[str, object]) -> set[str]:
     sources = {entry["source"] for entry in entries}
     for entry in entries:
         sources.update(line["source"] for line in entry.get("comparison", []))
-        if "primary_missing" in entry:
-            sources.add(entry["primary_missing"]["source"])
+        for part in ("primary_missing", "station_series"):
+            if part in entry:
+                sources.add(entry[part]["source"])
     if document["kind"] == "country" or GRIDDED in sources or any("stations" in e for e in entries):
         sources.add(BOUNDARIES)
     return sources

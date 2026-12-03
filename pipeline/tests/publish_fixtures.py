@@ -11,6 +11,8 @@ from climate_diary.aggregate.run import run as aggregate
 from climate_diary.assign.boundaries import Country, write_boundaries
 from climate_diary.country_series import SCHEMA as SERIES_SCHEMA
 from climate_diary.country_series import WORLD, write_country_series
+from climate_diary.sources.cckp_era5.compare import run as compare_era5
+from climate_diary.trends.run import run as trends_run
 
 COUNTRIES = [
     Country("SML", "SM", "Small", None, box(0, 0, 2.5, 2.5)),
@@ -59,9 +61,15 @@ def _write_json(path: Path, document: object) -> None:
     path.write_text(json.dumps(document, indent=2), encoding="utf-8")
 
 
-def write_stage_outputs(out: Path, *, gsoy_last_modified: str | None = GSOY_LAST_MODIFIED) -> Path:
+def write_stage_outputs(
+    out: Path,
+    *,
+    gsoy_last_modified: str | None = GSOY_LAST_MODIFIED,
+    since_given: bool = False,
+) -> Path:
     """gsoy, ghcnm, quality, assign, aggregate, trends and other source outputs with their
-    reports."""
+    reports; the ERA5 trends and the comparison by the real stages. `since_given` gives the
+    station series a trend since 1971 too."""
     out.mkdir(parents=True, exist_ok=True)
     rows, monthly = [], []
     for year in YEARS:
@@ -197,7 +205,7 @@ def write_stage_outputs(out: Path, *, gsoy_last_modified: str | None = GSOY_LAST
     )
     for source in ("gsoy", "ghcnm"):
         aggregate(out, source=source)
-        write_trends(out, source)
+        write_trends(out, source, since_given=since_given)
     gml = pl.DataFrame(
         [
             (
@@ -266,10 +274,17 @@ def write_stage_outputs(out: Path, *, gsoy_last_modified: str | None = GSOY_LAST
             },
         },
     )
+    write_era5_stages(out)
     return out
 
 
-def write_trends(out: Path, source: str = "gsoy") -> None:
+def write_era5_stages(out: Path) -> None:
+    """`trends --source cckp_era5` and `compare-era5`, from the tables in `out`."""
+    trends_run(out, source="cckp_era5")
+    compare_era5(out)
+
+
+def write_trends(out: Path, source: str = "gsoy", *, since_given: bool = False) -> None:
     """Decadal and trend tables in the layout CLIMATEDIARY-17 writes, from the yearly table."""
     yearly = pl.read_parquet(out / f"{source}-country-yearly.parquet").filter(pl.col("shown"))
     keys = ["source", "country", "measurement", "unit", "anomaly_unit"]
@@ -355,7 +370,7 @@ def write_trends(out: Path, source: str = "gsoy") -> None:
                 given=pl.lit(given),
                 reason=pl.lit(None if given else "fewer than 30 shown years", dtype=pl.String),
             )
-            for period, first, given in (("record", 1961, True), ("since_1971", 1971, False))
+            for period, first, given in (("record", 1961, True), ("since_1971", 1971, since_given))
         ]
     ).sort("country", "measurement", "period")
     trends = trends.select(
@@ -383,6 +398,8 @@ def write_trends(out: Path, source: str = "gsoy") -> None:
             "inputs": {
                 f"{source}-country-yearly.parquet": sha256(out / f"{source}-country-yearly.parquet")
             },
+            # The ERA5 "since 1971" window ends where the primary station source's does
+            "measurements": {"temperature.mean": {"end_year": 2020}},
             "outputs": {
                 name: sha256(out / name)
                 for name in (

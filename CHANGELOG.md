@@ -10,6 +10,10 @@ data pipeline.
 
 ### Added
 
+- ERA5 anomalies, decades, normals and trends in the
+  [published outputs](docs/design/published-outputs.md): as the headline series where the
+  stations give none, as a comparison line elsewhere, with the countries where the two
+  trends differ marked.
 - Visits counted with Google Analytics 4, only after consent, and a privacy and cookies
   page ([how](docs/design/analytics.md)).
 - Values from ECA&D and from synoptic summaries of stations outside the United States, and

@@ -4,7 +4,7 @@ Shapes are in docs/design/published-outputs.md and pipeline/schema/.
 """
 
 import json
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
 import polars as pl
@@ -21,6 +21,7 @@ from climate_diary.headline import series_source, station_order
 from climate_diary.measurements import load_measurements
 from climate_diary.publish.inputs import PublishError
 from climate_diary.publish.tables import load_precision
+from climate_diary.sources.cckp_era5 import SOURCE as ERA5
 
 SCHEMA_VERSION = 1
 PAGE_MIN_SHOWN_YEARS = SHOWN_YEARS_FOR_A_PAGE  # fewer shown years: no country page series
@@ -175,8 +176,8 @@ def measurements_document(info: dict[str, MeasurementInfo]) -> dict[str, object]
 
 def _status(rows: pl.DataFrame, derived: bool) -> tuple[str, int]:
     shown = int(rows["shown"].sum())
-    if not derived:
-        return SHOWN, shown
+    if not derived:  # shown whenever it has values to show (ERA5: with a 1991–2020 baseline)
+        return (SHOWN if shown else NOT_ENOUGH_DATA), shown
     if rows["reason"].eq(NEVER_REACHED).fill_null(False).all():
         return NOT_APPLICABLE, shown
     return (SHOWN if shown >= PAGE_MIN_SHOWN_YEARS else NOT_ENOUGH_DATA), shown
@@ -200,14 +201,35 @@ def _summaries(
     return summaries
 
 
+def _own_lines(series: pl.DataFrame) -> dict[tuple[str, str], pl.DataFrame]:
+    """The rows of a source's own series with anomalies (ERA5), per code and measurement:
+    what can run beside a station series as a comparison line."""
+    own = series.filter(pl.col("stations").is_null() & pl.col("anomaly").is_not_null())
+    return dict(own.group_by("country", "measurement", maintain_order=True))
+
+
 def countries_document(
     series: pl.DataFrame,
     info: dict[str, MeasurementInfo],
     countries: dict[str, str],
     stations: dict[str, int],
+    *,
+    all_series: pl.DataFrame | None = None,
+    trends_differ: Mapping[tuple[str, str, str], bool | None] | None = None,
 ) -> dict[str, object]:
-    """Every country of the boundary file and every region with a series."""
+    """Every country of the boundary file and every region with a series. A shown station
+    series with a comparison line whose trend since 1971 differs from it
+    (`trends_differ`, by code, measurement and station source) is marked."""
     summaries = _summaries(series, info)
+    beside = {} if all_series is None else _own_lines(all_series)
+    for (code, measurement), summary in summaries.items():
+        key = (code, measurement, summary["source"])
+        if (
+            summary["status"] == SHOWN
+            and (code, measurement) in beside
+            and (trends_differ or {}).get(key)
+        ):
+            summary["trends_differ"] = True
     codes = sorted(set(countries) | {code for code, _ in summaries})
     document = {}
     for code in codes:
@@ -221,6 +243,17 @@ def countries_document(
             },
         }
     return document
+
+
+def compared_sources(countries_doc: Mapping[str, Mapping[str, object]]) -> set[str]:
+    """The sources countries.json holds facts of beyond the series it shows: ERA5 where it
+    marks a trend as differing from ERA5's."""
+    marked = any(
+        "trends_differ" in summary
+        for entry in countries_doc.values()
+        for summary in entry["measurements"].values()
+    )
+    return {ERA5} if marked else set()
 
 
 def _column(rows: dict[int, dict], years: Iterable[int], name: str, decimals: int | None):
@@ -270,6 +303,55 @@ def _missing_reason(rows: pl.DataFrame | None) -> str | None:
     return reasons.mode().sort()[0] if len(reasons) else None
 
 
+def _trends(table: pl.DataFrame | None, m: MeasurementInfo) -> list[dict]:
+    """Every trend of one series, given or not."""
+    if table is None:
+        return []
+    decimals = m.trend_decimals
+    return [
+        {
+            "period": row["period"],
+            "first_year": row["first_year"],
+            "last_year": row["last_year"],
+            "years": row["years"],
+            "rate": _number(row["rate"], decimals),
+            "rate_low": _number(row["rate_low"], decimals),
+            "rate_high": _number(row["rate_high"], decimals),
+            "reason": row["reason"],
+        }
+        for row in table.sort("period").iter_rows(named=True)
+    ]
+
+
+def _line(rows: pl.DataFrame, decimals: int) -> dict[str, object]:
+    """One series' shown anomalies as a comparison line."""
+    shown = {row["year"]: row for row in rows.filter(pl.col("shown")).iter_rows(named=True)}
+    years = range(min(shown), max(shown) + 1)
+    return {
+        "source": rows["source"][0],
+        "first_year": min(shown),
+        "anomaly": _column(shown, years, "anomaly", decimals),
+    }
+
+
+def _station_facts(measurement: str, by_source: dict[str, pl.DataFrame]) -> dict[str, object]:
+    """The station series another source stands in for: which years it has, the stations
+    and boxes behind them and why they are not shown."""
+    rows = _headline(measurement, by_source)
+    status, shown = _status(rows, derived=True)
+    by_year = {row["year"]: row for row in rows.iter_rows(named=True)}
+    years = range(min(by_year), max(by_year) + 1)
+    return {
+        "source": rows["source"][0],
+        "status": status,
+        "shown_years": shown,
+        "first_year": min(by_year),
+        "stations": _counts(by_year, years, "stations"),
+        "boxes": _counts(by_year, years, "boxes"),
+        "reason": _counts(by_year, years, "reason"),
+    }
+
+
 def _comparisons(
     measurement: str, headline: str, by_source: dict[str, pl.DataFrame], decimals: int
 ) -> list[dict[str, object]]:
@@ -279,15 +361,7 @@ def _comparisons(
         rows = by_source.get(source)
         if source == headline or rows is None or _status(rows, derived=True)[0] != SHOWN:
             continue
-        shown = {row["year"]: row for row in rows.filter(pl.col("shown")).iter_rows(named=True)}
-        years = range(min(shown), max(shown) + 1)
-        lines.append(
-            {
-                "source": source,
-                "first_year": min(shown),
-                "anomaly": _column(shown, years, "anomaly", decimals),
-            }
-        )
+        lines.append(_line(rows, decimals))
     return lines
 
 
@@ -300,10 +374,13 @@ def series_documents(
     data_version: str,
     *,
     all_series: pl.DataFrame,
+    trends_differ: Mapping[tuple[str, str, str], bool | None] | None = None,
 ) -> dict[str, dict[str, object]]:
     """One document per code with rows: `series` is what `site_series` chose of
-    `all_series`, which also gives the comparison lines."""
+    `all_series`, which also gives the comparison lines and the station series another
+    source stands in for."""
     station_series = _station_series(all_series)
+    beside = _own_lines(all_series)
     # Decades and trends of the shown series' own source only: never a mix of two series
     keys = ("country", "measurement", "source")
     decades = {key: rows for key, rows in decadal.group_by(*keys)}
@@ -349,33 +426,35 @@ def series_documents(
                 }
             if visible and anomaly_decimals is not None:
                 lines = _comparisons(measurement, rows["source"][0], by_source, anomaly_decimals)
+                own = beside.get((code, measurement))
+                if own is not None:
+                    key = (code, measurement, own["source"][0])
+                    periods = decades.get(key)
+                    own_normal = own["normal"].drop_nulls()
+                    differ = (trends_differ or {}).get((code, measurement, rows["source"][0]))
+                    lines.append(
+                        {
+                            **_line(own, anomaly_decimals),
+                            "normal": _number(own_normal[0], m.decimals),
+                            "decades": _periods(periods, "decade", m),
+                            "normals": _periods(periods, "normal", m),
+                            "trends": _trends(trend_rows.get(key), m),
+                            "trends_differ": differ,
+                        }
+                    )
                 if lines:
                     entry["comparison"] = lines
         else:
             entry["uncertainty"] = _column(shown, years, "uncertainty", m.decimals)
+            if (code, measurement) in station_series:
+                entry["station_series"] = _station_facts(
+                    measurement, station_series[code, measurement]
+                )
         source = rows["source"][0]
         periods = decades.get((code, measurement, source)) if visible else None
         entry["decades"] = _periods(periods, "decade", m)
         entry["normals"] = _periods(periods, "normal", m)
-        trend_decimals = m.trend_decimals
-        trend_list = trend_rows.get((code, measurement, source))
-        entry["trends"] = (
-            [
-                {
-                    "period": row["period"],
-                    "first_year": row["first_year"],
-                    "last_year": row["last_year"],
-                    "years": row["years"],
-                    "rate": _number(row["rate"], trend_decimals),
-                    "rate_low": _number(row["rate_low"], trend_decimals),
-                    "rate_high": _number(row["rate_high"], trend_decimals),
-                    "reason": row["reason"],
-                }
-                for row in trend_list.sort("period").iter_rows(named=True)
-            ]
-            if trend_list is not None and visible
-            else []
-        )
+        entry["trends"] = _trends(trend_rows.get((code, measurement, source)), m) if visible else []
         document = documents.setdefault(
             code,
             {
@@ -398,8 +477,8 @@ def map_documents(
     data_version: str,
 ) -> dict[str, dict[str, object]]:
     """One document per measurement with station-derived country series: the series the
-    site shows for every country whose status is `shown` and whose series has anomalies
-    (a source's own series without them, ERA5 until CLIMATEDIARY-61, is left out)."""
+    site shows, a station series or ERA5, for every country whose status is `shown` and
+    whose series has anomalies."""
     documents = {}
     for measurement, m in info.items():
         if not m.map:

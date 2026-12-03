@@ -283,11 +283,15 @@ export interface Countries {
     measurements: {
       [k: string]: {
         /**
+         * Only where the shown station series' trend since 1971 differs from ERA5's by more than the sum of their intervals (the series file has both)
+         */
+        trends_differ?: true;
+        /**
          * Source ID of the series the site shows, as in the series file
          */
         source: string;
         /**
-         * shown: at least 30 shown years (every source series); not_enough_data: fewer; not_applicable: the threshold of a day count is never reached
+         * shown: at least 30 shown years (a source series: any); not_enough_data: fewer (a source series: none); not_applicable: the threshold of a day count is never reached
          */
         status: "shown" | "not_enough_data" | "not_applicable";
         shown_years: number;
@@ -336,7 +340,7 @@ export interface Series {
        */
       source: string;
       /**
-       * shown: at least 30 shown years (every source series); not_enough_data: fewer; not_applicable: the threshold of a day count is never reached
+       * shown: at least 30 shown years (a source series: any); not_enough_data: fewer (a source series: none, ERA5 without a 1991-2020 baseline); not_applicable: the threshold of a day count is never reached
        */
       status: "shown" | "not_enough_data" | "not_applicable";
       unit: string;
@@ -407,7 +411,7 @@ export interface Series {
           | null;
       };
       /**
-       * Other station sources with a series of their own, as comparison lines
+       * Beside a shown station series: the other station sources with a series of their own and ERA5, as comparison lines
        *
        * @minItems 1
        */
@@ -422,6 +426,26 @@ export interface Series {
            * Anomaly against 1991-2020 in anomaly_unit; null where not shown
            */
           anomaly: (number | null)[];
+          /**
+           * ERA5 line only: its 1991-2020 mean in unit
+           */
+          normal?: number;
+          /**
+           * ERA5 line only: its own decades
+           */
+          decades?: Period[];
+          /**
+           * ERA5 line only: its own normal periods
+           */
+          normals?: Period[];
+          /**
+           * ERA5 line only: its own trends
+           */
+          trends?: Trend[];
+          /**
+           * ERA5 line only: whether the trends since 1971 of this line and the station series shown differ by more than the sum of their intervals; null where one has no trend
+           */
+          trends_differ?: boolean | null;
         },
         ...{
           source: string;
@@ -433,78 +457,105 @@ export interface Series {
            * Anomaly against 1991-2020 in anomaly_unit; null where not shown
            */
           anomaly: (number | null)[];
+          /**
+           * ERA5 line only: its 1991-2020 mean in unit
+           */
+          normal?: number;
+          /**
+           * ERA5 line only: its own decades
+           */
+          decades?: Period[];
+          /**
+           * ERA5 line only: its own normal periods
+           */
+          normals?: Period[];
+          /**
+           * ERA5 line only: its own trends
+           */
+          trends?: Trend[];
+          /**
+           * ERA5 line only: whether the trends since 1971 of this line and the station series shown differ by more than the sum of their intervals; null where one has no trend
+           */
+          trends_differ?: boolean | null;
         }[],
       ];
       /**
        * Decades (1991-2000 style) with at least 7 of 10 years shown
        */
-      decades: {
-        first_year: number;
-        last_year: number;
-        /**
-         * Shown years in the period
-         */
-        years: number;
-        /**
-         * Mean of the shown values, in unit
-         */
-        value: number | null;
-        /**
-         * Mean of the shown anomalies, in anomaly_unit
-         */
-        anomaly: number | null;
-        /**
-         * anomaly minus that of the period of the same kind before it, when both are given
-         */
-        change: number | null;
-      }[];
+      decades: Period[];
       /**
        * Every period (since_1971, record), given or not; rate and its bounds are null with a reason when not given
        */
-      trends: {
-        /**
-         * since_1971: 1971 to the last year shown in any country; record: the series' first to last shown year
-         */
-        period: "since_1971" | "record";
-        first_year: number | null;
-        last_year: number | null;
-        years: number | null;
-        /**
-         * Per decade, in anomaly_unit
-         */
-        rate: number | null;
-        rate_low: number | null;
-        rate_high: number | null;
-        /**
-         * Why there is no trend
-         */
-        reason: string | null;
-      }[];
+      trends: Trend[];
       /**
        * The 30-year normal periods 1961-1990 and 1991-2020 with at least 21 of 30 years shown; change on the 1991-2020 entry is the change between the two
        */
-      normals: {
+      normals: Period[];
+      /**
+       * Source series only, where it stands in for a station series that is not shown: that series' years, without values
+       */
+      station_series?: {
+        source: string;
+        status: "not_enough_data" | "not_applicable";
+        shown_years: number;
+        /**
+         * Year of entry 0 of every array
+         */
         first_year: number;
-        last_year: number;
         /**
-         * Shown years in the period
+         * Stations behind each year
          */
-        years: number;
+        stations: (number | null)[];
         /**
-         * Mean of the shown values, in unit
+         * Grid boxes behind each year
          */
-        value: number | null;
+        boxes: (number | null)[];
         /**
-         * Mean of the shown anomalies, in anomaly_unit
+         * Why each year is not shown
          */
-        anomaly: number | null;
-        /**
-         * anomaly minus that of the period of the same kind before it, when both are given
-         */
-        change: number | null;
-      }[];
+        reason: Reason[];
+      };
     };
   };
+}
+export interface Period {
+  first_year: number;
+  last_year: number;
+  /**
+   * Shown years in the period
+   */
+  years: number;
+  /**
+   * Mean of the shown values, in unit
+   */
+  value: number | null;
+  /**
+   * Mean of the shown anomalies, in anomaly_unit
+   */
+  anomaly: number | null;
+  /**
+   * anomaly minus that of the period of the same kind before it, when both are given
+   */
+  change: number | null;
+}
+export interface Trend {
+  /**
+   * since_1971: 1971 to the last year shown in any country; record: the series' first to last shown year
+   */
+  period: "since_1971" | "record";
+  first_year: number | null;
+  last_year: number | null;
+  years: number | null;
+  /**
+   * Per decade, in anomaly_unit
+   */
+  rate: number | null;
+  rate_low: number | null;
+  rate_high: number | null;
+  /**
+   * Why there is no trend
+   */
+  reason: string | null;
 }
 
 /**

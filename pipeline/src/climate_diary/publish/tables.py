@@ -4,6 +4,7 @@ import json
 from dataclasses import dataclass
 from functools import cache
 from importlib.resources import files
+from pathlib import Path
 
 import polars as pl
 
@@ -96,8 +97,11 @@ def country_series(inputs: Inputs) -> pl.DataFrame:
         pl.read_parquet(files["yearly"]).with_columns(uncertainty=pl.lit(None, dtype=pl.Float64))
         for files in inputs.stations.values()
     ]
-    for path in inputs.series.values():
-        parts.append(pl.read_parquet(path).with_columns(shown=pl.lit(True)))
+    for source, path in inputs.series.items():
+        if source in inputs.gridded:
+            parts.append(_with_anomalies(path, inputs.gridded[source]["yearly"]))
+        else:
+            parts.append(pl.read_parquet(path).with_columns(shown=pl.lit(True)))
     table = pl.concat(
         [
             part.select(name for name in COUNTRY_SERIES_SCHEMA if name in part.columns)
@@ -121,6 +125,18 @@ def country_series(inputs: Inputs) -> pl.DataFrame:
     return round_fixed(table).sort(*SERIES_KEY)
 
 
+def _with_anomalies(series: Path, yearly: Path) -> pl.DataFrame:
+    """A gridded source's country series with the anomalies, normals and `shown` of the
+    yearly table the trends stage made from it, and the series' own uncertainty."""
+    key = list(SERIES_KEY)
+    own = pl.read_parquet(series)
+    table = pl.read_parquet(yearly)
+    joined = table.join(own.select(*key, "uncertainty"), on=key, how="inner")
+    if not table.height == own.height == joined.height:
+        raise PublishError(f"{yearly.name} does not hold the rows of {series.name}")
+    return joined
+
+
 def round_fixed(table: pl.DataFrame) -> pl.DataFrame:
     """Round the columns whose precision does not depend on a unit (coverage, r1, n_eff)."""
     columns = load_precision().columns
@@ -131,23 +147,21 @@ def round_fixed(table: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def _joined(inputs: Inputs, role: str) -> pl.DataFrame:
-    """One table of every station source."""
-    return pl.concat(
-        [pl.read_parquet(files[role]) for files in inputs.stations.values()],
-        how="diagonal_relaxed",
-    )
+def _joined(paths: list[Path]) -> pl.DataFrame:
+    return pl.concat([pl.read_parquet(path) for path in paths], how="diagonal_relaxed")
 
 
-def decadal(inputs: Inputs) -> pl.DataFrame:
-    table = _joined(inputs, "decadal")
+def decadal(paths: list[Path]) -> pl.DataFrame:
+    """The decadal tables of the trends stage at `paths`, as one."""
+    table = _joined(paths)
     table = round_by_unit(table, ["value"], "unit")
     table = round_by_unit(table, ["anomaly", "change"], "anomaly_unit")
     return table.sort("country", "measurement", "source", "kind", "first_year")
 
 
-def trends(inputs: Inputs) -> pl.DataFrame:
-    table = _joined(inputs, "trends")
+def trends(paths: list[Path]) -> pl.DataFrame:
+    """The trend tables of the trends stage at `paths`, as one."""
+    table = _joined(paths)
     extra = load_precision().trend_extra
     table = round_by_unit(
         table, ["rate", "rate_low", "rate_high", "theil_sen"], "anomaly_unit", extra

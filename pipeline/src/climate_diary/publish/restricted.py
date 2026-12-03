@@ -153,12 +153,16 @@ class Keys:
 
     def in_series_file(self, document: Mapping[str, object]) -> set[str]:
         """The sources whose restricted series a series file holds: the series shown, its
-        comparison lines and the facts of a missing primary series."""
+        comparison lines, and the facts of a missing primary series or of the station series
+        another source stands in for."""
         code, found = document["code"], set()
         for measurement, entry in document["measurements"].items():
             lines = [entry["source"], *(line["source"] for line in entry.get("comparison", []))]
-            if "primary_missing" in entry:
-                lines.append(entry["primary_missing"]["source"])
+            lines.extend(
+                entry[part]["source"]
+                for part in ("primary_missing", "station_series")
+                if part in entry
+            )
             found.update(source for source in lines if self(source, code, measurement))
         return found
 

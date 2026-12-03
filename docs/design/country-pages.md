@@ -59,7 +59,7 @@ of them to zero; they are the pipeline's.
 | A `since_1971` trend whose interval excludes zero | "Mean temperature warmed by about 0.35 °C per decade since 1971 (95 % interval 0.28 to 0.41)." ("cooled" with the signs turned for a fall) |
 | An interval that includes zero | "No clear trend in mean temperature since 1971 (95 % interval −0.02 to 0.11 °C per decade)." |
 | No `since_1971` rate | "No trend since 1971:" and the reason, then the `record` trend if given, "from 1924 to 2025" |
-| No trends at all (ERA5 until CLIMATEDIARY-61) | "This data version gives no trend for this series." |
+| No trends at all (a set without trends for the series) | "This data version gives no trend for this series." |
 | A series that is not shown | "Not enough data for a mean temperature series" |
 
 ## Back to the map
@@ -79,7 +79,9 @@ shown measurement whose map does), within the map's years.
   one; the other would have to come from the pipeline.
 - **Station lists** for countries without enough data (methodology, "When a country-year is
   shown"): the set's JSON has only the count; the list is in `stations.parquet`.
-- **Whether the station and ERA5 trends differ:** in the set only with CLIMATEDIARY-61.
+- **Whether the station and ERA5 trends differ**, and the station years under an ERA5
+  headline: in the set (`trends_differ`, `station_series`); the page shows them with
+  CLIMATEDIARY-75.
 
 ## Tests
 

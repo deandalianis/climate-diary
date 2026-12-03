@@ -38,6 +38,10 @@
           "additionalProperties": false,
           "required": ["source", "status", "shown_years", "first_year", "last_year"],
           "properties": {
+            "trends_differ": {
+              "const": true,
+              "description": "Only where the shown station series' trend since 1971 differs from ERA5's by more than the sum of their intervals (the series file has both)"
+            },
             "source": {
               "type": "string",
               "minLength": 1,
@@ -45,7 +49,7 @@
             },
             "status": {
               "enum": ["shown", "not_enough_data", "not_applicable"],
-              "description": "shown: at least 30 shown years (every source series); not_enough_data: fewer; not_applicable: the threshold of a day count is never reached"
+              "description": "shown: at least 30 shown years (a source series: any); not_enough_data: fewer (a source series: none); not_applicable: the threshold of a day count is never reached"
             },
             "shown_years": {
               "type": "integer",

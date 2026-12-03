@@ -61,7 +61,7 @@
           },
           "status": {
             "enum": ["shown", "not_enough_data", "not_applicable"],
-            "description": "shown: at least 30 shown years (every source series); not_enough_data: fewer; not_applicable: the threshold of a day count is never reached"
+            "description": "shown: at least 30 shown years (a source series: any); not_enough_data: fewer (a source series: none, ERA5 without a 1991-2020 baseline); not_applicable: the threshold of a day count is never reached"
           },
           "unit": {
             "type": "string",
@@ -163,7 +163,7 @@
           "comparison": {
             "type": "array",
             "minItems": 1,
-            "description": "Other station sources with a series of their own, as comparison lines",
+            "description": "Beside a shown station series: the other station sources with a series of their own and ERA5, as comparison lines",
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -185,7 +185,43 @@
                     "type": ["number", "null"]
                   },
                   "description": "Anomaly against 1991-2020 in anomaly_unit; null where not shown"
+                },
+                "normal": {
+                  "type": "number",
+                  "description": "ERA5 line only: its 1991-2020 mean in unit"
+                },
+                "decades": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/period"
+                  },
+                  "description": "ERA5 line only: its own decades"
+                },
+                "normals": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/period"
+                  },
+                  "description": "ERA5 line only: its own normal periods"
+                },
+                "trends": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/trend"
+                  },
+                  "description": "ERA5 line only: its own trends"
+                },
+                "trends_differ": {
+                  "type": ["boolean", "null"],
+                  "description": "ERA5 line only: whether the trends since 1971 of this line and the station series shown differ by more than the sum of their intervals; null where one has no trend"
                 }
+              },
+              "dependentRequired": {
+                "normal": ["decades", "normals", "trends", "trends_differ"],
+                "decades": ["normal", "normals", "trends", "trends_differ"],
+                "normals": ["normal", "decades", "trends", "trends_differ"],
+                "trends": ["normal", "decades", "normals", "trends_differ"],
+                "trends_differ": ["normal", "decades", "normals", "trends"]
               }
             }
           },
@@ -193,85 +229,13 @@
             "type": "array",
             "description": "Decades (1991-2000 style) with at least 7 of 10 years shown",
             "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["first_year", "last_year", "years", "value", "anomaly", "change"],
-              "properties": {
-                "first_year": {
-                  "type": "integer",
-                  "minimum": 1700,
-                  "maximum": 2200
-                },
-                "last_year": {
-                  "type": "integer",
-                  "minimum": 1700,
-                  "maximum": 2200
-                },
-                "years": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "description": "Shown years in the period"
-                },
-                "value": {
-                  "type": ["number", "null"],
-                  "description": "Mean of the shown values, in unit"
-                },
-                "anomaly": {
-                  "type": ["number", "null"],
-                  "description": "Mean of the shown anomalies, in anomaly_unit"
-                },
-                "change": {
-                  "type": ["number", "null"],
-                  "description": "anomaly minus that of the period of the same kind before it, when both are given"
-                }
-              }
+              "$ref": "#/$defs/period"
             }
           },
           "trends": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "period",
-                "first_year",
-                "last_year",
-                "years",
-                "rate",
-                "rate_low",
-                "rate_high",
-                "reason"
-              ],
-              "properties": {
-                "period": {
-                  "enum": ["since_1971", "record"],
-                  "description": "since_1971: 1971 to the last year shown in any country; record: the series' first to last shown year"
-                },
-                "first_year": {
-                  "type": ["integer", "null"]
-                },
-                "last_year": {
-                  "type": ["integer", "null"]
-                },
-                "years": {
-                  "type": ["integer", "null"],
-                  "minimum": 0
-                },
-                "rate": {
-                  "type": ["number", "null"],
-                  "description": "Per decade, in anomaly_unit"
-                },
-                "rate_low": {
-                  "type": ["number", "null"]
-                },
-                "rate_high": {
-                  "type": ["number", "null"]
-                },
-                "reason": {
-                  "type": ["string", "null"],
-                  "description": "Why there is no trend"
-                }
-              }
+              "$ref": "#/$defs/trend"
             },
             "description": "Every period (since_1971, record), given or not; rate and its bounds are null with a reason when not given"
           },
@@ -279,37 +243,62 @@
             "type": "array",
             "description": "The 30-year normal periods 1961-1990 and 1991-2020 with at least 21 of 30 years shown; change on the 1991-2020 entry is the change between the two",
             "items": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": ["first_year", "last_year", "years", "value", "anomaly", "change"],
-              "properties": {
-                "first_year": {
-                  "type": "integer",
-                  "minimum": 1700,
-                  "maximum": 2200
+              "$ref": "#/$defs/period"
+            }
+          },
+          "station_series": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "source",
+              "status",
+              "shown_years",
+              "first_year",
+              "stations",
+              "boxes",
+              "reason"
+            ],
+            "description": "Source series only, where it stands in for a station series that is not shown: that series' years, without values",
+            "properties": {
+              "source": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]+$"
+              },
+              "status": {
+                "enum": ["not_enough_data", "not_applicable"]
+              },
+              "shown_years": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "first_year": {
+                "type": "integer",
+                "minimum": 1700,
+                "maximum": 2200,
+                "description": "Year of entry 0 of every array"
+              },
+              "stations": {
+                "type": "array",
+                "items": {
+                  "type": ["integer", "null"],
+                  "minimum": 0
                 },
-                "last_year": {
-                  "type": "integer",
-                  "minimum": 1700,
-                  "maximum": 2200
+                "description": "Stations behind each year"
+              },
+              "boxes": {
+                "type": "array",
+                "items": {
+                  "type": ["integer", "null"],
+                  "minimum": 0
                 },
-                "years": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "description": "Shown years in the period"
+                "description": "Grid boxes behind each year"
+              },
+              "reason": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/reason"
                 },
-                "value": {
-                  "type": ["number", "null"],
-                  "description": "Mean of the shown values, in unit"
-                },
-                "anomaly": {
-                  "type": ["number", "null"],
-                  "description": "Mean of the shown anomalies, in anomaly_unit"
-                },
-                "change": {
-                  "type": ["number", "null"],
-                  "description": "anomaly minus that of the period of the same kind before it, when both are given"
-                }
+                "description": "Why each year is not shown"
               }
             }
           }
@@ -319,7 +308,14 @@
             "description": "A station-derived series",
             "required": ["stations", "boxes", "reason"],
             "not": {
-              "required": ["uncertainty"]
+              "anyOf": [
+                {
+                  "required": ["uncertainty"]
+                },
+                {
+                  "required": ["station_series"]
+                }
+              ]
             }
           },
           {
@@ -362,6 +358,84 @@
         null
       ],
       "description": "Why a year is not shown (docs/design/country-yearly-series.md, 'When a row is shown'); null where shown"
+    },
+    "period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["first_year", "last_year", "years", "value", "anomaly", "change"],
+      "properties": {
+        "first_year": {
+          "type": "integer",
+          "minimum": 1700,
+          "maximum": 2200
+        },
+        "last_year": {
+          "type": "integer",
+          "minimum": 1700,
+          "maximum": 2200
+        },
+        "years": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Shown years in the period"
+        },
+        "value": {
+          "type": ["number", "null"],
+          "description": "Mean of the shown values, in unit"
+        },
+        "anomaly": {
+          "type": ["number", "null"],
+          "description": "Mean of the shown anomalies, in anomaly_unit"
+        },
+        "change": {
+          "type": ["number", "null"],
+          "description": "anomaly minus that of the period of the same kind before it, when both are given"
+        }
+      }
+    },
+    "trend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "period",
+        "first_year",
+        "last_year",
+        "years",
+        "rate",
+        "rate_low",
+        "rate_high",
+        "reason"
+      ],
+      "properties": {
+        "period": {
+          "enum": ["since_1971", "record"],
+          "description": "since_1971: 1971 to the last year shown in any country; record: the series' first to last shown year"
+        },
+        "first_year": {
+          "type": ["integer", "null"]
+        },
+        "last_year": {
+          "type": ["integer", "null"]
+        },
+        "years": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "rate": {
+          "type": ["number", "null"],
+          "description": "Per decade, in anomaly_unit"
+        },
+        "rate_low": {
+          "type": ["number", "null"]
+        },
+        "rate_high": {
+          "type": ["number", "null"]
+        },
+        "reason": {
+          "type": ["string", "null"],
+          "description": "Why there is no trend"
+        }
+      }
     }
   }
 }

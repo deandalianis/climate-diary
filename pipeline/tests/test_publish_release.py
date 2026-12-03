@@ -80,6 +80,8 @@ def test_creates_the_release_with_manifest_zip_and_tables(published: Path, tmp_p
         "manifest.json",
         SITE_ZIP,
         RESTRICTED_ZIP,
+        "cckp_era5-country-decadal.parquet",
+        "cckp_era5-country-trends.parquet",
         "country-decadal-restricted.parquet",
         "country-decadal.parquet",
         "country-series-restricted.parquet",
@@ -111,6 +113,9 @@ def test_notes_state_the_licence_of_every_asset(published: Path, tmp_path: Path)
         (line,) = [line for line in lines if line.startswith(f"- `{asset}`")]
         assert ecad not in line and "restricted values" not in line, asset
         assert "Not for commercial use" in line, asset
+    for asset in ("cckp_era5-country-decadal.parquet", "cckp_era5-country-trends.parquet"):
+        (line,) = [line for line in lines if line.startswith(f"- `{asset}`")]
+        assert "Creative Commons" in line and "Not for commercial use" not in line, asset
     assert "Restricted values." in notes and "`-restricted`" in notes
     assert "code is MIT" in notes
     for source in manifest_sources(published):

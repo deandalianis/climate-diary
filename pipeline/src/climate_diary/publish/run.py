@@ -26,6 +26,10 @@ TABLES = {
     "decadal": "tables/country-decadal.parquet",
     "trends": "tables/country-trends.parquet",
 }
+GRIDDED_TABLES = {
+    "decadal": "tables/{source}-country-decadal.parquet",
+    "trends": "tables/{source}-country-trends.parquet",
+}
 RESTRICTED_SUFFIX = licences.RESTRICTED_TABLE
 
 
@@ -133,11 +137,19 @@ def build(inputs: Inputs, version: str) -> Build:
     of their own; a site file says which sources' restricted series it holds."""
     all_series = tables.country_series(inputs)
     series = site.site_series(all_series)
-    decadal = tables.decadal(inputs)
-    trends = tables.trends(inputs)
+    decadal = tables.decadal([files["decadal"] for files in inputs.stations.values()])
+    trends = tables.trends([files["trends"] for files in inputs.stations.values()])
+    gridded = {
+        source: (tables.decadal([files["decadal"]]), tables.trends([files["trends"]]))
+        for source, files in sorted(inputs.gridded.items())
+    }
+    every_decadal = pl.concat([decadal, *(d for d, _ in gridded.values())], how="diagonal_relaxed")
+    every_trend = pl.concat([trends, *(t for _, t in gridded.values())], how="diagonal_relaxed")
     info = site.measurement_info(all_series)
     names, stations = _countries(inputs)
-    countries = site.countries_document(series, info, names, stations)
+    countries = site.countries_document(
+        series, info, names, stations, all_series=all_series, trends_differ=inputs.trends_differ
+    )
     keys = restricted.series_keys(inputs)
     is_restricted = restricted.Keys(keys)
 
@@ -169,11 +181,18 @@ def build(inputs: Inputs, version: str) -> Build:
     add(
         "countries.json",
         site.dumps(countries),
-        shown_sources | with_shapes,
+        shown_sources | with_shapes | site.compared_sources(countries),
         is_restricted.in_countries(countries),
     )
     for code, document in site.series_documents(
-        series, decadal, trends, info, countries, version, all_series=all_series
+        series,
+        every_decadal,
+        every_trend,
+        info,
+        countries,
+        version,
+        all_series=all_series,
+        trends_differ=inputs.trends_differ,
     ).items():
         add(
             f"series/{code}.json",
@@ -220,6 +239,11 @@ def build(inputs: Inputs, version: str) -> Build:
     add_split(TABLES["country_series"], all_series, series_sources | {licences.BOUNDARIES})
     add_split(TABLES["decadal"], decadal, with_shapes)
     add_split(TABLES["trends"], trends, with_shapes)
+    # A gridded source's decades and trends in tables of its own, under its own licence
+    for source, (periods, fitted) in gridded.items():
+        made_from = {source, licences.BOUNDARIES}
+        add(GRIDDED_TABLES["decadal"].format(source=source), periods, made_from)
+        add(GRIDDED_TABLES["trends"].format(source=source), fitted, made_from)
     return Build(out, sources, restricted_in, info)
 
 

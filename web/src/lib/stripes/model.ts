@@ -20,7 +20,7 @@ export interface YearRange {
 export interface Stripes {
   code: string;
   name: string;
-  /** First and last year with an anomaly. */
+  /** First year with an anomaly, and the last year of the series. */
   first: number;
   last: number;
   /** One anomaly in °C per year from `first` to `last`; `null` is a gap. */
@@ -76,8 +76,8 @@ export function stripesPage(data: DataSet, code: string): StripesPage {
         `${country.name}, so there are no warming stripes for it.`,
     };
   }
-  const end = all.findLastIndex((v) => v !== null);
-  const values = all.slice(start, end + 1);
+  // Years before the series begins are left off; a year that fails at the end stays, as a gap.
+  const values = all.slice(start);
   const first = yearAt(entry.first_year, start);
 
   const gaps: YearRange[] = [];
@@ -97,7 +97,7 @@ export function stripesPage(data: DataSet, code: string): StripesPage {
       code,
       name: country.name,
       first,
-      last: yearAt(entry.first_year, end),
+      last: yearAt(entry.first_year, all.length - 1),
       values,
       gaps,
       gapYears: values.filter((v) => v === null).length,
@@ -135,20 +135,22 @@ export function escapeXml(text: string): string {
     .replaceAll('"', "&quot;");
 }
 
-/** HTML that shows the PNG elsewhere, linking back to the country page. */
+/**
+ * HTML that shows the PNG elsewhere, linking back to the country page. It names no year:
+ * the picture at that address follows each release.
+ */
 export function embedSnippet(s: Stripes, site: URL): string {
   const url = (path: string) => escapeXml(new URL(path, site).href);
   const page = url(countryPath(s.code));
-  const years = `${s.first}–${s.last}`;
-  const name = escapeXml(s.name);
+  const title = `Warming stripes of ${escapeXml(s.name)}`;
   const terms = s.commercialUse ? "" : ` <a href="${url("/data/")}">Not for commercial use</a>.`;
   return [
     "<figure>",
     `  <a href="${page}"><img src="${url(stripesPath(s.code, "png"))}" ` +
-      `alt="${escapeXml(stripesTitle(s))}" width="600" height="300"></a>`,
-    `  <figcaption><a href="${page}">Warming stripes of ${name}, ${years}</a> by Climate Diary: ` +
-      `yearly mean temperature against ${BASELINE}. Concept: ` +
-      `<a href="${CONCEPT_URL}">${CONCEPT_AUTHOR}</a>, CC BY 4.0.${terms}</figcaption>`,
+      `alt="${title}" width="600" height="300"></a>`,
+    `  <figcaption><a href="${page}">${title}</a>: yearly mean temperature against ` +
+      `${BASELINE}, by Climate Diary. Data: ${escapeXml(s.source)}.${terms} Concept: ` +
+      `<a href="${CONCEPT_URL}">${CONCEPT_AUTHOR}</a>, CC BY 4.0.</figcaption>`,
     "</figure>",
   ].join("\n");
 }

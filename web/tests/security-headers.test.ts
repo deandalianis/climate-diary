@@ -67,6 +67,7 @@ describe("the headers file", () => {
     );
     const data = rule(text, "/files/*").get("Cache-Control") ?? "";
     expect(Number(/max-age=(\d+)/.exec(data)?.[1])).toBeLessThanOrEqual(86_400);
+    expect(rule(text, "/stripes/*").get("Cache-Control")).toBe("public, max-age=86400");
   });
 
   it("takes its CSP from contentSecurityPolicy() only", () => {

@@ -113,6 +113,18 @@ describe("the stripes of a country", () => {
     expect(stripes.commercialUse).toBe(true);
   });
 
+  it("keeps the years at the end that fail the rule, as gaps", () => {
+    const page = changed((entry) => {
+      const last = (entry["value"] as unknown[]).length - 1;
+      (entry["value"] as unknown[])[last] = null;
+      (entry["anomaly"] as unknown[])[last] = null;
+      (entry["reason"] as unknown[])[last] = "too few stations";
+    });
+    if (!page || !("stripes" in page)) throw new Error("no stripes");
+    expect(page.stripes.last).toBe(2025);
+    expect(page.stripes.gaps.at(-1)).toEqual({ first: 2025, last: 2025 });
+  });
+
   it("is missing, with the reason, for a series without anomalies", () => {
     const page = changed((entry) => {
       entry["anomaly_unit"] = null;
@@ -228,15 +240,21 @@ describe("the embed snippet", () => {
     const { document } = parseHTML(`<!doctype html><body>${snippet}</body>`);
     const image = document.querySelector("img")!;
     expect(image.getAttribute("src")).toBe("https://example.test/stripes/grc.png");
-    expect(image.getAttribute("alt")).toContain("Greece, 1959–2025");
+    expect(image.getAttribute("alt")).toBe("Warming stripes of Greece");
     expect(image.closest("a")!.getAttribute("href")).toBe("https://example.test/country/grc/");
   });
 
-  it("credits Climate Diary and Ed Hawkins with links", () => {
+  it("credits the data source, Climate Diary and Ed Hawkins", () => {
+    expect(snippet).toContain("Data: Sample data, made up for development and tests");
     expect(snippet).toContain('href="https://showyourstripes.info/"');
     expect(snippet).toContain("Professor Ed Hawkins (University of Reading)");
     expect(snippet).toContain("Climate Diary");
     expect(snippet).not.toMatch(/\sstyle=|<script/);
+  });
+
+  it("names no year, which the picture it points at would outgrow", () => {
+    expect(snippet).not.toContain("2025");
+    expect(snippet).not.toContain("1959");
   });
 });
 

@@ -108,6 +108,7 @@ there ([analytics](analytics.md)); the table shows the policy without them.
 | `/_astro/*` | `public, max-age=31536000, immutable` | Astro puts a content hash in every name. |
 | `/boundaries/*` | `public, max-age=31536000, immutable` | The boundary file has its hash in its name (CLIMATEDIARY-20). |
 | `/files/*` | `public, max-age=86400` | Data files: at most a day, although the data version is in the path. |
+| `/stripes/*` | `public, max-age=86400` | [Warming stripes](warming-stripes.md) keep their paths from release to release. |
 | everything else | Pages' default, `public, max-age=0, must-revalidate` | Pages and the favicon change in place. |
 
 ## Domain

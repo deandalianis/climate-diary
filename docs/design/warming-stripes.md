@@ -21,9 +21,9 @@ flowchart LR
 - The series is the one the country page shows for mean temperature
   ([published outputs](published-outputs.md), "`series/<CODE>.json`"): its yearly
   `anomaly`, in °C against the 1991–2020 mean.
-- Stripes run from the first to the last year with an anomaly, one per year, all equally
-  wide.
-- A year in between without a value (it fails the
+- Stripes run from the first year with an anomaly to the last year of the series, one per
+  year, all equally wide.
+- A year after the first without a value (it fails the
   [coverage rule](methodology.md#when-a-country-year-is-shown)) is a gap: the grey hatch
   the map uses for "no data". Nothing is interpolated.
 - A country gets stripes when it has a shown mean temperature series with anomalies. A
@@ -38,7 +38,7 @@ One scale for every country, so two pictures can be compared:
   straight blend between steps. Its ends and middle are the colours of the map's
   temperature scale (`STRIPE_RAMP` in `src/lib/map/colour.ts`).
 - It reaches 2 °C each side (`STRIPE_SPREAD`), tighter than the map's 3 °C: a country's
-  yearly mean seldom goes further (about one station country-year in twenty in the data of
+  yearly mean seldom goes further (about one station country-year in fifteen in the data of
   2026-12-02), and at 3 °C most stripes would be pale. A year further out takes the end
   colour. So a year can be a deeper shade in the stripes than on the map.
 - The light page's colours in both themes: a stripes image is one file.
@@ -55,19 +55,20 @@ The build draws both files from the same model and colours:
   baseline, source and credit in its `<title>` and `<desc>`.
 - `/stripes/<code>.png`: the same picture as a PNG, written by a small encoder over
   Node's `zlib` (no image library, same bytes on every machine), with the same words in
-  `tEXt` chunks.
+  `iTXt` chunks.
 
 Neither holds lettering: stripes are shown without any, and the words travel on the page,
 in the snippet and in the file's metadata. The paths carry no data version, so an embedded
 image keeps working and follows each new release; they are cached for at most a day
-(`web/deploy/_headers`).
+(`web/deploy/_headers`). A snippet already pasted elsewhere keeps its words, so it names
+no year; a note on commercial use in it is the one of the day it was copied.
 
 ## On the page
 
 Below the mean temperature headline: the picture; beneath it the years, the baseline, the
 source and the gaps with their reason; a colour key; the two downloads; and a snippet of
-HTML to embed the PNG, linking back to the country page and crediting Climate Diary and
-Ed Hawkins. The snippet needs no script (one click selects it). Where the series' file is
+HTML to embed the PNG, linking back to the country page and crediting the data source,
+Climate Diary and Ed Hawkins. The snippet needs no script (one click selects it). Where the series' file is
 not free for commercial use ([published outputs](published-outputs.md), "Licences"), the
 page and the file metadata say so and link the data page.
 

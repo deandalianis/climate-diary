@@ -19,7 +19,8 @@ The map's WebGL is drawn in software (SwiftShader), the same everywhere.
 
 The journeys: the home page's coloured map; changing the measurement and the year and the
 address following; a shared address opening the same view; from the map to a country page
-and back; a country with no data, on the map and on its page; the 404 page. A test also
+and back; a country with no data, on the map and on its page; the 404 page; Find a country
+in the header, with the keyboard, by a press, on a phone and without scripts. A test also
 fails on any script or console error in the browser.
 
 ## Writing them

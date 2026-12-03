@@ -99,3 +99,9 @@ export const FIND_COUNTRY_EVENT = "climate-diary:find-country";
 
 /** The event's detail: the country or region chosen. */
 export type FindCountryDetail = Place;
+
+declare global {
+  interface DocumentEventMap {
+    "climate-diary:find-country": CustomEvent<FindCountryDetail>;
+  }
+}

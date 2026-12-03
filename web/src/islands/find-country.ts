@@ -115,6 +115,8 @@ export function mountFinder(root: HTMLElement): void {
     const back = from?.isConnected ? from : overlaid ? opener : null;
     reset();
     back?.focus();
+    // A place no longer shown takes no focus: on a narrow window the opener takes it.
+    if (overlaid && document.activeElement !== back) opener.focus();
     // Nowhere to go back to (the opener takes no focus on a wide window): let go.
     const held = document.activeElement;
     if (held === input || held === close) (held as HTMLElement).blur();
@@ -143,12 +145,13 @@ export function mountFinder(root: HTMLElement): void {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const step = event.key === "ArrowDown" ? 1 : -1;
-      if (popup.hidden) {
+      if (event.altKey) {
+        // Alt+Down opens the list without moving into it; Alt+Up closes it.
+        if (step === 1 && popup.hidden) show(false);
+        else if (step === -1) hide();
+      } else if (popup.hidden) {
         show(false);
-        // Alt opens the list without moving into it.
-        if (!event.altKey) mark(stepOption(-1, step, found.length));
-      } else if (event.altKey && step === -1) {
-        hide();
+        mark(stepOption(-1, step, found.length));
       } else {
         mark(stepOption(active, step, found.length));
       }

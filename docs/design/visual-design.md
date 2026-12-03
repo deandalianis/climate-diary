@@ -154,6 +154,30 @@ slider itself tells the story. What it shows, in order of preference:
 Years without a value are the "no records" tone. The marker shows the year shown on
 the map; dragging anywhere on the track moves it.
 
+As built (CLIMATEDIARY-90):
+
+- Each year takes the colour the map gives the same number: the night ramp of the
+  chosen view, and the map's plain ERA5 tone where an ERA5 country has no value (the
+  value view). A year without records shows the legend's hatch through the track.
+- A stripe is centred where the thumb stands for its year and reaches halfway to its
+  neighbours. The stripes sit under the range input, which keeps its keyboard use and
+  `aria-valuetext`; they and their caption are hidden from screen readers.
+- The track follows the country the map names: the hovered or tapped one, else the one
+  selected with the keyboard, else the linked one. A country with no records for the
+  measurement is all hatch rather than the world. A linked country is named from the
+  first paint, before the map has loaded.
+- So that a mouse can reach the slider with a country's stripes, a new country counts
+  once the pointer has rested on it for 0.15 s, the sea or space only after 0.6 s, and
+  nothing changes the track while the pointer or focus is on the timeline. A map file
+  that fails to load leaves the plain track, not "no records".
+- The world's series counts only where it has a number in the field the map colours:
+  the world's mean of the other measurements has anomalies only, and the map shows no
+  ERA5 values, so the value view shows the plain track. The page embeds the world's
+  arrays at build time.
+- A small caption names what the stripes are: the country, or "The world's land". It
+  sits at the track's top left, or at its top right while the marker is in the left
+  half.
+
 ### The country card on the map
 
 As "Desktop" says; on a phone it sits in the sheet. Its button is a link to

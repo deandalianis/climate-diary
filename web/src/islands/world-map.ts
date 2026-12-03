@@ -92,6 +92,11 @@ export interface WorldMapOptions {
   padding?: () => { bottom: number };
   /** Called once when the visitor first touches the map. */
   onInteraction?: () => void;
+  /**
+   * Called with the country the map names whenever it changes: the hovered or tapped one,
+   * else the one selected with the keyboard, else the linked one, else null.
+   */
+  onCountry?: (code: string | null) => void;
 }
 
 export interface WorldMap {
@@ -418,6 +423,14 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   // The country a country page linked with (`country` in the URL), kept outlined.
   let pointed: string | null = null;
   let request = 0;
+  // The country last told to onCountry; undefined before the first.
+  let told: string | null | undefined;
+  const tell = () => {
+    const named = hovered ?? selected ?? pointed;
+    if (named === told) return;
+    told = named;
+    options.onCountry?.(named);
+  };
 
   const info = (): MeasurementInfo | undefined =>
     state ? options.measurements[state.measurement] : undefined;
@@ -534,6 +547,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     if (hovered) setState(hovered, { hover: false });
     hovered = code;
     setState(code, { hover: true });
+    tell();
   };
   const hideCard = () => {
     if (hovered) setState(hovered, { hover: false });
@@ -541,6 +555,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     tapped = null;
     card.box.hidden = true;
     map.getCanvas().style.cursor = "";
+    tell();
   };
   map.on("mousemove", "no-data", (event: MapLayerMouseEvent) => {
     if (touching) return;
@@ -613,11 +628,13 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     }
     const text = selected ? describe(selected) : "No country at the centre of the map.";
     if (live.textContent !== text) live.textContent = text;
+    tell();
   };
   const unselect = () => {
     if (selected) setState(selected, { selected: false });
     selected = null;
     if (!hovered) card.box.hidden = true;
+    tell();
   };
   canvas.addEventListener("focus", () => {
     if (canvas.matches(":focus-visible")) select();
@@ -696,6 +713,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
         if (pointed) setState(pointed, { pointed: true });
         if (pointed && arrived) flyTo(pointed);
       }
+      tell();
       applyYear();
     },
     setProjection(next) {

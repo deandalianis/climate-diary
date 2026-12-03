@@ -13,6 +13,7 @@ import type { MeasurementInfo } from "../lib/map/describe";
 import { legendFor } from "../lib/map/legend";
 import { pickerGroups, unmapped } from "../lib/map/picker";
 import { yearCounts, yearSentence, type YearCounts } from "../lib/map/sentence";
+import type { TrackSeries } from "../lib/map/timeline";
 import { COUNTRIES_PATH, DATA_PATH, PRIVACY_PATH, countryPath, releaseUrl } from "../lib/paths";
 import { GA_MEASUREMENT_ID } from "../lib/settings";
 import { rangeChoices } from "../lib/map-state";
@@ -21,6 +22,7 @@ import { homeMeta, siteUrl } from "../lib/seo";
 const data = dataSet();
 const measurements = data.measurements();
 const options = mapStateOptions(data);
+const worldSeries = data.series("WLD");
 const escape = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // What the map island needs, all read from the set (docs/design/world-map.md).
@@ -52,6 +54,26 @@ const mapData = {
     Object.entries(data.countries()).map(([code, entry]) => [code, entry.name]),
   ),
   boundaries: BOUNDARIES_URL,
+  // The world's series of each mapped measurement, for the timeline's stripes when no
+  // country is named (visual-design.md, "The timeline").
+  world: Object.fromEntries(
+    Object.keys(options.spans).flatMap((id): [string, TrackSeries][] => {
+      const entry = worldSeries?.measurements[id];
+      return entry
+        ? [
+            [
+              id,
+              {
+                source: entry.source,
+                first_year: entry.first_year,
+                anomaly: entry.anomaly,
+                value: entry.value,
+              },
+            ],
+          ]
+        : [];
+    }),
+  ),
   // Each source's credit as the manifest words it, and the way to the full list; the
   // boundary file adds its own (visual-design.md, "Header, footer and the other pages").
   credits: [
@@ -289,6 +311,8 @@ const sample = isSample(data.manifest);
         </svg>
       </button>
       <div class="track" data-track>
+        <div class="stripes" aria-hidden="true" data-stripes></div>
+        <span class="track-name" aria-hidden="true" data-track-name></span>
         <label for="map-year" class="visually-hidden">
           Year
         </label>
@@ -380,6 +404,12 @@ const sample = isSample(data.manifest);
   import { yearSentence, type YearCounts } from "../lib/map/sentence";
   import { COUNTRIES_PATH } from "../lib/paths";
   import { nextPlayState, PLAY_STEP_MS, playStart, stepYear } from "../lib/map/playback";
+  import {
+    stripeColours,
+    stripeGradient,
+    trackSeries,
+    type TrackSeries,
+  } from "../lib/map/timeline";
   import type { MeasurementInfo } from "../lib/map/describe";
   import type { FeatureCollection } from "geojson";
   import type { WorldMap } from "../islands/world-map";
@@ -390,6 +420,7 @@ const sample = isSample(data.manifest);
     countryNames: Record<string, string>;
     boundaries: string;
     credits: string[];
+    world: Record<string, TrackSeries>;
   }
 
   const form = document.querySelector<HTMLFormElement>("[data-map-controls]");
@@ -414,6 +445,9 @@ const sample = isSample(data.manifest);
     const bigYear = one<HTMLElement>("[data-big-year]");
     const yearName = one<HTMLElement>("[data-year-name]");
     const decades = one<HTMLElement>("[data-decades]");
+    const track = one<HTMLElement>("[data-track]");
+    const stripes = one<HTMLElement>("[data-stripes]");
+    const trackName = one<HTMLElement>("[data-track-name]");
     const summary = one<HTMLElement>("[data-map-summary]");
     const status = one<HTMLElement>("[data-map-status]");
     const retry = one<HTMLButtonElement>("[data-map-retry]");
@@ -451,6 +485,8 @@ const sample = isSample(data.manifest);
     legendHatch?.style.setProperty("--hatch-line", night.hatchLine);
     legendDots?.style.setProperty("--dot", night.dot);
     legendDots?.style.setProperty("--dot-ring", night.dotRing);
+    stripes?.style.setProperty("--hatch-base", night.hatchBase);
+    stripes?.style.setProperty("--hatch-line", night.hatchLine);
     const showLegend = (info: MeasurementInfo): void => {
       const scale = scaleFor(state.measurement, info.anomaly_unit, state.view ?? "anomaly");
       const { title, ticks, reanalysis } = legendFor(scale, info);
@@ -472,6 +508,8 @@ const sample = isSample(data.manifest);
     let ticked = "";
     const showTimeline = (): void => {
       yearOut.style.setProperty("--at", at(state.year));
+      // The caption keeps to the half of the track the marker is not on.
+      track?.toggleAttribute("data-name-end", Number(at(state.year)) < 0.5);
       if (!decades) return;
       // As many labels as fit, about one per 3.5 rem of track, on round years.
       const room = Math.max(2, Math.floor(decades.clientWidth / 56));
@@ -489,6 +527,89 @@ const sample = isSample(data.manifest);
       }
       decades.replaceChildren(...ticks);
     };
+
+    // The track's stripes (visual-design.md, "The timeline"): the named country's years, else
+    // the world's, else the plain track, each year in the map's colour. The country's come
+    // from its map file, which the map has already fetched. A linked country is named from
+    // the start, before the map is there.
+    let named: string | null = state.country ?? null;
+    let striped = "";
+    let stripeRequest = 0;
+    const showStripes = async (): Promise<void> => {
+      const shown = state;
+      const info = mapData.measurements[shown.measurement];
+      const key = [shown.measurement, shown.view, shown.from, shown.to, named].join("|");
+      if (!track || !stripes || !info || key === striped) return;
+      striped = key;
+      const ticket = ++stripeRequest;
+      const scale = scaleFor(shown.measurement, info.anomaly_unit, shown.view ?? "anomaly");
+      let file = null;
+      if (named) {
+        try {
+          file = (await loadMeasurementFiles(mapData.dataVersion, shown.measurement)).map;
+        } catch {
+          // The map says so. The track is plain meanwhile, not "no records", and is drawn
+          // again on the next change or Retry.
+          if (ticket !== stripeRequest) return;
+          striped = "";
+          track.removeAttribute("data-striped");
+          if (trackName) trackName.textContent = "";
+          return;
+        }
+        if (ticket !== stripeRequest) return;
+      }
+      const choice = trackSeries(named, file, mapData.world[shown.measurement], scale.field);
+      track.toggleAttribute("data-striped", choice !== null);
+      stripes.style.setProperty(
+        "--stripes",
+        choice ? stripeGradient(stripeColours(choice.series, scale, shown.from, shown.to)) : "none",
+      );
+      if (trackName)
+        trackName.textContent = !choice
+          ? ""
+          : choice.kind === "world"
+            ? "The world's land"
+            : (mapData.countryNames[choice.code] ?? choice.code);
+    };
+
+    // The track follows the country the map names, so a mouse on its way down to the
+    // timeline must not drop it: a new name counts once it has stayed a moment (the pointer
+    // rests on that country), none only after longer, and while the pointer or focus is on
+    // the timeline the track keeps what it shows.
+    const NAME_MS = 150;
+    const CLEAR_MS = 600;
+    let fromMap = named;
+    let pointerOn = false;
+    let focusOn = false;
+    let naming: ReturnType<typeof setTimeout> | undefined;
+    const follow = (): void => {
+      clearTimeout(naming);
+      if (pointerOn || focusOn || fromMap === named) return;
+      naming = setTimeout(
+        () => {
+          named = fromMap;
+          void showStripes();
+        },
+        fromMap === null ? CLEAR_MS : NAME_MS,
+      );
+    };
+    const timeline = track?.closest<HTMLElement>(".timeline");
+    timeline?.addEventListener("pointerenter", () => {
+      pointerOn = true;
+      clearTimeout(naming);
+    });
+    timeline?.addEventListener("pointerleave", () => {
+      pointerOn = false;
+      follow();
+    });
+    timeline?.addEventListener("focusin", () => {
+      focusOn = true;
+      clearTimeout(naming);
+    });
+    timeline?.addEventListener("focusout", (event) => {
+      focusOn = timeline.contains(event.relatedTarget as Node | null);
+      follow();
+    });
 
     // Another measurement loading, or failing to: the message covers the map, so its old
     // colours are never read under the new legend, and the covered map takes no keys.
@@ -555,6 +676,7 @@ const sample = isSample(data.manifest);
       errorBox?.focus();
       message(`Loading ${nameOf(state.measurement)}…`, false);
       draw();
+      void showStripes();
     });
 
     // The two lists of the range offer only years that keep "from" before "to".
@@ -599,6 +721,7 @@ const sample = isSample(data.manifest);
         sentence.textContent = words;
       }
       showTimeline();
+      void showStripes();
       enable(back, state.year > state.from);
       enable(forward, state.year < state.to);
       enable(play, state.from < state.to);
@@ -800,6 +923,11 @@ const sample = isSample(data.manifest);
         },
         // The sheet makes way for the map once the visitor moves it.
         onInteraction: () => openSheet(false),
+        // The track shows the stripes of the country the map names.
+        onCountry: (code) => {
+          fromMap = code;
+          follow();
+        },
       });
       await mounted.show(state);
       return mounted;
@@ -1498,8 +1626,8 @@ const sample = isSample(data.manifest);
     border-radius: var(--radius);
   }
 
-  /* The track: a plain bar with ticks at the decades (the stripes come with
-     CLIMATEDIARY-90), a white marker for the thumb and the year above it. */
+  /* The track: stripes of the named country or the world over the "no records" hatch, or a
+     plain bar; ticks at the decades, a white marker for the thumb and the year above it. */
   .track {
     position: relative;
     flex: 1;
@@ -1507,7 +1635,43 @@ const sample = isSample(data.manifest);
     padding: 1.25rem 0 1.1rem;
   }
 
+  .stripes {
+    display: none;
+    position: absolute;
+    inset: 1.25rem 0 auto;
+    height: 1.875rem;
+    border-radius: var(--radius-track);
+    background:
+      var(--stripes, none),
+      repeating-linear-gradient(135deg, var(--hatch-base) 0 3px, var(--hatch-line) 3px 4.25px);
+    pointer-events: none;
+  }
+
+  .track[data-striped] .stripes {
+    display: block;
+  }
+
+  .track-name {
+    position: absolute;
+    top: 0;
+    left: 0;
+    max-width: 40%;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: var(--type-label);
+    line-height: 1.1rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    pointer-events: none;
+  }
+
+  .track[data-name-end] .track-name {
+    left: auto;
+    right: 0;
+  }
+
   .track input {
+    position: relative;
     display: block;
     width: 100%;
     height: 1.875rem;
@@ -1527,6 +1691,14 @@ const sample = isSample(data.manifest);
     height: 1.875rem;
     border-radius: var(--radius-track);
     background: color-mix(in srgb, var(--muted) 28%, transparent);
+  }
+
+  .track[data-striped] input::-webkit-slider-runnable-track {
+    background: transparent;
+  }
+
+  .track[data-striped] input::-moz-range-track {
+    background: transparent;
   }
 
   .track input::-webkit-slider-thumb {

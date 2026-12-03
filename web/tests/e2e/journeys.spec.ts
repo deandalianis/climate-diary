@@ -38,6 +38,27 @@ test("the home page shows a coloured map", async ({ page, hasTouch }) => {
   );
 });
 
+test("the timeline shows the stripes of the country the map names", async ({ page, hasTouch }) => {
+  await openMap(page);
+  const track = page.locator("[data-track]");
+  const name = page.locator("[data-track-name]");
+  // The sample has no world series of mean temperature: the plain track.
+  await expect(track).not.toHaveAttribute("data-striped");
+  await pointAt(page, KENYA, hasTouch);
+  await expect(track).toHaveAttribute("data-striped");
+  await expect(name).toHaveText("Kenya");
+  // The stripes are for the eye; the slider still says its year.
+  await expect(page.locator("[data-stripes]")).toHaveAttribute("aria-hidden", "true");
+  await expect(page.getByRole("slider", { name: "Year" })).toHaveAttribute(
+    "aria-valuetext",
+    "2025, Mean temperature",
+  );
+  // Out on the Atlantic, west of Africa, no country is named.
+  await pointAt(page, { lon: -15, lat: 0 }, hasTouch);
+  await expect(track).not.toHaveAttribute("data-striped");
+  await expect(name).toHaveText("");
+});
+
 test("the map fills the window, and the Globe/Flat switch is kept in the address", async ({
   page,
 }) => {

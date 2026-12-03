@@ -5,6 +5,27 @@ the year range, loading errors and the tooltip of the [world map](world-map.md).
 of the 2023 site are checked by tests so they cannot come back (the
 [review](../research/2026-12-03-codebase-review.md)): F5, F6, F8, F9, F17 and F18.
 
+## Layout
+
+Since CLIMATEDIARY-89 the controls float over the full-page map
+([visual design](visual-design.md), "Home: the map is the page"); what they do is unchanged.
+
+- **From 1024 px**: the panel at the top left (the picker, the view switch, the year's
+  sentence, the way to the Countries page, "Measurements without a map" and a line with
+  the data version, Sources and licences, Privacy and Cookie settings); zoom and the
+  Globe/Flat switch at the top right; the year in large type at the bottom left; the legend
+  at the bottom right; the timeline along the bottom.
+- **Below 1024 px**: a bottom sheet. Closed (about 108 px) it shows the play button and the
+  timeline; open, the panel's contents under them. Its handle opens and closes it with a
+  tap, the keyboard (a button with `aria-expanded`) or a drag of 24 px or more. The first
+  touch of the map closes it. The legend is a thin bar just above it (its title and the
+  swatches stay for screen readers), the year in large type sits under the header, and
+  the zoom buttons give way to pinching (the Globe/Flat switch stays).
+- Panels are glass (`--glass` with a 14 px blur, solid `--surface` without
+  `backdrop-filter` or under `prefers-reduced-transparency`) in the theme's colours, over
+  the map, which is always night. Their text, muted text and links keep 4.5:1 over every
+  colour the night map can show, in both themes (a test reads the tokens).
+
 ## Picker
 
 - It lists **every measurement the manifest publishes** (F9: 5 of 14 could be picked in
@@ -13,8 +34,10 @@ of the 2023 site are checked by tests so they cannot come back (the
 - A measurement without a map (CO2 and sea ice are series of the world and the polar
   regions; snow stays on station pages) is listed as "(no map)" and cannot be picked.
   Under the map, "Measurements without a map" links each to the pages that show it.
-- **View.** "Difference from 1991–2020" (the default; for precipitation "Share of the
-  1991–2020 normal") or "Value". Both are offered for every measurement whose map file
+- It is the native list, drawn as a button that shows the chosen name; the list itself is
+  the browser's, grouped as above.
+- **View.** A two-part switch of two radio buttons: "Difference from 1991–2020" (the
+  default; for precipitation "Share of the 1991–2020 normal") or "Value". Both are offered for every measurement whose map file
   holds anomalies and values, which the [methodology](methodology.md) publishes for every
   mapped one; one without anomalies has the value view only. The URL keeps `view=value`.
 
@@ -52,7 +75,7 @@ numbers; values beyond an end take the end colour, and the legend marks such an 
 
 ## Legend
 
-Under the map: what is coloured and its unit (the measurement's own, F8), the colour bar
+Over the map's bottom right corner (a bar above the sheet on a phone): what is coloured and its unit (the measurement's own, F8), the colour bar
 with every stop of the ramp and the labels of its ends and middle, and the hatched swatch
 "No records for this year". Zero is a value: it has a
 colour of the scale, never the hatch (F5, tested against MapLibre's expression engine).
@@ -61,15 +84,35 @@ Where the map holds an ERA5 country, a dotted swatch explains its dots
 
 ## Year range
 
+The timeline: the play button, the slider drawn as a 30 px track with labels at round
+years (as many as fit) and a white marker with the year above it; the year's slider
+carries `aria-valuetext` with the measurement, and the large year is hidden from screen
+readers. The menu at the track's end (a popover) holds the step back and step forward
+buttons and the range. CLIMATEDIARY-90 draws stripes on the track.
+
 "From" and "to" are lists of years: "from" offers none after "to", and "to" none before
 "from", so the range cannot be set backwards (F18). A link with a reversed range is still
 put in order. Years stay plain integers (F6, `lib/years.ts`).
 
-## Tooltip
+## Year sentence
+
+The panel says how the year compares, such as "2025: 208 of 215 countries with data were
+warmer than their 1991–2020 normal." (`lib/map/sentence.ts`). The build counts, for each
+mapped measurement and year, the countries of the map file with an anomaly and those
+above the normal (over 0, or over 100 for a share of the normal), and the page only words
+the year's pair. "Warmer", "colder" or "wetter" follows the measurement's palette (more
+frost days is colder). ERA5 countries count, as the map colours them, hence "with data"
+rather than "with records". A measurement without anomalies, or a year without any, has
+no sentence.
+
+## Country card
 
 Hovering a country, tapping it, or selecting it with the keyboard at the centre of the
-map, shows its name, the year, value and anomaly with units, and the stations and grid
-boxes behind the year, as the methodology asks. An ERA5 country has no stations; its
+map, shows its card (CLIMATEDIARY-89, replacing the plain tooltip): its name, the
+measurement and year, the anomaly in large type, the tooltip's words below, and a link
+"Open <country>'s diary" to its page. The tooltip's words give its name, the year, value
+and anomaly with units, and the stations and grid boxes behind the year, as the
+methodology asks. An ERA5 country has no stations; its
 tooltip names the source instead ([world map](world-map.md), "Drawing"). The map files
 hold no counts, so the build writes `/files/<version>/support/<measurement>.json` from the
 series files: `first_year` and `countries`, each with `stations` and `boxes` for the map
@@ -106,3 +149,5 @@ stateDiagram-v2
   site build writes, leaving the data contract unchanged.
 - 2026-12-03, CLIMATEDIARY-86: multi-stop ramps, night ramps on a dark page and a quiet
   "no records" hatch, of the [night globe design](visual-design.md).
+- 2026-12-03, CLIMATEDIARY-89: the controls float over the full-page map, with a bottom
+  sheet below 1024 px, the year's sentence counted at build time and the country card.

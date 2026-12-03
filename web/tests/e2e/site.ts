@@ -27,12 +27,15 @@ export const test = base.extend<{ missing: string; noErrors: void }>({
 /** Places well inside a country, as longitude and latitude. */
 export const KENYA = { lon: 37.9, lat: 0.5 };
 export const ICELAND = { lon: -18.5, lat: 64.9 };
-/** Brazil is not in the sample set. */
-export const BRAZIL = { lon: -53, lat: -10 };
+/** Egypt is not in the sample set; it lies near the middle of the globe's first view. */
+export const EGYPT = { lon: 29, lat: 26.5 };
 
 export const mapFrame = (page: Page): Locator => page.locator("[data-map-frame]");
 export const mapCanvas = (page: Page): Locator => page.locator("[data-map-canvas]");
+/** The country card, shown on hover, focus or tap. */
 export const tooltip = (page: Page): Locator => page.locator("[data-map-tooltip]");
+/** The card's words, the same as the tooltip's were. */
+export const tooltipText = (page: Page): Locator => page.locator("[data-card-text]");
 
 export async function mapReady(page: Page): Promise<void> {
   await expect(mapFrame(page)).toHaveAttribute("data-ready", "", { timeout: 30_000 });
@@ -43,21 +46,41 @@ export async function openMap(page: Page, path = "/"): Promise<void> {
   await mapReady(page);
 }
 
-/** Web Mercator's northing of a latitude. */
-const northing = (lat: number): number => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
-
 /**
- * Where a place is on the map before it is moved: the world from 58° S to 84° N fills the
- * map's element (docs/design/world-map.md).
+ * Where a place is on the map, from the map itself: the page puts the map's own
+ * projection on its frame for such checks (the globe does not turn in these tests, as
+ * they ask for reduced motion).
  */
 async function position(page: Page, place: { lon: number; lat: number }) {
-  const box = await mapCanvas(page).boundingBox();
-  if (!box) throw new Error("The map has no box");
-  const top = northing(84);
-  return {
-    x: ((place.lon + 180) / 360) * box.width,
-    y: ((top - northing(place.lat)) / (top - northing(-58))) * box.height,
-  };
+  const at = await mapFrame(page).evaluate(
+    (frame, { lon, lat }) =>
+      (
+        frame as HTMLElement & { project(lng: number, lat: number): { x: number; y: number } }
+      ).project(lon, lat),
+    place,
+  );
+  if (!at) throw new Error(`${place.lon}, ${place.lat} is not on the map`);
+  return at;
+}
+
+/** Everything that floats over the map, hidden while its colours are read. */
+const OVERLAYS =
+  ".site-header, .sample-banner, .big-year, .zoom, .legend, .controls, [data-map-tooltip], .maplibregl-control-container { visibility: hidden !important; }";
+
+/**
+ * Opens the controls: on a phone the measurement and the view are in the bottom sheet, which
+ * starts closed.
+ */
+export async function openControls(page: Page): Promise<void> {
+  const handle = page.locator("[data-sheet-handle]");
+  if ((await handle.isVisible()) && (await handle.getAttribute("aria-expanded")) !== "true")
+    await handle.click();
+}
+
+/** Opens the timeline's menu, which holds the step buttons and the year range. */
+export async function openYearMenu(page: Page): Promise<void> {
+  if (!(await page.locator("#year-menu").isVisible()))
+    await page.getByRole("button", { name: "Years: step and range" }).click();
 }
 
 /** Hovers over a place with the mouse, or taps it on a touch screen. */
@@ -87,7 +110,7 @@ export async function openFromMap(
     const map = page.url();
     await mapCanvas(page).tap({ position: at });
     await expect(tooltip(page)).toBeVisible();
-    await expect(tooltip(page)).toContainText(`${name},`);
+    await expect(tooltipText(page)).toContainText(`${name},`);
     expect(page.url()).toBe(map);
     await mapCanvas(page).tap({ position: at });
   } else {
@@ -103,7 +126,7 @@ async function colourAt(
   size: number,
 ): Promise<number[]> {
   const at = await position(page, place);
-  const image = await mapCanvas(page).screenshot({ scale: "css" });
+  const image = await mapCanvas(page).screenshot({ scale: "css", style: OVERLAYS });
   return page.evaluate(
     async ({ base64, x, y, size }) => {
       const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
@@ -132,9 +155,9 @@ export async function chroma(page: Page, place: { lon: number; lat: number }): P
 /** Above this a place has a colour of a scale. */
 export const COLOURED = 30;
 
-/** The mean colour of a tile of the light page's "no records" hatch. */
+/** The mean colour of a tile of the "no records" hatch on the map, which is always night. */
 const HATCH_TONE = (() => {
-  const { hatchBase, hatchLine } = MAP_COLOURS.light;
+  const { hatchBase, hatchLine } = MAP_COLOURS.dark;
   const share = HATCH_TILE.line / (HATCH_TILE.size / Math.SQRT2);
   const channel = (colour: string, i: number) => parseInt(colour.slice(1 + 2 * i, 3 + 2 * i), 16);
   return [0, 1, 2].map((i) => channel(hatchBase, i) * (1 - share) + channel(hatchLine, i) * share);

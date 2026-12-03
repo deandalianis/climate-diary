@@ -31,7 +31,8 @@ flowchart LR
   only through `DATA_DIR=.data/release`. Nothing is downloaded by `npm run build` or
   `npm run dev` themselves, so tests and a fresh checkout need no network.
 - **Links to the release.** On every page built from a set that is not the sample, the
-  footer's data version links to the release, and the Data page links it, its
+  footer's data version (on the home page, which has no footer, the map panel's) links to
+  the release, and the Data page links it, its
   `manifest.json` and each Parquet table. A local pipeline run shows the same links,
   which lead nowhere until its version is released.
 - **The sample.** `scripts/sample-set.mjs` (`npm run sample`) writes `web/sample-data/`:
@@ -110,7 +111,10 @@ The look is the night globe's ([visual design](visual-design.md)); CLIMATEDIARY-
 in its tokens, font, header and footer.
 
 - **Shell.** `src/layouts/Base.astro`: a header, the page in `<main>`, and a footer. A
-  skip link leads to `<main>`; the current page is marked with `aria-current`.
+  skip link leads to `<main>`; the current page is marked with `aria-current`. The home
+  page (`home`) has no footer and does not scroll; its header floats over the map, always
+  night, with a shade instead of the bar ([visual design](visual-design.md), "Home: the
+  map is the page").
 - **Header.** A glass bar that sticks to the top, 64 px high from 1024 px and 56 px
   below. From 1024 px it holds the logo's mark and the site name, the navigation (Map,
   Countries, Methodology, Data, About; the current page in the text colour, the others

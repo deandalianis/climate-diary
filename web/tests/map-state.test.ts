@@ -135,3 +135,15 @@ describe("rangeChoices", () => {
     expect(Math.min(...choices.to)).toBe(1995);
   });
 });
+
+describe("the projection", () => {
+  it("is the globe unless the address asks for the flat map", () => {
+    expect(readMapState("", options)).not.toHaveProperty("projection");
+    expect(readMapState("?proj=globe", options)).not.toHaveProperty("projection");
+    expect(readMapState("?proj=round", options)).not.toHaveProperty("projection");
+    const flat = readMapState("?proj=flat", options);
+    expect(flat.projection).toBe("flat");
+    expect(writeMapState(flat, options)).toBe("?proj=flat");
+    expect(writeMapState(readMapState("?proj=globe", options), options)).toBe("");
+  });
+});

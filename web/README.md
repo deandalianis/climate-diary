@@ -47,8 +47,9 @@ The build checks every file against the manifest and the schemas and stops on a 
 
 ## Map
 
-The home page's map ([../docs/design/world-map.md](../docs/design/world-map.md)) loads
-after the first paint: MapLibre GL JS in a chunk of its own, the boundary file in
+The home page is the map ([../docs/design/world-map.md](../docs/design/world-map.md)): a
+night globe filling the window, with the controls floating over it and a bottom sheet on a
+phone. It loads after the first paint: MapLibre GL JS in a chunk of its own, the boundary file in
 `public/boundaries/` and the set's map file of the chosen measurement. The boundary file
 is committed; `npm run boundaries` rewrites it from `../pipeline/data/out/boundaries.geojson`
 (or a path given after `--`) when the pipeline's boundaries change.

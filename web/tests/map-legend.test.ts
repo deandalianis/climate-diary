@@ -67,5 +67,8 @@ describe("rampGradient", () => {
     }
     expect(rampGradient("warmer").match(/light-dark/g)).toHaveLength(11);
     expect(rampGradient("sequential").match(/light-dark/g)).toHaveLength(5);
+    expect(rampGradient("warmer", "night")).toBe(
+      `linear-gradient(90deg, ${PALETTES.warmer.dark.join(", ")})`,
+    );
   });
 });

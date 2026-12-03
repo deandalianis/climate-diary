@@ -125,6 +125,7 @@ export const MAP_COLOURS = {
   light: {
     sea: "#ccd9e3",
     border: "#ccd9e3",
+    graticule: "rgb(60 80 100 / 0.1)",
     outline: "#1b2129",
     hatchBase: "#ebe6da",
     hatchLine: "#d4ccbb",
@@ -135,6 +136,7 @@ export const MAP_COLOURS = {
   dark: {
     sea: "#0b141e",
     border: "#0b141e",
+    graticule: "rgb(140 170 200 / 0.08)",
     outline: "#ffffff",
     hatchBase: "#161e27",
     hatchLine: "#222c37",

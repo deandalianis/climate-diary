@@ -29,9 +29,22 @@ type Props = PageText & {
   /** The page's own preview image, where it has one. */
   image?: PreviewImage;
   structuredData?: JsonLd[];
+  /**
+   * The home page, where the map is the page (visual-design.md, "Home: the map is the
+   * page"): the header floats over it at night, and there is no footer, as the map's
+   * attribution carries the credits.
+   */
+  home?: boolean;
 };
 
-const { title, description, notFound = false, image, structuredData = [] } = Astro.props;
+const {
+  title,
+  description,
+  notFound = false,
+  image,
+  structuredData = [],
+  home = false,
+} = Astro.props;
 const { manifest } = dataSet();
 const sample = isSample(manifest);
 const pathname = Astro.url.pathname;
@@ -69,11 +82,11 @@ const credits = [...new Set(manifest.sources.map((source) => source.credit))];
       }
     </script>
   </head>
-  <body>
+  <body class:list={[{ home }]}>
     <a class="skip" href="#main">
       Skip to content
     </a>
-    <header class="site-header glass">
+    <header class:list={["site-header", home ? "night" : "glass"]}>
       <div class="bar">
         <a class="brand" href="/">
           <Fragment
@@ -176,49 +189,79 @@ const credits = [...new Set(manifest.sources.map((source) => source.credit))];
       </main>
     )}
 
-    <footer class="site-footer">
-      <div class="bar">
-        <ul class="footer-links">
-          <li>
-            Data version{" "}
-            {sample ? (
-              <span>{manifest.data_version}</span>
-            ) : (
-              <a href={releaseUrl(manifest.data_version)}>{manifest.data_version}</a>
-            )}
-            , last refreshed{" "}
-            <time datetime={manifest.generated_at}>{utcDay(manifest.generated_at)}</time> (UTC)
-          </li>
-          <li>
-            <a href={DATA_PATH}>Sources, licences and downloads</a>
-          </li>
-          <li>
-            Code under the MIT licence, on <a href={REPOSITORY}>GitHub</a>
-          </li>
-          <li>
-            <a href={PRIVACY_PATH}>Privacy and cookies</a>
-          </li>
-          {GA_MEASUREMENT_ID && (
-            <li class="needs-js">
-              <button type="button" class="link-button" data-consent-settings>
-                Cookie settings
-              </button>
+    {!home && (
+      <footer class="site-footer">
+        <div class="bar">
+          <ul class="footer-links">
+            <li>
+              Data version{" "}
+              {sample ? (
+                <span>{manifest.data_version}</span>
+              ) : (
+                <a href={releaseUrl(manifest.data_version)}>{manifest.data_version}</a>
+              )}
+              , last refreshed{" "}
+              <time datetime={manifest.generated_at}>{utcDay(manifest.generated_at)}</time> (UTC)
             </li>
-          )}
-        </ul>
-        <h2 class="visually-hidden">Credits</h2>
-        <ul class="credits">
-          {credits.map((credit) => (
-            <li>{credit}</li>
-          ))}
-        </ul>
-      </div>
-    </footer>
+            <li>
+              <a href={DATA_PATH}>Sources, licences and downloads</a>
+            </li>
+            <li>
+              Code under the MIT licence, on <a href={REPOSITORY}>GitHub</a>
+            </li>
+            <li>
+              <a href={PRIVACY_PATH}>Privacy and cookies</a>
+            </li>
+            {GA_MEASUREMENT_ID && (
+              <li class="needs-js">
+                <button type="button" class="link-button" data-consent-settings>
+                  Cookie settings
+                </button>
+              </li>
+            )}
+          </ul>
+          <h2 class="visually-hidden">Credits</h2>
+          <ul class="credits">
+            {credits.map((credit) => (
+              <li>{credit}</li>
+            ))}
+          </ul>
+        </div>
+      </footer>
+    )}
     {GA_MEASUREMENT_ID && <Analytics measurementId={GA_MEASUREMENT_ID} />}
   </body>
 </html>
 
 <style>
+  /* Home: the header floats over the night map, with a shade at the top of the window
+     that keeps its links readable over the globe; the page itself does not scroll. */
+  :global(body.home) {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .home .site-header {
+    position: fixed;
+    inset: 0 0 auto;
+    border: 0;
+    background: linear-gradient(rgb(4 7 11 / 0.7), transparent);
+  }
+
+  .home .site-header .bar {
+    max-width: none;
+  }
+
+  .home .sample-banner {
+    position: fixed;
+    top: calc(var(--header) + var(--step-1));
+    left: 50%;
+    translate: -50% 0;
+    z-index: 4;
+    border-radius: 999px;
+    padding: var(--step-1) var(--step-4);
+  }
+
   .sample-banner {
     margin: 0;
     padding: 0.5rem 1.25rem;

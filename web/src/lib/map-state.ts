@@ -1,5 +1,6 @@
 // The map's view in the query string (docs/design/site-shell.md, "Map state in the URL"):
-// `m` (measurement), `view`, `year`, `from`/`to` (the time slider's range) and `country`. Pure functions,
+// `m` (measurement), `view`, `year`, `from`/`to` (the time slider's range), `country` and
+// `proj` (the flat map instead of the globe). Pure functions,
 // so the map item (CLIMATEDIARY-20) wires them to its controls and tests cover them here.
 import { codeFromSlug, countrySlug } from "./paths";
 import { clampYear, parseYear, yearsFrom } from "./years";
@@ -17,6 +18,9 @@ export interface MapStateOptions {
   defaultMeasurement: string;
 }
 
+/** How the world is drawn: a globe that turns flat as it zooms in, or the flat map. */
+export type Projection = "globe" | "flat";
+
 export interface MapState {
   measurement: string;
   year: number;
@@ -26,6 +30,8 @@ export interface MapState {
   view?: "value";
   /** The code of a country to point out (`GRC`), as a country page links to the map. */
   country?: string;
+  /** Set when the visitor chose the flat map; without it, the globe. */
+  projection?: "flat";
 }
 
 /** The state of a measurement with nothing in the URL: its last year, over all its years. */
@@ -61,7 +67,16 @@ export function readMapState(search: string | URLSearchParams, options: MapState
   const year = clampYear(yearIn("year", to), from, to);
   const country = codeFromSlug(params.get("country") ?? "");
   const view = params.get("view") === "value" ? "value" : undefined;
-  return { measurement, year, from, to, ...(view && { view }), ...(country && { country }) };
+  const projection = params.get("proj") === "flat" ? "flat" : undefined;
+  return {
+    measurement,
+    year,
+    from,
+    to,
+    ...(view && { view }),
+    ...(country && { country }),
+    ...(projection && { projection }),
+  };
 }
 
 /**
@@ -78,6 +93,7 @@ export function writeMapState(state: MapState, options: MapStateOptions): string
   if (state.from !== span.first) params.set("from", String(state.from));
   if (state.to !== span.last) params.set("to", String(state.to));
   if (state.country) params.set("country", countrySlug(state.country));
+  if (state.projection) params.set("proj", state.projection);
   const query = params.toString();
   return query ? `?${query}` : "";
 }

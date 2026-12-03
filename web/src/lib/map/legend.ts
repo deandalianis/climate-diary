@@ -47,10 +47,12 @@ export function legendFor(scale: ColourScale, info: MeasurementInfo): Legend {
 
 /**
  * The colour bar of a palette as a CSS gradient: the ramp's stops, evenly spaced as the
- * map's, in `light-dark()` pairs so the bar follows the theme.
+ * map's, in `light-dark()` pairs so the bar follows the theme, or the night ramp alone for
+ * the home page's map, which is always night.
  */
-export function rampGradient(palette: PaletteName): string {
+export function rampGradient(palette: PaletteName, scene: "theme" | "night" = "theme"): string {
   const { light, dark } = PALETTES[palette];
-  const stops = light.map((colour, i) => `light-dark(${colour}, ${dark[i]})`);
+  const stops =
+    scene === "night" ? dark : light.map((colour, i) => `light-dark(${colour}, ${dark[i]})`);
   return `linear-gradient(90deg, ${stops.join(", ")})`;
 }

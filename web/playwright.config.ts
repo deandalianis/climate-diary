@@ -29,6 +29,8 @@ export default defineConfig({
   use: {
     baseURL: url,
     trace: "retain-on-failure",
+    // The globe stays still, so a place is where the map last said it was.
+    reducedMotion: "reduce",
     // WebGL in software, the same on a developer's machine and in CI.
     launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
   },

@@ -12,7 +12,7 @@
   --bg: light-dark(#f8f6f1, #070b10);
   --surface: light-dark(#ffffff, #0e141c);
   --surface-2: light-dark(#efece4, #151d27);
-  --glass: light-dark(rgb(251 249 244 / 0.88), rgb(12 18 25 / 0.85));
+  --glass: light-dark(rgb(251 249 244 / 0.92), rgb(12 18 25 / 0.85));
   --line: light-dark(#dcd7cb, rgb(255 255 255 / 0.12));
   --border: var(--line);
   --text: light-dark(#1b2129, #eef2f6);

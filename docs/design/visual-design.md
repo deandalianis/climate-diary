@@ -179,7 +179,7 @@ the home page applies to the map scene whatever the theme.
 | `--bg` | `#f8f6f1` | `#070b10` | page |
 | `--space` | | `#04070b` → `#0d1826` | the home background, radial from the globe's centre |
 | `--surface` | `#ffffff` | `#0e141c` | cards on content pages |
-| `--glass` | `rgb(251 249 244 / 0.88)` | `rgb(12 18 25 / 0.85)` | floating panels, with `backdrop-filter: blur(14px)` |
+| `--glass` | `rgb(251 249 244 / 0.92)` | `rgb(12 18 25 / 0.85)` | floating panels, with `backdrop-filter: blur(14px)` |
 | `--line` | `#dcd7cb` | `rgb(255 255 255 / 0.12)` | borders, rules |
 | `--text` | `#1b2129` | `#eef2f6` | text, the logo's ink |
 | `--muted` | `#5a6470` | `#93a1b0` | secondary text |
@@ -190,7 +190,9 @@ the home page applies to the map scene whatever the theme.
 
 - **Glass must stay readable over the brightest map colour.** At 0.85 opacity the
   muted text keeps at least 4.5:1 over the warmest end of the scale (checked: about
-  5.3:1); lower opacity does not. Without `backdrop-filter`, and under
+  5.3:1); lower opacity does not. Day glass over the night map needs 0.92 (at 0.88 the
+  muted text falls to 4.45:1 over the sea); `tests/map-glass.test.ts` checks text, muted
+  text and links over every night map colour in both themes. Without `backdrop-filter`, and under
   `prefers-reduced-transparency`, glass is the solid surface colour.
 - The page keeps its CSP (`style-src 'self'`): no `style` attributes in the HTML.
   Colours that depend on data (legend bars, stripes) are SVG fills or set from script.
@@ -366,3 +368,10 @@ best run after these.
 - 2026-12-03, CLIMATEDIARY-83: direction A, the night globe, chosen by Dean from two, with
   the globe opening first and flat on zoom. The map is always night; the theme button
   changes the panels and the other pages.
+- 2026-12-03, CLIMATEDIARY-89, own choices in building the home page: the globe turns
+  flat between zoom 3 and 5; the header on the home page is always night (a shade over the
+  globe, as it floats over the night scene in both themes); on a phone the country card
+  sits under the header rather than in the sheet, so the second tap on the globe's middle
+  is not covered; the sentence says "countries with data", as ERA5 countries count; the
+  stripes on the card wait for CLIMATEDIARY-90 with the timeline's. Details in
+  [world map](world-map.md) and [map controls](map-controls.md).

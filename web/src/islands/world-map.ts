@@ -1,39 +1,69 @@
-// The world map (docs/design/world-map.md). Imported by the home page after its first
+// The world map (docs/design/world-map.md): a night globe that fills the home page
+// (docs/design/visual-design.md, "The globe"). Imported by the home page after its first
 // paint, so MapLibre and this file are chunks of their own, outside the page's script.
 import {
   AttributionControl,
   type ErrorEvent,
   type LngLat,
+  type LngLatLike,
   Map as MapLibreMap,
   type MapMouseEvent,
   setWorkerUrl,
   type MapLayerMouseEvent,
+  type ProjectionSpecification,
 } from "maplibre-gl";
 // MapLibre's styles come with the map, not in the page's head where they would hold up
 // its first paint (Astro moves imported CSS of any chunk there).
 import stylesUrl from "maplibre-gl/dist/maplibre-gl.css?url";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import type { FeatureCollection } from "geojson";
-import type { MapState } from "../lib/map-state";
+import type { Feature, FeatureCollection, Position } from "geojson";
+import type { MapState, Projection } from "../lib/map-state";
 import { HATCH_TILE, MAP_COLOURS, scaleFor, type ColourScale } from "../lib/map/colour";
-import { describeValue, type MeasurementInfo } from "../lib/map/describe";
+import { describeValue, formatAnomaly, type MeasurementInfo } from "../lib/map/describe";
 import { BOUNDARIES_CREDIT } from "../lib/map/boundaries";
 import { loadMeasurementFiles, type MeasurementFiles } from "../lib/map/files";
 import { countryState, fillColour, REANALYSIS_OPACITY, VALUE_OPACITY } from "../lib/map/paint";
 import { tooltipPosition } from "../lib/map/tooltip";
 import { countryPath } from "../lib/paths";
+import { valueIn } from "../lib/years";
 
 setWorkerUrl(workerUrl);
 
 const SOURCE = "countries";
+const GRATICULE = "graticule";
 const HATCH = "no-records-hatch";
 const DOTS = "reanalysis-dots";
-const TOUCH_HINT = "Use two fingers to move the map";
-/** The world, less the empty south of Antarctica's coast and the Arctic Ocean. */
-const WORLD: [[number, number], [number, number]] = [
-  [-180, -58],
-  [180, 84],
-];
+/** The map is always night (visual-design.md, "Two scenes"). */
+const COLOURS = MAP_COLOURS.dark;
+/** The middle of the world's lands on the flat map, between 58° S and 84° N. */
+const WORLD_MIDDLE = { lng: 0, lat: 30 };
+/** The first view: Europe, Africa and Asia. */
+const FIRST_CENTRE = { lng: 20, lat: 30 };
+/** The globe's share of the window: of its height on a desktop, of its width on a phone. */
+const GLOBE_SHARE = { wide: 0.85, narrow: 1.25 };
+/**
+ * The globe's outline on screen against the sphere's size at its zoom: the camera sees it
+ * in perspective, from close enough that its edge is about a fifth inside (measured).
+ */
+const PERSPECTIVE = 0.8;
+/** The width from which the page is laid out as a desktop (visual-design.md). */
+const WIDE = "(min-width: 64rem)";
+/** One turn every two minutes, in degrees of longitude per millisecond. */
+const TURN_SPEED = 360 / 120_000;
+/** How long the flight to a linked country takes. */
+const FLIGHT_MS = 1200;
+/** Past this zoom the globe has turned into the flat map; the countries need no more. */
+const MAX_ZOOM = 7;
+/**
+ * The globe at world zoom, the flat Web Mercator map from zoom 5, as MapLibre's own
+ * "globe" does at 10 to 12; countries are the finest detail here, so it turns flat sooner.
+ */
+const PROJECTIONS: Record<Projection, ProjectionSpecification> = {
+  globe: {
+    type: ["interpolate", ["linear"], ["zoom"], 3, "vertical-perspective", 5, "mercator"],
+  },
+  flat: { type: "mercator" },
+};
 
 export interface WorldMapOptions {
   /** The element the map fills. */
@@ -44,27 +74,36 @@ export interface WorldMapOptions {
   measurements: Readonly<Record<string, MeasurementInfo>>;
   /** Name of every code that has a page, from countries.json. */
   countryNames: Readonly<Record<string, string>>;
-  /** Text shown on hover or tap. */
-  tooltip: HTMLElement;
+  /** The country card, shown on hover, focus or tap, with the parts below. */
+  card: {
+    box: HTMLElement;
+    name: HTMLElement;
+    caption: HTMLElement;
+    figure: HTMLElement;
+    text: HTMLElement;
+    open: HTMLAnchorElement;
+  };
   /** Polite live region naming the country selected with the keyboard. */
   live: HTMLElement;
+  /** The credits of the map's sources, as HTML, for its attribution control. */
+  credits: readonly string[];
+  projection: Projection;
+  /** Room the map leaves for controls over it, so the globe's centre is in view. */
+  padding?: () => { bottom: number };
+  /** Called once when the visitor first touches the map. */
+  onInteraction?: () => void;
 }
 
 export interface WorldMap {
   /** Draws a map state; resolves once its map file is loaded and applied. */
   show(state: MapState): Promise<void>;
-}
-
-/** Whether the page is in its dark theme, from the lightness of its resolved background. */
-function isDark(container: HTMLElement): boolean {
-  const probe = document.createElement("span");
-  probe.style.color = "var(--bg)";
-  probe.hidden = true;
-  container.append(probe);
-  const colour = getComputedStyle(probe).color;
-  probe.remove();
-  const [r = 255, g = 255, b = 255] = (colour.match(/[\d.]+/g) ?? []).map(Number);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128;
+  setProjection(projection: Projection): void;
+  zoomIn(): void;
+  zoomOut(): void;
+  /** Stops the globe's first slow turn for good. */
+  stopTurning(): void;
+  /** Where a place is in the map's own box, or null where it cannot be seen. */
+  project(lng: number, lat: number): { x: number; y: number } | null;
 }
 
 /** A tile of fine diagonal lines: "no records", quieter than any year with some. */
@@ -107,6 +146,48 @@ function dots(dot: string, ring: string): ImageData {
   return context.getImageData(0, 0, size, size);
 }
 
+/** A 10° graticule, each line in short steps so it bends with the globe. */
+function graticule(): FeatureCollection {
+  const line = (coordinates: Position[]): Feature => ({
+    type: "Feature",
+    properties: {},
+    geometry: { type: "LineString", coordinates },
+  });
+  const steps = (from: number, to: number, by: number) =>
+    Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by);
+  return {
+    type: "FeatureCollection",
+    features: [
+      ...steps(-180, 170, 10).map((lng) => line(steps(-80, 80, 2).map((lat) => [lng, lat]))),
+      ...steps(-80, 80, 10).map((lat) => line(steps(-180, 180, 2).map((lng) => [lng, lat]))),
+    ],
+  };
+}
+
+/** The middle of a country's largest part (by its box), where the globe turns to show it. */
+function middleOf(feature: Feature | undefined): LngLatLike | null {
+  const geometry = feature?.geometry;
+  if (!geometry) return null;
+  const parts: Position[][][] =
+    geometry.type === "Polygon"
+      ? [geometry.coordinates]
+      : geometry.type === "MultiPolygon"
+        ? geometry.coordinates
+        : [];
+  let best: { area: number; centre: [number, number] } | null = null;
+  for (const [ring] of parts) {
+    if (!ring) continue;
+    const lngs = ring.map((p) => p[0]!);
+    const lats = ring.map((p) => p[1]!);
+    const [west, east] = [Math.min(...lngs), Math.max(...lngs)];
+    const [south, north] = [Math.min(...lats), Math.max(...lats)];
+    const area = (east - west) * (north - south);
+    if (!best || area > best.area)
+      best = { area, centre: [(west + east) / 2, (south + north) / 2] };
+  }
+  return best?.centre ?? null;
+}
+
 /** Adds MapLibre's stylesheet to the page once; resolves when it applies. */
 function loadStyles(): Promise<void> {
   const existing = document.querySelector<HTMLLinkElement>(`link[href="${stylesUrl}"]`);
@@ -126,33 +207,33 @@ function loadStyles(): Promise<void> {
 }
 
 export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap> {
-  const { container, tooltip, live } = options;
+  const { container, card, live } = options;
   await loadStyles();
-  let dark = isDark(container);
-  let colours = MAP_COLOURS[dark ? "dark" : "light"];
-  // The frame around the map's 3:2 box is the sea too.
-  const frame = container.parentElement;
-  if (frame) frame.style.background = colours.sea;
+  const stillness = matchMedia("(prefers-reduced-motion: reduce)");
+  const wide = matchMedia(WIDE);
+  let projection = options.projection;
 
   const map = new MapLibreMap({
     container,
-    bounds: WORLD,
+    center: FIRST_CENTRE,
+    zoom: 1.5,
+    maxZoom: MAX_ZOOM,
     renderWorldCopies: false,
     dragRotate: false,
     pitchWithRotate: false,
     touchPitch: false,
     attributionControl: false,
-    // A finger scrolls the page; moving the map takes two ("Touch" in the design note).
-    // A mouse over the map switches this off, see `useMouse` below.
-    cooperativeGestures: true,
-    locale: {
-      // Only a finger is ever told how to move the map, even where the mouse is primary.
-      "CooperativeGesturesHandler.WindowsHelpText": TOUCH_HINT,
-      "CooperativeGesturesHandler.MacHelpText": TOUCH_HINT,
-    },
-    // No fonts or tiles: the map is the country layer on a plain background.
+    // The map is the page, with nothing under it to scroll, so one finger moves it
+    // (visual-design.md, "Phone and narrow windows").
+    cooperativeGestures: false,
+    // No fonts or tiles: the map is the country layer on the night sea, in space.
     style: {
       version: 8,
+      projection: PROJECTIONS[projection],
+      // The soft blue ring of air around the globe, gone once it has turned flat.
+      sky: {
+        "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 0.9, 3, 0.9, 5, 0],
+      },
       sources: {
         [SOURCE]: {
           type: "geojson",
@@ -160,16 +241,28 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
           promoteId: "iso3",
           attribution: BOUNDARIES_CREDIT,
         },
+        [GRATICULE]: { type: "geojson", data: graticule() },
       },
       layers: [
-        { id: "background", type: "background", paint: { "background-color": colours.sea } },
+        { id: "background", type: "background", paint: { "background-color": COLOURS.sea } },
+        {
+          id: "graticule",
+          type: "line",
+          source: GRATICULE,
+          paint: { "line-color": COLOURS.graticule, "line-width": 0.6 },
+        },
         // Every country, hatched; the value layer covers the ones with a value.
         { id: "no-data", type: "fill", source: SOURCE, paint: { "fill-pattern": HATCH } },
         {
           id: "values",
           type: "fill",
           source: SOURCE,
-          paint: { "fill-color": "#888888", "fill-opacity": VALUE_OPACITY },
+          paint: {
+            "fill-color": "#888888",
+            "fill-opacity": VALUE_OPACITY,
+            // Playing fades each country to its new colour (visual-design.md, "Motion").
+            "fill-color-transition": { duration: stillness.matches ? 0 : 250 },
+          },
         },
         {
           id: "reanalysis",
@@ -181,14 +274,14 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
           id: "borders",
           type: "line",
           source: SOURCE,
-          paint: { "line-color": colours.border, "line-width": 0.6 },
+          paint: { "line-color": COLOURS.border, "line-width": 0.6 },
         },
         {
           id: "highlight",
           type: "line",
           source: SOURCE,
           paint: {
-            "line-color": colours.outline,
+            "line-color": COLOURS.outline,
             "line-width": 2,
             "line-opacity": [
               "case",
@@ -207,15 +300,17 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     },
   });
   map.touchZoomRotate.disableRotation();
-  // A tap followed by a drag would zoom with one finger, where one finger scrolls the
-  // page. MapLibre has no public switch for this handler alone.
+  // A second tap opens a country, so a quick one must not zoom (and swallow the click);
+  // tap-then-drag zoom starts with such a tap. MapLibre has no public switch for it.
   map.touchZoomRotate._tapDragZoom.disable();
-  // A second tap opens a country, so a quick one must not zoom (and swallow the click).
   map.doubleClickZoom.disable();
   map.keyboard.disableRotation();
-  map.addControl(new AttributionControl({ compact: true }), "bottom-right");
-  map.addImage(HATCH, hatch(colours.hatchBase, colours.hatchLine));
-  map.addImage(DOTS, dots(colours.dot, colours.dotRing));
+  map.addControl(
+    new AttributionControl({ compact: true, customAttribution: [...options.credits] }),
+    "bottom-right",
+  );
+  map.addImage(HATCH, hatch(COLOURS.hatchBase, COLOURS.hatchLine));
+  map.addImage(DOTS, dots(COLOURS.dot, COLOURS.dotRing));
 
   await new Promise<void>((resolve, reject) => {
     const failed = (event: ErrorEvent) => reject(event.error);
@@ -227,21 +322,88 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   });
   // With a listener, MapLibre no longer logs errors itself.
   map.on("error", (event) => console.error(event.error));
-  // The whole world fits the frame, and zooming out further would only show empty space.
-  // Until the visitor moves the map, a new frame size (the window, or the map's styles
-  // arriving after it was created) fits the world again; MapLibre itself only redraws.
+  // The credits start folded behind the "i", which opens them, on every window size:
+  // spread out they would cover the globe.
+  container.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
+
+  // The camera. Until the visitor moves the map, a new window size (or the map's styles
+  // arriving after it was created) frames the world again; MapLibre itself only redraws.
   let moved = false;
+  const firstView = () => {
+    map.setPadding({ top: 0, left: 0, right: 0, bottom: options.padding?.().bottom ?? 0 });
+    if (projection === "flat") {
+      // Without world copies the flat map is never narrower than the window: the world
+      // across its width, centred on the lands between 58° S and 84° N.
+      const zoom = Math.log2(container.clientWidth / 512);
+      map.setMinZoom(zoom);
+      if (!moved) map.jumpTo({ center: WORLD_MIDDLE, zoom });
+      return;
+    }
+    // The globe's diameter on screen is 512·2^z / (π·cos(latitude)) at zoom z.
+    const width = container.clientWidth;
+    const height = container.clientHeight - (options.padding?.().bottom ?? 0);
+    // A narrow window taller than a phone (a tablet held upright) keeps the globe's height.
+    const share = wide.matches
+      ? height * GLOBE_SHARE.wide
+      : Math.min(width * GLOBE_SHARE.narrow, height * GLOBE_SHARE.wide);
+    const diameter = share / PERSPECTIVE;
+    const zoomFor = (size: number) =>
+      Math.log2((size * Math.PI * Math.cos((map.getCenter().lat * Math.PI) / 180)) / 512);
+    // Zooming out stops at a globe half the window's smaller side.
+    map.setMinZoom(Math.max(0, zoomFor(Math.min(width, height) * 0.5)));
+    if (!moved) map.jumpTo({ zoom: zoomFor(diameter) });
+  };
+  // The map starts flat until its style applies, and the flat map keeps the world across
+  // the window, which moves the centre; the globe is turned back to it here.
+  map.jumpTo({ center: FIRST_CENTRE });
+  firstView();
+  map.on("resize", firstView);
+
+  // The first slow turn (visual-design.md, "The globe"): east at one turn every two
+  // minutes until the visitor touches the map or a control, paused while the tab is
+  // hidden, and never under reduced motion.
+  let turning = !stillness.matches && projection === "globe";
+  let frame = 0;
+  let last = 0;
+  const turn = (time: number) => {
+    // A long gap (the tab was hidden, or a slow frame) moves it no more than 0.1 s would.
+    const step = last ? Math.min(time - last, 100) : 0;
+    last = time;
+    const centre = map.getCenter();
+    map.jumpTo({ center: [centre.lng + step * TURN_SPEED, centre.lat] });
+    frame = requestAnimationFrame(turn);
+  };
+  const stopTurning = () => {
+    if (!turning) return;
+    turning = false;
+    cancelAnimationFrame(frame);
+  };
+  const resumeTurning = () => {
+    if (!turning || document.hidden) return;
+    last = 0;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(turn);
+  };
+  resumeTurning();
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) cancelAnimationFrame(frame);
+    else resumeTurning();
+  });
+  stillness.addEventListener("change", () => {
+    if (stillness.matches) stopTurning();
+  });
+  let touched = false;
+  const interacted = () => {
+    stopTurning();
+    if (touched) return;
+    touched = true;
+    options.onInteraction?.();
+  };
+  for (const type of ["pointerdown", "wheel", "keydown"] as const)
+    container.addEventListener(type, interacted, { capture: true, passive: true });
   map.on("movestart", (event) => {
     if (event.originalEvent) moved = true;
   });
-  const fitWorld = () => {
-    const camera = map.cameraForBounds(WORLD);
-    if (camera?.zoom === undefined) return;
-    map.setMinZoom(camera.zoom);
-    if (!moved) map.jumpTo(camera);
-  };
-  fitWorld();
-  map.on("resize", fitWorld);
 
   let files: MeasurementFiles | null = null;
   let scale: ColourScale | null = null;
@@ -257,12 +419,14 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
 
   const info = (): MeasurementInfo | undefined =>
     state ? options.measurements[state.measurement] : undefined;
+  const hasPage = (code: string) => Object.hasOwn(options.countryNames, code);
+  const nameOf = (code: string) => options.countryNames[code] ?? code;
 
+  /** The tooltip's words: `Kenya, 2025: 21.3 °C, +0.8 °C against 1991–2020, 12 stations`. */
   const describe = (code: string): string => {
-    const name = options.countryNames[code] ?? code;
     const measurement = info();
     const first = files?.map.first_year;
-    if (!state || !files || !scale || first == null || !measurement) return name;
+    if (!state || !files || !scale || first == null || !measurement) return nameOf(code);
     const text = describeValue(
       files.map.countries[code],
       files.support.countries[code],
@@ -271,14 +435,60 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       measurement,
       scale.field,
     );
-    return `${name}, ${state.year}: ${text}`;
+    return `${nameOf(code)}, ${state.year}: ${text}`;
   };
 
   const setState = (code: string, values: Record<string, unknown>) =>
     map.setFeatureState({ source: SOURCE, id: code }, values);
 
   const paint = () => {
-    if (scale) map.setPaintProperty("values", "fill-color", fillColour(scale, dark));
+    if (scale) map.setPaintProperty("values", "fill-color", fillColour(scale, true));
+  };
+
+  // The country card: its name, the measurement and year, the anomaly in large type, the
+  // tooltip's words, and a link to the country's page.
+  let cardPoint = { x: 0, y: 0 };
+  const fillCard = (code: string) => {
+    const measurement = info();
+    const first = files?.map.first_year;
+    const anomaly =
+      files && first != null && state
+        ? valueIn(files.map.countries[code]?.anomaly ?? [], first, state.year)
+        : null;
+    card.name.textContent = nameOf(code);
+    card.caption.textContent = measurement && state ? `${measurement.name} · ${state.year}` : "";
+    card.figure.textContent =
+      anomaly !== null && measurement?.anomaly_unit
+        ? formatAnomaly(
+            anomaly,
+            measurement.anomaly_unit,
+            measurement.anomaly_decimals ?? measurement.decimals,
+          )
+        : "";
+    card.figure.hidden = card.figure.textContent === "";
+    card.text.textContent = describe(code);
+    card.open.hidden = !hasPage(code);
+    card.open.href = hasPage(code) ? countryPath(code) : "";
+    card.open.textContent = `Open ${nameOf(code)}'s diary`;
+  };
+  const showCard = (code: string, point: { x: number; y: number }, pinned: boolean) => {
+    cardPoint = point;
+    fillCard(code);
+    card.box.hidden = false;
+    // Its link takes clicks only when the card stays put: a tap or the keyboard.
+    card.box.toggleAttribute("data-pinned", pinned);
+    if (!wide.matches) {
+      // On a phone the card sits under the header (the page's styles).
+      card.box.style.transform = "";
+      return;
+    }
+    // The card is fixed to the window, which the map fills.
+    const { x, y } = tooltipPosition(
+      point,
+      { width: card.box.offsetWidth, height: card.box.offsetHeight },
+      { width: container.clientWidth, height: container.clientHeight },
+    );
+    card.box.style.transform = `translate(${x}px, ${y}px)`;
   };
 
   const applyYear = () => {
@@ -287,64 +497,35 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     for (const [code, entry] of Object.entries(files.map.countries))
       setState(code, countryState(entry, scale.field, first, state.year));
     if (selected) live.textContent = describe(selected);
-    // A tooltip still over the map follows the year, even when the mouse rests.
+    // A card still over the map follows the year, even when the mouse rests.
     const named = hovered ?? selected;
-    if (named && !tooltip.hidden) showTooltip(named, tooltipPoint);
+    if (named && !card.box.hidden) showCard(named, cardPoint, card.box.hasAttribute("data-pinned"));
   };
 
-  // The tooltip, beside a point of the map's own box.
-  let tooltipPoint = { x: 0, y: 0 };
-  const showTooltip = (code: string, point: { x: number; y: number }) => {
-    tooltipPoint = point;
-    tooltip.textContent = describe(code);
-    tooltip.hidden = false;
-    // The tooltip sits beside the map in its frame.
-    const box = container.getBoundingClientRect();
-    const outer = tooltip.offsetParent ?? container;
-    const around = outer.getBoundingClientRect();
-    const { x, y } = tooltipPosition(
-      { x: point.x + box.left - around.left, y: point.y + box.top - around.top },
-      { width: tooltip.offsetWidth, height: tooltip.offsetHeight },
-      { width: outer.clientWidth, height: outer.clientHeight },
-    );
-    tooltip.style.transform = `translate(${x}px, ${y}px)`;
+  // Whether a point of the map's own box is on the earth: off the globe, in space,
+  // MapLibre still finds the country at the nearest place of its edge.
+  const onEarth = (point: { x: number; y: number }) => {
+    const back = map.project(map.unproject([point.x, point.y]));
+    return Math.hypot(back.x - point.x, back.y - point.y) < 1;
   };
-
   // The country at a point of the map's own box.
-  const countryAt = (point: Parameters<MapLibreMap["queryRenderedFeatures"]>[0]) => {
-    const code = map.queryRenderedFeatures(point, { layers: ["no-data"] })[0]?.id;
+  const countryAt = (point: { x: number; y: number }) => {
+    if (!onEarth(point)) return null;
+    const code = map.queryRenderedFeatures([point.x, point.y], { layers: ["no-data"] })[0]?.id;
     return typeof code === "string" ? code : null;
   };
-  const hasPage = (code: string) => Object.hasOwn(options.countryNames, code);
 
   // Mouse and touch. The last pointer tells them apart: a tap also sends the mouse events
-  // a browser makes up for it, after its own pointer events.
+  // a browser makes up for it, after its own pointer events. With a mouse a double click
+  // zooms in, as ever; a finger's quick second tap opens the country instead.
   let touching = false;
-  let mouseOver = false;
-  // With a mouse over the map the wheel zooms it and a double click zooms in, as ever.
-  // Otherwise the map stands ready for a finger: what a swipe does is settled by the CSS
-  // in force when it starts, too late to change then.
-  const useMouse = (mouse: boolean) => {
-    if (mouse === mouseOver) return;
-    mouseOver = mouse;
-    if (mouse) {
-      map.cooperativeGestures.disable();
-      map.doubleClickZoom.enable();
-    } else {
-      map.cooperativeGestures.enable();
-      map.doubleClickZoom.disable();
-    }
-  };
   const pointer = (event: PointerEvent) => {
     touching = event.pointerType === "touch";
-    useMouse(event.pointerType === "mouse");
+    if (touching) map.doubleClickZoom.disable();
+    else map.doubleClickZoom.enable();
   };
   for (const type of ["pointerover", "pointerdown", "pointermove"] as const)
     container.addEventListener(type, pointer, { capture: true });
-  container.addEventListener("pointerleave", () => useMouse(false));
-  // A wheel is never a finger, and may turn over a map the mouse has not moved on yet.
-  // Heard on the way down, before MapLibre decides what to do with it.
-  container.addEventListener("wheel", () => useMouse(true), { capture: true, passive: true });
 
   const hover = (code: string) => {
     if (code === hovered) return;
@@ -352,77 +533,79 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     hovered = code;
     setState(code, { hover: true });
   };
-  const hideTooltip = () => {
+  const hideCard = () => {
     if (hovered) setState(hovered, { hover: false });
     hovered = null;
     tapped = null;
-    tooltip.hidden = true;
+    card.box.hidden = true;
     map.getCanvas().style.cursor = "";
   };
   map.on("mousemove", "no-data", (event: MapLayerMouseEvent) => {
     if (touching) return;
-    const code = event.features?.[0]?.id;
-    if (typeof code !== "string") return hideTooltip();
+    const code = onEarth(event.point) ? event.features?.[0]?.id : undefined;
+    if (typeof code !== "string") return hideCard();
     tapped = null;
     hover(code);
-    showTooltip(code, event.point);
+    showCard(code, event.point, false);
     map.getCanvas().style.cursor = hasPage(code) ? "pointer" : "";
   });
   map.on("mouseleave", "no-data", () => {
-    if (!touching) hideTooltip();
+    if (!touching) hideCard();
   });
-  // A click opens the country's page. A first tap only names and outlines it, as the mouse
-  // does on its way to a click; a second tap on the country so named opens it.
+  // A click opens the country's page. A first tap only shows its card and outlines it, as
+  // the mouse does on its way to a click; a second tap on the country so named opens it.
   map.on("click", (event: MapMouseEvent) => {
     const code = countryAt(event.point);
     if (!touching) {
       if (code && hasPage(code)) location.assign(countryPath(code));
       return;
     }
-    const again = code === hovered && tapped !== null && !tooltip.hidden;
+    const again = code === hovered && tapped !== null && !card.box.hidden;
     if (code && again) {
       if (hasPage(code)) location.assign(countryPath(code));
       return;
     }
     unselect();
-    if (!code) return hideTooltip();
+    if (!code) return hideCard();
     hover(code);
     tapped = event.lngLat;
-    showTooltip(code, event.point);
+    showCard(code, event.point, true);
     live.textContent = describe(code);
   });
-  // The tooltip of a tap stays on its place while two fingers move the map under it.
+  // The card of a tap stays on its place while the map moves under it.
   map.on("move", () => {
-    // A tooltip put away by a loading or error message stays away.
-    if (!tapped || !hovered || tooltip.hidden) return;
+    // A card put away by a loading or error message stays away.
+    if (!tapped || !hovered || card.box.hidden) return;
     const point = map.project(tapped);
     const inside =
       point.x >= 0 &&
       point.y >= 0 &&
       point.x <= container.clientWidth &&
       point.y <= container.clientHeight;
-    if (inside) showTooltip(hovered, point);
-    else hideTooltip();
+    if (inside) showCard(hovered, point, true);
+    else hideCard();
   });
 
-  // Keyboard: the country under the centre is selected; Enter opens its page.
+  // Keyboard: arrows turn the globe (or pan the flat map), + and - zoom; the country under
+  // the centre is selected, and Enter opens its page.
   const canvas = map.getCanvas();
   canvas.setAttribute(
     "aria-label",
-    "World map. Arrow keys move the map, plus and minus zoom. The country at the centre is selected; Enter opens its page.",
+    "World map. Arrow keys turn the globe, plus and minus zoom. The country at the centre is selected; Enter opens its page.",
   );
+  const centrePoint = () => map.project(map.getCenter());
   const select = () => {
-    if (tapped) hideTooltip();
-    const center = map.project(map.getCenter());
-    const next = countryAt(center);
+    if (tapped) hideCard();
+    const centre = centrePoint();
+    const next = countryAt(centre);
     if (selected && selected !== next) setState(selected, { selected: false });
     selected = next;
     if (selected) {
       setState(selected, { selected: true });
       // The same words as the mouse gets, for a sighted keyboard user.
-      showTooltip(selected, center);
+      showCard(selected, centre, true);
     } else {
-      tooltip.hidden = true;
+      card.box.hidden = true;
     }
     const text = selected ? describe(selected) : "No country at the centre of the map.";
     if (live.textContent !== text) live.textContent = text;
@@ -430,12 +613,15 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   const unselect = () => {
     if (selected) setState(selected, { selected: false });
     selected = null;
-    if (!hovered) tooltip.hidden = true;
+    if (!hovered) card.box.hidden = true;
   };
   canvas.addEventListener("focus", () => {
     if (canvas.matches(":focus-visible")) select();
   });
-  canvas.addEventListener("blur", unselect);
+  // Focus moving into the card (its link) keeps the selection.
+  canvas.addEventListener("blur", (event) => {
+    if (!card.box.contains(event.relatedTarget as Node | null)) unselect();
+  });
   map.on("moveend", () => {
     if (document.activeElement === canvas && canvas.matches(":focus-visible")) select();
   });
@@ -444,26 +630,20 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     // Opens only a country already named to the visitor; after a mouse click on the map
     // nothing is selected yet, so the first Enter selects and names it.
     if (!selected) return select();
-    if (Object.hasOwn(options.countryNames, selected)) location.assign(countryPath(selected));
+    if (hasPage(selected)) location.assign(countryPath(selected));
   });
 
-  // Theme: switch colour sets when the toggle or the system setting changes.
-  const retheme = () => {
-    dark = isDark(container);
-    colours = MAP_COLOURS[dark ? "dark" : "light"];
-    if (frame) frame.style.background = colours.sea;
-    map.setPaintProperty("background", "background-color", colours.sea);
-    map.setPaintProperty("borders", "line-color", colours.border);
-    map.setPaintProperty("highlight", "line-color", colours.outline);
-    map.updateImage(HATCH, hatch(colours.hatchBase, colours.hatchLine));
-    map.updateImage(DOTS, dots(colours.dot, colours.dotRing));
-    paint();
+  // A linked country: the globe turns to it, in 1.2 s or at once under reduced motion.
+  const features = new Map(
+    options.boundaries.features.map((feature) => [String(feature.properties?.["iso3"]), feature]),
+  );
+  const flyTo = (code: string) => {
+    const centre = middleOf(features.get(code));
+    if (!centre) return;
+    stopTurning();
+    if (stillness.matches) map.jumpTo({ center: centre });
+    else map.flyTo({ center: centre, duration: FLIGHT_MS, essential: false });
   };
-  new MutationObserver(retheme).observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["data-theme"],
-  });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", retheme);
 
   return {
     async show(next) {
@@ -477,7 +657,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
         map.removeFeatureState({ source: SOURCE });
         hovered = selected = null;
         tapped = null;
-        tooltip.hidden = true;
+        card.box.hidden = true;
         files = loaded;
       }
       const rescaled = changed || next.view !== state?.view;
@@ -490,10 +670,30 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       const country = next.country ?? null;
       if (changed || country !== pointed) {
         if (pointed && !changed) setState(pointed, { pointed: false });
+        const arrived = country !== pointed;
         pointed = country;
         if (pointed) setState(pointed, { pointed: true });
+        if (pointed && arrived) flyTo(pointed);
       }
       applyYear();
+    },
+    setProjection(next) {
+      if (next === projection) return;
+      projection = next;
+      stopTurning();
+      map.setProjection(PROJECTIONS[next]);
+      moved = false;
+      // Framed once the change has settled, as the camera then follows the new projection.
+      map.once("idle", firstView);
+    },
+    zoomIn: () => map.zoomIn(),
+    zoomOut: () => map.zoomOut(),
+    stopTurning,
+    project(lng, lat) {
+      const point = map.project([lng, lat]);
+      return Number.isFinite(point.x) && Number.isFinite(point.y)
+        ? { x: point.x, y: point.y }
+        : null;
     },
   };
 }

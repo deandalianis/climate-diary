@@ -81,45 +81,49 @@ sequenceDiagram
   for a measurement whose map holds an ERA5 country, in each view's words
   ([methodology](methodology.md#mean-temperature-from-era5)). The sample set holds one
   such country (Chad), and tests cover its colouring, tooltip and legend in both views.
-- **Theme.** The map's own colours (sea, borders, outline, hatch, dots) are a light and a dark
-  set in `colour.ts` (borders take the sea's colour; the outline of a selected or linked
-  country is 2 px, white on the dark map); the map switches sets when the page's theme changes (the toggle or
-  the system setting), without reloading.
+- **Always night** (CLIMATEDIARY-89). The map's own colours (sea, borders, outline, hatch,
+  dots, a 10° graticule) are the dark set in `colour.ts` in both themes: the globe in space
+  is the design ([visual design](visual-design.md), "Two scenes"). Borders take the sea's
+  colour; the outline of a hovered, selected or linked country is white, 2 px. The theme
+  button changes the panels around the map, not the map. The light set stays for the
+  stripes' "no records" swatch on other pages.
 
 ## Using it
 
-- **Hover** shows a tooltip about the country in the year ([map controls](map-controls.md),
-  "Tooltip"), which follows the year while the mouse rests. It sits beside the pointed
-  place; to stay in the map's frame, which a phone's is little wider than, it goes above a
-  place near the bottom edge and is moved in from the sides.
-- **Touch** (CLIMATEDIARY-71). A first tap on a country shows the same tooltip and
-  outlines it; a second tap on that country opens its page. The tooltip follows the year,
-  and its place while the map moves. It goes away when that place leaves the view, on a tap
-  on the sea and with a new measurement; a tap on another country moves it there. One
-  finger scrolls the page and two move the map (MapLibre's cooperative gestures, whose
-  hint "Use two fingers to move the map" gets a darker veil than MapLibre's to stay
-  readable in both themes; a tapped country's tooltip makes way for it). Double-tap zoom
-  and tap-then-drag zoom are off for fingers: the first would swallow a quick second tap,
-  the second would move the map with one finger. Pinching zooms.
+- **Hover** shows the country card ([map controls](map-controls.md), "Country card"),
+  which follows the year while the mouse rests. It sits beside the pointed place, above it
+  near the bottom edge and moved in from the sides, so it stays in the window. While it
+  follows the mouse it takes no clicks; a click on the country opens the page.
+- **Touch** (CLIMATEDIARY-71, CLIMATEDIARY-89). A first tap on a country shows the card and
+  outlines it; a second tap on that country, or the card's link, opens its page. On a
+  phone the card sits under the header, over the year, so the middle of the globe stays
+  free for the second tap. The card follows the year, and its place while the map moves.
+  It goes away when that place leaves the view, on a tap on the sea or in space, and with a
+  new measurement; a tap on another country moves it there. The home page has nothing to
+  scroll, so one finger moves the map and two zoom; the cooperative gestures of the
+  scrolling page are gone. Double-tap zoom and tap-then-drag zoom are off for fingers: the
+  first would swallow a quick second tap, the second starts with one.
 - **Mouse or finger** is told by the last pointer event, not by the kind of device, so a
-  laptop with a touch screen gets both. While a mouse is over the map (or a wheel turns
-  there), cooperative gestures are off and the wheel and double click zoom as before; they
-  come back when it leaves. So a finger that follows a mouse left resting on the map may
-  still move the map with its first swipe. A pen hovers and clicks like a mouse, but where
-  a browser scrolls with a dragged pen, it scrolls the page as a finger does.
+  laptop with a touch screen gets both: with a mouse a double click zooms in.
+- **Off the globe.** Space around the globe is not a country: MapLibre finds the country
+  at the nearest point of the globe's edge, so a point is first checked to be on the earth
+  (it projects back onto itself) before it is hovered, tapped or clicked.
 - **A linked country.** A country page links to the map with `country=<code>` in the URL
-  (CLIMATEDIARY-22); the map outlines that country, and the controls keep it in the URL.
+  (CLIMATEDIARY-22); the globe turns to it (to the middle of its largest part, in 1.2 s,
+  or at once under reduced motion) and outlines it, and the controls keep it in the URL.
 - **Click** (of a mouse) opens the country's page (`/country/<code>/`), from the `iso3` of the
   feature; no reverse-geocoding service is called (F13). Only codes the set lists get a
   link and a pointer cursor.
-- **Keyboard.** The map is one tab stop. `+`/`-` zoom and arrow keys pan (MapLibre's
-  own keys; at the whole-world view only up and down move); the country under the centre
-  of the map is selected, outlined and named with its value in a live region, and Enter
-  opens its page. Enter only opens a country already named: after a mouse click on the
+- **Keyboard.** The map is one tab stop. `+`/`-` zoom and arrow keys turn the globe, or
+  pan the flat map (MapLibre's own keys); the country under the centre of the map is
+  selected, outlined, shown on the card and named with its value in a live region, and
+  Enter opens its page; Tab moves on to the card's link, keeping the selection. Enter only opens a country already named: after a mouse click on the
   map, the first Enter selects. A crosshair marks the
   centre while the map has keyboard focus. The Countries page (`/countries/`) lists every
   country for anyone who prefers a list.
-- **Slider.** Beside the year slider: step back, play/pause and step forward buttons.
+- **Slider.** The timeline along the bottom: play/pause before the slider, the step
+  back and step forward buttons in the menu at its end ([map controls](map-controls.md),
+  "Year range").
   Playing starts from the first year of the range when it is at the last, advances one
   year every 700 ms on a fixed timer whatever the drawing takes, and stops at the last
   year of the range. Changing the measurement stops it; a one-year range cannot play. The
@@ -132,13 +136,28 @@ sequenceDiagram
   placeholder says so, with a link to the Countries page ([map controls](map-controls.md),
   "Loading and errors").
 - **Resizing** is MapLibre's own: it watches its container and redraws at the new size.
-  Nothing is fetched or rebuilt. Until the visitor has moved the map, the world is fitted
-  to the new size again.
-- **Camera.** No world copies, no rotation or pitch. Without world copies MapLibre zooms
-  until the world fills the map's width, so the map is a 3:2 box (the world from 58° S to
-  84° N in Web Mercator) centred in a frame of the sea's colour, and the whole world shows
-  at any window size. The view is not in the URL (the shell's state is measurement and
-  years).
+  Nothing is fetched or rebuilt. Until the visitor has moved the map, the first view is
+  framed for the new size again.
+- **Camera** (CLIMATEDIARY-89). The map fills the window behind the controls; its canvas
+  is transparent over the night background and its stars. No world copies, no rotation or
+  pitch.
+  - **Globe**: MapLibre's vertical-perspective projection at world zoom, turning into Web
+    Mercator between zoom 3 and 5 (MapLibre's own "globe" does so at 10 to 12; countries
+    are the finest detail here, and the map stops at zoom 7). A sky with
+    `atmosphere-blend` draws the blue ring of air, gone once the map is flat.
+  - **First view**: turned to 20° E, 30° N, the globe's outline about 85 % of the window's
+    height from 1024 px and 125 % of its width below (no more than 85 % of the height
+    above the sheet, for an upright tablet). The camera sees the globe in perspective, so
+    its outline is about 0.8 of the sphere's size at that zoom; the zoom is set for the
+    outline. On a phone the map's padding puts the centre above the closed sheet. Zooming
+    out stops at a globe half the window's smaller side.
+  - **Slow turn**: east at one turn every two minutes, until the first pointer, wheel or
+    key on the map or any use of a control; paused while the tab is hidden; never under
+    `prefers-reduced-motion`. A slow frame moves it no more than 0.1 s would.
+  - **Flat** (the Globe/Flat switch, `proj=flat` in the URL only when flat): Web Mercator
+    with the world across the window's width, centred at 0°, 30° N; without world copies
+    it is never narrower than the window.
+  - The view itself (centre, zoom) is not in the URL.
 - **Without WebGL** the placeholder says the map cannot be drawn and links to the
   Countries page.
 
@@ -146,8 +165,12 @@ sequenceDiagram
 
 There is no basemap, so no tile credit. The boundary file's credit, "Made with Natural
 Earth", is a constant beside its URL (`src/lib/map/boundaries.ts`), since the file ships
-with every build whatever the data set; it is shown in the map's attribution control, and
-the footer credits the manifest's sources. Natural Earth's terms do not require it.
+with every build whatever the data set. Natural Earth's terms do not require it. The home
+page has no footer (CLIMATEDIARY-89): the map's attribution control, folded behind its
+"i" at the bottom right (above the legend), holds the boundary credit, each source's
+credit line as the manifest words it, and a link to the Data page. The panel's last line
+gives the data version with its release, the Data and Privacy pages and Cookie settings,
+which the footer gives the other pages.
 
 ## For later items
 

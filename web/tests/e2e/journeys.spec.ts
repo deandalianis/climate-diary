@@ -1,8 +1,8 @@
 // The journeys a visitor takes, against the site built from the sample set
 // (sample-data/, written by scripts/sample-set.mjs).
 import {
-  BRAZIL,
   COLOURED,
+  EGYPT,
   ICELAND,
   KENYA,
   chroma,
@@ -10,11 +10,14 @@ import {
   HATCHED,
   mapReady,
   offHatch,
+  openControls,
   openFromMap,
   openMap,
+  openYearMenu,
   pointAt,
   test,
   tooltip,
+  tooltipText,
   view,
 } from "./site";
 
@@ -25,10 +28,31 @@ test("the home page shows a coloured map", async ({ page, hasTouch }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Climate Diary" })).toBeVisible();
   // The view a visitor gets first: Kenya is well above its normal in the sample's last year.
   await expect.poll(() => chroma(page, KENYA)).toBeGreaterThan(COLOURED);
-  expect(await offHatch(page, BRAZIL)).toBeLessThan(HATCHED);
+  expect(await offHatch(page, EGYPT)).toBeLessThan(HATCHED);
   await pointAt(page, KENYA, hasTouch);
   await expect(tooltip(page)).toBeVisible();
-  await expect(tooltip(page)).toContainText(/Kenya, 2025: .*°C/);
+  await expect(tooltipText(page)).toContainText(/Kenya, 2025: .*°C/);
+  await expect(tooltip(page).getByRole("link", { name: "Open Kenya's diary" })).toHaveAttribute(
+    "href",
+    "/country/ken/",
+  );
+});
+
+test("the map fills the window, and the Globe/Flat switch is kept in the address", async ({
+  page,
+}) => {
+  await openMap(page);
+  const size = page.viewportSize()!;
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(size.height);
+  const box = await page.locator("[data-map-canvas]").boundingBox();
+  expect(box).toMatchObject({ x: 0, y: 0, width: size.width, height: size.height });
+  await expect(page.locator("footer")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Flat" }).click();
+  await expect(page.getByRole("button", { name: "Flat" })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => params(page.url())).toEqual({ proj: "flat" });
+  await page.getByRole("button", { name: "Globe" }).click();
+  await expect.poll(() => params(page.url())).toEqual({});
 });
 
 test("changing the measurement and the year changes the address", async ({ page }) => {
@@ -36,11 +60,14 @@ test("changing the measurement and the year changes the address", async ({ page 
   expect(params(page.url())).toEqual({});
   const form = page.locator("[data-map-controls]");
 
+  await openControls(page);
   await form.locator("[name=m]").selectOption("precipitation.total");
   await expect.poll(() => params(page.url())).toEqual({ m: "precipitation.total" });
 
+  await openYearMenu(page);
   await form.getByRole("button", { name: "Previous year" }).click();
   await expect.poll(() => params(page.url())).toEqual({ m: "precipitation.total", year: "2024" });
+  await page.keyboard.press("Escape");
 
   await form.locator("[name=year]").fill("2000");
   await expect.poll(() => params(page.url())).toEqual({ m: "precipitation.total", year: "2000" });
@@ -49,10 +76,13 @@ test("changing the measurement and the year changes the address", async ({ page 
 test("a shared address opens the same view", async ({ page, context, hasTouch }) => {
   await openMap(page);
   const form = page.locator("[data-map-controls]");
+  await openControls(page);
   await form.locator("[name=m]").selectOption("precipitation.total");
   await form.locator("[name=view][value=value]").check();
+  await openYearMenu(page);
   await form.locator("[name=from]").selectOption("1980");
   await form.locator("[name=to]").selectOption("2010");
+  await page.keyboard.press("Escape");
   await form.locator("[name=year]").fill("1990");
   const chosen = {
     m: "precipitation.total",
@@ -81,7 +111,7 @@ test("a shared address opens the same view", async ({ page, context, hasTouch })
   // The map itself, not only its controls, is at the shared year.
   await pointAt(other, ICELAND, hasTouch);
   await expect(tooltip(other)).toBeVisible();
-  await expect(tooltip(other)).toContainText(/Iceland, 1990: .*mm/);
+  await expect(tooltipText(other)).toContainText(/Iceland, 1990: .*mm/);
 });
 
 test("from the map to a country page and back", async ({ page, hasTouch }) => {
@@ -105,14 +135,14 @@ test("a country with no data says so", async ({ page, hasTouch }) => {
   await openMap(page, "/?m=precipitation.total&view=value");
   // Drawn once a country with data has its colour.
   await expect.poll(() => chroma(page, ICELAND)).toBeGreaterThan(COLOURED);
-  expect(await offHatch(page, BRAZIL)).toBeLessThan(HATCHED);
+  expect(await offHatch(page, EGYPT)).toBeLessThan(HATCHED);
   expect(await offHatch(page, KENYA)).toBeLessThan(HATCHED);
-  await pointAt(page, BRAZIL, hasTouch);
+  await pointAt(page, EGYPT, hasTouch);
   await expect(tooltip(page)).toBeVisible();
-  await expect(tooltip(page)).toContainText("No data");
+  await expect(tooltipText(page)).toContainText("No data");
   await pointAt(page, KENYA, hasTouch);
   await expect(tooltip(page)).toBeVisible();
-  await expect(tooltip(page)).toHaveText("Kenya, 2025: No data");
+  await expect(tooltipText(page)).toHaveText("Kenya, 2025: No data");
 
   // Its own page: Antarctica has stations and no series.
   await page.goto("/countries/");

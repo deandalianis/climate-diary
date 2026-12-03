@@ -418,7 +418,7 @@ above. The rows that hold or are computed from restricted values are in the
 The CMIP6 projections ([scenario values](projections.md), CLIMATEDIARY-54; [global
 warming levels](warming-levels.md), CLIMATEDIARY-65) are first made by hand, so a set may
 be published without them (CLIMATEDIARY-59); once the live release has them, the
-[data refresh](refresh.md) makes them again on every run. They are
+[data refresh](refresh.md) makes them again whenever it publishes a new set. They are
 mean temperature in °C against 1991–2020, never observed values, and are kept in files of
 their own, apart from the series. The code is `publish/projections.py`.
 

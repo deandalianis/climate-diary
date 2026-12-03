@@ -49,7 +49,8 @@ flowchart TD
    reuse every cached summary whose grid has the same size and `ETag`, so only a new or
    changed grid is downloaded ([warming levels](warming-levels.md), "One file at a time").
    With an empty cache that is all of them, about 57 GB, which is why the job may take
-   up to 5½ hours.
+   up to 5½ hours. A new CCKP version alone does not start a run, as ERA5 does not: it is
+   read the next time a NOAA or NSIDC source changes.
 6. **Checks.** Nothing is published unless both pass:
    - `climate-diary check-drop` compares the new set with the live one and fails on a drop
      of more than 5 % (Dean, 2026-12-03): in the total of stations (`countries.json`), in

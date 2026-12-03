@@ -15,6 +15,8 @@ data pipeline.
 - The new `pipeline/` (Python) and `web/` (Astro) projects, with one command that
   runs every test suite.
 - Tests, lint and builds run in GitHub Actions.
+- Weekly dependency updates for the pipeline, the site and the workflows, through
+  Dependabot.
 - Cloudflare Pages chosen to [host](docs/design/hosting.md) the new site.
 - Contributing guide, code of conduct, security policy, data and licence notices,
   and issue and pull request templates.

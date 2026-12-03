@@ -1,0 +1,43 @@
+# Weekly version updates. Minor and patch releases arrive as one pull request per
+# project; each major release gets its own.
+#
+# The 2023 folders (diary/, diary_api/, gsoy_importer/) are left out on purpose:
+# they get no version updates and are removed once the new site replaces them.
+version: 2
+
+updates:
+  - package-ecosystem: uv
+    directory: /pipeline
+    schedule:
+      interval: weekly
+    commit-message:
+      # The trailing space stops Dependabot adding a colon after the prefix.
+      prefix: "[CLIMATEDIARY-11] "
+    groups:
+      pipeline:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "[CLIMATEDIARY-11] "
+    groups:
+      web:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # "/" covers .github/workflows. Actions are pinned to commit SHAs; the version
+  # comment after each pin is updated with it.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "[CLIMATEDIARY-11] "
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]

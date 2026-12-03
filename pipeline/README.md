@@ -38,6 +38,7 @@ uv run climate-diary cckp-era5  # ERA5 yearly temperature averaged over each cou
 uv run climate-diary trends --source cckp_era5  # ERA5 anomalies, decades, trends
 uv run climate-diary compare-era5  # compare the station and ERA5 temperature series
 uv run climate-diary cckp-cmip6  # CMIP6 temperature projections per country (on demand)
+uv run climate-diary cckp-cmip6-levels  # CMIP6 at global warming levels (on demand, ~57 GB streamed)
 uv run climate-diary publish    # one versioned output set into data/publish/<version>/
 uv run climate-diary release data/publish/<version>  # publish it as a GitHub release
 ```
@@ -66,6 +67,7 @@ folder, `--offline` and reading a local copy of a source.
 | `trends`                    | [decadal values and trends](../docs/design/country-trends.md)                                  |
 | `cckp-era5`, `compare-era5` | [gridded temperature](../docs/design/gridded-temperature.md)                                   |
 | `cckp-cmip6`                | [projections](../docs/design/projections.md)                                                   |
+| `cckp-cmip6-levels`         | [warming levels](../docs/design/warming-levels.md)                                             |
 | `publish`, `release`        | [published outputs](../docs/design/published-outputs.md), with [the schemas](schema/README.md) |
 
 The measurements and their units are listed in `src/climate_diary/measurements.json`;

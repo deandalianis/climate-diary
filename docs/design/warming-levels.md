@@ -41,9 +41,11 @@ timeseries-tas-annual-mean_cmip6-x0.25_<model>-<variant>-<experiment>_timeseries
 1950–2014 for `historical` (270 MB) and 2015–2100 for each scenario (357 MB). They are
 classic NetCDF on the 0.25° grid of the ERA5 file (721 × 1440 cells, centres from −90° to
 90° and −180° to 179.75°), read with the `cckp_era5` reader. On 2026-12-03 the bucket had
-29 models (the `ensemble-*` folders are not models and are skipped); a model is used when
-it has a `historical` folder and at least one scenario of SSP1-2.6, SSP2-4.5, SSP3-7.0 and
-SSP5-8.5 (`--scenarios` can narrow this; SSP1-1.9 has no per-model files).
+29 models (the `ensemble-*` folders are not models and are skipped), but TaiESM1's
+folders have no yearly file, which leaves 28. A model is used when it has a yearly
+`historical` file and one for at least one scenario of SSP1-2.6, SSP2-4.5, SSP3-7.0 and
+SSP5-8.5 (`--scenarios` can narrow this; SSP1-1.9 has no per-model files). The report
+lists the folders without a yearly file and the models left out.
 
 The folders are listed (S3 `ListObjectsV2`, one request each), so the run knows every
 file's size and `ETag` before it downloads any.
@@ -74,9 +76,10 @@ downloading.
   the country. A country's yearly mean is the area-weighted mean of its cells, kept only
   where none of them is missing.
 - **Global mean.** The area-weighted mean of every cell with a value. CCKP's files have no
-  value north of 87.875° and south of −87.875° (the nine rows nearest each pole, 0.07 % of
-  the Earth's area); these are left out. The missing cells must be the same in every year
-  of a file, and may cover at most 1 % of the Earth.
+  value in a few rows nearest the poles (in CanESM5 north of 87.875° and south of
+  −87.875°, 0.07 % of the Earth's area); these are left out. The missing cells must be
+  the same in every year of a file, and may cover at most 1 % of the Earth; the report
+  gives each file's share.
 - **Units and years.** Temperature in `degC` or `K`, time in days since a date of the
   standard calendar, as for ERA5. The historical file must have every year 1995–2014; the
   scenario file must start the year after the historical file ends and have every year to
@@ -103,8 +106,8 @@ Then, per country and level:
    scenarios that reach the level, so each model counts once.
 5. **Across models.** The 10th percentile, median and 90th percentile of the models' values
    (NumPy's linear interpolation between ranks, as `numpy.percentile` by default). A level
-   needs at least 10 models; with fewer, the country gets no value at it and the report
-   says so.
+   needs at least 10 models with a value for the country; with fewer, the country gets no
+   value at it and the report gives the number of models.
 6. **Re-based to 1991–2020.** value = change + offset, with the country's offset from the
    scenario values (`cckp_cmip6-country-projections.parquet`: `offset`, `offset_source`,
    `offset_years`). The warming levels so take the same offset as the scenario values,
@@ -120,8 +123,8 @@ downloads (the research, "Method").
 Nothing is written, and the last outputs stay, if:
 
 - the boundary file or the scenario table is missing or does not match its run report;
-- the listing cannot be read or is truncated, or a model's folder has no yearly file or
-  more than one;
+- the listing cannot be read or is truncated, or a model's folder has more than one yearly
+  file;
 - a file cannot be downloaded whole, is not classic NetCDF, has a different grid, years
   that are not consecutive or miss part of 1995–2014, values outside −90 to 60 °C, a global
   mean outside 0 to 30 °C, missing cells that change from year to year or cover more than

@@ -216,6 +216,38 @@ def _cckp_cmip6(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cckp_cmip6_levels(args: argparse.Namespace) -> int:
+    from climate_diary.sources.cckp_cmip6.levels.run import RunFailed, run
+    from climate_diary.sources.download import DownloadError
+
+    try:
+        report = run(
+            data_dir=args.data_dir,
+            cache_dir=args.cache_dir,
+            files_dir=args.files,
+            offline=args.offline,
+            scenarios=tuple(args.scenarios.split(",")),
+            log=lambda line: print(line, flush=True),
+        )
+    except DownloadError as error:
+        print(f"FAILED: download: {error}. Nothing was written.", file=sys.stderr)
+        return EXIT_FAILED
+    except (RunFailed, OSError) as error:
+        print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
+        return EXIT_FAILED
+
+    reached = ", ".join(
+        f"+{level} °C {counts['models']}" for level, counts in report["levels_reached"].items()
+    )
+    print(
+        f"CMIP6 at global warming levels (CCKP): {len(report['models'])} models "
+        f"(reaching {reached}), {report['countries']} countries, {report['rows']} values, "
+        f"{len(report['countries_without_value'])} countries without a value at some level. "
+        f"Written to {args.data_dir}."
+    )
+    return 0
+
+
 def _compare_era5(args: argparse.Namespace) -> int:
     from climate_diary.sources.cckp_era5.compare import CompareError, run
 
@@ -576,6 +608,40 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="use the cached answers without asking the World Bank",
     )
     cmip6.set_defaults(handler=_cckp_cmip6)
+
+    levels = commands.add_parser(
+        "cckp-cmip6-levels",
+        help="compute CMIP6 temperature per country at +1.5, +2, +3 and +4 °C of global warming",
+        description="Stream CCKP's per-model yearly CMIP6 grids (about 57 GB, one file at a "
+        "time, none kept), find when each model reaches each global warming level, and write "
+        "every country's temperature there across models, re-based to 1991-2020 with the "
+        "offsets of the scenario values (run `assign` and `cckp-cmip6` first).",
+    )
+    levels.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("data/out"),
+        help="folder with the assign and cckp-cmip6 outputs, written to as well "
+        "(default: data/out)",
+    )
+    levels.add_argument(
+        "--cache-dir",
+        type=Path,
+        default=Path("data/cache"),
+        help="download cache; keeps a small summary of each file read (default: data/cache)",
+    )
+    levels.add_argument(
+        "--files", type=Path, help="read the yearly files from this folder, laid out as the bucket"
+    )
+    levels.add_argument(
+        "--offline", action="store_true", help="use only the cached summaries of the files"
+    )
+    levels.add_argument(
+        "--scenarios",
+        default="ssp126,ssp245,ssp370,ssp585",
+        help="scenarios to read, comma-separated (default: ssp126,ssp245,ssp370,ssp585)",
+    )
+    levels.set_defaults(handler=_cckp_cmip6_levels)
 
     compare = commands.add_parser(
         "compare-era5",

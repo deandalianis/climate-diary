@@ -328,6 +328,20 @@ countries with at least 10 of them). The pipeline writes these numbers for every
 country (`cckp_era5-comparison.json`). The Methodology page will show the table for the
 reference countries once the published outputs carry it (CLIMATEDIARY-70).
 
+## Projections at global warming levels
+
+Beside the CMIP6 scenario values ([projections](projections.md)), a country's projected
+temperature is also given at +1.5, +2, +3 and +4 °C of global warming above 1850–1900
+([warming levels](warming-levels.md), Dean's choice in CLIMATEDIARY-56). From the World
+Bank's per-model yearly grids, for each model and scenario: the first 20 years in which
+the model's global mean is at least the level less 0.85 °C above its own 1995–2014 (the
+observed warming from 1850–1900 to 1995–2014); the country's mean over those years less
+its 1995–2014 mean; that change averaged over the scenarios that reach the level, so each
+model counts once; then the 10th percentile, median and 90th percentile across models
+(at least 10). The country's offset from 1995–2014 to 1991–2020 is the one its scenario
+values take. The years in which models reach a level are not shown as dates: they depend
+on the scenario and on each model's sensitivity, which the scenario values answer better.
+
 ## What we do not do, and say so
 
 - **No homogenisation.** GSOY is built from GHCN-Daily, which is quality-controlled

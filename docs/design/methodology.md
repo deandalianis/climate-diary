@@ -260,7 +260,10 @@ terms are in [the station source research](../research/station-source-terms.md).
 
 GHCN-Monthly's values follow the same rules by their own source flags: those flagged `E`
 (ECA&D), and `S` (Global Summary of the Day) of stations outside the United States, are
-published in the separate files too (CLIMATEDIARY-62 does the separating).
+published in the separate files too (CLIMATEDIARY-62 does the separating). The terms of its
+other collections, most of them from the ISTI databank, have not been checked yet
+(CLIMATEDIARY-68); until they are, no file made from GHCN-Monthly is offered for commercial
+use.
 
 ### Mean temperature from ERA5
 
@@ -430,6 +433,9 @@ pipeline first runs on real GSOY data.
   ("Station sources and their terms"): values from ECA&D and non-US synoptic summaries are
   published in separate files under their own non-commercial terms, an exception to the
   reuse rule, and sources with no terms found are published and said to be so.
+- 2026-12-03, CLIMATEDIARY-49: Dean decided that GHCN-Monthly's files are not offered for
+  commercial use until the terms of its unchecked collections are read (CLIMATEDIARY-68),
+  since some, such as SACA&D, are for non-commercial research only.
 - 2026-12-03, CLIMATEDIARY-53: Dean settled the smoothed line
   ([decadal values and trends](country-trends.md)): a span of 20 calendar years, kept at
   the ends by reaching further inwards; gaps of up to 5 years bridged, no line for a stretch

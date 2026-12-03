@@ -352,7 +352,8 @@ release.
 
 - 2026-12-03, CLIMATEDIARY-49: the manifest states the licences of every file, derived
   from the file's sources. Adding these fields leaves `schema_version` at 1: no release
-  had been published.
+  had been published. Dean decided that GHCN-Monthly carries `ghcnm-unchecked` (not for
+  commercial use) until CLIMATEDIARY-68 has read the terms of its collections.
 - 2026-12-03, CLIMATEDIARY-51: GHCN-Monthly is published beside GSOY. For mean
   temperature it is the headline station series, with GSOY as the comparison line; Dean
   decided that where only GSOY has 30 or more shown years the country shows GSOY,

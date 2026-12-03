@@ -3,6 +3,7 @@
 import hashlib
 import json
 import shutil
+import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -171,8 +172,6 @@ def test_the_date_fetched_and_the_files_of_a_download_are_kept(copy: Path, tmp_p
 
 
 def _no_release(command):
-    import subprocess
-
     return subprocess.CompletedProcess(command, 1, "", "release not found")
 
 
@@ -286,6 +285,14 @@ def test_warming_levels_of_other_inputs_are_refused(copy: Path, tmp_path: Path, 
     report["inputs"][name] = "0" * 64
     (copy / LEVELS_REPORT).write_text(json.dumps(report), "utf-8")
     with pytest.raises(PublishError, match="climate-diary cckp-cmip6-levels`"):
+        run(copy, tmp_path / "publish")
+
+
+def test_warming_levels_of_fewer_scenarios_are_refused(copy: Path, tmp_path: Path) -> None:
+    report = read(copy, LEVELS_REPORT)
+    report["method"]["scenarios"] = ["ssp245"]
+    (copy / LEVELS_REPORT).write_text(json.dumps(report), "utf-8")
+    with pytest.raises(PublishError, match="without ssp126"):
         run(copy, tmp_path / "publish")
 
 

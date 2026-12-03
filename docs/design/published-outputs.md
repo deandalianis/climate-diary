@@ -435,8 +435,8 @@ the other or the table does not match the report's SHA-256; where the projection
 not computed from the yearly tables of every station source of mean temperature and of
 ERA5 that this run reads (their offsets would then not be those of the series published
 beside them: rerun `cckp-cmip6`, `--offline` if CCKP has not changed); where the warming
-levels were not computed from this scenario table and these boundaries (rerun
-`cckp-cmip6-levels`); and where a country lacks one of the five scenarios, four periods or
+levels were not computed from this scenario table and these boundaries, or left out one of
+the four scenarios of the levels (rerun `cckp-cmip6-levels`); and where a country lacks one of the five scenarios, four periods or
 three percentiles, has more than one offset, or its warming levels take another offset.
 
 ### Manifest
@@ -444,7 +444,7 @@ three percentiles, has more than one offset, or its warming levels take another 
 The source `cckp_cmip6` is listed with its licence, its credit and citation as the run
 report gives them (with the warming levels, a sentence saying that Climate Diary computed
 them and when their grids were fetched), `fetched`, the day its files were fetched (the
-earliest; `null` where they were read from local files), and each file read: the four CCKP
+earliest; `null` where all were read from local files), and each file read: the four CCKP
 API answers and, with warming levels, every per-model grid, each with its SHA-256. CCKP
 gives no `Last-Modified`, so the source has no `date`.
 

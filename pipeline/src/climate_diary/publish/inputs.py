@@ -15,6 +15,7 @@ from climate_diary.sources.cckp_cmip6 import SOURCE as CMIP6
 from climate_diary.sources.cckp_cmip6.levels import LEVELS_NOTE
 from climate_diary.sources.cckp_cmip6.levels import OUTPUT as LEVELS_TABLE
 from climate_diary.sources.cckp_cmip6.levels import REPORT as LEVELS_REPORT
+from climate_diary.sources.cckp_cmip6.levels import SCENARIOS as LEVEL_SCENARIOS
 from climate_diary.sources.cckp_cmip6.run import MEASUREMENT as PROJECTED
 from climate_diary.sources.cckp_cmip6.run import OUTPUT as SCENARIO_TABLE
 from climate_diary.sources.cckp_cmip6.run import REPORT as SCENARIO_REPORT
@@ -325,6 +326,7 @@ def _warming_levels(inputs: Inputs) -> tuple[list[SourceFile], str | None]:
     used = [inputs.projections["scenarios"], inputs.files["boundaries"]]
     try:
         stale = [path.name for path in used if report["inputs"].get(path.name) != sha256(path)]
+        left_out = sorted(set(LEVEL_SCENARIOS) - set(report["method"]["scenarios"]))
         files, days = [], []
         for entry in report["files"]:
             downloaded = entry["downloaded_at"]
@@ -344,6 +346,10 @@ def _warming_levels(inputs: Inputs) -> tuple[list[SourceFile], str | None]:
         raise PublishError(f"{LEVELS_REPORT} has an unexpected layout; run `{command}`") from error
     if stale:
         raise PublishError(f"{LEVELS_TABLE} was not computed from this {stale[0]}; run `{command}`")
+    if left_out:
+        raise PublishError(
+            f"{LEVELS_TABLE} was computed without {', '.join(left_out)}; run `{command}`"
+        )
     return files, min(days, default=None)
 
 

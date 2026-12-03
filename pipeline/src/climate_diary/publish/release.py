@@ -139,14 +139,15 @@ def _asset_licences(manifest: dict) -> list[str]:
 RESTRICTED_NOTE = (
     "Restricted values. Values from the European Climate Assessment & Dataset (ECA&D), and "
     "from synoptic summaries of stations outside the United States, may not be used "
-    "commercially. They, and every series, decade and trend computed from one of them, are "
+    "commercially. They, and every series, decade, trend and projection computed from one, are "
     "only in the assets marked restricted: the Parquet tables whose names end in "
     "`-restricted`, and `site-data-restricted.zip` with the JSON files `manifest.json` marks "
     "so (`restricted`). Those files carry the licences below for these values as well; "
     "ECA&D's asks for its citation. Each Parquet table also states its licences and terms "
     "in its own metadata. A source flag names only the supplier of most of the days or "
     "months behind a value, so every value of a station and measurement with one such "
-    "value counts as restricted, and so does every series computed from one, as a whole."
+    "value counts as restricted, and so does every series computed from one, as a whole, "
+    "and every projection whose offset comes from such a series."
 )
 
 

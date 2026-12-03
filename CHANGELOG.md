@@ -10,6 +10,10 @@ data pipeline.
 
 ### Added
 
+- The CMIP6 projections, per scenario and at global warming levels, in the
+  [published outputs](docs/design/published-outputs.md#projections) where they were made:
+  a file per country and two tables, restricted where a country's offset comes from a
+  restricted series.
 - schema.org structured data for the site, the data version and every country page, and a
   [preview image](docs/design/structured-data.md) of every country for shared links,
   drawn at build time.

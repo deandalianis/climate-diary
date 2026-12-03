@@ -177,7 +177,7 @@
           "fetched": {
             "type": ["string", "null"],
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
-            "description": "Only on a source whose files carry no Last-Modified (cckp_cmip6): the earliest day they were fetched, null where they were read from local files"
+            "description": "Only on a source whose files carry no Last-Modified (cckp_cmip6): the earliest day any of them was fetched, null where all were read from local files"
           },
           "files": {
             "type": "array",

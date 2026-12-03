@@ -502,7 +502,11 @@ CLIMATEDIARY-42 commits to computing ERA5 country values itself.
 
 ## Suggested follow-up items
 
-These are proposals only: Dean picks, and items are created only after he does.
+On 2026-12-03 Dean picked items 2, 4, 5 and 7, which became CLIMATEDIARY-47
+(atmospheric CO2), CLIMATEDIARY-50 (sea ice), CLIMATEDIARY-48 (CCKP check) and
+CLIMATEDIARY-49 (data licence per file). Items 1 and 3 carry the recommendations as
+comments on CLIMATEDIARY-41 and CLIMATEDIARY-42, and CLIMATEDIARY-43 has a comment on
+CCKP. Items 6 and 8 stay ideas for later.
 
 1. **CO2 emissions per country** is CLIMATEDIARY-41, which exists: build it on the GCB
    Zenodo CSV. Population comes from GCB's own file.

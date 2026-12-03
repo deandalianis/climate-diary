@@ -27,9 +27,10 @@ values and trends are calculated by Climate Diary and are not NOAA products.
 GSOY merges values from many suppliers, and some set their own terms. Values from the
 European Climate Assessment & Dataset (ECA&D), most of Europe among them, are for
 [non-commercial research and education only](https://www.ecad.eu/documents/ECAD_datapolicy.pdf),
-and NCEI restricts the reuse of its
+and NCEI says that its
 [synoptic summaries](https://www.ncei.noaa.gov/data/global-summary-of-the-day/doc/readme.txt)
-for stations outside the United States. Values from the Community Collaborative Rain, Hail
+of stations outside the United States, and products derived from them, are not to be
+passed on to other users. Values from the Community Collaborative Rain, Hail
 and Snow Network are [CC BY 4.0](https://www.cocorahs.org/Content.aspx?page=datausagepolicy)
 (credit: CoCoRaHS), and those from Environment Canada are used under its
 [end-use licence](https://eccc-msc.github.io/open-data/licence/readme_en)
@@ -45,10 +46,10 @@ Monthly, version 4, adjusted. NCEI states no licence for it and asks for this ci
 > [doi:10.7289/V5XW4GTH](https://doi.org/10.7289/V5XW4GTH)
 
 GHCN-Monthly also holds ECA&D values and synoptic summaries of stations outside the United
-States (its source flag `S`), under the same terms as those in GSOY. The terms of its other
-collections, most of them from the ISTI databank, have not been checked yet; some are
-offered for non-commercial research only, so values from GHCN-Monthly are not offered for
-commercial use until they are.
+States (its source flag `S`), under the same terms as those in GSOY. The terms of the
+collections it takes from the ISTI databank have not been checked yet, and some may be for
+non-commercial research only, so values from GHCN-Monthly are not offered for commercial
+use until they are.
 
 The test sample in `pipeline/tests/fixtures/reference/` holds GSOY values that GHCN-Daily
 takes mostly from the European Climate Assessment & Dataset (ECA&D). It is not under the

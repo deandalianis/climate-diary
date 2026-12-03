@@ -150,11 +150,44 @@ def test_a_file_marked_free_despite_a_restricting_licence_is_not_released(
         release(folder, runner=FakeGh(), work_dir=tmp_path / "w")
 
 
+def test_a_file_whose_licences_leave_out_a_source_is_not_released(
+    published: Path, tmp_path: Path
+) -> None:
+    folder = copy_of(published, tmp_path)
+    manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
+    entry = next(e for e in manifest["files"] if e["path"] == "countries.json")
+    entry.update(licences=["ncei"], commercial_use=True)  # consistent, but not its sources'
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(PublishError, match="countries.json do not follow its sources"):
+        release(folder, runner=FakeGh(), work_dir=tmp_path / "w")
+
+
+def test_a_set_published_with_older_licences_is_not_released(
+    published: Path, tmp_path: Path
+) -> None:
+    """Such as one published before GHCN-Monthly carried all of its licences."""
+    folder = copy_of(published, tmp_path)
+    manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
+    for source in manifest["sources"]:
+        if source["id"] == "ghcnm":
+            source["licences"] = ["ecad", "ncei"]
+    for entry in manifest["files"]:
+        if "ghcnm" in entry["sources"]:
+            entry["licences"] = sorted(set(entry["licences"]) - {"ghcnm-unchecked"})
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(PublishError, match="source ghcnm"):
+        release(folder, runner=FakeGh(), work_dir=tmp_path / "w")
+
+
 def test_changed_licence_terms_are_not_taken_for_the_same_release(
     published: Path, tmp_path: Path
 ) -> None:
     manifest = json.loads((published / "manifest.json").read_text("utf-8"))
     manifest["licences"][0]["conditions"] = "Older wording."
+    with pytest.raises(PublishError, match="exists with other data"):
+        release(published, runner=FakeGh(existing=manifest), work_dir=tmp_path)
+    manifest = json.loads((published / "manifest.json").read_text("utf-8"))
+    manifest["sources"][0]["name"] = "Older name"
     with pytest.raises(PublishError, match="exists with other data"):
         release(published, runner=FakeGh(existing=manifest), work_dir=tmp_path)
 

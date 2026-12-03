@@ -47,6 +47,36 @@ def file_terms(
     }
 
 
+@cache
+def source_licences() -> dict[str, list[str]]:
+    """The licences each source's values carry, as `sources.json` states them now."""
+    texts = json.loads(files(__package__).joinpath("sources.json").read_text("utf-8"))
+    return {source: sorted(text.get("licences", [])) for source, text in texts.items()}
+
+
+def stale(manifest: Mapping[str, object]) -> str | None:
+    """Why a manifest's licences are not what this pipeline states now, or None: a source's
+    licences, a licence's terms, or a file's licences that do not follow from its sources.
+    Raises KeyError or TypeError on a manifest without the licence fields."""
+    current = source_licences()
+    stated = {source["id"]: source["licences"] for source in manifest["sources"]}
+    for source, ids in sorted(stated.items()):
+        if current.get(source) != ids:
+            return f"the licences of the source {source} are not those of publish/sources.json"
+    try:
+        if manifest["licences"] != listed(i for ids in stated.values() for i in ids):
+            return "its licence terms are not those of publish/licences.json"
+        for entry in manifest["files"]:
+            expected = file_terms(entry["sources"], stated)
+            if any(entry[key] != value for key, value in expected.items()):
+                return (
+                    f"the licences or commercial_use of {entry['path']} do not follow its sources"
+                )
+    except PublishError as error:
+        return str(error)
+    return None
+
+
 def series_file_sources(document: Mapping[str, object]) -> set[str]:
     """Every source a series file holds values, counts or facts of."""
     entries = list(document["measurements"].values())

@@ -11,6 +11,7 @@ const tables = manifest.files.filter((f) => f.path.endsWith(".parquet"));
 const commit = manifest.pipeline.commit;
 const sample = isSample(manifest);
 const restricted = anyRestricted(manifest);
+const termsOf = fileTerms(manifest);
 
 function size(bytes: number): string {
   const units = ["B", "KB", "MB", "GB"];
@@ -91,8 +92,8 @@ function size(bytes: number): string {
 
   <h2>Licences</h2>
   <p>
-    The code of Climate Diary is MIT licensed; the data is not. Each file follows the terms of the
-    sources it is made from, and every licence listed for a file applies to it.
+    The code of Climate Diary is MIT licensed. Each data file follows the terms of the sources it is
+    made from, and every licence listed for a file applies to it.
     {restricted && <strong> Some files may not be used commercially.</strong>}
   </p>
   <div class="sources">
@@ -132,13 +133,16 @@ function size(bytes: number): string {
                 <td>{file.path.split("/").at(-1) ?? file.path}</td>
                 <td class="num">{size(file.bytes)}</td>
                 <td>
-                  {fileTerms(manifest, file).licences.map((licence, i) => (
-                    <>
-                      {i > 0 && ", "}
-                      <a href={`#licence-${licence.id}`}>{licence.name}</a>
-                    </>
-                  ))}
-                  {!file.commercial_use && <span class="restricted"> Not for commercial use.</span>}
+                  {!termsOf(file).commercialUse && (
+                    <strong class="flag">Not for commercial use.</strong>
+                  )}
+                  <ul class="licences">
+                    {termsOf(file).licences.map((licence) => (
+                      <li>
+                        <a href={`#licence-${licence.id}`}>{licence.name}</a>
+                      </li>
+                    ))}
+                  </ul>
                 </td>
                 <td class="num hash">{file.sha256}</td>
               </tr>
@@ -202,6 +206,16 @@ function size(bytes: number): string {
     margin: 0.5rem 0 0;
     font-weight: 600;
     color: var(--accent);
+  }
+
+  .flag {
+    color: var(--accent);
+  }
+
+  .licences {
+    margin: 0.25rem 0 0;
+    padding-left: 1.1rem;
+    font-size: 0.85rem;
   }
 
   .hash {

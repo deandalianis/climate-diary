@@ -1,14 +1,14 @@
 {
   "gsoy": {
     "name": "Global Summary of the Year (GSOY), NOAA National Centers for Environmental Information",
-    "licence": "No licence stated by NCEI, which asks for a citation. Values from some suppliers carry their own terms: those from ECA&D and from synoptic summaries of stations outside the United States are for non-commercial use only; CoCoRaHS and Environment Canada ask for their credit",
+    "licence": "No licence stated by NCEI, which asks for a citation. Values from some suppliers carry their own terms: those from ECA&D are for non-commercial research and education only, and NCEI's synoptic summaries of stations outside the United States may not be used commercially or passed on; CoCoRaHS and Environment Canada ask for their credit",
     "licences": ["cocorahs", "ecad", "eccc", "ncei", "ncei-synoptic"],
     "credit": "NOAA National Centers for Environmental Information (NCEI)",
     "citation": "Lawrimore, J., Ray, R., Applequist, S., Korzeniewski, B. & Menne, M. J. (2016). Global Summary of the Year (GSOY), Version 1. NOAA National Centers for Environmental Information. doi:10.7289/jwpf-y430"
   },
   "ghcnm": {
     "name": "Global Historical Climatology Network Monthly (GHCN-Monthly) v4, adjusted mean temperature, NOAA National Centers for Environmental Information",
-    "licence": "No licence stated by NCEI, which asks for a citation. Values from some suppliers carry their own terms: those from ECA&D and from synoptic summaries of stations outside the United States are for non-commercial use only; Environment Canada asks for its credit; the terms of its other collections, most from the ISTI databank, have not been checked",
+    "licence": "No licence stated by NCEI, which asks for a citation. Values from some suppliers carry their own terms: those from ECA&D are for non-commercial research and education only, and NCEI's synoptic summaries of stations outside the United States may not be used commercially or passed on; Environment Canada asks for its credit; the terms of the collections it takes from the ISTI databank have not been checked, so it is not offered for commercial use until they are",
     "licences": ["ecad", "eccc", "ghcnm-unchecked", "ncei", "ncei-synoptic"],
     "credit": "NOAA National Centers for Environmental Information (NCEI)"
   },

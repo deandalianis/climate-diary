@@ -11,15 +11,19 @@ export interface FileTerms {
   commercialUse: boolean;
 }
 
-/** The licences that apply to one file of the set, looked up by their IDs. */
-export function fileTerms(manifest: Manifest, file: FileEntry): FileTerms {
+/** A function giving the licences that apply to one file of the set, looked up by ID. */
+export function fileTerms(manifest: Manifest): (file: FileEntry) => FileTerms {
   const byId = new Map(manifest.licences.map((licence) => [licence.id, licence]));
-  const licences = file.licences.map((id) => {
-    const licence = byId.get(id);
-    if (!licence) throw new Error(`${file.path} names the licence ${id}, which the manifest lacks`);
-    return licence;
+  return (file) => ({
+    licences: file.licences.map((id) => {
+      const licence = byId.get(id);
+      if (!licence) {
+        throw new Error(`${file.path} names the licence ${id}, which the manifest lacks`);
+      }
+      return licence;
+    }),
+    commercialUse: file.commercial_use,
   });
-  return { licences, commercialUse: file.commercial_use };
 }
 
 /** Whether any file of the set may not be used commercially. */

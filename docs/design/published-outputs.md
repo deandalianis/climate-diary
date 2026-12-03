@@ -125,12 +125,14 @@ is an Argentine collection, not a synoptic one; an earlier full run held no CoCo
 (`N`) values in GHCN-Monthly. GSOY suppliers whose terms were not found carry no licence of
 their own: they are published on NOAA's statement (`ncei`).
 
-GHCN-Monthly's other collections (about 80 source flags, most from the ISTI databank) have
-not been checked the way GSOY's were. Some of them offer their data for non-commercial
-research only (HISTALP, flag `h`; SACA&D, flag `:`), so until they are checked,
-CLIMATEDIARY-68, `ghcnm` carries `ghcnm-unchecked`, which forbids commercial use. That is a
-default of this item, not Dean's decision; it keeps every GHCN-Monthly file restricted even
-once CLIMATEDIARY-62 has moved the ECA&D and synoptic values out.
+GHCN-Monthly's other collections have not been checked the way GSOY's were: NCEI's
+`ghcnm-flags.txt` names 91 source flags, and those that do not come from GHCN-Daily, most
+of them from the ISTI databank, carry no researched terms. Some letters also mean another
+collection than in GHCN-Daily (`1` Brazil, `m` ISTI Mexico, `8` raw Canadian data). Some may
+be for non-commercial research only (SACA&D, flag `:`, is), so until CLIMATEDIARY-68 checks
+them, `ghcnm` carries `ghcnm-unchecked`, which forbids commercial use. It keeps every
+GHCN-Monthly file restricted even once CLIMATEDIARY-62 has moved the ECA&D and synoptic
+values out.
 
 The release notes give each source's citation beside its licence, since several licences
 ask for one.
@@ -321,8 +323,9 @@ release zip has fixed timestamps. A test runs the stage twice and compares every
 release `data-<version>`, with the GitHub CLI (`gh`, signed in with permission to create
 releases). It:
 
-1. checks every file against the manifest, and refuses a manifest that does not state the
-   licence of every file;
+1. checks every file against the manifest, and refuses a manifest whose licences are not
+   those this pipeline states now (`publish/sources.json` and `publish/licences.json`), or
+   whose file licences do not follow from the files' sources;
 2. packs the JSON files (manifest included) into `site-data.zip`: entries sorted, fixed
    timestamps, so the same set gives the same zip;
 3. looks for the tag: if a release with the same manifest checksums exists, it says so and

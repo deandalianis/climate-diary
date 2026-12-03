@@ -12,6 +12,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from climate_diary.publish import licences
 from climate_diary.publish.inputs import PublishError, sha256
 from climate_diary.publish.run import MANIFEST
 
@@ -43,20 +44,11 @@ def read_manifest(folder: Path) -> dict:
     except (OSError, ValueError, KeyError, TypeError) as error:
         raise PublishError(f"{folder / MANIFEST} is missing or unreadable") from error
     try:
-        commercial = {licence["id"]: licence["commercial_use"] for licence in manifest["licences"]}
-        stated = all(
-            entry["licences"]
-            and set(entry["licences"]) <= commercial.keys()
-            and entry["commercial_use"] is all(commercial[i] for i in entry["licences"])
-            for entry in manifest["files"]
-        )
+        problem = licences.stale(manifest)
     except KeyError, TypeError:
-        stated = False
-    if not stated:
-        raise PublishError(
-            f"{folder / MANIFEST} does not state the licence of every file, or a file's "
-            "commercial_use does not follow its licences; publish again"
-        )
+        problem = "it does not state the licence of every file"
+    if problem:
+        raise PublishError(f"{folder / MANIFEST}: {problem}; publish again")
     return manifest
 
 

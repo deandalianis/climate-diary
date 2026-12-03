@@ -58,17 +58,17 @@ describe("file licences", () => {
     const series = file("tables/country-series.parquet", ["ecad", "ncei"], false);
     const stations = file("tables/stations.parquet", ["ncei"], true);
     const set = manifest([series, stations]);
-    const restricted = fileTerms(set, series);
+    const restricted = fileTerms(set)(series);
     expect(restricted.licences.map((l) => l.name)).toEqual(["Licence ecad", "Licence ncei"]);
     expect(restricted.commercialUse).toBe(false);
-    expect(fileTerms(set, stations).commercialUse).toBe(true);
+    expect(fileTerms(set)(stations).commercialUse).toBe(true);
     expect(anyRestricted(set)).toBe(true);
   });
 
   it("refuse a licence the manifest does not define", () => {
     const countries = file("countries.json", ["odbl"], true);
     const set = manifest([countries]);
-    expect(() => fileTerms(set, countries)).toThrow(/odbl/);
+    expect(() => fileTerms(set)(countries)).toThrow(/odbl/);
     expect(anyRestricted(set)).toBe(false);
   });
 });

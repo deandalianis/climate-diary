@@ -5,11 +5,23 @@
     "commercial_use": true,
     "conditions": "Credit the source as its entry in this list of sources says, link the licence and say what was changed."
   },
+  "cocorahs": {
+    "name": "CoCoRaHS data usage policy, Creative Commons Attribution 4.0 (CC BY 4.0)",
+    "url": "https://www.cocorahs.org/Content.aspx?page=datausagepolicy",
+    "commercial_use": true,
+    "conditions": "Covers the values of the Community Collaborative Rain, Hail and Snow Network (source flag N): credit CoCoRaHS, link the licence (https://creativecommons.org/licenses/by/4.0/) and say what was changed."
+  },
   "ecad": {
     "name": "ECA&D data policy (non-commercial research and education only)",
     "url": "https://www.ecad.eu/documents/ECAD_datapolicy.pdf",
     "commercial_use": false,
     "conditions": "Covers the values of the European Climate Assessment & Dataset (source flag E): for use in non-commercial research and education projects only. Acknowledge the data providers in the ECA&D project and cite: Klein Tank, A.M.G. and Coauthors (2002), Daily dataset of 20th-century surface air temperature and precipitation series for the European Climate Assessment, Int. J. of Climatol., 22, 1441-1453. Data and metadata available at https://www.ecad.eu"
+  },
+  "eccc": {
+    "name": "Environment and Climate Change Canada Data Server End-use Licence",
+    "url": "https://eccc-msc.github.io/open-data/licence/readme_en",
+    "commercial_use": true,
+    "conditions": "Covers the values of Environment Canada (source flag C): use, including commercial use, is allowed with the credit \"Data Source: Environment and Climate Change Canada\"."
   },
   "natural-earth": {
     "name": "Natural Earth, public domain",
@@ -21,13 +33,13 @@
     "name": "NOAA NCEI station data, no licence stated",
     "url": "https://registry.opendata.aws/noaa-ghcn/",
     "commercial_use": true,
-    "conditions": "NCEI states no licence and asks for a citation; of the daily data behind these values NOAA says \"There are no restrictions on the use of the data.\" Credit NOAA NCEI and do not suggest that NOAA endorses your work. Some suppliers of single values set terms of their own."
+    "conditions": "NCEI states no licence for these station records and asks for a citation; NOAA distributes GHCN-Daily, from which GSOY and much of GHCN-Monthly are taken, with the words \"There are no restrictions on the use of the data.\" Credit NOAA NCEI and do not suggest that NOAA endorses your work. Values from suppliers with terms of their own also carry those terms (the file's other licences); suppliers whose own terms were not found are published on NOAA's statement."
   },
   "ncei-synoptic": {
     "name": "NCEI notice on synoptic summaries, WMO Resolution 40 (non-commercial)",
     "url": "https://www.ncei.noaa.gov/data/global-summary-of-the-day/doc/readme.txt",
     "commercial_use": false,
-    "conditions": "Covers values from synoptic summaries (source flags S and 2) of stations outside the United States: not for commercial use. NCEI's notice also says that the data and derived products are not to be provided to other users."
+    "conditions": "Covers values from synoptic reports, the Global Summary of the Day, of stations outside the United States (GSOY source flags S and 2, GHCN-Monthly source flag S): not for commercial use. NCEI's notice also says that the data and derived products are not to be provided to other users."
   },
   "noaa-gml": {
     "name": "NOAA Global Monitoring Laboratory, public domain",

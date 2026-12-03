@@ -259,7 +259,8 @@ terms are in [the station source research](../research/station-source-terms.md).
 | Sources with no terms found | Yes, on NOAA's statement that GHCN-Daily has no restrictions; the supplier is named and the site says its own terms were not found |
 
 GHCN-Monthly's values follow the same rules by their own source flags: those flagged `E`
-(ECA&D) are published in the separate files too (CLIMATEDIARY-62 does the separating).
+(ECA&D), and `S` (Global Summary of the Day) of stations outside the United States, are
+published in the separate files too (CLIMATEDIARY-62 does the separating).
 
 ### Mean temperature from ERA5
 

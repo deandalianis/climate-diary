@@ -1,14 +1,15 @@
 {
   "gsoy": {
     "name": "Global Summary of the Year (GSOY), NOAA National Centers for Environmental Information",
-    "licence": "No licence stated by NCEI, which asks for a citation. Not free for every use: values NCEI takes from ECA&D and from synoptic summaries of stations outside the United States are limited to non-commercial use (see the licences)",
-    "licences": ["ecad", "ncei", "ncei-synoptic"],
+    "licence": "No licence stated by NCEI, which asks for a citation. Values from some suppliers carry their own terms: those from ECA&D and from synoptic summaries of stations outside the United States are for non-commercial use only; CoCoRaHS and Environment Canada ask for their credit",
+    "licences": ["cocorahs", "ecad", "eccc", "ncei", "ncei-synoptic"],
     "credit": "NOAA National Centers for Environmental Information (NCEI)",
     "citation": "Lawrimore, J., Ray, R., Applequist, S., Korzeniewski, B. & Menne, M. J. (2016). Global Summary of the Year (GSOY), Version 1. NOAA National Centers for Environmental Information. doi:10.7289/jwpf-y430"
   },
   "ghcnm": {
     "name": "Global Historical Climatology Network Monthly (GHCN-Monthly) v4, adjusted mean temperature, NOAA National Centers for Environmental Information",
-    "licences": ["ecad", "ncei"],
+    "licence": "No licence stated by NCEI, which asks for a citation. Values from some suppliers carry their own terms: those from ECA&D and from synoptic summaries of stations outside the United States are for non-commercial use only; Environment Canada asks for its credit",
+    "licences": ["ecad", "eccc", "ncei", "ncei-synoptic"],
     "credit": "NOAA National Centers for Environmental Information (NCEI)"
   },
   "noaa_gml": {

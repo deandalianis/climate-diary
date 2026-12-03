@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 
 export const SAMPLE_DIR = fileURLToPath(new URL("../sample-data/", import.meta.url));
 export const SAMPLE_SOURCE = "sample";
+export const SAMPLE_LICENCE = "mit";
 const VERSION = "2000.01.01";
 const FIRST = 1950;
 const LAST = 2025;
@@ -291,11 +292,21 @@ export function manifestOf(bytes, schemaVersion = 1) {
     data_version: VERSION,
     generated_at: "2000-01-01T00:00:00Z",
     pipeline: { version: "sample", commit: null, dirty: null },
+    licences: [
+      {
+        id: SAMPLE_LICENCE,
+        name: "MIT licence, as the rest of the repository",
+        url: "https://opensource.org/license/mit",
+        commercial_use: true,
+        conditions: "Made-up sample data, not climate records: keep the copyright notice.",
+      },
+    ],
     sources: [
       {
         id: SAMPLE_SOURCE,
         name: "Sample data, made up for development and tests",
         licence: "MIT, as the rest of the repository",
+        licences: [SAMPLE_LICENCE],
         credit: "Sample data made up by a formula; these are not climate records",
         citation: null,
         date: null,
@@ -316,6 +327,9 @@ export function manifestOf(bytes, schemaVersion = 1) {
         path,
         bytes: b.length,
         sha256: createHash("sha256").update(b).digest("hex"),
+        sources: [SAMPLE_SOURCE],
+        licences: [SAMPLE_LICENCE],
+        commercial_use: true,
       }))
       .sort((a, b) => (a.path < b.path ? -1 : 1)),
   };

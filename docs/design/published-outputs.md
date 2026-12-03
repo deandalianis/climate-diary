@@ -102,8 +102,10 @@ for every file (CLIMATEDIARY-49).
 | Licence ID | Sources carrying it | Commercial use |
 |---|---|---|
 | `ncei` (no licence stated) | `gsoy`, `ghcnm` | yes |
-| `ecad` (non-commercial research and education) | `gsoy`, `ghcnm` | no |
-| `ncei-synoptic` (WMO Resolution 40 notice) | `gsoy` | no |
+| `ecad` (non-commercial research and education; flag `E`) | `gsoy`, `ghcnm` | no |
+| `ncei-synoptic` (WMO Resolution 40 notice; GSOY flags `S` and `2`, GHCN-Monthly flag `S`, stations outside the United States) | `gsoy`, `ghcnm` | no |
+| `eccc` (Environment Canada end-use licence; flag `C`) | `gsoy`, `ghcnm` | yes |
+| `cocorahs` (CC BY 4.0; flag `N`) | `gsoy` | yes |
 | `noaa-gml` (public domain) | `noaa_gml` | yes |
 | `nsidc` (citation required) | `nsidc_sea_ice` | yes |
 | `cc-by-4.0` | `cckp_era5` | yes |
@@ -113,6 +115,17 @@ The set does not yet keep the restricted values apart ([methodology](methodology
 "Station sources and their terms"), so until CLIMATEDIARY-62 every file made from GSOY or
 GHCN-Monthly carries the non-commercial licences, also a country's file that happens to
 hold no such value. No data release goes out before then.
+
+A station source carries the licence of every supplier whose terms were read and whose
+values it holds ([station source terms](../research/station-source-terms.md)): in
+GHCN-Monthly, flag `S` is the Global Summary of the Day as in GSOY (NCEI's
+`ghcnm-flags.txt`), so its non-US values carry the synoptic notice too, while its flag `2`
+is an Argentine collection, not a synoptic one; an earlier full run held no CoCoRaHS
+(`N`) values in GHCN-Monthly. Suppliers whose terms were not found carry no licence of
+their own: they are published on NOAA's statement (`ncei`).
+
+The release notes give each source's citation beside its licence, since several licences
+ask for one.
 
 The sources of a file:
 

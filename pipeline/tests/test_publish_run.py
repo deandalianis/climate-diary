@@ -113,7 +113,7 @@ def test_manifest_names_sources_dates_and_measurements(published: Path) -> None:
     manifest = read(published, "manifest.json")
     sources = {source["id"]: source for source in manifest["sources"]}
     assert set(sources) == {"cckp_era5", "ghcnm", "gsoy", "naturalearth", "noaa_gml"}
-    assert sources["ghcnm"]["licence"] == "No licence stated"
+    assert sources["ghcnm"]["licence"].startswith("No licence stated by NCEI")
     assert sources["ghcnm"]["credit"].startswith("NOAA National Centers")
     assert "doi:10.7289/V5XW4GTH" in sources["ghcnm"]["citation"]
     assert sources["ghcnm"]["date"] == "2026-11-27"
@@ -572,14 +572,19 @@ def test_files_holding_station_values_are_not_free_for_commercial_use(published:
     assert files["series/NON.json"]["licences"] == ["cc-by-4.0", "natural-earth"]
     assert files["series/BIG.json"]["commercial_use"] is False
     assert files["tables/station-years.parquet"]["licences"] == [
+        "cocorahs",
         "ecad",
+        "eccc",
         "ncei",
         "ncei-synoptic",
     ]
     sources = {s["id"]: s for s in read(published, "manifest.json")["sources"]}
-    assert sources["gsoy"]["licences"] == ["ecad", "ncei", "ncei-synoptic"]
-    assert sources["ghcnm"]["licences"] == ["ecad", "ncei"]
+    assert sources["gsoy"]["licences"] == ["cocorahs", "ecad", "eccc", "ncei", "ncei-synoptic"]
+    # GHCN-Monthly's flag S is the Global Summary of the Day too; it has no CoCoRaHS values
+    assert sources["ghcnm"]["licences"] == ["ecad", "eccc", "ncei", "ncei-synoptic"]
     assert "Free to use" not in sources["gsoy"]["licence"]
+    # A GHCN-Monthly-only file is restricted as well
+    assert files["series/SML.json"]["commercial_use"] is False
 
 
 def test_every_source_text_names_defined_licences() -> None:

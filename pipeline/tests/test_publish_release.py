@@ -61,6 +61,10 @@ class FakeGh:
         return next((c for c in self.commands if c[:3] == ["gh", "release", "create"]), None)
 
 
+def manifest_sources(published: Path) -> list[dict]:
+    return json.loads((published / "manifest.json").read_text("utf-8"))["sources"]
+
+
 def copy_of(published: Path, tmp_path: Path) -> Path:
     return Path(shutil.copytree(published, tmp_path / VERSION))
 
@@ -103,7 +107,11 @@ def test_notes_state_the_licence_of_every_asset(published: Path, tmp_path: Path)
         (line,) = [line for line in lines if line.startswith(f"- `{asset}`")]
         assert ecad in line and "Not for commercial use" in line, asset
     assert "code is MIT" in notes
+    for source in manifest_sources(published):
+        if source["citation"]:
+            assert source["citation"] in notes, source["id"]
     manifest = json.loads((published / "manifest.json").read_text("utf-8"))
+    assert manifest["licences"]
     for licence in manifest["licences"]:
         assert licence["url"] in notes and licence["conditions"] in notes
 

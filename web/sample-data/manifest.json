@@ -3,46 +3,79 @@
   "files": [
     {
       "bytes": 1145,
+      "commercial_use": true,
+      "licences": ["mit"],
       "path": "countries.json",
-      "sha256": "0fb17a89c70346ef3d67d6693f2d5adfe3122aca57e3dfd24594dc5fec8950f9"
+      "sha256": "0fb17a89c70346ef3d67d6693f2d5adfe3122aca57e3dfd24594dc5fec8950f9",
+      "sources": ["sample"]
     },
     {
       "bytes": 2023,
+      "commercial_use": true,
+      "licences": ["mit"],
       "path": "map/precipitation.total.json",
-      "sha256": "a8a16ffbfe58bfa55361be199c2a6ac34a71e0aac43bb62e87a2eaec5f2a1937"
+      "sha256": "a8a16ffbfe58bfa55361be199c2a6ac34a71e0aac43bb62e87a2eaec5f2a1937",
+      "sources": ["sample"]
     },
     {
       "bytes": 2768,
+      "commercial_use": true,
+      "licences": ["mit"],
       "path": "map/temperature.mean.json",
-      "sha256": "c41d1737a5f09f29c0e26d9a360b4a1003f4abac295fae0d322d05423aa43679"
+      "sha256": "c41d1737a5f09f29c0e26d9a360b4a1003f4abac295fae0d322d05423aa43679",
+      "sources": ["sample"]
     },
     {
       "bytes": 582,
+      "commercial_use": true,
+      "licences": ["mit"],
       "path": "measurements.json",
-      "sha256": "f310209ba6f8c6baeeb75fc60d951bb253ff71b083c07a5f962bf0b45ac72d76"
+      "sha256": "f310209ba6f8c6baeeb75fc60d951bb253ff71b083c07a5f962bf0b45ac72d76",
+      "sources": ["sample"]
     },
     {
       "bytes": 6622,
+      "commercial_use": true,
+      "licences": ["mit"],
       "path": "series/GRC.json",
-      "sha256": "3599e51e22f39ca07b34b651aaa1a22dafcce9356a8998f6fe333d387939a0f6"
+      "sha256": "3599e51e22f39ca07b34b651aaa1a22dafcce9356a8998f6fe333d387939a0f6",
+      "sources": ["sample"]
     },
     {
       "bytes": 6143,
+      "commercial_use": true,
+      "licences": ["mit"],
       "path": "series/ISL.json",
-      "sha256": "a1a8117158d304605636fef70b61cb4effa6004dc1c66845e38491de0ed0b011"
+      "sha256": "a1a8117158d304605636fef70b61cb4effa6004dc1c66845e38491de0ed0b011",
+      "sources": ["sample"]
     },
     {
       "bytes": 7703,
+      "commercial_use": true,
+      "licences": ["mit"],
       "path": "series/KEN.json",
-      "sha256": "e590310be0fd661df101b4213d705ac1f905cb4554c06b3589e335a0887fc947"
+      "sha256": "e590310be0fd661df101b4213d705ac1f905cb4554c06b3589e335a0887fc947",
+      "sources": ["sample"]
     },
     {
       "bytes": 2379,
+      "commercial_use": true,
+      "licences": ["mit"],
       "path": "series/WLD.json",
-      "sha256": "d021b538a8a70ae52305ed7f2cbfee1eb871748e66e12ef854ded9def6431f54"
+      "sha256": "d021b538a8a70ae52305ed7f2cbfee1eb871748e66e12ef854ded9def6431f54",
+      "sources": ["sample"]
     }
   ],
   "generated_at": "2000-01-01T00:00:00Z",
+  "licences": [
+    {
+      "commercial_use": true,
+      "conditions": "Made-up sample data, not climate records: keep the copyright notice.",
+      "id": "mit",
+      "name": "MIT licence, as the rest of the repository",
+      "url": "https://opensource.org/license/mit"
+    }
+  ],
   "measurements": [
     {
       "anomaly_decimals": 2,
@@ -86,6 +119,7 @@
       "files": [],
       "id": "sample",
       "licence": "MIT, as the rest of the repository",
+      "licences": ["mit"],
       "name": "Sample data, made up for development and tests"
     }
   ]

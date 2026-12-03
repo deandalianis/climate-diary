@@ -126,7 +126,10 @@ def notes(manifest: dict) -> str:
     ]
     for source in manifest["sources"]:
         date = f", files of {source['date']}" if source.get("date") else ""
-        lines.append(f"- {source['name']}{date}. {source['credit']}. Licence: {source['licence']}")
+        cite = f" Cite: {source['citation']}" if source.get("citation") else ""
+        lines.append(
+            f"- {source['name']}{date}. {source['credit']}. Licence: {source['licence']}.{cite}"
+        )
     lines += [
         "",
         "Licences. The code is MIT; the data is not: each file keeps the terms of its "

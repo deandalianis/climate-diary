@@ -30,7 +30,7 @@ flowchart LR
 | [`docs/design/`](docs/design/architecture.md) | How things are built and why; [the methodology](docs/design/methodology.md) says how the numbers are made |
 | [`docs/research/`](docs/research/2026-12-03-codebase-review.md) | Findings, among them the review of the 2023 code |
 | `tools/` | The test runner |
-| `diary/`, `diary_api/`, `gsoy_importer/`, `grafana/`, `nginx/`, `docker-compose.yml` | The 2023 stack (React, Flask, InfluxDB, Grafana). No new features; it will be removed once the new site replaces it |
+| `diary/`, `diary_api/`, `gsoy_importer/`, `grafana/`, `nginx/`, `docker-compose.yml` | The 2023 stack (React, Flask, InfluxDB, Grafana; [how to run it](diary_api/README.MD#running-the-2023-stack)). No new features; it will be removed once the new site replaces it |
 
 ## Run the site
 

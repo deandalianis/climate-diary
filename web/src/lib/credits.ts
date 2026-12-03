@@ -7,6 +7,11 @@ export interface Link {
   href: string;
 }
 
+const CC_BY_4: Link = {
+  label: "CC BY 4.0 licence",
+  href: "https://creativecommons.org/licenses/by/4.0/",
+};
+
 export interface SourceCredit {
   /** The source ID of the pipeline (`gsoy`, ...). */
   id: string;
@@ -47,13 +52,14 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
   {
     id: "cckp_era5",
     name: "ERA5 reanalysis, through the World Bank Climate Change Knowledge Portal",
-    use: "Mean temperature on a grid, for countries with too few stations and as a second line.",
+    use: "Mean temperature on a grid, shown for countries whose stations give no series.",
     credit:
       "Contains modified Copernicus Climate Change Service information 2026. Neither the European Commission nor ECMWF is responsible for any use that may be made of the Copernicus information or data it contains. ERA5 from ECMWF, Copernicus Climate Data Store, accessed through the World Bank Climate Change Knowledge Portal. Country averages are calculated by Climate Diary over Natural Earth country shapes; they are not World Bank products, and the World Bank does not endorse this site.",
     terms: "CC BY 4.0.",
     citation:
       "Hersbach, H. et al. (2020). The ERA5 global reanalysis. Q. J. R. Meteorol. Soc. 146, 1999–2049.",
     links: [
+      CC_BY_4,
       { label: "doi:10.1002/qj.3803", href: "https://doi.org/10.1002/qj.3803" },
       { label: "Copernicus Climate Data Store", href: "https://cds.climate.copernicus.eu" },
       {
@@ -76,6 +82,7 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
     citation:
       "Thrasher, B. et al. (2022). NASA Global Daily Downscaled Projections, CMIP6. Sci. Data 9, 262.",
     links: [
+      CC_BY_4,
       {
         label: "doi:10.1038/s41597-022-01393-4",
         href: "https://doi.org/10.1038/s41597-022-01393-4",
@@ -147,6 +154,7 @@ export const SUPPLIER_CREDITS: readonly { name: string; terms: string; links: Li
     name: "Community Collaborative Rain, Hail and Snow Network (CoCoRaHS)",
     terms: "CC BY 4.0.",
     links: [
+      CC_BY_4,
       {
         label: "CoCoRaHS data policy",
         href: "https://www.cocorahs.org/Content.aspx?page=datausagepolicy",

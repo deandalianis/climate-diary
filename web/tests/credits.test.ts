@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { SOURCE_CREDITS } from "../src/lib/credits";
+import { SOURCE_CREDITS, SUPPLIER_CREDITS } from "../src/lib/credits";
 import { shippedLibraries } from "../src/lib/software";
 
 const pipeline = fileURLToPath(new URL("../../pipeline/src/climate_diary/", import.meta.url));
@@ -19,6 +19,18 @@ describe("source credits on the About page", () => {
     const credited = SOURCE_CREDITS.map((source) => source.id);
     expect(credited).toEqual(expect.arrayContaining([...new Set([...adapters, ...published])]));
     expect(new Set(credited).size).toBe(credited.length);
+  });
+
+  it("link the licence wherever the terms are CC BY 4.0", () => {
+    const licensed = [...SOURCE_CREDITS, ...SUPPLIER_CREDITS].filter((credit) =>
+      credit.terms.includes("CC BY 4.0"),
+    );
+    expect(licensed.length).toBeGreaterThan(0);
+    for (const credit of licensed) {
+      expect(credit.links.map((link) => link.href)).toContain(
+        "https://creativecommons.org/licenses/by/4.0/",
+      );
+    }
   });
 });
 

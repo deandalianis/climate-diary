@@ -226,7 +226,31 @@ The API supports querying the following measurements as created by `gsom_fetcher
 
 - `METADATA_MEASUREMENT`: metadata
 
-## Running and Deployment
+## Running the 2023 stack
 
-Please refer to the [README](../README.md) file in the root directory of the project for instructions on how to run the
-API and the accompanying services.
+The whole 2023 stack (this API, the React frontend, InfluxDB, Grafana, the importer and
+nginx) runs with Docker, from the repository folder.
+
+1. Create `.env` there:
+
+   ```
+   DB_ADMIN_PASSWORD=changeme
+   DB_INIT_ORG=CLIMATE
+   DB_INIT_BUCKET=climate-bucket
+   DB_ADMIN_TOKEN=<an InfluxDB 2 token>
+   ```
+
+2. Create `diary/.env`:
+
+   ```
+   VITE_API_URL=localhost:8000/
+   VITE_GRAFANA_URL=localhost:3000/
+   ```
+
+3. Start it, then open the frontend at `localhost:9000` or the API at `localhost:8000`:
+
+   ```sh
+   docker compose --env-file ./.env -f ./docker-compose.yml up --remove-orphans --build
+   ```
+
+`docker compose down` stops it.

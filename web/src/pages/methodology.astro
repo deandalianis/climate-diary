@@ -1,7 +1,7 @@
 ---
-// The method in plain words, from docs/design/methodology.md. The method's own numbers are
-// read from the pipeline's method files, so this page cannot drift from what it computes.
-// No climate value is written here.
+// The method in plain words, from docs/design/methodology.md. The method's numbers are read
+// from the pipeline's method files where those hold them; the 30 shown years a country series
+// needs is typed here. No climate value is written here.
 import aggregate from "../../../pipeline/src/climate_diary/aggregate/method.json";
 import trends from "../../../pipeline/src/climate_diary/trends/method.json";
 import Base from "../layouts/Base.astro";
@@ -94,8 +94,9 @@ const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
       A station does not need to cover the baseline. The pipeline estimates all station normals of a
       country together, from the years the stations share, and then moves the whole series so that
       the country's baseline mean is zero. A station needs at least {aggregate.record_min_years}{" "}
-      years of values to take part. After a gap of {aggregate.gap_split_years} years or more it is
-      treated as a new station, because a long gap often means something changed.
+      years of values, overlapping those of other stations, to take part. After a gap of{" "}
+      {aggregate.gap_split_years} years or more it is treated as a new station, because a long gap
+      often means something changed.
     </p>
 
     <h2 id="countries">How a country's value is made</h2>
@@ -169,7 +170,7 @@ const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
       </li>
       <li>
         A second estimate that is less swayed by unusual years (the Theil–Sen slope) goes into the
-        downloadable tables, as a check.
+        data tables, as a check.
       </li>
       <li>
         The pipeline looks for no turning points and fits no bending curves: on short or patchy
@@ -181,8 +182,8 @@ const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
     <h2 id="two-sources">Stations, ERA5 and which one you see</h2>
     <ul>
       <li>
-        For mean temperature the adjusted GHCN-Monthly stations come first, and GSOY is the line to
-        compare with. Where only GSOY has enough years, the country takes GSOY, and the data says
+        For mean temperature the adjusted GHCN-Monthly stations come first. Where they give fewer
+        than 30 shown years and GSOY gives at least 30, the country takes GSOY, and its page says
         why.
       </li>
       <li>
@@ -190,9 +191,9 @@ const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
         covers them.
       </li>
       <li>
-        Where a country's stations give no series of at least 30 shown years against the baseline,
-        ERA5 stands in for mean temperature, under its own name. Elsewhere ERA5 is a second line
-        beside the stations. It never fills a gap in the station series, and no trend mixes the two.
+        Where a country's stations give no mean temperature series (fewer than 30 shown years, or no
+        baseline), ERA5 stands in, under its own name. It never fills a gap in a station series, and
+        no trend mixes the two.
       </li>
       <li>
         Only anomalies are compared. ERA5 averages the whole area of a country, while stations stand
@@ -200,12 +201,15 @@ const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
       </li>
     </ul>
     <p>
-      ERA5 follows the stations closely where there are many stations that report steadily, and
-      differs more where they are few or change. The method was also tested against Berkeley Earth,
-      an independent analysis whose licence does not allow its values to be shown here: the two
-      agreed well where stations are many and stable, and less where the station network changed.
-      The figures are in{" "}
-      <a href={doc("design/methodology.md#mean-temperature-from-era5")}>the methodology note</a>.
+      ERA5 follows the stations closely where there are many of them, and can differ more where they
+      are few. The figures are in{" "}
+      <a href={doc("design/methodology.md#mean-temperature-from-era5")}>the ERA5 comparison</a>.
+    </p>
+    <p>
+      The method was also tested against Berkeley Earth, an independent analysis whose licence does
+      not allow its values to be shown here: the two agreed well where stations are many and stable,
+      and less where the station network changed. The figures are in{" "}
+      <a href={doc("design/methodology.md#how-the-test-came-out")}>the test results</a>.
     </p>
 
     <h2 id="measurements">How each measurement is read</h2>
@@ -246,13 +250,14 @@ const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
           <tr>
             <td>Heating and cooling degree days</td>
             <td>
-              How far and how long temperatures were below or above 18.3 °C. In the northern
-              hemisphere a heating year runs from July to June.
+              How far and how long temperatures were below or above 18.3 °C. A heating year runs
+              from July to June in the northern hemisphere, a cooling year in the southern; both are
+              named by the year they end in.
             </td>
           </tr>
           <tr>
             <td>Snowfall</td>
-            <td>Station values only: too few stations record it to stand for a country.</td>
+            <td>Kept per station, not combined into countries: too few stations record it.</td>
           </tr>
         </tbody>
       </table>
@@ -276,12 +281,13 @@ const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
       </li>
     </ul>
 
-    <h2 id="coming">Computed, but not yet in the published data</h2>
+    <h2 id="coming">Not on the site yet</h2>
     <p>
       The pipeline already works out ERA5 anomalies and trends, the smoothed line and temperature
       projections (from the CMIP6 climate models, under five scenarios of future emissions), but the
-      data this site reads does not carry them yet, nor ERA5 as a second line beside the stations.
-      Projections are model results about the future, not observations.
+      data this site reads does not carry them yet. The site has no charts yet either, so no second
+      series is drawn beside the one a country page shows. Projections are model results about the
+      future, not observations.
     </p>
   </div>
 </Base>

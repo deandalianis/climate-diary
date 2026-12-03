@@ -324,8 +324,8 @@ intervals of Berkeley Earth's for 1971–2020 (above). Over all 224 countries wh
 at least 10 years in common (GSOY standing in for four), the median correlation is 0.91 and
 the median RMS difference 0.24 °C (0.95 and 0.21 °C over the shown years of the 126
 countries with at least 10 of them). The pipeline writes these numbers for every such
-country (`cckp_era5-comparison.json`), and the Methodology page shows the table for the
-reference countries.
+country (`cckp_era5-comparison.json`). The Methodology page will show the table for the
+reference countries once the published outputs carry it (CLIMATEDIARY-70).
 
 ## What we do not do, and say so
 

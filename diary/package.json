@@ -18,7 +18,7 @@
     "@mantine/notifications": "^6.0.14",
     "@tabler/icons-react": "^2.22.0",
     "@turf/helpers": "^6.5.0",
-    "axios": "^1.4.0",
+    "axios": "^1.20.0",
     "d3": "^7.8.5",
     "d3-geo-projection": "^4.0.0",
     "d3-interpolate": "^3.0.1",

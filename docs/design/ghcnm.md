@@ -2,8 +2,11 @@
 
 Design for CLIMATEDIARY-51. [The methodology](methodology.md) ("When two sources give the
 same measurement") makes a homogenised station source primary for mean temperature once it
-has passed the three-country test. This note says how NOAA's GHCN-Monthly version 4,
-adjusted (QCF), becomes a station source (decision 8 of [architecture.md](architecture.md)).
+has passed the three-country test, which it has
+([results](../research/2026-12-03-country-series-comparison.md)): it is primary for mean
+temperature, with GSOY as the comparison line. This note says how NOAA's GHCN-Monthly
+version 4, adjusted (QCF), becomes a station source (decision 8 of
+[architecture.md](architecture.md)).
 
 ## What the stage does
 

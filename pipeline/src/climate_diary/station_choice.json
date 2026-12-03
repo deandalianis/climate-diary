@@ -1,0 +1,4 @@
+{
+  "default": ["gsoy"],
+  "temperature.mean": ["ghcnm", "gsoy"]
+}

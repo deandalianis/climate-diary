@@ -33,9 +33,9 @@ Only shown years count (the methodology's coverage and baseline rules decided wh
 are the anomalies against 1991–2020, in the measurement's unit or, for precipitation, in
 percent of normal, so a precipitation trend is in percentage points per decade.
 
-The station-based series and the [ERA5 series](#the-era5-series) get decades, trends and a
-smoothed line. The CO2 and sea ice series of the common country-series table do not (Dean,
-2026-12-03).
+The station-based series (GSOY and [GHCN-Monthly](ghcnm.md)) and the
+[ERA5 series](#the-era5-series) get decades, trends and a smoothed line. The CO2 and sea
+ice series of the common country-series table do not (Dean, 2026-12-03).
 
 ## The ERA5 series
 

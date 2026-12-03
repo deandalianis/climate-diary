@@ -14,6 +14,7 @@ from climate_diary.aggregate.grid import Grid, country_boxes, place_stations
 from climate_diary.aggregate.method import AggregateError, Method, load_method
 from climate_diary.aggregate.series import ROW_SCHEMA, country_series
 from climate_diary.assign.boundaries import read_boundaries
+from climate_diary.headline import SHOWN_YEARS_FOR_A_PAGE
 from climate_diary.measurements import load_measurements
 from climate_diary.quality.rules import USED
 from climate_diary.sources.gsoy import SOURCE
@@ -24,7 +25,6 @@ STATIONS_REPORT = "stations-report.json"
 INVENTORY = "stations.parquet"
 BOUNDARIES = "boundaries.geojson"
 RATIO_UNIT = "% of normal"
-SHOWN_YEARS_FOR_A_PAGE = 30  # the methodology's minimum for a country page series
 
 TABLE_SCHEMA = pl.Schema(
     {

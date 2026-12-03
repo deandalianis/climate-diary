@@ -146,6 +146,84 @@ the "best" break moves with every new year and the recent slope swings from +0.7
 −0.18 °C/decade (Chad). Automatic model choice on noisy country series would make the
 site's headline trend change shape from one data release to the next.
 
+## Follow-up: GHCN-Monthly against GSOY (CLIMATEDIARY-51)
+
+2026-12-03, on the real pipeline: the [GHCN-Monthly adapter](../design/ghcnm.md) (version
+4.0.1.20261202, archive SHA-256
+`c9a8af30ca48737362db06691b74bede63dd98d34db788db1f81521da73272d7`) and GSOY (archive of
+2026-11-28, SHA-256 `d82276d333d0fbba292959f704652c4f5121eb80bca55614542785f4204f4bc6`),
+each through the same quality, country, normal, box, coverage and trend stages. Countries
+are assigned by station coordinates. The reference is the same Berkeley Earth files,
+re-zeroed to 1991–2020.
+
+Berkeley Earth is not an independent check: it draws on station records that overlap
+GHCN-Monthly's and also corrects breaks in them. The agreement below shows which source
+comes closer to a homogenised reference, not that either is the truth.
+
+The runs are `climate-diary gsoy`, `ghcnm`, then `quality`, `aggregate` and `trends` with
+each `--source`, and `assign` once; the comparison with Berkeley Earth was a throwaway
+script, and its values are not stored here.
+
+### On the same years
+
+Years where both sources meet the coverage rule and Berkeley Earth has a value. A series
+that cannot be re-zeroed to 1991–2020 is aligned with the reference on those years.
+
+| Country | Years | Source | Correlation | RMS difference (°C) | Mean difference (°C) |
+|---|---|---|---|---|---|
+| Greece | 62 (1959–2020) | GSOY | 0.991 | 0.092 | +0.044 |
+| | | GHCN-Monthly | 0.995 | 0.068 | +0.031 |
+| Argentina | 43 (1957–2003) | GSOY | 0.901 | 0.243 | +0.197 |
+| | | GHCN-Monthly | 0.981 | 0.061 | +0.003 |
+| Chad (values, aligned) | 25 (1950–1977) | GSOY | 0.853 | 0.208 | (aligned) |
+| | | GHCN-Monthly | 0.949 | 0.107 | (aligned) |
+
+Over all 95 years from 1909 to 2003 that have an anomaly in both, shown or not, Argentina
+gives a correlation of 0.806 and an RMS difference of 0.524 °C with GSOY, and 0.970 and
+0.110 °C with GHCN-Monthly.
+
+### What each source would show
+
+| Country | Source | Shown years | Correlation | RMS difference (°C) | Trend 1971–2020 (°C/decade) | Berkeley, same years |
+|---|---|---|---|---|---|---|
+| Greece | GSOY | 62 compared (1959–2020) | 0.991 | 0.092 | +0.35 ± 0.07 | +0.36 ± 0.07 |
+| | GHCN-Monthly | 70 compared (1951–2020) | 0.992 | 0.090 | +0.35 ± 0.07 | +0.36 ± 0.07 |
+| Argentina | GSOY | none (no 1991–2020 baseline) | — | — | — | |
+| | GHCN-Monthly | 88 compared (1932–2020) | 0.985 | 0.076 | +0.15 ± 0.06 | +0.15 ± 0.06 |
+| Chad | GSOY | none (no 1991–2020 baseline) | — | — | — | |
+| | GHCN-Monthly | none (no 1991–2020 baseline) | — | — | — | +0.24 ± 0.06 |
+
+The pipeline's own trends since 1971 (to 2025, the last year shown anywhere) are, per
+decade with the 95 % interval: Greece +0.35 (0.28 to 0.41) from GSOY over 52 shown years
+and +0.39 (0.31 to 0.46) from GHCN-Monthly over 55; Argentina +0.18 (0.12 to 0.24) from
+GHCN-Monthly over 54 and none from GSOY; Chad none from either.
+
+The years the coverage rule hides agree much worse: over every year with an anomaly,
+GHCN-Monthly's Greek series (163 years from 1858) has a correlation of 0.902 and an RMS
+difference of 0.34 °C, and its Argentine one (165 years from 1856) 0.935 and 0.34 °C.
+
+### All countries, mean temperature
+
+| | GSOY | GHCN-Monthly |
+|---|---|---|
+| Countries with a series | 167 | 236 |
+| Countries with any shown year | 47 | 122 |
+| Countries with 30 or more shown years | 46 | 122 |
+| Countries with a trend since 1971 | 42 | 106 |
+| Shown country-years | 4,009 | 11,577 |
+
+Four countries have 30 or more shown years in GSOY only. In GHCN-Monthly, Guatemala and
+the US Virgin Islands have no value in 1991–2020, Palau has too few for a baseline, and
+North Korea has too few boxes or no baseline.
+
+### Conclusion
+
+GHCN-Monthly is closer to the reference in all three countries on the same years, turns
+Argentina from not shown into a series that matches the reference's trend, and gives a
+series to more than twice as many countries. It is primary for mean temperature and GSOY
+is the comparison line; for the four countries above GSOY is shown, labelled
+([the methodology](../design/methodology.md)). Chad stays without a series from either.
+
 ## Reproducing
 
 The test script was a throwaway prototype and is not in the repository; the pipeline

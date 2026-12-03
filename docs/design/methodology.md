@@ -209,15 +209,20 @@ puts accuracy first:
 
 - **For mean temperature, a homogenised station source is primary once the pipeline
   has it.** NOAA's GHCN-Monthly version 4, adjusted (stations corrected for moves,
-  instrument and observing-time changes by NOAA's pairwise algorithm; public domain),
-  goes through exactly the same steps as GSOY (normals, anomalies, boxes, coverage,
-  trends). It replaces the GSOY mean temperature only after it has passed the
-  three-country comparison in this note's research. The test showed that unadjusted
-  station changes, not the averaging, cause the largest errors (Argentina).
-- **For every other measurement**, and for mean temperature until that source
-  exists, the GSOY series computed here is primary wherever it meets the coverage
-  rule. No homogenised source exists for maximum and minimum temperature, extremes,
-  day counts or precipitation at this scale.
+  instrument and observing-time changes by NOAA's pairwise algorithm; NCEI states no
+  licence and asks for a citation), goes through exactly the same steps as GSOY
+  (normals, anomalies, boxes, coverage, trends). It passed the three-country comparison
+  ([results](../research/2026-12-03-country-series-comparison.md)) and is primary for
+  mean temperature; GSOY's mean temperature is the comparison line. Which months and
+  years of it count is in [the GHCN-Monthly adapter](ghcnm.md). The test showed that
+  unadjusted station changes, not the averaging, cause the largest errors (Argentina).
+- **Where the primary station source has fewer than 30 shown years and the next one has
+  at least 30**, the next one is shown, under its own name, with the reason the primary
+  one is missing. The order of station sources per measurement is data
+  (`pipeline/src/climate_diary/station_choice.json`).
+- **For every other measurement**, the GSOY series computed here is primary wherever it
+  meets the coverage rule. No homogenised source exists for maximum and minimum
+  temperature, extremes, day counts or precipitation at this scale.
 - **A second source is shown as a comparison line** on the same chart, re-zeroed to
   1991–2020, labelled with its name and method (for example "ERA5 reanalysis,
   Copernicus", which CLIMATEDIARY-42 added; see below). It never replaces our value
@@ -280,9 +285,9 @@ so it does not take the place of the station series where that series stands up.
 
 **How visitors can tell which they see:**
 
-- Every chart has a legend naming each line: "Weather stations (NOAA GSOY)" and "ERA5
-  reanalysis (Copernicus, via the World Bank)". The ERA5 line is dashed and in its own
-  colour.
+- Every chart has a legend naming each line: "Weather stations (NOAA GHCN-Monthly)" (or
+  "(NOAA GSOY)", for the GSOY line) and "ERA5 reanalysis (Copernicus, via the World
+  Bank)". The ERA5 line is dashed and in its own colour.
 - Where ERA5 is the headline, the chart title and every number taken from it say so
   ("ERA5 reanalysis"), with one sentence why: "Too few weather stations here for a
   country series; this is the ERA5 reanalysis, a model reconstruction of the weather
@@ -421,6 +426,13 @@ pipeline first runs on real GSOY data.
   ([decadal values and trends](country-trends.md)): a span of 20 calendar years, kept at
   the ends by reaching further inwards; gaps of up to 5 years bridged, no line for a stretch
   of under 10 shown years; no robustness iterations. The ERA5 series get the line too.
+
+- 2026-12-03, CLIMATEDIARY-51: GHCN-Monthly v4 adjusted passed the three-country
+  comparison and is primary for mean temperature, with GSOY as the comparison line; it
+  gets decades and trends like GSOY. Dean decided that where only GSOY has 30 or more
+  shown years (Guatemala, Palau, North Korea and the US Virgin Islands on that day's
+  data) the country shows GSOY, labelled, with the reason. Dean also decided to leave
+  out its ocean weather ships and buoys ([the adapter](ghcnm.md)).
 
 Later changes are added here with their date and work item.
 

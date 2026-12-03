@@ -42,14 +42,14 @@ const trendHeading = `Trend ${window ?? `since ${firstYear}`}`;
         <tr>
           <td>{row.href ? <a href={row.href}>{row.name}</a> : row.name}</td>
           {!source && <td>{row.source}</td>}
-          <td>{row.years}</td>
-          <td>{row.correlation}</td>
-          <td>{row.difference}</td>
-          <td>
+          <td class="num">{row.years}</td>
+          <td class="num">{row.correlation}</td>
+          <td class="num">{row.difference}</td>
+          <td class="num">
             {row.station ?? "not enough data"}
             {!window && ` (${row.window})`}
           </td>
-          <td>
+          <td class="num">
             {row.reanalysis ?? "not enough data"}
             {!window && ` (${row.window})`}
           </td>

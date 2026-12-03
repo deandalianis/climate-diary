@@ -326,6 +326,7 @@ def _trends(args: argparse.Namespace) -> int:
             f"for {given[since]}, "
             f"over the record for {given['record']}"
         )
+    return 0
 
 
 def _publish(args: argparse.Namespace) -> int:

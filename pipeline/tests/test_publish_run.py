@@ -3,6 +3,7 @@ import hashlib
 import json
 import random
 import re
+import shutil
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from climate_diary.publish import site
 from climate_diary.publish.inputs import PublishError
 from climate_diary.publish.run import MAP_LIMIT_GZIP_BYTES, run
 from climate_diary.publish.tables import round_by_unit
+from climate_diary.trends.run import run as trends_run
 
 SCHEMA_DIR = Path(__file__).parents[1] / "schema"
 SCHEMAS = {
@@ -312,3 +314,16 @@ def test_cli_prints_every_file_with_its_size(
 def test_cli_reports_a_failure(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["publish", "--data-dir", str(tmp_path), "--out", str(tmp_path / "p")]) == 1
     assert "FAILED" in capsys.readouterr().err
+
+
+def test_fixture_trend_tables_have_the_trends_stage_layout(
+    stage_outputs: Path, tmp_path: Path
+) -> None:
+    """The fixture writes its own decadal and trend tables (with values the tests can
+    predict); the real stage must write the same columns and types."""
+    copy = Path(shutil.copytree(stage_outputs, tmp_path / "out"))
+    trends_run(copy)
+    for name in ("gsoy-country-decadal.parquet", "gsoy-country-trends.parquet"):
+        real = pl.read_parquet_schema(copy / name)
+        assert pl.read_parquet_schema(stage_outputs / name) == real, name
+    run(copy, tmp_path / "publish", now=lambda: MOMENT)

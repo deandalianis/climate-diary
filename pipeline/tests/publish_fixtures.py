@@ -250,6 +250,24 @@ def write_trends(out: Path) -> None:
             for period, first, given in (("record", 1961, True), ("since_1971", 1971, False))
         ]
     ).sort("country", "measurement", "period")
+    trends = trends.select(
+        "source",
+        "country",
+        "measurement",
+        "period",
+        "first_year",
+        "last_year",
+        "years",
+        "anomaly_unit",
+        "rate",
+        "rate_low",
+        "rate_high",
+        "theil_sen",
+        "r1",
+        "n_eff",
+        "given",
+        "reason",
+    )
     trends.write_parquet(out / "gsoy-country-trends.parquet")
     _write_json(
         out / "gsoy-country-trends-report.json",

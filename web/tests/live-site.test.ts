@@ -165,6 +165,23 @@ describe("the live site check", () => {
     expect(warnings).toEqual(["https://gsoy.example/gsoy.tar.gz: HTTP 503"]);
   });
 
+  it("asks the source files all at once, so a hanging host does not delay the others", async () => {
+    const known = answers();
+    const waiting: (() => void)[] = [];
+    const fetch = async (url: string) => {
+      // No source answers until both have been asked.
+      if (url.includes(".tar.gz")) {
+        await new Promise<void>((answer) => {
+          waiting.push(answer);
+          if (waiting.length === 2) for (const next of waiting) next();
+        });
+      }
+      return known[url]!();
+    };
+    const { problems } = await checkLiveSite({ site: SITE, fetch, pause: async () => {} });
+    expect(problems).toEqual([]);
+  });
+
   it("fails when no source answers, as freshness is then unknown", async () => {
     const { problems } = await check({
       "https://gsoy.example/gsoy.tar.gz": status(503),

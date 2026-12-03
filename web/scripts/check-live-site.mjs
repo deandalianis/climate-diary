@@ -32,7 +32,7 @@ export function lagLimit(value) {
  * found.
  * @param {{
  *   site?: string,
- *   maxLagDays?: number,
+ *   maxLagDays?: number | undefined,
  *   fetch?: (url: string, init?: RequestInit) => Promise<Response>,
  *   pause?: (milliseconds: number) => Promise<unknown>,
  * }} options
@@ -119,10 +119,13 @@ export async function checkLiveSite({
     } else notes.push(`${url} answers as the manifest lists it`);
   });
 
-  // The newest of the source files, asked now, against the date in the data version.
-  let newest;
-  for (const source of manifest.sources.filter(({ id }) => CHECKED_SOURCES.includes(id))) {
-    for (const { url } of source.files) {
+  // The newest of the source files, asked now, against the date in the data version. They
+  // are asked all at once, so a host that hangs costs the time of one request, not of each.
+  const files = manifest.sources
+    .filter(({ id }) => CHECKED_SOURCES.includes(id))
+    .flatMap(({ id, files }) => files.map(({ url }) => ({ source: id, url })));
+  const answered = await Promise.all(
+    files.map(async ({ source, url }) => {
       try {
         const modified = await request(
           url,
@@ -133,12 +136,13 @@ export async function checkLiveSite({
           },
           { method: "HEAD" },
         );
-        if (!newest || modified > newest.modified) newest = { source: source.id, modified };
+        return { source, modified };
       } catch (error) {
         warnings.push(error.message);
       }
-    }
-  }
+    }),
+  );
+  const newest = answered.filter(Boolean).sort((a, b) => b.modified - a.modified)[0];
   if (!newest) {
     problems.push("no source gave a file date, so freshness is unknown");
   } else {

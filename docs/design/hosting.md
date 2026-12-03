@@ -150,7 +150,9 @@ flowchart LR
 - **Retries.** Every request is tried three times before it counts as failed.
 - **How alerts reach Dean.** A failed run fails the workflow, and GitHub emails the failure
   of a scheduled run to the user who last changed its `cron` line, so the line is Dean's to
-  change. The email links the run; its summary names each check that failed. A run started
+  change (GitHub sends it to whoever re-enabled a workflow that had been disabled, so a
+  schedule turned off by hand is turned on again by Dean). The email links the run; its
+  summary names each check that failed. A run started
   by hand emails whoever started it. A failed [data refresh](refresh.md) reaches Dean the
   same way. The emails depend on Dean's GitHub notification setting for Actions (Settings,
   Notifications, System, Actions: email, failed workflows only); nothing is sent when a run

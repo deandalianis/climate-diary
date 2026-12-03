@@ -5,7 +5,14 @@ import { openDataSet } from "../src/lib/data/load";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
 
 const made: string[] = [];
-function open(files: Record<string, unknown> = sampleFiles()) {
+/** The sample without projection files, whatever the sample holds. */
+function sampleWithoutProjections(): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(sampleFiles()).filter(([path]) => !path.startsWith("projections/")),
+  );
+}
+
+function open(files: Record<string, unknown> = sampleWithoutProjections()) {
   const set = writeOutputSet({ files });
   made.push(set.dir);
   return openDataSet(set.dir);
@@ -20,7 +27,7 @@ type SeriesFile = {
 
 /** The sample without any ERA5 trend, as in a set from before ERA5 trends were published. */
 function withoutEra5Trends(): Record<string, unknown> {
-  const files = sampleFiles();
+  const files = sampleWithoutProjections();
   for (const [path, file] of Object.entries(files)) {
     if (!path.startsWith("series/")) continue;
     const series = structuredClone(file) as SeriesFile;
@@ -41,11 +48,18 @@ function withoutEra5Trends(): Record<string, unknown> {
 
 describe("notYetPublished", () => {
   it("leaves ERA5 out where the set has ERA5 trends", () => {
-    expect(notYetPublished(open())).toEqual({ era5: false, projections: true });
+    expect(notYetPublished(open())).toEqual({
+      era5Trends: false,
+      era5Lines: false,
+      projections: true,
+    });
   });
 
   it("names ERA5 where no series has ERA5 trends", () => {
-    expect(notYetPublished(open(withoutEra5Trends())).era5).toBe(true);
+    expect(notYetPublished(open(withoutEra5Trends()))).toMatchObject({
+      era5Trends: true,
+      era5Lines: true,
+    });
   });
 
   it("leaves the projections out once the set has a projection file", () => {
@@ -63,20 +77,20 @@ describe("notYetPublished", () => {
 
 describe("comingText", () => {
   it("names everything a set from an older release lacks", () => {
-    const text = comingText({ era5: true, projections: true });
+    const text = comingText({ era5Trends: true, era5Lines: true, projections: true });
     expect(text).toMatch(
-      /^The pipeline already works out ERA5 anomalies and trends, the smoothed line and temperature projections/,
+      /^The pipeline already works out the trends of the ERA5 series, the smoothed line and temperature projections/,
     );
     expect(text).toContain("carry them yet");
     expect(text).toContain("no smoothed line and no ERA5 line beside the station series.");
   });
 
   it("names only the smoothed line where the set has the rest", () => {
-    const text = comingText({ era5: false, projections: false });
+    const text = comingText({ era5Trends: false, era5Lines: false, projections: false });
     expect(text).toMatch(
       /^The pipeline already works out the smoothed line, but .* does not carry it yet\./,
     );
     expect(text).toContain("draw no smoothed line.");
-    expect(text).toContain("The data does carry temperature projections");
+    expect(text).not.toContain("projections");
   });
 });

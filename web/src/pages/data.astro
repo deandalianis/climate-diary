@@ -1,7 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import { dataSet, isSample } from "../lib/data/load";
-import { REPOSITORY, releaseAssetUrl, releaseUrl } from "../lib/paths";
+import { REPOSITORY } from "../lib/paths";
 import { utcDay } from "../lib/years";
 
 const { manifest } = dataSet();
@@ -35,7 +35,7 @@ function size(bytes: number): string {
   <dl class="facts card">
     <div>
       <dt>Data version</dt>
-      <dd class="num">{sample ? version : <a href={releaseUrl(version)}>{version}</a>}</dd>
+      <dd class="num">{version}</dd>
     </div>
     <div>
       <dt>Published</dt>
@@ -93,8 +93,8 @@ function size(bytes: number): string {
   ) : (
     <>
       <p>
-        Full tables for analysis, as Parquet files, from the release{" "}
-        <a href={releaseUrl(version)}>data-{version}</a>.
+        Full tables for analysis, as Parquet files. They will be downloadable from the data set's
+        release on GitHub once it is published.
       </p>
       <div class="table-wrap">
         <table>
@@ -106,26 +106,13 @@ function size(bytes: number): string {
             </tr>
           </thead>
           <tbody>
-            {tables.map((file) => {
-              const name = file.path.split("/").at(-1) ?? file.path;
-              return (
-                <tr>
-                  <td>
-                    <a href={releaseAssetUrl(version, name)}>{name}</a>
-                  </td>
-                  <td class="num">{size(file.bytes)}</td>
-                  <td class="num hash">{file.sha256}</td>
-                </tr>
-              );
-            })}
-            <tr>
-              <td>
-                <a href={releaseAssetUrl(version, "manifest.json")}>manifest.json</a>
-              </td>
-              <td class="muted" colspan="2">
-                Versions, licences and checksums of every file
-              </td>
-            </tr>
+            {tables.map((file) => (
+              <tr>
+                <td>{file.path.split("/").at(-1) ?? file.path}</td>
+                <td class="num">{size(file.bytes)}</td>
+                <td class="num hash">{file.sha256}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

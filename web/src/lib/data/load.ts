@@ -170,6 +170,13 @@ let current: DataSet | undefined;
 
 /** The set this build reads, opened once. */
 export function dataSet(): DataSet {
-  current ??= openDataSet(dataDir());
+  if (!current) {
+    const dir = dataDir();
+    current = openDataSet(dir);
+    const kind = isSample(current.manifest) ? "the made-up sample" : "an output set";
+    console.info(
+      `Climate Diary data: ${kind}, version ${current.manifest.data_version}, from ${dir}`,
+    );
+  }
   return current;
 }

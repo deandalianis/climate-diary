@@ -3,7 +3,7 @@
 import "../styles/global.css";
 import ThemeToggle from "../components/ThemeToggle.astro";
 import { dataSet, isSample } from "../lib/data/load";
-import { NAVIGATION, REPOSITORY, currentOf, releaseUrl } from "../lib/paths";
+import { NAVIGATION, REPOSITORY, currentOf } from "../lib/paths";
 import { utcDay } from "../lib/years";
 
 interface Props {
@@ -83,15 +83,7 @@ const pathname = Astro.url.pathname;
         <section aria-labelledby="footer-data">
           <h2 id="footer-data">Data</h2>
           <p>
-            Data version{" "}
-            {sample ? (
-              <span class="num">{manifest.data_version}</span>
-            ) : (
-              <a class="num" href={releaseUrl(manifest.data_version)}>
-                {manifest.data_version}
-              </a>
-            )}
-            , published{" "}
+            Data version <span class="num">{manifest.data_version}</span>, published{" "}
             <time datetime={manifest.generated_at}>{utcDay(manifest.generated_at)}</time> (UTC).{" "}
             <a href="/data/">Sources, licences and downloads</a>.
           </p>

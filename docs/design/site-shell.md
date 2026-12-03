@@ -22,8 +22,10 @@ flowchart LR
 - **No release for now.** The first release, `data-2026.12.02`, was taken down because it
   held values that may only be used non-commercially (CLIMATEDIARY-52); none is published
   until CLIMATEDIARY-62 splits them off. So the site does not download a release, and CI
-  builds from the sample. Downloading the release at build time comes back with the
-  deploy (CLIMATEDIARY-28), which must also refuse to deploy the sample.
+  builds from the sample. The pages link to no release either: the Data page lists the
+  Parquet tables without download links. Downloading the release at build time and
+  linking to it come back with the deploy (CLIMATEDIARY-28), which must also refuse to
+  deploy the sample. The build logs which set it read.
 - **The sample.** `scripts/sample-set.mjs` (`npm run sample`) writes `web/sample-data/`:
   a few countries, a region and three measurements, every value from a formula, shaped
   exactly as `pipeline/schema/` says and with a manifest that checksums it. It is not
@@ -67,7 +69,7 @@ All lower case, every page ending in a slash (`trailingSlash: "always"`, one
 | `/country/<slug>/` | One country or region (CLIMATEDIARY-22) |
 | `/about/` | What the site is |
 | `/methodology/` | How the numbers are made (from `docs/design/methodology.md` later) |
-| `/data/` | Data version, sources with licence and citation, the release's files |
+| `/data/` | Data version, sources with licence and citation, the set's Parquet tables |
 | `/files/<version>/map/<id>.json` | Map data, fetched by the map |
 | 404 | Any other address (`404.html`, which Cloudflare Pages serves) |
 
@@ -113,5 +115,5 @@ map item wires them to its controls.
 
 - 2026-12-03, CLIMATEDIARY-19: country slugs are lower-case codes; map state uses the
   query parameters above; the build reads `DATA_DIR`, `web/.data/` or the committed
-  sample, and downloads no release until one exists again (coordinator, after the first
-  release was taken down).
+  sample, and downloads no release until one exists again (Dean, after the first release
+  was taken down).

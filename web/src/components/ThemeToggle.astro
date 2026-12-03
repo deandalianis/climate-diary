@@ -33,7 +33,6 @@
   function render(button: HTMLButtonElement): void {
     const theme = effectiveTheme(stored(), dark.matches);
     const next = theme === "dark" ? "light" : "dark";
-    button.dataset["current"] = theme;
     button.setAttribute("aria-label", `Switch to ${next} theme`);
     button.title = `Switch to ${next} theme`;
   }
@@ -81,8 +80,27 @@
     grid-area: 1 / 1;
   }
 
-  .theme-toggle[data-current="light"] .sun,
-  .theme-toggle[data-current="dark"] .moon {
+  /* The icon shows the theme a click switches to: the moon in light, the sun in dark. Set
+     from <html> and the system setting in CSS, so it is right from the first paint. */
+  .sun {
     display: none;
+  }
+
+  :global(html[data-theme="dark"]) .sun {
+    display: block;
+  }
+
+  :global(html[data-theme="dark"]) .moon {
+    display: none;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(html:not([data-theme="light"])) .sun {
+      display: block;
+    }
+
+    :global(html:not([data-theme="light"])) .moon {
+      display: none;
+    }
   }
 </style>

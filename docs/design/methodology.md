@@ -308,6 +308,18 @@ pipeline first runs on real GSOY data.
   implausible: every 0.0 total, not only with the trace flag, at a station normally
   above 100 mm, together with that year's wettest day and precipitation day counts.
 
+- 2026-12-03, CLIMATEDIARY-16: Dean settled what this note left open
+  ([country yearly series](country-yearly-series.md)). The one-station rule applies to
+  countries of at most 150,000 km². A series is re-zeroed to 1991–2020 only when at least
+  21 of those 30 years meet the coverage rule; otherwise it is not shown. Every
+  country-year gets the bootstrap band (stations resampled, normals held fixed), as the
+  spread of the resamples put around the estimate. The three
+  reference countries are checked on a saved GSOY sample against the Berkeley Earth trends
+  above, within the sum of the two intervals. On the first real GSOY run Greece gives
+  +0.35 ± 0.07 °C per decade for 1971–2020 against Berkeley Earth's +0.36 ± 0.07; GSOY has
+  no mean temperature for Argentina in 2004–2024 or for Chad after 1977, so neither has a
+  1991–2020 baseline and neither is shown.
+
 Later changes are added here with their date and work item.
 
 ## Sources

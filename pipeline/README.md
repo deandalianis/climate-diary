@@ -24,6 +24,7 @@ uv run climate-diary noaa-gml   # NOAA GML atmospheric CO2 into data/out/
 uv run climate-diary nsidc-sea-ice  # NSIDC sea ice extent into data/out/
 uv run climate-diary quality    # mark which GSOY values in data/out/ to use
 uv run climate-diary assign     # a country for every station: the station inventory
+uv run climate-diary aggregate  # each country's yearly series from its stations
 ```
 
 The `gsoy` command downloads NOAA's Global Summary of the Year archive into `data/cache/`
@@ -87,6 +88,18 @@ boundaries from Natural Earth 5.1.1 (three files pinned by SHA-256, downloaded o
 It prints the number of stations without a country last. `--offline` uses only the cached
 Natural Earth files. The rule is in
 [../docs/design/station-inventory.md](../docs/design/station-inventory.md).
+
+The `aggregate` command reads the quality table, the station inventory and the boundary
+file in `data/out/` (each checked against its run report) and writes
+`gsoy-country-yearly.parquet`: one row per country, measurement and year with a used
+value, giving the country value, its anomaly against 1991–2020 (percent of normal for
+precipitation), a 95 % bootstrap band, the country normal, the number of stations and
+2.5° grid boxes behind it, and whether the site shows it (`shown`, with a `reason` when
+not). `gsoy-country-yearly-report.json` has the inputs, the method's numbers and counts per
+measurement. `--data-dir` changes the folder; it exits with code 1 and writes nothing if
+an input is missing or does not match its report. The method's numbers and the combined
+measurements are in `src/climate_diary/aggregate/method.json`; the steps are in
+[../docs/design/country-yearly-series.md](../docs/design/country-yearly-series.md).
 
 The JSON, YAML and Markdown files here (not test fixtures) are formatted by Prettier:
 `npm run format` in [`../web/`](../web/README.md).

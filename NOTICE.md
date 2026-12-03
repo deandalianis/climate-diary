@@ -20,6 +20,11 @@ Anyone showing or sharing this data should credit NOAA NCEI as the source and mu
 not suggest that NOAA endorses or is affiliated with their work. Charts, country
 values and trends are calculated by Climate Diary and are not NOAA products.
 
+The test sample in `pipeline/tests/fixtures/reference/` holds GSOY values that GHCN-Daily
+takes mostly from the European Climate Assessment & Dataset (ECA&D). It is not under the
+MIT licence: it may be used for non-commercial research and education only, with the
+citations its [README](pipeline/tests/fixtures/reference/README.md) gives.
+
 Atmospheric CO2 comes from the NOAA Global Monitoring Laboratory, Boulder, Colorado,
 USA; the Mauna Loa record is shared with the Scripps Institution of Oceanography. The
 data are in the [public domain](https://gml.noaa.gov/about/disclaimer.html), with

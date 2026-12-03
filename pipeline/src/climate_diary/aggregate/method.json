@@ -1,0 +1,30 @@
+{
+  "base_period": { "first": 1991, "last": 2020 },
+  "baseline_min_years": 21,
+  "box_degrees": 2.5,
+  "record_min_years": 10,
+  "gap_split_years": 10,
+  "coverage_min_share": 0.5,
+  "min_stations": 3,
+  "min_stations_small_country": 1,
+  "small_country_km2": 150000,
+  "fit": { "tolerance": 1e-6, "max_rounds": 100000 },
+  "bootstrap": { "resamples": 200, "seed": 20261203, "interval": 0.95 },
+  "measurements": {
+    "temperature.mean": "difference",
+    "temperature.max": "difference",
+    "temperature.min": "difference",
+    "temperature.highest": "difference",
+    "temperature.lowest": "difference",
+    "precipitation.total": "ratio",
+    "precipitation.wettest_day": "ratio",
+    "days.max_at_least_32.2c": "count",
+    "days.max_at_most_0c": "count",
+    "days.min_at_most_0c": "count",
+    "days.min_at_most_-17.8c": "count",
+    "days.precipitation_at_least_0.25mm": "count",
+    "days.precipitation_at_least_2.5mm": "count",
+    "degree_days.heating": "difference",
+    "degree_days.cooling": "difference"
+  }
+}

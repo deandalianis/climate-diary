@@ -186,6 +186,32 @@ def _assign(args: argparse.Namespace) -> int:
     return 0
 
 
+def _aggregate(args: argparse.Namespace) -> int:
+    from climate_diary.aggregate.method import AggregateError
+    from climate_diary.aggregate.run import run
+
+    try:
+        report = run(args.data_dir)
+    except (AggregateError, OSError) as error:
+        print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
+        return EXIT_FAILED
+
+    print(
+        f"Country series: {report['rows']} country-years of {report['countries']} countries, "
+        f"{report['shown']} shown, in {report['seconds']} s. Written to {args.data_dir}."
+    )
+    for measurement, counts in report["measurements"].items():
+        print(
+            f"  {measurement}: {counts['countries']} countries, {counts['shown']} of "
+            f"{counts['country_years']} years shown, {counts['countries_with_30_shown_years']} "
+            "countries with 30 or more"
+        )
+    if report["inputs"]["status"] != "complete":
+        print("PARTIAL: the gsoy run that wrote the input rejected some files.")
+        return EXIT_PARTIAL
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="climate-diary",
@@ -302,6 +328,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--offline", action="store_true", help="use the cached Natural Earth files only"
     )
     assign.set_defaults(handler=_assign)
+
+    aggregate = commands.add_parser(
+        "aggregate",
+        help="compute every country's yearly series from the station values",
+        description="Combine the used GSOY values of each country into one yearly series "
+        "per measurement (station normals, 2.5° grid boxes, coverage, 1991–2020 anomalies "
+        "and a bootstrap band) and write the table and a report.",
+    )
+    aggregate.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("data/out"),
+        help="folder with the quality and assign outputs, written to as well (default: data/out)",
+    )
+    aggregate.set_defaults(handler=_aggregate)
 
     args = parser.parse_args(argv)
     if args.command is None:

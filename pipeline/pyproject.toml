@@ -6,6 +6,7 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.15"
 dependencies = [
+    "numpy>=2.5.5",
     "polars>=2.2.0",
     "pyproj>=3.8.0",
     "pyshp>=3.1.11",

@@ -7,6 +7,9 @@ requires every published output to allow reuse, commercial use included.
 This is a reading of published terms, not legal advice. Where a page could not be read,
 the table says so.
 
+GHCN-Monthly's source collections are in [a note of their own](ghcnm-source-terms.md)
+(CLIMATEDIARY-68).
+
 ## Summary
 
 - GSOY is computed from GHCN-Daily, which merges about thirty sources. Each GSOY value

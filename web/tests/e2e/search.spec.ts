@@ -118,3 +118,41 @@ test.describe("without scripts", () => {
     await expect(page).toHaveURL(/\/countries\/$/);
   });
 });
+
+test("the third Escape closes the search and lets go of the keyboard", async ({
+  page,
+  hasTouch,
+}) => {
+  await page.goto("/about/");
+  await expect(page.locator("[data-finder][data-ready]")).toHaveCount(1);
+  // With nothing focused before, the box must not keep the focus.
+  await page.keyboard.press("/");
+  await expect(box(page)).toBeFocused();
+  await page.keyboard.press("Escape");
+  if (hasTouch) await expect(page.getByRole("button", { name: "Find a country" })).toBeFocused();
+  else await expect(box(page)).not.toBeFocused();
+
+  // From a link, Escape goes back to it.
+  const link = page.getByRole("main").getByRole("link").first();
+  await link.focus();
+  await page.keyboard.press("/");
+  await page.keyboard.press("Escape");
+  await expect(link).toBeFocused();
+});
+
+test("Tab leaves an open list that scrolls, which takes no focus", async ({ page }) => {
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 260 });
+  await page.goto("/about/");
+  await expect(page.locator("[data-finder][data-ready]")).toHaveCount(1);
+  await page.keyboard.press("/");
+  await page.keyboard.press("ArrowDown");
+  // By id: a closed list is no longer in the accessibility tree.
+  const list = page.locator("#find-list");
+  expect(await list.evaluate((ul) => ul.scrollHeight > ul.clientHeight)).toBe(true);
+  await page.keyboard.press("Tab");
+  await expect(list).not.toBeFocused();
+  // On a phone the close button comes next, still inside the search; then out.
+  if (await page.getByRole("button", { name: "Close search" }).isVisible())
+    await page.keyboard.press("Tab");
+  await expect(list).toBeHidden();
+});

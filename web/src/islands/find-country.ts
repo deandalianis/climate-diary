@@ -32,14 +32,16 @@ export function mountFinder(root: HTMLElement): void {
   /** Where focus was before the search took it, to give it back. */
   let from: HTMLElement | null = null;
 
-  const mark = (next: number): void => {
+  /** Marks the active option; `reveal` brings it into view, as the keys need. */
+  const mark = (next: number, reveal = true): void => {
     list.children[active]?.setAttribute("aria-selected", "false");
     active = next;
     const option = list.children[active];
     if (!option) return input.removeAttribute("aria-activedescendant");
     option.setAttribute("aria-selected", "true");
     input.setAttribute("aria-activedescendant", option.id);
-    option.scrollIntoView({ block: "nearest" });
+    // The pointer is on an option it can see: scrolling would move it from under a click.
+    if (reveal) option.scrollIntoView({ block: "nearest" });
   };
 
   const hide = (): void => {
@@ -80,7 +82,8 @@ export function mountFinder(root: HTMLElement): void {
   /** Below 1024 px: the search over the header, and back. */
   const open = (): void => {
     const focused = document.activeElement;
-    if (focused instanceof HTMLElement && !root.contains(focused)) from = focused;
+    if (focused instanceof HTMLElement && !root.contains(focused))
+      from = focused === document.body ? null : focused;
     // The phone's menu lies above everything, the search included.
     const menu = document.querySelector<HTMLElement>("#site-menu");
     if (menu?.matches(":popover-open")) {
@@ -94,21 +97,27 @@ export function mountFinder(root: HTMLElement): void {
   };
 
   const shut = (): void => {
+    from = null;
     hide();
     delete root.dataset["open"];
     opener.setAttribute("aria-expanded", "false");
   };
 
+  /** Closes the search and empties it. */
+  const reset = (): void => {
+    shut();
+    input.value = "";
+  };
+
   /** Closes the search and gives focus back to where it came from. */
   const leave = (): void => {
     const overlaid = "open" in root.dataset;
-    shut();
-    input.value = "";
-    // On a wide window the opener is not shown, and takes no focus.
     const back = from?.isConnected ? from : overlaid ? opener : null;
-    from = null;
-    if (back) back.focus();
-    else input.blur();
+    reset();
+    back?.focus();
+    // Nowhere to go back to (the opener takes no focus on a wide window): let go.
+    const held = document.activeElement;
+    if (held === input || held === close) (held as HTMLElement).blur();
   };
 
   const choose = (place: Place): void => {
@@ -116,7 +125,9 @@ export function mountFinder(root: HTMLElement): void {
     const event = new CustomEvent(FIND_COUNTRY_EVENT, { detail, cancelable: true });
     // A page that shows the country itself takes the event over.
     if (document.dispatchEvent(event)) return location.assign(countryPath(place.code));
-    leave();
+    // Focus the page moved elsewhere stays where it put it.
+    if (root.contains(document.activeElement)) leave();
+    else reset();
   };
 
   input.addEventListener("input", () => {
@@ -170,18 +181,28 @@ export function mountFinder(root: HTMLElement): void {
   });
   list.addEventListener("mousemove", (event) => {
     const at = optionAt(event);
-    if (at >= 0 && at !== active) mark(at);
+    if (at >= 0 && at !== active) mark(at, false);
   });
 
   opener.addEventListener("click", open);
   close.addEventListener("click", leave);
+  close.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    leave();
+  });
   root.addEventListener("focusout", (event) => {
     const next = event.relatedTarget;
     if (next instanceof Node && !root.contains(next)) shut();
   });
-  // A press elsewhere, on something that takes no focus, closes it too.
-  document.addEventListener("pointerdown", (event) => {
-    if (event.target instanceof Node && !root.contains(event.target)) shut();
+  // A press elsewhere, on something that takes no focus, closes it too. It is the release
+  // that counts: a finger that scrolls the page is cancelled instead.
+  const outside = (target: EventTarget | null): boolean =>
+    target instanceof Node && !root.contains(target);
+  let pressedOutside = false;
+  document.addEventListener("pointerdown", (event) => (pressedOutside = outside(event.target)));
+  document.addEventListener("pointerup", (event) => {
+    if (pressedOutside && outside(event.target)) shut();
   });
 
   document.addEventListener("keydown", (event) => {
@@ -194,10 +215,7 @@ export function mountFinder(root: HTMLElement): void {
 
   // A page brought back by the browser's "back" starts with the search closed and empty.
   window.addEventListener("pageshow", (event) => {
-    if (!event.persisted) return;
-    shut();
-    input.value = "";
-    from = null;
+    if (event.persisted) reset();
   });
 
   root.dataset["ready"] = "";

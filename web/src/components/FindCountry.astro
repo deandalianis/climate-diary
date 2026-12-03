@@ -69,6 +69,7 @@ const handle = {
         placeholder="Find a country"
         autocomplete="off"
         autocapitalize="off"
+        autocorrect="off"
         spellcheck="false"
         enterkeyhint="go"
       />
@@ -85,7 +86,8 @@ const handle = {
       </svg>
     </button>
     <div class="popup" data-find-popup hidden>
-      <ul id="find-list" role="listbox" aria-label="Countries and regions"></ul>
+      <!-- A list that scrolls would otherwise be a stop for Tab, where no key works. -->
+      <ul id="find-list" role="listbox" aria-label="Countries and regions" tabindex="-1"></ul>
       <p aria-hidden="true" data-find-none hidden>
         Nothing matches.
       </p>
@@ -181,7 +183,7 @@ const handle = {
     flex: none;
   }
 
-  /* 16 px on a phone, so the browser does not zoom into the box. */
+  /* 16 px, so a phone or tablet does not zoom into the box. */
   input {
     flex: 1;
     min-width: 0;
@@ -191,6 +193,7 @@ const handle = {
     background: none;
     color: var(--text);
     font: inherit;
+    font-size: 1rem;
     outline: none;
   }
 

@@ -98,6 +98,32 @@ def _noaa_gml(args: argparse.Namespace) -> int:
     return 0
 
 
+def _quality(args: argparse.Namespace) -> int:
+    from climate_diary.quality.rules import QualityError
+    from climate_diary.quality.run import run
+
+    try:
+        report = run(args.data_dir)
+    except (QualityError, OSError) as error:
+        print(f"FAILED: {error}", file=sys.stderr)
+        return EXIT_FAILED
+
+    dropped = report["dropped"]
+    total = report["observations"] - report["used"]
+    print(
+        f"Quality: {report['observations']} {report['source']} values, {report['used']} used, "
+        f"{total} dropped. Written to {args.data_dir}."
+    )
+    for reason, counts in dropped.items():
+        print(f"  {reason}: {sum(counts.values())}")
+        for measurement, count in counts.items():
+            print(f"    {measurement}: {count}")
+    if report["input"]["status"] != "complete":
+        print(f"PARTIAL: the {report['source']} run that wrote the input rejected some files.")
+        return EXIT_PARTIAL
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="climate-diary",
@@ -154,6 +180,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--offline", action="store_true", help="use the cached files without asking NOAA"
     )
     gml.set_defaults(handler=_noaa_gml)
+
+    quality = commands.add_parser(
+        "quality",
+        help="mark which GSOY values are good enough to use",
+        description="Give every value of the GSOY observation table a quality status and "
+        "print how many each rule dropped, per measurement.",
+    )
+    quality.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("data/out"),
+        help="folder with the gsoy outputs, written to as well (default: data/out)",
+    )
+    quality.set_defaults(handler=_quality)
 
     args = parser.parse_args(argv)
     if args.command is None:

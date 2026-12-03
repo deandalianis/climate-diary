@@ -21,6 +21,7 @@ uv run ruff format          # format Python
 ```sh
 uv run climate-diary gsoy       # NOAA GSOY station data into data/out/
 uv run climate-diary noaa-gml   # NOAA GML atmospheric CO2 into data/out/
+uv run climate-diary quality    # mark which GSOY values in data/out/ to use
 ```
 
 The `gsoy` command downloads NOAA's Global Summary of the Year archive into `data/cache/`
@@ -43,6 +44,15 @@ The measurements read are listed in `src/climate_diary/measurements.json` (IDs, 
 units) and `src/climate_diary/sources/gsoy/measurements.json` (which GSOY column maps to
 which ID). The tables and the failure rules are in
 [../docs/design/station-observations.md](../docs/design/station-observations.md).
+
+The `quality` command reads the observations the `gsoy` command wrote and writes
+`gsoy-quality.parquet`, the same rows with a `quality` column (`used`, or the rule that
+dropped the value), and `gsoy-quality-report.json`. It prints how many values each rule
+dropped, per measurement. `--data-dir` changes the folder. It exits with code 1 and writes
+nothing if the input is missing or does not match its report, and with code 2 if the
+`gsoy` run that wrote it was partial. The thresholds are in
+`src/climate_diary/quality/rules.json`; the rules are in
+[../docs/design/quality-rules.md](../docs/design/quality-rules.md).
 
 The `noaa-gml` command downloads NOAA's yearly global marine-surface and Mauna Loa CO2
 files (again only when changed) and writes `noaa_gml-country-series.parquet` (one row per

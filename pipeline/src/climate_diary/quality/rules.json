@@ -1,0 +1,50 @@
+{
+  "bounds": {
+    "temperature.mean": { "min": -70, "max": 42 },
+    "temperature.max": { "min": -70, "max": 46 },
+    "temperature.min": { "min": -70, "max": 40 },
+    "temperature.highest": { "min": -89.2, "max": 56.7 },
+    "temperature.lowest": { "min": -89.2, "max": 56.7 },
+    "precipitation.total": { "min": 0, "max": 26470 },
+    "precipitation.wettest_day": { "min": 0, "max": 1825 },
+    "snowfall.total": { "min": 0, "max": 31500 },
+    "snowfall.largest_day": { "min": 0, "max": 1930 },
+    "snow_depth.max": { "min": 0, "max": 11820 },
+    "days.max_at_least_32.2c": { "min": 0, "max": 366 },
+    "days.max_at_least_21.1c": { "min": 0, "max": 366 },
+    "days.max_at_most_0c": { "min": 0, "max": 366 },
+    "days.min_at_most_0c": { "min": 0, "max": 366 },
+    "days.min_at_most_-17.8c": { "min": 0, "max": 366 },
+    "days.precipitation_at_least_0.25mm": { "min": 0, "max": 366 },
+    "days.precipitation_at_least_2.5mm": { "min": 0, "max": 366 },
+    "days.precipitation_at_least_25.4mm": { "min": 0, "max": 366 },
+    "days.snowfall_at_least_25.4mm": { "min": 0, "max": 366 },
+    "days.snow_depth_at_least_25.4mm": { "min": 0, "max": 366 },
+    "degree_days.heating": { "min": 0, "max": 30000 },
+    "degree_days.cooling": { "min": 0, "max": 7000 }
+  },
+  "dropped_sources": [
+    {
+      "source": "gsoy",
+      "source_flag": "S",
+      "measurements": [
+        "precipitation.total",
+        "days.precipitation_at_least_0.25mm",
+        "days.precipitation_at_least_2.5mm",
+        "days.precipitation_at_least_25.4mm"
+      ]
+    }
+  ],
+  "no_completeness_rule": { "gsoy": ["DYTS", "DYFG", "DYHF"] },
+  "zero_total": {
+    "measurement": "precipitation.total",
+    "also_drop": [
+      "precipitation.wettest_day",
+      "days.precipitation_at_least_0.25mm",
+      "days.precipitation_at_least_2.5mm",
+      "days.precipitation_at_least_25.4mm"
+    ],
+    "normal_over": 100,
+    "min_years": 3
+  }
+}

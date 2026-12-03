@@ -1,0 +1,167 @@
+"""Give every station-year value a quality status, by the thresholds in `rules.json`.
+
+The rules are those of docs/design/methodology.md ("Which station-years count"); how they
+are applied is in docs/design/quality-rules.md.
+"""
+
+import json
+from dataclasses import dataclass
+from functools import cache
+from importlib.resources import files
+
+import polars as pl
+
+USED = "used"
+# In the order they apply: a value gets the reason of the first rule it fails.
+REASONS = ("out_of_bounds", "synoptic_source", "partial_year", "implausible_zero")
+STATION_YEAR = ("source", "station", "year")
+
+
+class QualityError(Exception):
+    """The observations cannot be judged completely."""
+
+
+@dataclass(frozen=True)
+class SourceDrop:
+    """Values of these measurements with this source flag are not used."""
+
+    source: str
+    source_flag: str
+    measurements: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class ZeroTotal:
+    """A total of zero is implausible where the station's normal is above `normal_over`.
+
+    The normal is the median of the station's other totals above zero, from at least
+    `min_years` years. The `also_drop` measurements of such a station-year go with it.
+    """
+
+    measurement: str
+    also_drop: tuple[str, ...]
+    normal_over: float
+    min_years: int
+
+
+@dataclass(frozen=True)
+class Rules:
+    bounds: dict[str, tuple[float, float]]  # measurement -> lowest and highest plausible value
+    dropped_sources: tuple[SourceDrop, ...]
+    no_completeness_rule: dict[str, tuple[str, ...]]  # source -> its own measurement codes
+    zero_total: ZeroTotal
+
+
+@cache
+def load_rules() -> Rules:
+    """The thresholds from `rules.json` next to this module."""
+    raw = json.loads(files(__package__).joinpath("rules.json").read_text("utf-8"))
+    zero = raw["zero_total"]
+    return Rules(
+        bounds={key: (value["min"], value["max"]) for key, value in raw["bounds"].items()},
+        dropped_sources=tuple(
+            SourceDrop(entry["source"], entry["source_flag"], tuple(entry["measurements"]))
+            for entry in raw["dropped_sources"]
+        ),
+        no_completeness_rule={
+            source: tuple(codes) for source, codes in raw["no_completeness_rule"].items()
+        },
+        zero_total=ZeroTotal(
+            zero["measurement"], tuple(zero["also_drop"]), zero["normal_over"], zero["min_years"]
+        ),
+    )
+
+
+def _out_of_bounds(observations: pl.DataFrame, rules: Rules) -> pl.Expr:
+    present = observations["measurement"].unique().to_list()
+    missing = sorted(set(present) - set(rules.bounds))
+    if missing:
+        raise QualityError(f"no plausibility bounds for {', '.join(missing)}")
+    low = {key: float(value[0]) for key, value in rules.bounds.items()}
+    high = {key: float(value[1]) for key, value in rules.bounds.items()}
+    measurement = pl.col("measurement")
+    return ~pl.col("value").is_between(
+        measurement.replace_strict(low, default=None, return_dtype=pl.Float64),
+        measurement.replace_strict(high, default=None, return_dtype=pl.Float64),
+    )
+
+
+def _dropped_source(rules: Rules) -> pl.Expr:
+    return pl.any_horizontal(
+        pl.lit(False),
+        *(
+            (pl.col("source") == drop.source)
+            & pl.col("source_flag").eq_missing(drop.source_flag)
+            & pl.col("measurement").is_in(drop.measurements)
+            for drop in rules.dropped_sources
+        ),
+    )
+
+
+def _partial_year(rules: Rules) -> pl.Expr:
+    # The current year is the latest one the source's table holds: it does not depend on
+    # when the pipeline runs, and NCEI publishes rows for a year while it is running.
+    current = pl.col("year") == pl.col("year").max().over("source")
+    return current & pl.any_horizontal(
+        pl.lit(False),
+        *(
+            (pl.col("source") == source) & pl.col("source_measurement").is_in(codes)
+            for source, codes in rules.no_completeness_rule.items()
+        ),
+    )
+
+
+def _implausible_zero_years(judged: pl.DataFrame, zero: ZeroTotal) -> pl.DataFrame:
+    """The station-years whose zero total the station's other years rule out."""
+    totals = judged.filter(
+        (pl.col("quality") == USED) & (pl.col("measurement") == zero.measurement)
+    )
+    wet = (
+        totals.filter(pl.col("value") > 0)
+        .group_by("source", "station")
+        .agg(pl.col("value").median().alias("normal"), pl.len().alias("years"))
+        .filter((pl.col("years") >= zero.min_years) & (pl.col("normal") > zero.normal_over))
+    )
+    return (
+        totals.filter(pl.col("value") == 0)
+        .join(wet, on=["source", "station"], how="semi")
+        .select(STATION_YEAR)
+        .with_columns(pl.lit(True).alias("zero_year"))
+    )
+
+
+def apply_rules(observations: pl.DataFrame, rules: Rules) -> pl.DataFrame:
+    """The observations, unchanged and in order, with a `quality` column.
+
+    `quality` is `used`, or the name of the rule that dropped the value (see `REASONS`).
+    """
+    judged = observations.with_columns(
+        pl.when(_out_of_bounds(observations, rules))
+        .then(pl.lit("out_of_bounds"))
+        .when(_dropped_source(rules))
+        .then(pl.lit("synoptic_source"))
+        .when(_partial_year(rules))
+        .then(pl.lit("partial_year"))
+        .otherwise(pl.lit(USED))
+        .alias("quality")
+    )
+    zero = rules.zero_total
+    return (
+        judged.join(
+            _implausible_zero_years(judged, zero),
+            on=list(STATION_YEAR),
+            how="left",
+            maintain_order="left",
+        )
+        .with_columns(
+            pl.when(
+                pl.col("zero_year")
+                & (pl.col("quality") == USED)
+                & pl.col("measurement").is_in((zero.measurement, *zero.also_drop))
+            )
+            .then(pl.lit("implausible_zero"))
+            .otherwise(pl.col("quality"))
+            .alias("quality")
+        )
+        .drop("zero_year")
+    )

@@ -66,9 +66,11 @@ flowchart TD
   monthly product. NCEI documents those counts but they have not been checked yet;
   adding GSOM is a later step, not part of the first release.
 - **Implausible values are dropped**, by bounds per measurement kept in a data file
-  (CLIMATEDIARY-15). One case GSOY does contain: a yearly precipitation total of
-  0.0 with the trace flag at a station whose normal is well above zero (for example
-  a Texas airport in 2021).
+  ([quality rules](quality-rules.md)). GSOY also contains yearly precipitation totals
+  of 0.0 at wet stations (for example a Texas airport in 2021): a total of 0.0, with
+  or without the trace flag, is dropped where the median of the station's other totals
+  above zero, from at least 3 years, is over 100 mm. The wettest day and the
+  precipitation day counts of that station-year are dropped with it.
 - **The current year is not used** for counts that have no completeness rule (days
   with thunder or fog), because GSOY publishes partial-year values for them.
 - **Source code `S`** (values derived from synoptic reports, which the GSOY readme
@@ -300,6 +302,10 @@ pipeline first runs on real GSOY data.
   stricter rule was considered and deferred: the headline measures (mean temperature
   and precipitation) do not need it, it would add a second large download and parser,
   and its days-missing counts could not be checked while NCEI's servers were down.
+
+- 2026-12-03, CLIMATEDIARY-15: Dean decided which zero precipitation totals are
+  implausible: every 0.0 total, not only with the trace flag, at a station normally
+  above 100 mm, together with that year's wettest day and precipitation day counts.
 
 Later changes are added here with their date and work item.
 

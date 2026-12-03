@@ -25,10 +25,11 @@ month of one region, one row a year, from November 1978. The adapter publishes `
 in million square kilometres: the area inside the ice edge, where the month's mean ice
 concentration is at least 15 %. In the Arctic it includes the area around the pole that
 the satellites do not see, taken to be ice. The file's `area` column is not published: its
-values jump when the sensor changes in 1987 and 2007 (NSIDC's user guide).
+values jump where the sensor changes, in August 1987 and from January 2008 (NSIDC's user
+guide).
 
 From January 2025 NSIDC computes the values from another satellite sensor (AMSR2, data set
-NSIDC-0803) than before (NSIDC-0051 and, for May 2024, also NSIDC-0081). The adapter does
+NSIDC-0803) than before (NSIDC-0051 and, for the Antarctic in May 2024, also NSIDC-0081). The adapter does
 not adjust for this; NSIDC makes the series continuous. NSIDC also cautions that single
 extent values mean little outside the series, since they depend on the algorithm.
 
@@ -68,8 +69,9 @@ extent values mean little outside the series, since they depend on the algorithm
 - Within a region every month from November 1978 to the newest one needs a row, so a file
   that stops a year early is caught.
 - All 24 files must be read, or nothing is written and the previous outputs stay.
-- The file names carry the version (`v4.0`). A new version of the Sea Ice Index makes the
-  download fail until the adapter has been checked against it.
+- The file names carry the version (`v4.0`). If NSIDC replaces these files with those of a
+  new version, the download fails until the adapter has been checked against it. If it left
+  them in place unchanged, only their `Last-Modified` in the report would show it.
 - NSIDC has moved the data set to its "Basic" level of service because of funding, so it
   may stop being updated. The report records when each file last changed.
 

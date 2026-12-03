@@ -52,8 +52,8 @@ No data release exists until CLIMATEDIARY-62 splits off the values that may only
 non-commercially, so the deployed site is the made-up sample build with its "sample data"
 banner. Dean chose on 2026-12-03 to deploy it rather than wait, with every page marked
 `<meta name="robots" content="noindex">` while it shows the sample (`PageMeta.astro`,
-from `isSample`; [page metadata](seo.md)). Building from the release, linking to it and dropping the noindex is
-CLIMATEDIARY-69.
+from `isSample`; [page metadata](seo.md)). Building from the release, linking to it and
+dropping the noindex is CLIMATEDIARY-69.
 
 ## Headers
 

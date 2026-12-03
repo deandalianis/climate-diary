@@ -2,6 +2,7 @@ import { rmSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { countryPage, trendText, type SeriesEntry } from "../src/lib/country";
 import { matchesSearch } from "../src/lib/search";
+import { countryMeta } from "../src/lib/seo";
 import { openDataSet } from "../src/lib/data/load";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
 
@@ -183,6 +184,7 @@ describe("countryPage", () => {
     expect(page.temperature?.source).toBe("ERA5 reanalysis (Copernicus, via the World Bank)");
     expect(page.temperature?.note).toMatch(/station records here do not make a country series/);
     expect(page.latest[0]).toMatchObject({ stations: null, anomaly: null });
+    expect(countryMeta(page).title).toContain("ERA5 reanalysis");
   });
 
   it("says why another source stands in for the primary one", () => {

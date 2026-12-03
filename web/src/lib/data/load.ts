@@ -141,10 +141,19 @@ function parseJson(bytes: Buffer, path: string): unknown {
   }
 }
 
+/** The source ID of the sample set's made-up values (scripts/sample-set.mjs). */
+export const SAMPLE_SOURCE = "sample";
+
+/** Whether a set is the made-up sample, which every page then says. */
+export function isSample(manifest: Manifest): boolean {
+  return manifest.sources.some((source) => source.id === SAMPLE_SOURCE);
+}
+
 /**
- * The folder of the set the site builds from: `DATA_DIR` when set (relative to `web/`),
- * else `web/.data/<version>/`, where `npm run data` puts the release named in
- * `web/data-version.txt`.
+ * The folder of the set the site builds from (docs/design/site-shell.md, "Which set"):
+ * `DATA_DIR` when set (relative to `web/`); else `web/.data/` when it holds a set (a copy
+ * of a local pipeline run, ignored by Git); else the committed sample in
+ * `web/sample-data/`.
  */
 export function dataDir(
   env: Record<string, string | undefined> = process.env,
@@ -152,12 +161,9 @@ export function dataDir(
 ): string {
   const fromEnv = env["DATA_DIR"];
   if (fromEnv) return resolve(webRoot, fromEnv);
-  const versionFile = join(webRoot, "data-version.txt");
-  if (!existsSync(versionFile)) {
-    throw new DataError(`Neither DATA_DIR nor ${versionFile} names a data set`);
-  }
-  const version = readFileSync(versionFile, "utf8").trim();
-  return join(webRoot, ".data", version);
+  const local = join(webRoot, ".data");
+  if (existsSync(join(local, "manifest.json"))) return local;
+  return join(webRoot, "sample-data");
 }
 
 let current: DataSet | undefined;

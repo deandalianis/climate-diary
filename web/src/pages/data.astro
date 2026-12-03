@@ -1,6 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
-import { dataSet } from "../lib/data/load";
+import { dataSet, isSample } from "../lib/data/load";
 import { REPOSITORY, releaseAssetUrl, releaseUrl } from "../lib/paths";
 import { utcDay } from "../lib/years";
 
@@ -8,6 +8,7 @@ const { manifest } = dataSet();
 const version = manifest.data_version;
 const tables = manifest.files.filter((f) => f.path.endsWith(".parquet"));
 const commit = manifest.pipeline.commit;
+const sample = isSample(manifest);
 
 function size(bytes: number): string {
   const units = ["B", "KB", "MB", "GB"];
@@ -34,9 +35,7 @@ function size(bytes: number): string {
   <dl class="facts card">
     <div>
       <dt>Data version</dt>
-      <dd class="num">
-        <a href={releaseUrl(version)}>{version}</a>
-      </dd>
+      <dd class="num">{sample ? version : <a href={releaseUrl(version)}>{version}</a>}</dd>
     </div>
     <div>
       <dt>Built</dt>
@@ -89,43 +88,49 @@ function size(bytes: number): string {
   </div>
 
   <h2>Downloads</h2>
-  <p>
-    Full tables for analysis, as Parquet files, from the release{" "}
-    <a href={releaseUrl(version)}>data-{version}</a>.
-  </p>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">File</th>
-          <th scope="col">Size</th>
-          <th scope="col">SHA-256</th>
-        </tr>
-      </thead>
-      <tbody>
-        {tables.map((file) => {
-          const name = file.path.split("/").at(-1) ?? file.path;
-          return (
+  {sample ? (
+    <p class="muted">The sample data has no downloads.</p>
+  ) : (
+    <>
+      <p>
+        Full tables for analysis, as Parquet files, from the release{" "}
+        <a href={releaseUrl(version)}>data-{version}</a>.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">File</th>
+              <th scope="col">Size</th>
+              <th scope="col">SHA-256</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tables.map((file) => {
+              const name = file.path.split("/").at(-1) ?? file.path;
+              return (
+                <tr>
+                  <td>
+                    <a href={releaseAssetUrl(version, name)}>{name}</a>
+                  </td>
+                  <td class="num">{size(file.bytes)}</td>
+                  <td class="num hash">{file.sha256}</td>
+                </tr>
+              );
+            })}
             <tr>
               <td>
-                <a href={releaseAssetUrl(version, name)}>{name}</a>
+                <a href={releaseAssetUrl(version, "manifest.json")}>manifest.json</a>
               </td>
-              <td class="num">{size(file.bytes)}</td>
-              <td class="num hash">{file.sha256}</td>
+              <td class="muted" colspan="2">
+                Versions, licences and checksums of every file
+              </td>
             </tr>
-          );
-        })}
-        <tr>
-          <td>
-            <a href={releaseAssetUrl(version, "manifest.json")}>manifest.json</a>
-          </td>
-          <td class="muted" colspan="2">
-            Versions, licences and checksums of every file
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+          </tbody>
+        </table>
+      </div>
+    </>
+  )}
 </Base>
 
 <style>

@@ -1,6 +1,5 @@
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
-import { unzipSync, zipSync } from "fflate";
 import {
   NAVIGATION,
   codeFromSlug,
@@ -10,9 +9,7 @@ import {
   mapFilePath,
 } from "../src/lib/paths";
 import { effectiveTheme, isTheme } from "../src/lib/theme";
-import { unpack } from "../scripts/fetch-data.mjs";
 import { generateTypes } from "../scripts/gen-types.mjs";
-import { writeOutputSet } from "./helpers/output-set";
 
 describe("URLs", () => {
   it("are lower case and end in a slash", () => {
@@ -56,35 +53,6 @@ describe("theme", () => {
     expect(isTheme("dark")).toBe(true);
     expect(isTheme("system")).toBe(false);
     expect(isTheme(null)).toBe(false);
-  });
-});
-
-describe("downloaded release", () => {
-  function zipOf(bytes: Record<string, Buffer>) {
-    return zipSync(
-      Object.fromEntries(Object.entries(bytes).map(([k, v]) => [k, new Uint8Array(v)])),
-    );
-  }
-
-  it("unpacks site-data.zip when every file matches the manifest", () => {
-    const { bytes } = writeOutputSet();
-    const manifest = bytes["manifest.json"];
-    const entries = unpack(zipOf(bytes), manifest) as Record<string, Uint8Array>;
-    expect(Object.keys(entries).sort()).toEqual(Object.keys(bytes).sort());
-  });
-
-  it("refuses a zip whose file differs from the manifest", () => {
-    const { bytes } = writeOutputSet();
-    const manifest = bytes["manifest.json"];
-    const zip = zipOf({ ...bytes, "countries.json": Buffer.from("{}") });
-    expect(() => unpack(zip, manifest)).toThrow(/countries.json in site-data.zip/);
-  });
-
-  it("refuses a zip with a path outside the set", () => {
-    const { bytes } = writeOutputSet();
-    const zip = zipOf({ ...bytes, "../evil.json": Buffer.from("{}") });
-    expect(Object.keys(unzipSync(zip))).toContain("../evil.json");
-    expect(() => unpack(zip, bytes["manifest.json"])).toThrow(/unexpected path/);
   });
 });
 

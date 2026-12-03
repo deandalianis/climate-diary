@@ -14,3 +14,6 @@ package-lock.json
 # Data fixtures keep the bytes the source has; pipeline outputs are not ours to format.
 pipeline/tests/fixtures/
 pipeline/data/
+
+# The sample set keeps the bytes its manifest checksums.
+web/sample-data/

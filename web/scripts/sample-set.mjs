@@ -1,0 +1,332 @@
+// Writes web/sample-data/: a small output set shaped as pipeline/schema/ says, with values
+// made up from a formula. The build uses it when no real set is given (DATA_DIR or .data/),
+// so CI and a fresh checkout build without a data release, and every page says the data
+// is a sample (docs/design/site-shell.md, "Which set"). Its values are not climate records.
+// `npm run sample` rewrites it; tests/sample-set.test.ts checks it is up to date and valid.
+import { createHash } from "node:crypto";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const SAMPLE_DIR = fileURLToPath(new URL("../sample-data/", import.meta.url));
+export const SAMPLE_SOURCE = "sample";
+const VERSION = "2000.01.01";
+const FIRST = 1950;
+const LAST = 2025;
+
+/** JSON with sorted keys, as the pipeline writes it. */
+export function stableJson(value, indent) {
+  const sort = (v) =>
+    Array.isArray(v)
+      ? v.map(sort)
+      : v && typeof v === "object"
+        ? Object.fromEntries(
+            Object.keys(v)
+              .sort()
+              .map((k) => [k, sort(v[k])]),
+          )
+        : v;
+  return JSON.stringify(sort(value), null, indent);
+}
+
+const round = (x, decimals) => {
+  const r = Number(x.toFixed(decimals));
+  return Object.is(r, -0) ? 0 : r;
+};
+const years = Array.from({ length: LAST - FIRST + 1 }, (_, i) => FIRST + i);
+
+const MEASUREMENTS = {
+  "temperature.mean": {
+    name: "Mean temperature",
+    unit: "°C",
+    anomaly_unit: "°C",
+    decimals: 2,
+    anomaly_decimals: 2,
+    trend_decimals: 3,
+    kind: "difference",
+    map: true,
+  },
+  "precipitation.total": {
+    name: "Total precipitation",
+    unit: "mm",
+    anomaly_unit: "% of normal",
+    decimals: 1,
+    anomaly_decimals: 1,
+    trend_decimals: 2,
+    kind: "ratio",
+    map: true,
+  },
+  "co2.concentration.sample": {
+    name: "Atmospheric CO2 (sample)",
+    unit: "ppm",
+    anomaly_unit: null,
+    decimals: 2,
+    anomaly_decimals: null,
+    trend_decimals: 3,
+    kind: "series",
+    map: false,
+  },
+};
+
+// Made-up places: real codes so the map and pages can be tried, values from a formula.
+const COUNTRIES = {
+  GRC: { name: "Greece", stations: 32, temperature: 17, precipitation: 600, from: 1959 },
+  ISL: { name: "Iceland", stations: 20, temperature: 4, precipitation: 1100, from: 1950 },
+  KEN: { name: "Kenya", stations: 14, temperature: 24, precipitation: null, from: 1975 },
+  ATA: { name: "Antarctica", stations: 31, temperature: null, precipitation: null, from: null },
+};
+
+const wave = (year, phase) => Math.sin(year * 0.9 + phase) * 0.6 + Math.sin(year * 0.37) * 0.3;
+
+function stationSeries(measurement, base, from, phase) {
+  const m = MEASUREMENTS[measurement];
+  const ratio = m.kind === "ratio";
+  const values = years.map((y) =>
+    y < from
+      ? null
+      : round(
+          ratio ? base * (1 + 0.08 * wave(y, phase)) : base + 0.02 * (y - 1990) + wave(y, phase),
+          m.decimals,
+        ),
+  );
+  const normal = round(base, m.decimals);
+  const anomaly = values.map((v) =>
+    v === null ? null : round(ratio ? (v / normal) * 100 : v - normal, m.anomaly_decimals),
+  );
+  const band = ratio ? 4 : 0.3;
+  return {
+    source: SAMPLE_SOURCE,
+    status: "shown",
+    unit: m.unit,
+    anomaly_unit: m.anomaly_unit,
+    normal,
+    first_year: FIRST,
+    value: values,
+    anomaly,
+    anomaly_low: anomaly.map((a) => (a === null ? null : round(a - band, m.anomaly_decimals))),
+    anomaly_high: anomaly.map((a) => (a === null ? null : round(a + band, m.anomaly_decimals))),
+    stations: years.map((y) => (y < from ? 0 : 5 + ((y * 7) % 11))),
+    boxes: years.map((y) => (y < from ? 0 : 3 + ((y * 3) % 5))),
+    reason: years.map((y) => (y < from ? "no station takes part this year" : null)),
+    decades: [],
+    normals: [],
+    trends: ["since_1971", "record"].map((period) => ({
+      period,
+      first_year: null,
+      last_year: null,
+      years: null,
+      rate: null,
+      rate_low: null,
+      rate_high: null,
+      reason: "sample data has no trends",
+    })),
+  };
+}
+
+function notEnoughData(measurement) {
+  const m = MEASUREMENTS[measurement];
+  const empty = years.map(() => null);
+  return {
+    ...stationSeries(measurement, 1, LAST + 1, 0),
+    status: "not_enough_data",
+    unit: m.unit,
+    anomaly_unit: m.anomaly_unit,
+    normal: null,
+    value: empty,
+    anomaly: empty,
+    anomaly_low: empty,
+    anomaly_high: empty,
+    reason: years.map(() => "too few stations"),
+  };
+}
+
+function shownYears(entry) {
+  const shown = years.filter((_, i) => entry.value[i] !== null);
+  return {
+    source: entry.source,
+    status: entry.status,
+    shown_years: shown.length,
+    first_year: shown[0] ?? null,
+    last_year: shown.at(-1) ?? null,
+  };
+}
+
+/**
+ * Every file of the sample set except the manifest, keyed by path.
+ * @returns {Record<string, any>}
+ */
+export function sampleFiles() {
+  /** @type {Record<string, any>} */
+  const files = {};
+  const countries = {};
+  const maps = { "temperature.mean": {}, "precipitation.total": {} };
+
+  for (const [code, c] of Object.entries(COUNTRIES)) {
+    const measurements = {};
+    if (c.temperature !== null) {
+      measurements["temperature.mean"] = stationSeries(
+        "temperature.mean",
+        c.temperature,
+        c.from,
+        code.charCodeAt(0),
+      );
+    }
+    if (c.precipitation !== null) {
+      measurements["precipitation.total"] = stationSeries(
+        "precipitation.total",
+        c.precipitation,
+        c.from,
+        code.charCodeAt(1),
+      );
+    } else if (c.from !== null) {
+      measurements["precipitation.total"] = notEnoughData("precipitation.total");
+    }
+    countries[code] = {
+      name: c.name,
+      kind: "country",
+      stations: c.stations,
+      measurements: Object.fromEntries(
+        Object.entries(measurements).map(([id, e]) => [id, shownYears(e)]),
+      ),
+    };
+    if (Object.keys(measurements).length === 0) continue;
+    files[`series/${code}.json`] = {
+      schema_version: 1,
+      data_version: VERSION,
+      code,
+      name: c.name,
+      kind: "country",
+      measurements,
+    };
+    for (const [id, e] of Object.entries(measurements)) {
+      if (e.status === "shown")
+        maps[id][code] = { source: e.source, anomaly: e.anomaly, value: e.value };
+    }
+  }
+
+  const co2 = years.map((y) => round(310 + 0.012 * (y - 1950) ** 2, 2));
+  const empty = years.map(() => null);
+  files["series/WLD.json"] = {
+    schema_version: 1,
+    data_version: VERSION,
+    code: "WLD",
+    name: "World",
+    kind: "region",
+    measurements: {
+      "co2.concentration.sample": {
+        source: SAMPLE_SOURCE,
+        status: "shown",
+        unit: "ppm",
+        anomaly_unit: null,
+        normal: null,
+        first_year: FIRST,
+        value: co2,
+        anomaly: empty,
+        anomaly_low: empty,
+        anomaly_high: empty,
+        uncertainty: years.map(() => 0.12),
+        decades: [],
+        normals: [],
+        trends: [],
+      },
+    },
+  };
+  countries["WLD"] = {
+    name: "World",
+    kind: "region",
+    stations: 0,
+    measurements: {
+      "co2.concentration.sample": shownYears(
+        files["series/WLD.json"].measurements["co2.concentration.sample"],
+      ),
+    },
+  };
+
+  for (const [id, mapCountries] of Object.entries(maps)) {
+    const m = MEASUREMENTS[id];
+    files[`map/${id}.json`] = {
+      schema_version: 1,
+      data_version: VERSION,
+      measurement: id,
+      unit: m.unit,
+      anomaly_unit: m.anomaly_unit,
+      first_year: FIRST,
+      last_year: LAST,
+      countries: mapCountries,
+    };
+  }
+  files["countries.json"] = countries;
+  files["measurements.json"] = Object.fromEntries(
+    Object.entries(MEASUREMENTS).map(([id, m]) => [id, { ...m, sources: [SAMPLE_SOURCE] }]),
+  );
+  return files;
+}
+
+/** The manifest of a set made of `bytes` (path → file bytes). */
+export function manifestOf(bytes, schemaVersion = 1) {
+  return {
+    schema_version: schemaVersion,
+    data_version: VERSION,
+    generated_at: "2000-01-01T00:00:00Z",
+    pipeline: { version: "sample", commit: null, dirty: null },
+    sources: [
+      {
+        id: SAMPLE_SOURCE,
+        name: "Sample data, made up for development and tests",
+        licence: "MIT, as the rest of the repository",
+        credit: "Sample data made up by a formula; these are not climate records",
+        citation: null,
+        date: null,
+        files: [],
+      },
+    ],
+    measurements: Object.entries(MEASUREMENTS).map(([id, m]) => ({
+      id,
+      name: m.name,
+      unit: m.unit,
+      anomaly_unit: m.anomaly_unit,
+      decimals: m.decimals,
+      anomaly_decimals: m.anomaly_decimals,
+      trend_decimals: m.trend_decimals,
+    })),
+    files: Object.entries(bytes)
+      .map(([path, b]) => ({
+        path,
+        bytes: b.length,
+        sha256: createHash("sha256").update(b).digest("hex"),
+      }))
+      .sort((a, b) => (a.path < b.path ? -1 : 1)),
+  };
+}
+
+/**
+ * The bytes of every file of a set made of `files`, the manifest included.
+ * @param {Record<string, unknown>} files
+ * @param {number} [schemaVersion]
+ * @returns {Record<string, Buffer>}
+ */
+export function setBytes(files, schemaVersion = 1) {
+  /** @type {Record<string, Buffer>} */
+  const bytes = {};
+  for (const [path, data] of Object.entries(files))
+    bytes[path] = Buffer.from(stableJson(data), "utf8");
+  bytes["manifest.json"] = Buffer.from(
+    `${stableJson(manifestOf(bytes, schemaVersion), 2)}\n`,
+    "utf8",
+  );
+  return bytes;
+}
+
+export async function writeSet(dir, bytes) {
+  for (const [path, data] of Object.entries(bytes)) {
+    const file = join(dir, ...path.split("/"));
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, data);
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  await rm(SAMPLE_DIR, { recursive: true, force: true });
+  await writeSet(SAMPLE_DIR, setBytes(sampleFiles()));
+  console.log(`Wrote ${SAMPLE_DIR}`);
+}

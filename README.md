@@ -41,7 +41,7 @@ The new code lives in two projects, each with its own README:
 
 - [`pipeline/`](pipeline/README.md): the Python data pipeline (uv, Polars, ruff, pytest).
 - [`web/`](web/README.md): the Astro static site (TypeScript, Vitest, Prettier, ESLint). It
-  builds from the data version named in `web/data-version.txt`
+  builds from a local output set, or from a made-up sample when there is none
   ([how](docs/design/site-shell.md)).
 
 `python tools/run_tests.py` runs every test suite in the repository

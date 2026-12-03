@@ -72,7 +72,8 @@ data pipeline.
 - The new site's [shell](docs/design/site-shell.md): header, navigation, footer with
   data credits and version, a light and dark theme, pages for the map, countries, about,
   methodology and data, and map links that keep the measurement and years. It builds
-  from one published data set, checked against its manifest and schemas.
+  from one output set, checked against its manifest and schemas, or from a made-up
+  sample.
 
 ### Removed
 

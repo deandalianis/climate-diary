@@ -9,20 +9,29 @@ charts (23) build on it and fill in the placeholders it leaves.
 
 ```mermaid
 flowchart LR
-  ver["web/data-version.txt"] --> fetch
-  rel["GitHub release data-&lt;version&gt;<br/>manifest.json, site-data.zip"] --> fetch
-  fetch["npm run data<br/>scripts/fetch-data.mjs"] --> cache["web/.data/&lt;version&gt;/"]
-  local["DATA_DIR<br/>(a local pipeline run)"] --> load
-  cache --> load["src/lib/data/<br/>check and load"]
-  load --> pages["Pages, rendered at build"]
-  load --> files["/files/&lt;version&gt;/map/&lt;id&gt;.json<br/>copied for the map"]
+  env["DATA_DIR<br/>(any output set)"] --> load
+  local["web/.data/<br/>(a local pipeline run, not in Git)"] --> load
+  sample["web/sample-data/<br/>(made-up sample, in Git)"] --> load
+  load["src/lib/data/<br/>check and load"] --> pages["Pages, rendered at build"]
+  load --> files["/files/&lt;version&gt;/map/&lt;id&gt;.json<br/>for the map"]
 ```
 
-- **Which set.** `DATA_DIR` names a folder holding one output set (a local pipeline run,
-  `pipeline/data/publish/<version>`). Without it the build reads `web/.data/<version>/`,
-  the release named in `web/data-version.txt`, which `npm run data` downloads and unpacks
-  (`predev` and `prebuild` run it; it does nothing when the folder is already complete).
-  `web/.data/` is ignored by Git.
+- **Which set.** The first of: `DATA_DIR`, a folder holding one output set (relative to
+  `web/`); `web/.data/`, when it holds a set (a copy of a local pipeline run, ignored by
+  Git); else `web/sample-data/`, the committed sample.
+- **No release for now.** The first release, `data-2026.12.02`, was taken down because it
+  held values that may only be used non-commercially (CLIMATEDIARY-52); none is published
+  until CLIMATEDIARY-62 splits them off. So the site does not download a release, and CI
+  builds from the sample. Downloading the release at build time comes back with the
+  deploy (CLIMATEDIARY-28), which must also refuse to deploy the sample.
+- **The sample.** `scripts/sample-set.mjs` (`npm run sample`) writes `web/sample-data/`:
+  a few countries, a region and three measurements, every value from a formula, shaped
+  exactly as `pipeline/schema/` says and with a manifest that checksums it. It is not
+  real data and says so: its one source, `sample`, has the credit "Sample data made up by
+  a formula; these are not climate records", and every page built from it carries a banner
+  saying the same (`isSample` in `src/lib/data/load.ts`). Unit tests check the folder is
+  what the script writes and that it passes every check below. Later items extend the
+  sample when they need more of the contract (decades, trends).
 - **Checks.** Before any page is rendered, the loader checks every JSON file of the set
   against the manifest (size and SHA-256), refuses a `schema_version` the site does not
   support (now only `1`) and validates each file it reads against the JSON Schema in
@@ -102,6 +111,7 @@ map item wires them to its controls.
 
 ## Decisions
 
-- 2026-12-03, CLIMATEDIARY-19: country slugs are lower-case codes; the build reads a
-  local set from `DATA_DIR` or downloads the release in `web/data-version.txt`; map state
-  uses the query parameters above.
+- 2026-12-03, CLIMATEDIARY-19: country slugs are lower-case codes; map state uses the
+  query parameters above; the build reads `DATA_DIR`, `web/.data/` or the committed
+  sample, and downloads no release until one exists again (coordinator, after the first
+  release was taken down).

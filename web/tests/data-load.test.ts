@@ -1,9 +1,10 @@
-import { rmSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { DataError, dataDir, openDataSet } from "../src/lib/data/load";
+import { DataError, dataDir, isSample, openDataSet } from "../src/lib/data/load";
 import { mapStateOptions, sortedCountries } from "../src/lib/data/site";
-import { VERSION, defaultFiles, writeOutputSet } from "./helpers/output-set";
+import { sampleFiles, writeOutputSet } from "./helpers/output-set";
 
 const made: string[] = [];
 function write(...args: Parameters<typeof writeOutputSet>) {
@@ -18,18 +19,21 @@ afterEach(() => {
 describe("openDataSet", () => {
   it("reads a set's files as typed values", () => {
     const data = openDataSet(write().dir);
-    expect(data.manifest.data_version).toBe(VERSION);
+    expect(data.manifest.data_version).toBe("2000.01.01");
     expect(data.measurements()["temperature.mean"]?.decimals).toBe(2);
     expect(data.countries()["GRC"]?.stations).toBe(32);
-    const series = data.series("GRC");
-    expect(series?.measurements["temperature.mean"]?.value).toEqual([17.1, null, 18.2]);
-    expect(data.map("temperature.mean")?.last_year).toBe(2021);
+    const series = data.series("GRC")?.measurements["temperature.mean"];
+    expect(series?.first_year).toBe(1950);
+    // Greece's sample series starts in 1959: the years before are null, not zero.
+    expect(series?.value.slice(8, 10).map((v) => v === null)).toEqual([true, false]);
+    expect(data.series("WLD")?.measurements["co2.concentration.sample"]?.uncertainty).toBeDefined();
+    expect(data.map("temperature.mean")?.last_year).toBe(2025);
   });
 
   it("gives null for a series or map the set does not have", () => {
     const data = openDataSet(write().dir);
     expect(data.series("ATA")).toBeNull();
-    expect(data.map("precipitation.total")).toBeNull();
+    expect(data.map("temperature.max")).toBeNull();
   });
 
   it("fails when there is no manifest", () => {
@@ -59,7 +63,7 @@ describe("openDataSet", () => {
   });
 
   it("fails when a file does not match its schema", () => {
-    const files = defaultFiles();
+    const files = sampleFiles();
     const series = structuredClone(files["series/GRC.json"]) as {
       measurements: Record<string, Record<string, unknown>>;
     };
@@ -70,7 +74,7 @@ describe("openDataSet", () => {
   });
 
   it("fails when a file is from another data version", () => {
-    const files = defaultFiles();
+    const files = sampleFiles();
     const map = { ...(files["map/temperature.mean.json"] as object), data_version: "2026.01.01" };
     const data = openDataSet(write({ files: { ...files, "map/temperature.mean.json": map } }).dir);
     expect(() => data.map("temperature.mean")).toThrow(/from data version 2026.01.01/);
@@ -78,21 +82,23 @@ describe("openDataSet", () => {
 });
 
 describe("dataDir", () => {
-  const web = resolve("/site/web");
-
   it("takes DATA_DIR, relative to web/", () => {
-    expect(dataDir({ DATA_DIR: "../pipeline/data/publish/x" }, web)).toBe(
+    expect(dataDir({ DATA_DIR: "../pipeline/data/publish/x" }, resolve("/site/web"))).toBe(
       resolve("/site/pipeline/data/publish/x"),
     );
   });
 
-  it("is .data/<version> of web/data-version.txt without DATA_DIR", () => {
-    // The real web/ folder: its data-version.txt names the version.
-    expect(dataDir({}, __WEB_ROOT__)).toMatch(/[\\/]\.data[\\/]\d{4}\.\d{2}\.\d{2}(\.\d+)?$/);
+  it("takes web/.data/ when it holds a set", () => {
+    const { dir } = write();
+    const web = mkdtempSync(join(tmpdir(), "climate-diary-web-"));
+    made.push(web);
+    cpSync(dir, join(web, ".data"), { recursive: true });
+    expect(dataDir({}, web)).toBe(join(web, ".data"));
   });
 
-  it("fails without DATA_DIR or a data-version.txt", () => {
-    expect(() => dataDir({}, web)).toThrow(DataError);
+  it("falls back to the committed sample", () => {
+    const web = resolve("/site/web");
+    expect(dataDir({}, web)).toBe(join(web, "sample-data"));
   });
 });
 
@@ -109,8 +115,18 @@ describe("site helpers", () => {
   it("takes the map years from the map files", () => {
     const options = mapStateOptions(openDataSet(write().dir));
     expect(options).toEqual({
-      spans: { "temperature.mean": { first: 2019, last: 2021 } },
+      spans: {
+        "precipitation.total": { first: 1950, last: 2025 },
+        "temperature.mean": { first: 1950, last: 2025 },
+      },
       defaultMeasurement: "temperature.mean",
     });
+  });
+
+  it("knows the sample set by its source", () => {
+    const { manifest } = openDataSet(write().dir);
+    expect(isSample(manifest)).toBe(true);
+    const [first] = manifest.sources;
+    expect(isSample({ ...manifest, sources: [{ ...first, id: "gsoy" }] })).toBe(false);
   });
 });

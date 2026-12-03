@@ -17,7 +17,8 @@ export const PLACEHOLDER = "{{content-security-policy}}";
  * The site's Content-Security-Policy: its own origin only. There are no basemap tiles,
  * web fonts or third-party scripts; MapLibre loads its worker from its own file and its
  * controls use data: icons (docs/design/deploy.md, "Headers"). A source another origin
- * needs (analytics, CLIMATEDIARY-45) is added here, behind an option the build passes.
+ * needs (analytics, CLIMATEDIARY-45) is added here, behind an option that the
+ * integration takes from astro.config.mjs and passes down.
  * @param {{ scriptHashes?: string[] }} [options]
  */
 export function contentSecurityPolicy({ scriptHashes = [] } = {}) {
@@ -79,7 +80,7 @@ export function cspProblems(html) {
 export function renderHeaders(template, hashes) {
   if (template.split(PLACEHOLDER).length !== 2)
     throw new Error(`deploy/_headers must hold "${PLACEHOLDER}" once`);
-  const text = template.replace(PLACEHOLDER, contentSecurityPolicy({ scriptHashes: hashes }));
+  const text = template.replace(PLACEHOLDER, () => contentSecurityPolicy({ scriptHashes: hashes }));
   for (const line of text.split("\n")) {
     if (line.length > MAX_LINE) {
       throw new Error(

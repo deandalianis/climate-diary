@@ -76,6 +76,13 @@ describe("the headers file", () => {
     );
     expect(contentSecurityPolicy()).toMatch(/^default-src 'none'; script-src 'self'; /);
     expect(contentSecurityPolicy()).toMatch(/; upgrade-insecure-requests$/);
+    // The whole policy, so a dropped or changed directive is seen.
+    expect(contentSecurityPolicy({ scriptHashes: ["'sha256-x'"] })).toBe(
+      "default-src 'none'; script-src 'self' 'sha256-x'; style-src 'self'; " +
+        "img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; " +
+        "manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; " +
+        "upgrade-insecure-requests",
+    );
   });
 
   it("leaves no space before the semicolon when there are no inline scripts", () => {

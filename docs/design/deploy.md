@@ -40,7 +40,8 @@ flowchart LR
 - **Build settings.** The site is built once, in the CI job's "Type check and build web"
   step, and the deploy job uploads that build unchanged. A setting the build reads, such
   as the `PUBLIC_GA_MEASUREMENT_ID` that CLIMATEDIARY-45 will add, goes in that step's
-  `env` (from a repository variable), not in the deploy job.
+  `env` (from a repository variable), not in the deploy job. The same build goes to
+  previews, so a setting meant for production only is set only for pushes to `main`.
 - **Limits.** The build stops when the site passes the Pages limits: 20,000 files, or one
   file over 25 MiB.
 
@@ -55,8 +56,8 @@ CLIMATEDIARY-69.
 
 ## Headers
 
-The headers and cache rules are in [`web/deploy/_headers`](../../web/deploy/_headers), in
-Cloudflare's `_headers` format, except the CSP. The CSP is defined in one place,
+All headers but the CSP, and the cache rules, are in
+[`web/deploy/_headers`](../../web/deploy/_headers), in Cloudflare's `_headers` format. The CSP is defined in one place,
 `contentSecurityPolicy()` in `web/scripts/security-headers.mjs`, as a list of directives
 and their sources. After every build that file's Astro integration writes `dist/_headers`
 with the CSP, including the SHA-256 hashes of the pages' inline scripts, in place of the

@@ -1,5 +1,6 @@
 // What the warming stripes of a country show and say (docs/design/warming-stripes.md).
 // Every value is the pipeline's mean temperature anomaly; nothing is computed here.
+import { BASE_PERIOD } from "../charts/model";
 import { sourceLabel } from "../country";
 import { DEFAULT_MEASUREMENT } from "../data/site";
 import type { Licence } from "../data/licences";
@@ -11,7 +12,7 @@ import { yearAt } from "../years";
 
 export const CONCEPT_URL = "https://showyourstripes.info/";
 export const CONCEPT_AUTHOR = "Professor Ed Hawkins (University of Reading)";
-export const BASELINE = "1991–2020";
+export const BASELINE = BASE_PERIOD;
 
 export interface YearRange {
   first: number;
@@ -31,9 +32,13 @@ export interface Stripes {
   /** The pipeline's reasons for the gaps, each once. */
   gapReasons: string[];
   source: string;
+  /** The credit the source asks for, as the manifest words it. */
+  credit: string;
+  /** The licences of the source's values, without those of restricted values. */
+  licences: Licence[];
   /** False where a licence of the series' values forbids commercial use. */
   commercialUse: boolean;
-  /** The supplier terms of a series that includes restricted values; empty for others. */
+  /** The supplier terms where the series' data file holds restricted values; else empty. */
   restrictions: Licence[];
 }
 
@@ -76,6 +81,18 @@ export function restrictionsOf(manifest: Manifest, path: string, source: string)
     if (!licence) throw new Error(`${source} names the licence ${id}, which the manifest lacks`);
     return licence;
   });
+}
+
+/** The source's own entry in the manifest, with its licences looked up. */
+function sourceTerms(manifest: Manifest, source: string): Pick<Stripes, "credit" | "licences"> {
+  const listed = manifest.sources.find((s) => s.id === source);
+  if (!listed) throw new Error(`The manifest lacks ${source}`);
+  const licences = listed.licences.map((id) => {
+    const licence = manifest.licences.find((l) => l.id === id);
+    if (!licence) throw new Error(`${source} names the licence ${id}, which the manifest lacks`);
+    return licence;
+  });
+  return { credit: listed.credit, licences };
 }
 
 export function stripesPage(data: DataSet, code: string): StripesPage {
@@ -122,6 +139,7 @@ export function stripesPage(data: DataSet, code: string): StripesPage {
       gapYears: values.filter((v) => v === null).length,
       gapReasons: [...reasons],
       source,
+      ...sourceTerms(data.manifest, entry.source),
       commercialUse: commercialUseOf(data.manifest, `series/${code}.json`, entry.source),
       restrictions: restrictionsOf(data.manifest, `series/${code}.json`, entry.source),
     },
@@ -139,10 +157,11 @@ export function stripesDescription(s: Stripes): string {
       `difference from the ${BASELINE} mean, blue below and red above, on a scale of ` +
       `${STRIPE_SPREAD} °C each side shared by every country.`,
     s.gaps.length ? `Hatched grey: no value (${yearRanges(s.gaps)}).` : "",
-    `Data: ${s.source}, as processed by Climate Diary.`,
+    `Data: ${s.source}, as processed by Climate Diary. Credit: ${s.credit}.`,
+    ...s.licences.map((l) => `${l.name}: ${l.conditions} (${l.url})`),
     s.commercialUse ? "" : "Not for commercial use: see the data terms of Climate Diary.",
     s.restrictions.length
-      ? `The series includes restricted values. ` +
+      ? `The data file of this series includes restricted values. ` +
         s.restrictions.map((l) => `${l.name}: ${l.conditions} (${l.url})`).join(" ")
       : "",
     `Warming stripes concept: ${CONCEPT_AUTHOR}, ${CONCEPT_URL} (CC BY 4.0).`,
@@ -169,7 +188,7 @@ export function embedSnippet(s: Stripes, site: URL): string {
   const title = `Warming stripes of ${escapeXml(s.name)}`;
   const terms = s.commercialUse ? "" : ` <a href="${url("/data/")}">Not for commercial use</a>.`;
   const restricted = s.restrictions.length
-    ? ` <small>The series includes restricted values. ` +
+    ? ` <small>The data file of this series includes restricted values. ` +
       s.restrictions
         .map(
           (l) =>
@@ -178,13 +197,23 @@ export function embedSnippet(s: Stripes, site: URL): string {
         .join(" ") +
       "</small>"
     : "";
+  const licences = s.licences
+    .map((l) => `<a href="${escapeXml(l.url)}">${escapeXml(l.name)}</a>`)
+    .join(", ");
+  // Environment Canada asks for its credit in words; its values are Canada's.
+  const canada = s.code === "CAN" ? s.licences.find((l) => l.id === "eccc") : undefined;
+  const credit =
+    ` <small>Credit: ${escapeXml(s.credit)}. Data licences: ${licences}; ` +
+    `<a href="${url("/about/#suppliers")}">supplier credits</a>.` +
+    (canada ? ` ${escapeXml(canada.conditions)}` : "") +
+    "</small>";
   return [
     "<figure>",
     `  <a href="${page}"><img src="${url(stripesPath(s.code, "png"))}" ` +
       `alt="${title}" width="600" height="300"></a>`,
     `  <figcaption><a href="${page}">${title}</a>: yearly mean temperature against ` +
       `${BASELINE}, by Climate Diary. Data: ${escapeXml(s.source)}.${terms} Concept: ` +
-      `<a href="${CONCEPT_URL}">${CONCEPT_AUTHOR}</a>, CC BY 4.0.${restricted}</figcaption>`,
+      `<a href="${CONCEPT_URL}">${CONCEPT_AUTHOR}</a>, CC BY 4.0.${credit}${restricted}</figcaption>`,
     "</figure>",
   ].join("\n");
 }

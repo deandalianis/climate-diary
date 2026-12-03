@@ -217,10 +217,10 @@ const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
 
     <h2 id="stripes">Warming stripes</h2>
     <p>
-      Each country page shows its mean temperature as <strong>warming stripes</strong>: one stripe
-      per year, blue where the year was colder than the {base} mean and red where it was warmer. The
-      idea comes from {CONCEPT_AUTHOR}, whose graphics at{" "}
-      <a href={CONCEPT_URL}>showyourstripes.info</a> are shared under{" "}
+      A country page with yearly mean temperature anomalies shows them as{" "}
+      <strong>warming stripes</strong>: one stripe per year, blue where the year was colder than the{" "}
+      {base} mean and red where it was warmer. The idea comes from {CONCEPT_AUTHOR}, whose graphics
+      at <a href={CONCEPT_URL}>showyourstripes.info</a> are shared under{" "}
       <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The pictures here are
       drawn from this site's data.
     </p>
@@ -236,11 +236,11 @@ const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
         different.
       </li>
       <li>
-        A year without a value, because it fails the rule above, is a gap in hatched grey. Nothing
-        is filled in.
+        A year without a value, because it fails the <a href="#coverage">coverage rule</a>, is a gap
+        in hatched grey. Nothing is filled in.
       </li>
     </ul>
-    <p class="stripe-key-row">
+    <p>
       <StripesKey />
     </p>
 

@@ -66,8 +66,8 @@ const file = (format: "svg" | "png") =>
       {stripes.restrictions.length > 0 && (
         <div class="restricted">
           <p>
-            <strong>This series includes restricted values.</strong> Its stripes, downloaded or
-            embedded, stay under these terms:
+            <strong>The data file of this series includes restricted values.</strong> Its stripes,
+            downloaded or embedded, stay under these terms:
           </p>
           <ul>
             {stripes.restrictions.map((licence) => (
@@ -109,9 +109,8 @@ const file = (format: "svg" | "png") =>
   img {
     display: block;
     width: 100%;
+    max-width: 48rem;
     height: auto;
-    aspect-ratio: 3 / 1;
-    object-fit: fill;
     border-radius: 4px;
   }
 
@@ -139,6 +138,7 @@ const file = (format: "svg" | "png") =>
     background: var(--surface-2);
     border-radius: 4px;
     font-size: 0.8rem;
+    -webkit-user-select: all;
     user-select: all;
   }
 

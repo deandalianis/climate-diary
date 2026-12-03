@@ -327,3 +327,49 @@ describe("restricted series", () => {
     expect(caption.querySelector(`a[href="${ecad.url}"]`)!.textContent).toBe(ecad.name);
   });
 });
+
+describe("the credits that travel with a picture", () => {
+  const eccc = {
+    id: "eccc",
+    name: "ECCC end-use licence",
+    url: "https://example.test/eccc",
+    commercial_use: true,
+    conditions: "Allowed with the credit: Data Source: Environment and Climate Change Canada.",
+  };
+  const stripes = {
+    ...greece(),
+    credit: "NOAA National Centers for Environmental Information (NCEI)",
+    licences: [eccc],
+  };
+  const site = new URL("https://example.test/");
+  const caption = (s: typeof stripes) =>
+    parseHTML(`<!doctype html><body>${embedSnippet(s, site)}</body>`).document.querySelector(
+      "figcaption",
+    )!;
+
+  it("takes the source's own credit and licences from the manifest", () => {
+    expect(greece().credit).toContain("Sample data made up by a formula");
+    expect(greece().licences.map((l) => l.id)).toEqual(["mit"]);
+  });
+
+  it("puts the source's credit and every licence's conditions in both files", () => {
+    for (const words of [stripesSvg(stripes), readPng(stripesPng(stripes)).texts["Description"]!]) {
+      expect(words).toContain("NOAA National Centers for Environmental Information (NCEI)");
+      expect(words).toContain("Data Source: Environment and Climate Change Canada");
+    }
+  });
+
+  it("puts the credit in the snippet, with links to the licences and supplier credits", () => {
+    const found = caption(stripes);
+    expect(found.textContent).toContain("NOAA National Centers for Environmental Information");
+    expect(found.querySelector(`a[href="${eccc.url}"]`)!.textContent).toBe(eccc.name);
+    expect(found.querySelector('a[href="https://example.test/about/#suppliers"]')).toBeTruthy();
+  });
+
+  it("words Canada's credit out in its snippet", () => {
+    expect(caption({ ...stripes, code: "CAN" }).textContent).toContain(
+      "Data Source: Environment and Climate Change Canada",
+    );
+    expect(caption(stripes).textContent).not.toContain("Data Source:");
+  });
+});

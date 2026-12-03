@@ -73,7 +73,11 @@ licence of the series' source forbids commercial use
 ([published outputs](published-outputs.md), "Licences"), the page, the file metadata and
 the snippet say so and link the data page.
 
-A series that includes restricted values (ECA&D, synoptic summaries of stations outside
+The files carry the source's credit and the conditions of its licences, as the manifest
+words them; the snippet carries the credit and links the licences and the About page's
+supplier credits, and for Canada also words out Environment Canada's.
+
+A series whose data file includes restricted values (ECA&D, synoptic summaries of stations outside
 the United States; [published outputs](published-outputs.md), "Restricted values") keeps
 its downloads and its snippet, and all three state the suppliers' terms as the manifest
 words them, with a link to each, as the restricted release files do (Dean, 2026-12-03).

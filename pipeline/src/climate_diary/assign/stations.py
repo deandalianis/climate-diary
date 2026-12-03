@@ -63,7 +63,10 @@ ASSIGNED_COLUMNS = pl.Schema(
 
 
 KM_PER_DEGREE_LATITUDE = 110.5  # a little under the shortest, at the equator (110.57)
-KM_PER_DEGREE_LONGITUDE = 111.4  # a little over the longest, at the equator (111.32)
+KM_PER_DEGREE_LONGITUDE = 111.3  # a little under the equator's 111.32, scaled by cos(latitude)
+# Beyond this the projection around the station nears the antipode and breaks down; the
+# upper bound is used instead (no station is that far from any country).
+FAR_KM = 10_000.0
 DENSIFY_DEGREES = 0.01  # edge length before projecting, so straight edges stay straight
 
 
@@ -128,7 +131,10 @@ def _geodesic_km(
         return np.column_stack([x, y])
 
     projected = shapely.transform(
-        shapely.segmentize(shapely.union_all(parts), DENSIFY_DEGREES), project
+        shapely.segmentize(
+            parts[0] if len(parts) == 1 else shapely.union_all(parts), DENSIFY_DEGREES
+        ),
+        project,
     )
     return float(Point(0, 0).distance(projected)) / 1000
 
@@ -157,6 +163,8 @@ class Locator:
         if geometry.intersects(Point(longitude, latitude)):
             return 0.0
         bound = _upper_bound_km(longitude, latitude, geometry)
+        if bound >= FAR_KM:
+            return bound
         windows = _windows(longitude, latitude, bound)
         return min(bound, _geodesic_km(longitude, latitude, geometry, windows))
 
@@ -167,12 +175,16 @@ class Locator:
         country that reaches into the boxes holding all points within that bound is
         measured.
         """
-        bound = math.inf
+        bound, bound_index = math.inf, -1
         for shift in _shifts(longitude):
             [index], _ = self.tree.query_nearest(
                 Point(longitude + shift, latitude), return_distance=True, all_matches=False
             )
-            bound = min(bound, _upper_bound_km(longitude, latitude, self.geometries[index]))
+            length = _upper_bound_km(longitude, latitude, self.geometries[index])
+            if length < bound:
+                bound, bound_index = length, int(index)
+        if bound >= FAR_KM:
+            return bound_index, bound
         windows = _windows(longitude, latitude, bound)
         candidates = sorted({int(i) for w in windows for i in self.tree.query(w)})
         best = min(

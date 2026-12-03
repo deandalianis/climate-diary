@@ -180,3 +180,9 @@ def test_the_nearest_country_can_be_across_the_180th_meridian() -> None:
 def test_the_table_keeps_every_station_in_order() -> None:
     rows = assign(station("S2", 1.5, 1.5), station("S1", None, None), station("S3", 1.5, 2.5))
     assert list(rows) == ["S2", "S1", "S3"]
+
+
+def test_a_country_at_the_antipode_is_not_measured_as_touching() -> None:
+    # The projection around (1.5, 1.5) breaks down at its antipode, inside EEE's reach.
+    row = assign(station("S1", -1.5, -178.5, "AAA"))["S1"]
+    assert row["source_country_km"] > 19_000

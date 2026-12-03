@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import time
+import zipfile
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -63,7 +64,10 @@ def load_countries(
         key: fetch_pinned(file, cache_dir, offline=offline)
         for key, file in NATURAL_EARTH_FILES.items()
     }
-    features = {key: read_features(path) for key, path in paths.items()}
+    try:
+        features = {key: read_features(path) for key, path in paths.items()}
+    except (ValueError, zipfile.BadZipFile) as error:
+        raise RunFailed(f"a Natural Earth file cannot be read: {error}") from error
     countries, pieces = build_boundaries(features["iso"], features["default"], features["ukraine"])
     sources = {
         file.name: {"url": file.url, "size": file.size, "sha256": file.sha256}

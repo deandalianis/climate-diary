@@ -2,7 +2,6 @@
 
 import argparse
 import sys
-import zipfile
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -165,9 +164,6 @@ def _assign(args: argparse.Namespace) -> int:
         return EXIT_FAILED
     except (RunFailed, BuildError, OSError) as error:
         print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
-        return EXIT_FAILED
-    except (ValueError, zipfile.BadZipFile) as error:
-        print(f"FAILED: a Natural Earth file cannot be read: {error}", file=sys.stderr)
         return EXIT_FAILED
 
     counts = report["counts"]

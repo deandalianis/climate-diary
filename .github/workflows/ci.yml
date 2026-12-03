@@ -59,6 +59,15 @@ jobs:
         run: npm ci
         working-directory: web
 
+      # Prettier runs from web/ and also covers pipeline/.
+      - name: Check web formatting
+        run: npm run format:check
+        working-directory: web
+
+      - name: Lint web
+        run: npm run lint
+        working-directory: web
+
       - name: Run tests
         run: python tools/run_tests.py
 

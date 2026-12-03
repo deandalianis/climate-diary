@@ -1,0 +1,15 @@
+# Prettier formats web/ and pipeline/ only (see `npm run format` in web/).
+/*
+!/web/
+!/pipeline/
+
+node_modules/
+dist/
+.astro/
+.venv/
+.pytest_cache/
+.ruff_cache/
+package-lock.json
+
+# Data fixtures keep the bytes the source has.
+pipeline/tests/fixtures/

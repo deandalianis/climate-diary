@@ -13,5 +13,8 @@ uv sync                     # create .venv with the pipeline and its dev tools
 uv run climate-diary --version
 uv run pytest               # tests
 uv run ruff check           # lint
-uv run ruff format          # format
+uv run ruff format          # format Python
 ```
+
+The JSON, YAML and Markdown files here (not test fixtures) are formatted by Prettier:
+`npm run format` in [`../web/`](../web/README.md).

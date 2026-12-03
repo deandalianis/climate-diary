@@ -45,8 +45,26 @@ Node.js; run `npm ci` in `web/` first):
 python tools/run_tests.py
 ```
 
-Also run `uv run ruff check` and `uv run ruff format` in `pipeline/`, and
-`npm run build` (which type-checks) in `web/`, for the parts you change.
+Before committing, format and lint the parts you change; CI fails on unformatted
+files.
+
+In `pipeline/` (ruff, for Python):
+
+```sh
+uv run ruff format
+uv run ruff check
+```
+
+In `web/` ([Prettier](https://prettier.io), which also covers the JSON, YAML and
+Markdown files under `pipeline/`, and [ESLint](https://eslint.org)):
+
+```sh
+npm run format        # rewrite files; format:check only reports
+npm run lint
+npm run build         # type check and build
+```
+
+[`.editorconfig`](.editorconfig) gives editors the line endings and indentation.
 
 ## Commits and pull requests
 

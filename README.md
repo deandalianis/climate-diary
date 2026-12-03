@@ -23,7 +23,7 @@ flowchart LR
 The new code lives in two projects, each with its own README:
 
 - [`pipeline/`](pipeline/README.md): the Python data pipeline (uv, ruff, pytest).
-- [`web/`](web/README.md): the Astro static site (TypeScript, Vitest).
+- [`web/`](web/README.md): the Astro static site (TypeScript, Vitest, Prettier, ESLint).
 
 `python tools/run_tests.py` runs every test suite in the repository
 (`--list` shows which).

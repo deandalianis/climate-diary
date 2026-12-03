@@ -1,0 +1,31 @@
+# https://editorconfig.org
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.{py,toml,conf,ini}]
+indent_size = 4
+
+[Dockerfile]
+indent_size = 4
+
+# Two trailing spaces are a line break in Markdown.
+[*.{md,MD}]
+trim_trailing_whitespace = false
+
+# Prettier reads this as its line width. ruff has the same in pipeline/pyproject.toml.
+[{web,pipeline}/**]
+max_line_length = 100
+
+# The 2023 frontend sources are indented by four spaces.
+[diary/{src/**,vite.config.js,index.html}]
+indent_size = 4
+
+[*.bat]
+end_of_line = crlf

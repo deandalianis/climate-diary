@@ -80,8 +80,8 @@ flowchart LR
   country and each measurement gets its own pre-rendered page. Interactive parts (the
   map, the time slider, chart tooltips) are small TypeScript islands written as plain
   scripts or custom elements, without React or another UI framework. npm is the
-  package manager, Vitest runs unit tests, Playwright runs end-to-end tests
-  (CLIMATEDIARY-34).
+  package manager, Prettier formats, ESLint lints, Vitest runs unit tests, Playwright runs
+  end-to-end tests (CLIMATEDIARY-34).
 - **Why.** Pre-rendered pages are what search engines and link previews read
   (review F27, F28), and they load fast on phones. Astro ships no JavaScript to a page
   unless an island needs it. The map and chart libraries below are framework-free, so

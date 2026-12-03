@@ -17,6 +17,8 @@ data pipeline.
 - Tests, lint and builds run in GitHub Actions.
 - Weekly dependency updates for the pipeline, the site and the workflows, through
   Dependabot.
+- Shared editor settings, and formatting that CI checks: ruff for Python, Prettier for
+  the rest of `pipeline/` and `web/`.
 - Cloudflare Pages chosen to [host](docs/design/hosting.md) the new site.
 - Contributing guide, code of conduct, security policy, data and licence notices,
   and issue and pull request templates.

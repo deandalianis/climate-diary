@@ -393,7 +393,8 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   });
   // The tooltip of a tap stays on its place while two fingers move the map under it.
   map.on("move", () => {
-    if (!tapped || !hovered) return;
+    // A tooltip put away by a loading or error message stays away.
+    if (!tapped || !hovered || tooltip.hidden) return;
     const point = map.project(tapped);
     const inside =
       point.x >= 0 &&

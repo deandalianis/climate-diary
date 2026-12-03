@@ -58,15 +58,15 @@ put in order. Years stay plain integers (F6, `lib/years.ts`).
 
 ## Tooltip
 
-Hovering a country, or selecting it with the keyboard at the centre of the map, shows its
-name, the year, value and anomaly with units, and the stations and grid boxes behind the
-year, as the methodology asks. An ERA5 country has no stations; its tooltip names the
-source instead ([world map](world-map.md), "Drawing"). The map files hold no counts, so the build writes
-`/files/<version>/support/<measurement>.json` from the series files: `first_year` and
-`countries`, each with `stations` and `boxes` for the map file's years. It only
-rearranges the set's numbers and stops if a mapped country has no matching series. It is
-fetched with the map file. If the pipeline puts the counts into the map files, the site
-can drop this file.
+Hovering a country, tapping it, or selecting it with the keyboard at the centre of the
+map, shows its name, the year, value and anomaly with units, and the stations and grid
+boxes behind the year, as the methodology asks. An ERA5 country has no stations; its
+tooltip names the source instead ([world map](world-map.md), "Drawing"). The map files
+hold no counts, so the build writes `/files/<version>/support/<measurement>.json` from the
+series files: `first_year` and `countries`, each with `stations` and `boxes` for the map
+file's years. It only rearranges the set's numbers and stops if a mapped country has no
+matching series. It is fetched with the map file. If the pipeline puts the counts into the
+map files, the site can drop this file.
 
 ## Loading and errors
 

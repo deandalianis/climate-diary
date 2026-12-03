@@ -88,21 +88,23 @@ sequenceDiagram
 
 - **Hover** shows a tooltip about the country in the year ([map controls](map-controls.md),
   "Tooltip"), which follows the year while the mouse rests. It sits beside the pointed
-  place and is moved as far as it must to stay in the map's frame, which a phone's is
-  little wider than.
+  place; to stay in the map's frame, which a phone's is little wider than, it goes above a
+  place near the bottom edge and is moved in from the sides.
 - **Touch** (CLIMATEDIARY-71). A first tap on a country shows the same tooltip and
   outlines it; a second tap on that country opens its page. The tooltip follows the year,
-  and its place while the map moves; a tap on another country moves it there, a tap on
-  the sea or a new measurement takes it away. One finger scrolls the page and two move
-  the map (MapLibre's cooperative gestures, whose hint "Use two fingers to move the map"
-  gets a darker veil than MapLibre's to stay readable in both themes; a tapped country's tooltip makes way for it). Double-tap zoom and
-  tap-then-drag zoom are off for fingers: the first would swallow a quick second tap, the
-  second would move the map with one finger. Pinching zooms.
+  and its place while the map moves. It goes away when that place leaves the view, on a tap
+  on the sea and with a new measurement; a tap on another country moves it there. One
+  finger scrolls the page and two move the map (MapLibre's cooperative gestures, whose
+  hint "Use two fingers to move the map" gets a darker veil than MapLibre's to stay
+  readable in both themes; a tapped country's tooltip makes way for it). Double-tap zoom
+  and tap-then-drag zoom are off for fingers: the first would swallow a quick second tap,
+  the second would move the map with one finger. Pinching zooms.
 - **Mouse or finger** is told by the last pointer event, not by the kind of device, so a
   laptop with a touch screen gets both. While a mouse is over the map (or a wheel turns
   there), cooperative gestures are off and the wheel and double click zoom as before; they
   come back when it leaves. So a finger that follows a mouse left resting on the map may
-  still move the map with its first swipe. A pen hovers and clicks like a mouse.
+  still move the map with its first swipe. A pen hovers and clicks like a mouse, but where
+  a browser scrolls with a dragged pen, it scrolls the page as a finger does.
 - **A linked country.** A country page links to the map with `country=<code>` in the URL
   (CLIMATEDIARY-22); the map outlines that country, and the controls keep it in the URL.
 - **Click** (of a mouse) opens the country's page (`/country/<code>/`), from the `iso3` of the

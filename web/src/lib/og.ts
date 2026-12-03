@@ -3,7 +3,7 @@
 // beyond placing them.
 import { countryPage, type SeriesEntry } from "./country";
 import { inSentence } from "./format";
-import { MARK_INSET, markSvg } from "./logo";
+import { MARK_INSET, markSvg, WORDMARK } from "./logo";
 import { isSample, type DataSet } from "./data/load";
 import { countryImagePath, SITE_IMAGE_PATH } from "./paths";
 import { FONT_FAMILY, textWidth, xml } from "./png";
@@ -306,14 +306,13 @@ export function lineSvg(line: Years, x: number, y: number, width: number, height
 function brand(): string[] {
   const n = (value: number) => Number(value.toFixed(2));
   const size = 28;
-  // The lockup sets the wordmark at 20 in the mark's box of 32, from 37, on a baseline at 23.3.
-  const mark = (size * 32) / 20;
+  const mark = (size * 32) / WORDMARK.size;
   const x = MARGIN - mark * MARK_INSET;
   const baseline = 70;
-  const y = baseline - (mark * 23.3) / 32;
+  const y = baseline - (mark * WORDMARK.baseline) / 32;
   return [
     markSvg(`x="${n(x)}" y="${n(y)}" width="${n(mark)}" height="${n(mark)}"`, COLOURS.text),
-    line(SITE_NAME, { x: n(x + (mark * 37) / 32), y: baseline, size, weight: 700 }),
+    line(SITE_NAME, { x: n(x + (mark * WORDMARK.x) / 32), y: baseline, size, weight: 700 }),
   ];
 }
 

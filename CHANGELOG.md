@@ -14,6 +14,9 @@ data pipeline.
   [published outputs](docs/design/published-outputs.md#projections) where they were made:
   a file per country and two tables, restricted where a country's offset comes from a
   restricted series.
+- A [logo](docs/design/logo.md): a diary whose cover is the warming stripes, in the site
+  header, the preview images, the README and every favicon, which a script now draws
+  from the hand-written mark.
 - schema.org structured data for the site, the data version and every country page, and a
   [preview image](docs/design/structured-data.md) of every country for shared links,
   drawn at build time.

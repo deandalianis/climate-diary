@@ -8,8 +8,11 @@ export const MARK_INK = "#1b2129";
 /** The share of the mark's box of 32 its cover leaves clear on each side. */
 export const MARK_INSET = 3 / 32;
 
+/** Where the lockup sets the wordmark, in the mark's units (as scripts/logo.mjs does). */
+export const WORDMARK = { x: 37, size: 20, baseline: 23.3, tracking: -0.2 } as const;
+
 /** The mark's drawing, without its <svg> element, title and comments, in `ink`. */
-function drawing(ink: string): string {
+export function drawing(ink: string = MARK_INK): string {
   return mark
     .replace(/^[\s\S]*?<svg[^>]*>/, "")
     .replace(/<\/svg>\s*$/, "")

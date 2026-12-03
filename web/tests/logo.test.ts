@@ -1,8 +1,16 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ICO_SIZES, LOGO_DIR, SITE_NAME as LOGO_NAME, logoFiles } from "../scripts/logo.mjs";
-import { MARK_INK, markSvg } from "../src/lib/logo";
+import {
+  ICO_SIZES,
+  INK,
+  LOGO_DIR,
+  SITE_NAME as LOGO_NAME,
+  WORDMARK as LOCKUP,
+  logoFiles,
+  markBody,
+} from "../scripts/logo.mjs";
+import { MARK_INK, WORDMARK, drawing, markSvg } from "../src/lib/logo";
 import { SITE_NAME } from "../src/lib/seo";
 
 const web = join(__dirname, "..");
@@ -30,6 +38,18 @@ describe("the logo's files", () => {
     expect(mark).toContain(`fill="${MARK_INK}"`);
     expect(markSvg('width="32"', "currentColor")).not.toContain(MARK_INK);
     expect(markSvg('width="32"', "currentColor")).toContain('fill="currentColor"');
+  });
+
+  it("are drawn as the site draws the mark inline", () => {
+    expect(INK.light).toBe(MARK_INK);
+    expect(drawing()).toBe(markBody());
+    expect(WORDMARK).toEqual(LOCKUP);
+  });
+
+  it("carry no inline styles, which the site's CSP would block", () => {
+    for (const [path, bytes] of Object.entries(files)) {
+      if (path.endsWith(".svg")) expect(bytes.toString(), path).not.toMatch(/<style|style=/);
+    }
   });
 
   it("keep the monochrome mark to one colour", () => {

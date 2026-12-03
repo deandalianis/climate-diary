@@ -26,11 +26,9 @@ const FONT_OPTIONS = {
 };
 
 // The lockup, in the mark's units (its box is 32): the wordmark starts one spine's width
-// after the cover, its capitals centred on the mark.
-const WORD_X = 37;
-const WORD_SIZE = 20;
-const WORD_BASELINE = 23.3;
-const WORD_TRACKING = -0.2;
+// after the cover, its capitals centred on the mark. src/lib/logo.ts has the same values
+// for the preview images; tests/logo.test.ts checks they agree.
+export const WORDMARK = { x: 37, size: 20, baseline: 23.3, tracking: -0.2 };
 /** The cover's inset in the mark's box; the lockup keeps it on the right too. */
 const INSET = 3;
 
@@ -65,8 +63,8 @@ const round = (path) => path.replace(/-?\d+\.\d+/g, (n) => String(Number(Number(
 function wordmark() {
   const text =
     `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="32">` +
-    `<text x="${WORD_X}" y="${WORD_BASELINE}" font-size="${WORD_SIZE}" font-weight="700" ` +
-    `letter-spacing="${WORD_TRACKING}">${SITE_NAME}</text></svg>`;
+    `<text x="${WORDMARK.x}" y="${WORDMARK.baseline}" font-size="${WORDMARK.size}" ` +
+    `font-weight="700" letter-spacing="${WORDMARK.tracking}">${SITE_NAME}</text></svg>`;
   const resvg = new Resvg(text, FONT_OPTIONS);
   const box = resvg.getBBox();
   if (!box) throw new Error("The wordmark font did not load");
@@ -87,13 +85,18 @@ function lockup(ink, mono) {
   );
 }
 
-/** The favicon: the mark, its ink following the browser's colour scheme. */
+// The icons' mark sits on a rim of paper, which also shows through the binding holes, so
+// the dark spine stands out on a dark tab bar or launcher too. An inline <style> could
+// switch the ink instead, but the site's CSP (no 'unsafe-inline' styles) also covers
+// favicon.svg.
+const ICON_RIM = `<rect x="1.5" y="1.5" width="29" height="29" rx="6.5" fill="${PAPER}"/>`;
+const iconBody = () => ICON_RIM + markBody();
+
+/** The favicon: the mark on its rim. */
 function faviconSvg() {
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">` +
-    `<title>${SITE_NAME}</title>` +
-    `<style>@media (prefers-color-scheme: dark) { .ink { fill: ${INK.dark}; } }</style>` +
-    `${markBody()}</svg>\n`
+    `<title>${SITE_NAME}</title>${iconBody()}</svg>\n`
   );
 }
 
@@ -104,8 +107,8 @@ function png(size, { background, scale = 1 } = {}) {
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">` +
     (background ? `<rect width="${size}" height="${size}" fill="${background}"/>` : "") +
     `<svg x="${at}" y="${at}" width="${size * scale}" height="${size * scale}" ` +
-    `viewBox="0 0 32 32">${markBody()}</svg></svg>`;
-  return Buffer.from(new Resvg(svg).render().asPng());
+    `viewBox="0 0 32 32">${background ? markBody() : iconBody()}</svg></svg>`;
+  return Buffer.from(new Resvg(svg, { font: { loadSystemFonts: false } }).render().asPng());
 }
 
 /** An ICO file holding a PNG of each size. */

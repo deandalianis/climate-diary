@@ -36,9 +36,12 @@ Written by `web/scripts/logo.mjs` (`npm run logo`), never by hand:
 - `logo.svg`, `logo-dark.svg` and `logo-mono.svg`: mark and wordmark side by side, for
   light and dark backgrounds and in one colour. The wordmark is drawn as outlines, so
   the files need no font.
-- In `web/public/`: `favicon.svg` (its ink follows the browser's colour scheme),
-  `favicon.ico` (16, 32 and 48 px), `icon-192.png` and `icon-512.png` (transparent),
-  `apple-touch-icon.png` (180 px, on the page background) and `site.webmanifest`.
+- In `web/public/`: `favicon.svg`, `favicon.ico` (16, 32 and 48 px), `icon-192.png`
+  and `icon-512.png`, the mark on a thin rim of the page background that also shows
+  through the binding holes, so the dark spine reads on dark tab bars and launchers;
+  `apple-touch-icon.png` (180 px, on the page background) and `site.webmanifest`. The
+  favicon keeps one ink rather than switching it with an inline `<style>`, which the
+  site's CSP would block.
 
 `tests/logo.test.ts` fails when a written file differs from what the script writes now,
 so a change to the mark is a change to `mark.svg` or `mark-mono.svg` and then

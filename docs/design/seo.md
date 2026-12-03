@@ -53,7 +53,7 @@ The 404 page is the answer to any unknown address, so it has no canonical URL or
 
 ## Icons
 
-In `web/public/`, linked from absolute paths: `favicon.svg` (the source of the others),
+In `web/public/`, linked from absolute paths: `favicon.svg`,
 `favicon.ico` (16, 32 and 48 px), `apple-touch-icon.png` (180 px, on the page
 background, as iOS paints transparency black), and `icon-192.png` and `icon-512.png` for
 `site.webmanifest`. All of them are written by `npm run logo` from the hand-written mark

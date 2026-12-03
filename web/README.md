@@ -43,6 +43,13 @@ after the first paint: MapLibre GL JS in a chunk of its own, the boundary file i
 is committed; `npm run boundaries` rewrites it from `../pipeline/data/out/boundaries.geojson`
 (or a path given after `--`) when the pipeline's boundaries change.
 
+## Credits and method numbers
+
+The About page credits every source from `src/lib/credits.ts` (a test fails when the
+pipeline gains a source without one) and every runtime dependency in `package.json` with
+its own licence file. The Methodology page takes the method's numbers from the pipeline's
+method files.
+
 ## Deploy
 
 CI deploys every push to `main` to <https://climate-diary.pages.dev> (Cloudflare Pages)

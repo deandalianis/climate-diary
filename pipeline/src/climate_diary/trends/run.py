@@ -18,6 +18,7 @@ import polars as pl
 
 from climate_diary.aggregate.method import load_method as load_aggregate_method
 from climate_diary.aggregate.run import RATIO_UNIT
+from climate_diary.headline import station_order
 from climate_diary.sources.gsoy import SOURCE
 from climate_diary.trends.gridded import GRIDDED_SOURCES, anomalies, baseline
 from climate_diary.trends.method import Method, TrendsError, load_method
@@ -92,31 +93,37 @@ def _checked(data_dir: Path, name: str, report_name: str, command: str) -> tuple
 def check_input(data_dir: Path, source: str) -> dict[str, str]:
     """The country yearly table, checked against the SHA-256 its run report gives."""
     table = YEARLY.format(source=source)
-    checksum, _ = _checked(data_dir, table, YEARLY_REPORT.format(source=source), "aggregate")
+    report = YEARLY_REPORT.format(source=source)
+    checksum, _ = _checked(data_dir, table, report, f"aggregate --source {source}")
     return {table: checksum}
 
 
-def gridded_input(data_dir: Path, source: str) -> tuple[dict[str, str], pl.DataFrame, dict]:
-    """A gridded source's yearly table, made from its country-series table, the end of the
-    `since` window per measurement (that of the station trends), and the SHA-256 of both
-    inputs."""
+def gridded_input(
+    data_dir: Path, source: str
+) -> tuple[dict[str, str], pl.DataFrame, dict[str, int], dict[str, str]]:
+    """The SHA-256 of the inputs, a gridded source's yearly table, made from its
+    country-series table, and per measurement the end of the `since` window and the station
+    source it comes from: the primary one, whose trends the headline station series have."""
     series = SERIES.format(source=source)
-    station = TRENDS.format(source=SOURCE)
-    station_report = REPORT.format(source=SOURCE)
     series_sha, _ = _checked(
         data_dir, series, SERIES_REPORT.format(source=source), source.replace("_", "-")
     )
-    station_sha, report = _checked(data_dir, station, station_report, "trends")
+    inputs = {series: series_sha}
     yearly = anomalies(pl.read_parquet(data_dir / series))
     end_years: dict[str, int] = {}
+    end_from: dict[str, str] = {}
     for measurement in yearly["measurement"].unique().sort():
+        station = station_order(measurement)[0]
+        table, report_name = TRENDS.format(source=station), REPORT.format(source=station)
+        inputs[table], report = _checked(data_dir, table, report_name, f"trends --source {station}")
         try:
             end_years[measurement] = int(report["measurements"][measurement]["end_year"])
         except (KeyError, TypeError, ValueError) as error:
             raise TrendsError(
-                f"{data_dir / station_report} has no end year for {measurement}"
+                f"{data_dir / report_name} has no end year for {measurement}"
             ) from error
-    return {series: series_sha, station: station_sha}, yearly, end_years
+        end_from[measurement] = station
+    return inputs, yearly, end_years, end_from
 
 
 def compute(
@@ -235,9 +242,9 @@ def run(data_dir: Path, *, source: str = SOURCE) -> dict[str, object]:
     tables: dict[str, pl.DataFrame] = {}
     extra: dict[str, object] = {}
     if source in GRIDDED_SOURCES:
-        inputs, yearly, end_years = gridded_input(data_dir, source)
+        inputs, yearly, end_years, end_from = gridded_input(data_dir, source)
         tables[YEARLY.format(source=source)] = yearly
-        extra = {"baseline": baseline(), "window_end_from": SOURCE, "yearly_rows": yearly.height}
+        extra = {"baseline": baseline(), "window_end_from": end_from, "yearly_rows": yearly.height}
     else:
         inputs, end_years = check_input(data_dir, source), None
         yearly = pl.read_parquet(data_dir / YEARLY.format(source=source))

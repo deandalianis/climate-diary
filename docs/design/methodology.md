@@ -440,6 +440,9 @@ pipeline first runs on real GSOY data.
   out its ocean weather ships and buoys ([the adapter](ghcnm.md)).
 - 2026-12-03, CLIMATEDIARY-51: Dean decided that the CLIMATEDIARY-52 rule for ECA&D values
   applies to GHCN-Monthly too.
+- 2026-12-03, CLIMATEDIARY-64: the ERA5 "since 1971" window ends with the trends of the
+  primary station source (GHCN-Monthly), and projections take their offset from each
+  country's headline series.
 
 Later changes are added here with their date and work item.
 

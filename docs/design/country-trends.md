@@ -50,7 +50,7 @@ flowchart LR
   s["cckp_era5-country-series.parquet<br/>absolute °C"] --> y["Anomalies against<br/>1991–2020"]
   y --> oy["cckp_era5-country-yearly.parquet"]
   y --> c["Decades, 30-year means,<br/>trends and smoothed line"]
-  g["gsoy-country-trends<br/>run: end of the window"] --> c
+  g["ghcnm-country-trends<br/>run: end of the window"] --> c
   c --> o["cckp_era5-country-decadal.parquet<br/>cckp_era5-country-trends.parquet<br/>cckp_era5-country-smoothed.parquet<br/>cckp_era5-country-trends-report.json"]
 ```
 
@@ -65,13 +65,15 @@ The country-series table holds only values, so the stage first makes the yearly 
 - A year the series does not have stays absent; nothing is filled.
 
 Decades, normal periods, trends and the smoothed line then follow the rules below
-unchanged. The `since_1971`
-window ends in the **same year as the station trends** of the measurement (the last year
-shown in any country by GSOY), so the two lines of a country, and station and ERA5
-countries on one map, compare like with like. A row's `last_year` is the end of that window,
-which can be later than the series' last year of data. The run therefore needs the station
-`trends` run first. `compare-era5` computes its ERA5 trend with the same code and gets the same
-numbers.
+unchanged. The `since_1971` window ends in the **same year as the headline station series'
+trends**: the last year shown in any country by the measurement's primary station source
+(`station_choice.json`; GHCN-Monthly for mean temperature, CLIMATEDIARY-64), so that
+station and ERA5 lines and countries compare like with like. Where GSOY stands in for
+GHCN-Monthly, its trends end where GSOY's own do (the same year, 2025, on the data of
+2026-12-03). A row's `last_year` is the end of that window, which can be later than the
+series' last year of data. The run therefore needs `trends --source ghcnm` first.
+`compare-era5` computes its ERA5 trend with the same code, and gets the same numbers where
+its station series' window ends in the same year.
 
 `cckp_era5-country-yearly.parquet`, sorted by country, measurement and year:
 
@@ -89,8 +91,8 @@ numbers.
 
 The decadal, trends and smoothed tables have the layout below, with `source` =
 `cckp_era5`. The report's `inputs` hold the SHA-256 of the series table and of the station
-trends table the window came from, its `baseline` the base period, and its `outputs` all
-four tables.
+trends table the window came from, `window_end_from` names that source per measurement,
+`baseline` gives the base period, and `outputs` all four tables.
 
 ## Decadal values
 

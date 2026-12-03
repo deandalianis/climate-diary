@@ -198,7 +198,6 @@ def _cckp_cmip6(args: argparse.Namespace) -> int:
             cache_dir=args.cache_dir,
             files_dir=args.files,
             offline=args.offline,
-            station_source=args.source,
         )
     except DownloadError as error:
         print(f"FAILED: download: {error}", file=sys.stderr)
@@ -551,8 +550,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         description="Fetch CMIP6 mean temperature anomalies per country from the World Bank "
         "Climate Change Knowledge Portal (four 20-year periods, five scenarios, median and "
         "10th and 90th percentile), re-base them to 1991-2020 with the 1995-2014 mean of the "
-        "series each country shows (stations, else ERA5; run `trends --source cckp_era5` "
-        "first) and write the projections table and a run report.",
+        "series each country shows (its headline station series, GHCN-Monthly or GSOY in its "
+        "place, else ERA5; run `aggregate` for both station sources and `trends --source "
+        "cckp_era5` first) and write the projections table and a run report.",
     )
     cmip6.add_argument(
         "--data-dir",
@@ -571,12 +571,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--offline",
         action="store_true",
         help="use the cached answers without asking the World Bank",
-    )
-    cmip6.add_argument(
-        "--source",
-        default="gsoy",
-        help="station source whose mean temperature re-bases the countries that show it "
-        "(default: gsoy)",
     )
     cmip6.set_defaults(handler=_cckp_cmip6)
 
@@ -657,8 +651,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "shown years and trends per decade (since 1971 and over the whole record, OLS with a "
         "95 %% interval widened for persistence, and Theil-Sen), and the smoothed (LOWESS) "
         "line, with a report. For the ERA5 series (--source cckp_era5) first write its yearly "
-        "anomalies against 1991-2020; its window since 1971 ends where the station trends "
-        "end, so run those first.",
+        "anomalies against 1991-2020; its window since 1971 ends where the trends of the "
+        "primary station source (GHCN-Monthly) end, so run `trends --source ghcnm` first.",
     )
     trend.add_argument(
         "--data-dir",

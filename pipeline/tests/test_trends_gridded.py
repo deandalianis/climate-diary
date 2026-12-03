@@ -38,15 +38,15 @@ def warming(country: str, years: range, per_year: float = 0.03) -> list[tuple[st
     return [(country, year, 10.0 + per_year * (year - 1950)) for year in years]
 
 
-def write_station_trends(out: Path, end_year: int | None = 2025) -> None:
+def write_station_trends(out: Path, end_year: int | None = 2025, source: str = "ghcnm") -> None:
     """What the ERA5 run reads of the station trends: the table and the window's end."""
-    table = out / "gsoy-country-trends.parquet"
+    table = out / f"{source}-country-trends.parquet"
     pl.DataFrame(schema=TRENDS_SCHEMA).write_parquet(table)
     report = {
         "measurements": {"temperature.mean": {"end_year": end_year}},
         "outputs": {table.name: _sha256(table)},
     }
-    (out / "gsoy-country-trends-report.json").write_text(json.dumps(report), encoding="utf-8")
+    (out / f"{source}-country-trends-report.json").write_text(json.dumps(report), encoding="utf-8")
 
 
 @pytest.fixture
@@ -136,14 +136,37 @@ def test_writes_yearly_decadal_and_trend_tables(data: Path) -> None:
     assert report["source"] == "cckp_era5"
     assert report["inputs"] == {
         name: _sha256(data / name)
-        for name in ("cckp_era5-country-series.parquet", "gsoy-country-trends.parquet")
+        for name in ("cckp_era5-country-series.parquet", "ghcnm-country-trends.parquet")
     }
     assert report["baseline"] == {"first": 1991, "last": 2020, "min_years": 21}
-    assert report["window_end_from"] == "gsoy"
+    assert report["window_end_from"] == {"temperature.mean": "ghcnm"}
     assert report["yearly_rows"] == yearly.height == 138
     assert report["measurements"]["temperature.mean"]["end_year"] == 2025
     assert report["outputs"] == {name: _sha256(data / name) for name in OUTPUTS}
     assert json.loads((data / REPORT).read_text("utf-8")) == report
+
+
+def test_the_window_ends_with_the_headline_station_trends(data: Path) -> None:
+    write_station_trends(data, end_year=2024)  # GHCN-Monthly, the primary source
+    write_station_trends(data, end_year=2026, source="gsoy")
+
+    report = run(data, source="cckp_era5")
+
+    since = (
+        pl.read_parquet(data / "cckp_era5-country-trends.parquet")
+        .filter((pl.col("country") == "AAA") & (pl.col("period") == "since_1971"))
+        .row(0, named=True)
+    )
+    assert since["last_year"] == report["measurements"]["temperature.mean"]["end_year"] == 2024
+    assert "gsoy-country-trends.parquet" not in report["inputs"]
+
+
+def test_gsoy_trends_alone_do_not_set_the_window(data: Path) -> None:
+    (data / "ghcnm-country-trends-report.json").unlink()
+    write_station_trends(data, source="gsoy")
+
+    with pytest.raises(TrendsError, match="trends --source ghcnm"):
+        run(data, source="cckp_era5")
 
 
 def test_the_comparison_gets_the_published_trend(data: Path) -> None:
@@ -164,7 +187,7 @@ def test_the_comparison_gets_the_published_trend(data: Path) -> None:
     ("name", "command"),
     [
         ("cckp_era5-country-series.parquet", "climate-diary cckp-era5"),
-        ("gsoy-country-trends.parquet", "climate-diary trends"),
+        ("ghcnm-country-trends.parquet", "climate-diary trends --source ghcnm"),
     ],
 )
 def test_refuses_an_input_that_does_not_match_its_report(

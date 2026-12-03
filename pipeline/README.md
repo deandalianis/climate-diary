@@ -147,9 +147,9 @@ match its report. `--file <file>` reads a local copy; `--offline`, `--data-dir` 
 (`cckp_era5-country-yearly.parquet`) and its decades, trends and smoothed line
 (`cckp_era5-country-decadal.parquet`, `cckp_era5-country-trends.parquet`,
 `cckp_era5-country-smoothed.parquet` and their report),
-by the same method as for the stations, with the window since 1971 ending where the station
-trends end, so `trends` must have run first. The `compare-era5` command compares the ERA5
-series with
+by the same method as for the stations, with the window since 1971 ending where the trends
+of the primary station source, GHCN-Monthly, end, so `trends --source ghcnm` must have run
+first. The `compare-era5` command compares the ERA5 series with
 `gsoy-country-yearly.parquet` and `gsoy-country-trends.parquet` (each checked against its
 report) for every country that has both and writes `cckp_era5-comparison.json`. The grid and
 the comparison are described in
@@ -158,15 +158,14 @@ the comparison are described in
 The `cckp-cmip6` command asks the World Bank Climate Change Knowledge Portal's API for the
 CMIP6 mean temperature anomalies of every country (four 20-year periods, five scenarios,
 median and 10th and 90th percentile across models), re-bases them from 1995–2014 to
-1991–2020 with the mean of each country's station or ERA5 series
-(`gsoy-country-yearly.parquet` by default,
-else `cckp_era5-country-yearly.parquet` from `trends --source cckp_era5`; both checked
+1991–2020 with the mean of the series each country shows: its headline station series
+(`ghcnm-country-yearly.parquet`, or `gsoy-country-yearly.parquet` where GSOY stands in),
+else `cckp_era5-country-yearly.parquet` from `trends --source cckp_era5` (all three checked
 against their reports) and writes `cckp_cmip6-country-projections.parquet` and
 `cckp_cmip6-report.json` (dataset paths, date fetched, licence, credit, and the countries
-without a projection with the reason). It is run on demand. It exits with code 1 and writes nothing if an answer is
-empty, incomplete or implausible. `--source` names another station source;
-`--files <folder>` reads saved answers; `--offline`, `--data-dir` and `--cache-dir` work as
-above. The rules are in [../docs/design/projections.md](../docs/design/projections.md).
+without a projection with the reason). It is run on demand. It exits with code 1 and
+writes nothing if an answer is empty, incomplete or implausible. `--files <folder>` reads
+saved answers; `--offline`, `--data-dir` and `--cache-dir` work as above. The rules are in [../docs/design/projections.md](../docs/design/projections.md).
 
 The `publish` command reads the outputs of the stages above in `data/out/` (each checked
 against its run report, and against the reports of the stages before it), including the

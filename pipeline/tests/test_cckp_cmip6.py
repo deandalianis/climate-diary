@@ -42,7 +42,7 @@ def yearly_rows(
     *,
     hidden: tuple[int, ...] = (),
     measurement: str = "temperature.mean",
-    source: str = "gsoy",
+    source: str = "ghcnm",
 ) -> list[dict[str, object]]:
     return [
         {
@@ -57,7 +57,7 @@ def yearly_rows(
     ]
 
 
-def write_station_table(data_dir: Path, rows: list[dict[str, object]], source: str = "gsoy") -> str:
+def write_station_table(data_dir: Path, rows: list[dict[str, object]], source: str) -> str:
     data_dir.mkdir(parents=True, exist_ok=True)
     table = data_dir / f"{source}-country-yearly.parquet"
     pl.DataFrame(rows).write_parquet(table)
@@ -68,20 +68,31 @@ def write_station_table(data_dir: Path, rows: list[dict[str, object]], source: s
     return checksum
 
 
-def stations() -> list[dict[str, object]]:
-    """Shown years of 1995-2014, and in all: GRC and FRA 20 and 40 or more; ARG 14 and 14,
-    too few for a country page series; TCD 13 and 38."""
+def ghcnm() -> list[dict[str, object]]:
+    """The primary station source. Shown years of 1995-2014, and in all: GRC and FRA 20 and
+    40 or more, a country page series; ARG 14 and 14, too few for one; TCD 13 and 13."""
     baseline = range(1995, 2015)
     earlier = {year: 9.0 for year in range(1970, 1995)}  # outside the CCKP baseline
     grc = {year: -0.5 if year < 2005 else -0.1 for year in baseline}
     grc |= earlier | {2015: 9.0}
-    tcd = earlier | {year: -0.2 for year in baseline}
+    hidden = tuple(range(1995, 2001))
     return [
         *yearly_rows("GRC", grc),
-        *yearly_rows("ARG", {year: -0.2 for year in baseline}, hidden=tuple(range(1995, 2001))),
-        *yearly_rows("TCD", tcd, hidden=tuple(range(1995, 2002))),
+        *yearly_rows("ARG", {year: -0.2 for year in baseline}, hidden=hidden),
+        *yearly_rows("TCD", {year: -0.2 for year in baseline}, hidden=(*hidden, 2001)),
         *yearly_rows("GRC", {year: 100.0 for year in baseline}, measurement="temperature.max"),
         *yearly_rows("FRA", earlier | {year: -0.3 for year in baseline}),
+    ]
+
+
+def gsoy() -> list[dict[str, object]]:
+    """The next station source: a page series for GRC (where GHCN-Monthly wins) and for ARG
+    (where it stands in), none for TCD."""
+    years = range(1970, 2015)
+    return [
+        row
+        for country, value in (("GRC", 7.0), ("ARG", -0.15))
+        for row in yearly_rows(country, {year: value for year in years}, source="gsoy")
     ]
 
 
@@ -119,10 +130,18 @@ def write_era5_tables(data_dir: Path, rows: list[dict[str, object]]) -> str:
     return yearly_sha
 
 
-def write_tables(data_dir: Path, rows: list[dict[str, object]] | None = None) -> tuple[str, str]:
+def write_station_tables(data_dir: Path) -> dict[str, str]:
+    """Both station sources' yearly tables with their reports; returns their SHA-256."""
+    return {
+        f"{source}-country-yearly.parquet": write_station_table(data_dir, rows, source)
+        for source, rows in (("ghcnm", ghcnm()), ("gsoy", gsoy()))
+    }
+
+
+def write_tables(data_dir: Path) -> dict[str, str]:
     """The station and ERA5 yearly tables with their reports; returns their SHA-256."""
-    station = write_station_table(data_dir, stations() if rows is None else rows)
-    return station, write_era5_tables(data_dir, era5())
+    checksums = write_station_tables(data_dir)
+    return checksums | {"cckp_era5-country-yearly.parquet": write_era5_tables(data_dir, era5())}
 
 
 # --- paths and parsing ---
@@ -197,7 +216,7 @@ def test_an_incomplete_or_implausible_answer_is_a_failure(break_it) -> None:
 
 
 def test_offset_is_the_mean_shown_anomaly_of_1995_to_2014() -> None:
-    offsets, without = cmip6.offsets(pl.DataFrame(stations()))
+    offsets, without = cmip6.offsets(pl.DataFrame(ghcnm()))
 
     assert offsets["GRC"] == (pytest.approx(-0.3), 20)
     assert offsets["ARG"] == (pytest.approx(-0.2), 14)
@@ -223,35 +242,56 @@ def test_reasons_for_having_no_offset() -> None:
     assert without["CCC"] == {"reason": "fewer than 14 shown years in 1995–2014", "shown_years": 0}
 
 
-def test_the_offset_comes_from_the_headline_series() -> None:
-    baseline = {year: -0.2 for year in range(1995, 2015)}
-    thirty = {year: -0.2 for year in range(1985, 2015)}
-    twenty_nine = {year: -0.2 for year in range(1986, 2015)}
-    station = [
-        *yearly_rows("AAA", thirty),  # a country page series
-        *yearly_rows("BBB", twenty_nine),  # one year short, with all of 1995-2014
-        *yearly_rows("CCC", {year: 0.0 for year in range(1950, 1995)} | baseline,
-                     hidden=tuple(range(1995, 2002))),  # page series, 13 baseline years
-        *yearly_rows("DDD", twenty_nine),  # ERA5 does not have it
-        *yearly_rows("FFF", {2000: 0.1}, hidden=(2000,)),
-    ]  # fmt: skip
+def span(
+    country: str, first: int, last: int, value: float, source: str, hidden: tuple[int, ...] = ()
+) -> list[dict[str, object]]:
+    anomalies = {year: value for year in range(first, last + 1)}
+    return yearly_rows(country, anomalies, hidden=hidden, source=source)
+
+
+def headline_case() -> tuple[dict[str, pl.DataFrame], pl.DataFrame]:
+    """One country per way a headline series is picked; 29 shown years are one short of a
+    country page series."""
+    primary = [
+        *span("AAA", 1985, 2014, -0.2, "ghcnm"),
+        *span("BBB", 1986, 2014, -0.2, "ghcnm"),
+        *span("CCC", 1986, 2014, -0.2, "ghcnm"),
+        *span("DDD", 1986, 2014, -0.2, "ghcnm"),
+        *span("GGG", 1950, 2014, 0.0, "ghcnm", hidden=tuple(range(1995, 2002))),
+        *span("HHH", 2000, 2000, 0.1, "ghcnm", hidden=(2000,)),
+    ]
+    second = [
+        *span("AAA", 1985, 2014, -0.1, "gsoy"),
+        *span("BBB", 1985, 2014, -0.1, "gsoy"),
+        *span("CCC", 1986, 2014, -0.1, "gsoy"),
+        *span("DDD", 1986, 2014, -0.1, "gsoy"),
+        *span("FFF", 1986, 2014, -0.1, "gsoy"),
+        *span("GGG", 1950, 2014, -0.1, "gsoy"),
+    ]
     gridded = [
         row
-        for country in ("AAA", "BBB", "CCC", "EEE")
-        for row in yearly_rows(country, {y: 0.4 for y in range(1950, 2026)}, source="cckp_era5")
+        for country in ("AAA", "BBB", "CCC", "EEE", "GGG")
+        for row in span(country, 1950, 2025, 0.4, "cckp_era5")
     ]
+    stations = {"ghcnm": pl.DataFrame(primary), "gsoy": pl.DataFrame(second)}
+    return stations, pl.DataFrame(gridded)
 
-    found, without = cmip6.headline_offsets(pl.DataFrame(station), pl.DataFrame(gridded), "gsoy")
+
+def test_the_offset_comes_from_the_headline_series() -> None:
+    found, without = cmip6.headline_offsets(*headline_case())
 
     assert found == {
-        "AAA": cmip6.Offset(pytest.approx(-0.2), 20, "gsoy"),
-        "BBB": cmip6.Offset(pytest.approx(0.4), 20, "cckp_era5"),
-        "DDD": cmip6.Offset(pytest.approx(-0.2), 20, "gsoy"),
+        "AAA": cmip6.Offset(pytest.approx(-0.2), 20, "ghcnm"),  # the primary source
+        "BBB": cmip6.Offset(pytest.approx(-0.1), 20, "gsoy"),  # GSOY stands in
+        "CCC": cmip6.Offset(pytest.approx(0.4), 20, "cckp_era5"),  # no page series
+        "DDD": cmip6.Offset(pytest.approx(-0.2), 20, "ghcnm"),  # nor ERA5: first with rows
         "EEE": cmip6.Offset(pytest.approx(0.4), 20, "cckp_era5"),
+        "FFF": cmip6.Offset(pytest.approx(-0.1), 20, "gsoy"),
     }
+    # Never swapped for another series that does cover the baseline
     assert without == {
-        "CCC": {"series": "gsoy", "reason": cmip6.TOO_FEW, "shown_years": 13},
-        "FFF": {"series": "gsoy", "reason": cmip6.NO_SHOWN, "shown_years": 0},
+        "GGG": {"series": "ghcnm", "reason": cmip6.TOO_FEW, "shown_years": 13},
+        "HHH": {"series": "ghcnm", "reason": cmip6.NO_SHOWN, "shown_years": 0},
     }
 
 
@@ -259,7 +299,7 @@ def test_an_era5_series_without_a_baseline_gives_no_offset() -> None:
     gridded = yearly_rows("AAA", {2000: 0.1}, hidden=(2000,), source="cckp_era5")
 
     found, without = cmip6.headline_offsets(
-        pl.DataFrame(yearly_rows("AAA", {2000: 0.1})), pl.DataFrame(gridded), "gsoy"
+        {"ghcnm": pl.DataFrame(yearly_rows("AAA", {2000: 0.1}))}, pl.DataFrame(gridded)
     )
 
     assert found == {}
@@ -267,39 +307,31 @@ def test_an_era5_series_without_a_baseline_gives_no_offset() -> None:
 
 
 def test_the_offset_series_is_the_one_publish_shows() -> None:
-    station = [
-        row
-        for country, first in (("AAA", 1985), ("BBB", 1986), ("DDD", 1986))
-        for row in yearly_rows(country, {year: 0.1 for year in range(first, 2015)})
-    ]
-    gridded = [
-        row
-        for country in ("AAA", "BBB", "EEE")
-        for row in yearly_rows(country, {y: 0.4 for y in range(1950, 2026)}, source="cckp_era5")
-    ]
+    stations, gridded = headline_case()
     series = pl.DataFrame(
-        [{**row, "stations": 3, "reason": None} for row in station]
-        + [{**row, "stations": None, "reason": None} for row in gridded],
+        [{**row, "stations": 3, "reason": None} for t in stations.values() for row in t.to_dicts()]
+        + [{**row, "stations": None, "reason": None} for row in gridded.to_dicts()],
         infer_schema_length=None,
         schema_overrides={"reason": pl.String},
     )
 
-    found, _ = cmip6.headline_offsets(pl.DataFrame(station), pl.DataFrame(gridded), "gsoy")
+    found, without = cmip6.headline_offsets(stations, gridded)
 
     shown = site_series(series).select("country", "source").unique().iter_rows()
-    assert {country: offset.source for country, offset in found.items()} == dict(shown)
+    looked_at = {country: offset.source for country, offset in found.items()}
+    looked_at |= {country: why["series"] for country, why in without.items()}
+    assert looked_at == dict(shown)
 
 
 def test_writes_the_rebased_table_and_report(tmp_path: Path) -> None:
-    checksum, era5_checksum = write_tables(tmp_path)
+    checksums = write_tables(tmp_path)
 
     report = cmip6.run(data_dir=tmp_path, files_dir=FIXTURES)
 
     table_path = tmp_path / "cckp_cmip6-country-projections.parquet"
     table = pl.read_parquet(table_path)
     assert table.schema == cmip6.SCHEMA
-    assert table.height == 2 * 4 * 5 * 3  # GRC and ARG
-    assert sorted(table["country"].unique()) == ["ARG", "GRC"]
+    assert table.height == 3 * 4 * 5 * 3
     row = table.filter(
         (pl.col("country") == "GRC")
         & (pl.col("scenario") == "ssp245")
@@ -319,7 +351,7 @@ def test_writes_the_rebased_table_and_report(tmp_path: Path) -> None:
         "unit": "°C",
         "cckp_anomaly": 1.59,
         "offset": pytest.approx(-0.3),
-        "offset_source": "gsoy",
+        "offset_source": "ghcnm",
         "offset_years": 20,
         "cckp_path": cckp_path((2040, 2059)),
     }
@@ -329,32 +361,25 @@ def test_writes_the_rebased_table_and_report(tmp_path: Path) -> None:
     assert report["outputs"] == {
         table_path.name: hashlib.sha256(table_path.read_bytes()).hexdigest()
     }
-    arg = table.filter(pl.col("country") == "ARG")
-    assert arg["offset_source"].unique().to_list() == ["cckp_era5"]
-    assert arg["offset"].unique().to_list() == [pytest.approx(-0.05)]
-    assert (arg["value"] - arg["cckp_anomaly"]).to_list() == [pytest.approx(-0.05)] * arg.height
-    assert report["inputs"] == {
-        "gsoy-country-yearly.parquet": checksum,
-        "cckp_era5-country-yearly.parquet": era5_checksum,
-    }
-    assert report["offset_sources"] == {"cckp_era5": 1, "gsoy": 1}
+    for country, source, offset in (("ARG", "gsoy", -0.15), ("TCD", "cckp_era5", 0.3)):
+        rows = table.filter(pl.col("country") == country)
+        assert rows["offset_source"].unique().to_list() == [source]
+        assert rows["offset"].unique().to_list() == [pytest.approx(offset)]
+        difference = rows["value"] - rows["cckp_anomaly"]
+        assert difference.to_list() == [pytest.approx(offset)] * rows.height
+    assert report["inputs"] == checksums
+    assert report["offset_sources"] == {"cckp_era5": 1, "ghcnm": 1, "gsoy": 1}
+    assert report["station_sources"] == ["ghcnm", "gsoy"]
     assert report["baseline"]["station_headline_min_shown_years"] == 30
     assert "Contains modified Copernicus" in report["credit"]
     assert "doi:10.1002/qj.3803" in report["citation"]
-    assert report["station_source"] == "gsoy"
     assert report["fetched"] is None  # read from a folder
     assert [item["path"] for item in report["files"]] == [cckp_path(p) for p in PERIODS]
     assert report["files"][0]["version"]["sha256"] == (
         "e5b7f81090e90f3296af00a0a88814241b490a6683b47354297b6daaa0d3983e"
     )
-    assert report["countries"] == 2
+    assert report["countries"] == 3
     assert report["countries_without_projection"] == [
-        {
-            "country": "TCD",
-            "series": "gsoy",
-            "reason": "fewer than 14 shown years in 1995–2014",
-            "shown_years": 13,
-        },
         {
             "country": "XKX",
             "series": None,
@@ -403,23 +428,25 @@ def test_periods_must_cover_the_same_countries(tmp_path: Path) -> None:
 
 
 def test_fails_when_no_country_has_an_offset(tmp_path: Path) -> None:
-    write_station_table(tmp_path, yearly_rows("GRC", {2000: 0.1}))
+    for source in ("ghcnm", "gsoy"):
+        write_station_table(tmp_path, yearly_rows("GRC", {2000: 0.1}, source=source), source)
     write_era5_tables(tmp_path, yearly_rows("GRC", {2000: 0.1}, source="cckp_era5"))
 
     with pytest.raises(cmip6.RunFailed, match="no country"):
         cmip6.run(data_dir=tmp_path, files_dir=FIXTURES)
 
 
-def test_fails_when_the_station_table_does_not_match_its_report(tmp_path: Path) -> None:
-    write_station_table(tmp_path, stations())
-    (tmp_path / "gsoy-country-yearly.parquet").write_bytes(b"changed")
+@pytest.mark.parametrize("source", ["ghcnm", "gsoy"])
+def test_fails_when_a_station_table_does_not_match_its_report(tmp_path: Path, source: str) -> None:
+    write_tables(tmp_path)
+    (tmp_path / f"{source}-country-yearly.parquet").write_bytes(b"changed")
 
-    with pytest.raises(cmip6.RunFailed, match="aggregate"):
+    with pytest.raises(cmip6.RunFailed, match=f"{source}-country-yearly.parquet.*aggregate"):
         cmip6.run(data_dir=tmp_path, files_dir=FIXTURES)
 
 
 def test_fails_without_the_era5_yearly_table(tmp_path: Path) -> None:
-    write_station_table(tmp_path, stations())
+    write_station_tables(tmp_path)
 
     with pytest.raises(cmip6.RunFailed, match="trends --source cckp_era5"):
         cmip6.run(data_dir=tmp_path, files_dir=FIXTURES)
@@ -442,20 +469,6 @@ def test_fails_when_the_era5_series_is_newer_than_its_yearly_table(tmp_path: Pat
 
     with pytest.raises(cmip6.RunFailed, match="trends --source cckp_era5"):
         cmip6.run(data_dir=tmp_path, files_dir=FIXTURES)
-
-
-def test_reads_the_station_source_asked_for(tmp_path: Path) -> None:
-    rows = [{**row, "source": "other"} for row in stations()]
-    checksum = write_station_table(tmp_path, rows, source="other")
-    era5_checksum = write_era5_tables(tmp_path, era5())
-
-    report = cmip6.run(data_dir=tmp_path, files_dir=FIXTURES, station_source="other")
-
-    assert report["inputs"] == {
-        "other-country-yearly.parquet": checksum,
-        "cckp_era5-country-yearly.parquet": era5_checksum,
-    }
-    assert report["offset_sources"] == {"cckp_era5": 1, "other": 1}
 
 
 def test_fetches_each_period_and_can_run_offline_afterwards(
@@ -505,9 +518,9 @@ def test_command_line(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
     assert main(["cckp-cmip6", "--data-dir", str(tmp_path), "--files", str(FIXTURES)]) == 0
 
     out = capsys.readouterr().out
-    assert "2 countries" in out
-    assert "re-based: 1 with cckp_era5, 1 with gsoy" in out
-    assert "2 without a projection" in out
+    assert "3 countries" in out
+    assert "re-based: 1 with cckp_era5, 1 with ghcnm, 1 with gsoy" in out
+    assert "1 without a projection" in out
 
 
 def test_command_line_failure(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

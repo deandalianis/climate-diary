@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 from collections import Counter
+from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
 from typing import NamedTuple
@@ -15,7 +16,7 @@ from typing import NamedTuple
 import polars as pl
 
 from climate_diary import __version__
-from climate_diary.aggregate.run import SHOWN_YEARS_FOR_A_PAGE
+from climate_diary.headline import SHOWN_YEARS_FOR_A_PAGE, headline_source, station_order
 from climate_diary.measurements import load_measurements
 from climate_diary.sources.cckp_cmip6 import API_URL, CITATION, CREDIT, LICENCE, SOURCE
 from climate_diary.sources.cckp_cmip6.parse import (
@@ -30,7 +31,6 @@ from climate_diary.sources.cckp_cmip6.parse import (
 from climate_diary.sources.cckp_era5 import CITATION as ERA5_CITATION
 from climate_diary.sources.cckp_era5 import SOURCE as ERA5_SOURCE
 from climate_diary.sources.download import CachedFile, cached_file, fetch_file
-from climate_diary.sources.gsoy import SOURCE as STATION_SOURCE
 from climate_diary.trends.method import TrendsError
 from climate_diary.trends.run import REPORT as TRENDS_REPORT
 from climate_diary.trends.run import SERIES, SERIES_REPORT, YEARLY, check_input
@@ -97,24 +97,33 @@ class Offset(NamedTuple):
 
 
 def headline_offsets(
-    station: pl.DataFrame, era5: pl.DataFrame, station_source: str
+    stations: Mapping[str, pl.DataFrame], era5: pl.DataFrame
 ) -> tuple[dict[str, Offset], dict[str, dict[str, object]]]:
     """Per country, the offset of the series the site shows for its mean temperature, or
-    why that series gives none. The station series is shown where it has enough years for a
-    country page, or where ERA5 does not have the country; ERA5 everywhere else."""
+    why that series gives none. `stations` holds each station source's yearly table. The
+    headline station series (`climate_diary.headline`) is shown where a source has enough
+    years for a country page; ERA5 everywhere else, and where it does not have the country,
+    the first station source in order that does."""
     mean = pl.col("measurement") == MEASUREMENT
-    page = set(
-        station.filter(mean & pl.col("shown"))
-        .group_by("country")
-        .len()
-        .filter(pl.col("len") >= SHOWN_YEARS_FOR_A_PAGE)["country"]
-    )
+    shown: dict[str, dict[str, int]] = {}
+    for source, table in stations.items():
+        years = table.filter(mean).group_by("country").agg(pl.col("shown").sum())
+        for country, count in years.iter_rows():
+            shown.setdefault(country, {})[source] = count
     gridded = set(era5.filter(mean)["country"])
-    by_source = {station_source: offsets(station), ERA5_SOURCE: offsets(era5)}
+    by_source = {source: offsets(table) for source, table in stations.items()}
+    by_source[ERA5_SOURCE] = offsets(era5)
     found: dict[str, Offset] = {}
     without: dict[str, dict[str, object]] = {}
-    for country in sorted(set(station.filter(mean)["country"]) | gridded):
-        source = ERA5_SOURCE if country in gridded - page else station_source
+    for country in sorted(shown.keys() | gridded):
+        counts = shown.get(country, {})
+        source = headline_source(MEASUREMENT, counts)
+        if source is None:
+            source = (
+                ERA5_SOURCE
+                if country in gridded
+                else next(name for name in station_order(MEASUREMENT) if name in counts)
+            )
         offset, why = by_source[source]
         if country in offset:
             found[country] = Offset(*offset[country], source)
@@ -227,25 +236,26 @@ def run(
     cache_dir: Path | None = None,
     files_dir: Path | None = None,
     offline: bool = False,
-    station_source: str = STATION_SOURCE,
 ) -> dict[str, object]:
     """Write `cckp_cmip6-country-projections.parquet` and `cckp_cmip6-report.json` into
-    `data_dir`, from its `<station_source>-country-yearly.parquet` and
-    `cckp_era5-country-yearly.parquet`.
+    `data_dir`, from the `<source>-country-yearly.parquet` of every station source of mean
+    temperature (`station_choice.json`) and `cckp_era5-country-yearly.parquet`.
 
     Raises DownloadError, RunFailed or OSError; the outputs are then unchanged.
     """
     data_dir = Path(data_dir)
+    station_sources = station_order(MEASUREMENT)
+    inputs: dict[str, str] = {}
     try:
-        inputs = check_input(data_dir, station_source)
+        for station in station_sources:
+            inputs |= check_input(data_dir, station)
     except TrendsError as error:
         raise RunFailed(str(error)) from error
     era5_inputs, era5_credit = _era5_input(data_dir)
     inputs |= era5_inputs
     found, without = headline_offsets(
-        pl.read_parquet(data_dir / YEARLY.format(source=station_source)),
+        {name: pl.read_parquet(data_dir / YEARLY.format(source=name)) for name in station_sources},
         pl.read_parquet(data_dir / YEARLY.format(source=ERA5_SOURCE)),
-        station_source,
     )
     answers, versions, fetched = _fetch_all(files_dir, cache_dir, offline)
 
@@ -294,7 +304,7 @@ def run(
         "credit": credit,
         "citation": citation,
         "measurement": MEASUREMENT,
-        "station_source": station_source,
+        "station_sources": list(station_sources),
         "baseline": {
             "cckp": list(CCKP_BASELINE),
             "ours": [1991, 2020],

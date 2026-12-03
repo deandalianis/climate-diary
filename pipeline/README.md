@@ -25,9 +25,9 @@ uv run climate-diary nsidc-sea-ice  # NSIDC sea ice extent into data/out/
 uv run climate-diary quality    # mark which GSOY values in data/out/ to use
 uv run climate-diary assign     # a country for every station: the station inventory
 uv run climate-diary aggregate  # each country's yearly series from its stations
-uv run climate-diary trends     # decadal values and trends of those series
+uv run climate-diary trends     # decades, trends and smoothed lines of those series
 uv run climate-diary cckp-era5  # ERA5 yearly temperature averaged over each country
-uv run climate-diary trends --source cckp_era5  # ERA5 anomalies, decades and trends
+uv run climate-diary trends --source cckp_era5  # ERA5 anomalies, decades, trends, smoothed lines
 uv run climate-diary compare-era5  # compare the station and ERA5 temperature series
 uv run climate-diary cckp-cmip6  # CMIP6 temperature projections per country (on demand)
 uv run climate-diary publish    # one versioned output set into data/publish/<version>/
@@ -113,7 +113,8 @@ writes `gsoy-country-decadal.parquet`, the decade and 30-year means of each seri
 years with the number of years behind each, and `gsoy-country-trends.parquet`, each series'
 trend per decade since 1971 and over its whole shown record with a 95 % interval and the
 Theil–Sen slope, or the reason it has none. It also writes `gsoy-country-smoothed.parquet`,
-the smoothed (LOWESS) line charts draw over each series, one value per shown year.
+the smoothed (LOWESS) line charts draw over each series, one row per shown year (empty
+where a stretch is too short for a line).
 `gsoy-country-trends-report.json` has the input,
 the method's numbers (`src/climate_diary/trends/method.json`) and counts per measurement.
 `--data-dir` changes the folder and `--source` the source (default `gsoy`; for `cckp_era5`

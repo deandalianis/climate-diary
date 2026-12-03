@@ -51,8 +51,9 @@ data pipeline.
   and `climate-diary compare-era5` compares it with the station series. The
   [methodology](docs/design/methodology.md) says when the site shows it.
 - `climate-diary trends --source cckp_era5` gives every country's ERA5 series its
-  1991–2020 anomalies, decades, 30-year means and
-  [trends](docs/design/country-trends.md#the-era5-series), by the station series' method.
+  1991–2020 anomalies, decades, 30-year means,
+  [trends](docs/design/country-trends.md#the-era5-series) and the smoothed line, by the
+  station series' method.
 - `climate-diary cckp-cmip6` adds CMIP6 temperature [projections](docs/design/projections.md)
   per country from the World Bank Climate Change Knowledge Portal, re-based to 1991–2020
   with the observed series.

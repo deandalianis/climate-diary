@@ -115,7 +115,7 @@ own country averages from its API in every year 1950–2025; for Greece ours are
 islands, weighted by area inside, against CCKP's own shapes and weighting). The
 year-to-year changes, which are what the site shows, agree.
 
-Anomalies, decades and trends of this series are written by `trends --source cckp_era5`
+Anomalies, decades, trends and the smoothed line of this series are written by `trends --source cckp_era5`
 ([decadal values and trends](country-trends.md#the-era5-series)).
 
 ## Comparison with the station series

@@ -88,8 +88,9 @@ numbers.
 | `reason` | string, null | `no 1991–2020 baseline` |
 
 The decadal, trends and smoothed tables have the layout below, with `source` =
-`cckp_era5`. The report's `inputs` hold the SHA-256 of the series table and of the station trends table the
-window came from, its `baseline` the base period, and its `outputs` all four tables.
+`cckp_era5`. The report's `inputs` hold the SHA-256 of the series table and of the station
+trends table the window came from, its `baseline` the base period, and its `outputs` all
+four tables.
 
 ## Decadal values
 

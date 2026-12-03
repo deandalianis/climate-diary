@@ -4,8 +4,11 @@
 // needs is typed here. No climate value is written here.
 import aggregate from "../../../pipeline/src/climate_diary/aggregate/method.json";
 import trends from "../../../pipeline/src/climate_diary/trends/method.json";
+import StripesKey from "../components/StripesKey.astro";
 import Base from "../layouts/Base.astro";
+import { STRIPE_SPREAD } from "../lib/map/colour";
 import { REPOSITORY } from "../lib/paths";
+import { CONCEPT_AUTHOR, CONCEPT_URL } from "../lib/stripes/model";
 
 const doc = (path: string) => `${REPOSITORY}/blob/main/docs/${path}`;
 const base = `${aggregate.base_period.first}–${aggregate.base_period.last}`;
@@ -210,6 +213,35 @@ const smallCountry = aggregate.small_country_km2.toLocaleString("en-GB");
       not allow its values to be shown here: the two agreed well where stations are many and stable,
       and less where the station network changed. The figures are in{" "}
       <a href={doc("design/methodology.md#how-the-test-came-out")}>the test results</a>.
+    </p>
+
+    <h2 id="stripes">Warming stripes</h2>
+    <p>
+      Each country page shows its mean temperature as <strong>warming stripes</strong>: one stripe
+      per year, blue where the year was colder than the {base} mean and red where it was warmer. The
+      idea comes from {CONCEPT_AUTHOR}, whose graphics at{" "}
+      <a href={CONCEPT_URL}>showyourstripes.info</a> are shared under{" "}
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The pictures here are
+      drawn from this site's data.
+    </p>
+    <ul>
+      <li>
+        Every country has the <strong>same colour scale</strong>: nine steps of ColorBrewer's
+        red–blue palette, blended between steps, reaching {STRIPE_SPREAD} °C each side of the mean.
+        A year further out takes the end colour. So a shade means the same difference everywhere.
+      </li>
+      <li>
+        This differs from showyourstripes.info, which centres each place on its 1961–2010 mean and
+        fits the colours to how much that place varies. The two pictures of a country can look
+        different.
+      </li>
+      <li>
+        A year without a value, because it fails the rule above, is a gap in hatched grey. Nothing
+        is filled in.
+      </li>
+    </ul>
+    <p class="stripe-key-row">
+      <StripesKey />
     </p>
 
     <h2 id="measurements">How each measurement is read</h2>

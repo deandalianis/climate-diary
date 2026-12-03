@@ -140,6 +140,34 @@ describe("the built site", () => {
     expect(markup).not.toMatch(/<svg[^>]*>[^]*?<style/);
   });
 
+  it("shows a country's warming stripes with their years, gaps, files and credit", () => {
+    const page = text("country/grc");
+    const markup = html("country/grc");
+    expect(page).toContain("Warming stripes");
+    expect(page).toContain("from 1959 to 2025");
+    expect(page).toContain("difference from the 1991–2020 mean");
+    expect(page).toContain("Hatched grey, 1983–1985: no value");
+    expect(page).toContain("Professor Ed Hawkins (University of Reading)");
+    expect(markup).toContain('href="https://showyourstripes.info/"');
+    expect(markup).toMatch(/<img[^>]*src="\/stripes\/grc\.svg"/);
+    expect(markup).toMatch(/href="\/stripes\/grc\.png"[^>]*download=/);
+    expect(markup).toMatch(/href="\/stripes\/grc\.svg"[^>]*download=/);
+    // The snippet is text to copy, pointing at the site's own address.
+    expect(markup).toContain("&lt;img src=");
+    expect(markup).toContain("https://climate-diary.pages.dev/stripes/grc.png");
+    expect(readdirSync(join(out, "stripes")).sort()).toEqual([
+      "grc.png",
+      "grc.svg",
+      "isl.png",
+      "isl.svg",
+      "ken.png",
+      "ken.svg",
+    ]);
+    expect(readFileSync(join(out, "stripes", "grc.svg"), "utf8")).toMatch(/^<svg xmlns=/);
+    expect(readFileSync(join(out, "stripes", "grc.png")).toString("latin1", 1, 4)).toBe("PNG");
+    expect(text("methodology")).toContain("Warming stripes");
+  });
+
   it("adds less than 80 KB of compressed script to a country page", () => {
     const markup = html("country/grc");
     const inline = [...markup.matchAll(/<script[^>]*>([^]*?)<\/script>/g)].map((m) => m[1] ?? "");

@@ -10,6 +10,9 @@ data pipeline.
 
 ### Added
 
+- [Warming stripes](docs/design/warming-stripes.md) on every country page with a mean
+  temperature anomaly series, to download as SVG or PNG and to embed, on one colour
+  scale for all countries.
 - The site is built from the published data release and is open to search engines;
   its footer and Data page link the release and its tables
   ([how](docs/design/deploy.md#data)).

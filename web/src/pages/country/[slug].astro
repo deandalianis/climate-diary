@@ -3,6 +3,7 @@
 // (docs/design/country-charts.md).
 import type { GetStaticPaths } from "astro";
 import CountryChart from "../../components/CountryChart.astro";
+import WarmingStripes from "../../components/WarmingStripes.astro";
 import Base from "../../layouts/Base.astro";
 import { countryCharts } from "../../lib/charts/page";
 import { countryPage } from "../../lib/country";
@@ -10,6 +11,7 @@ import { dataSet } from "../../lib/data/load";
 import { STATUS_LABELS } from "../../lib/data/site";
 import { COUNTRIES_PATH, countrySlug } from "../../lib/paths";
 import { countryMeta } from "../../lib/seo";
+import { stripesPage } from "../../lib/stripes/model";
 
 export const getStaticPaths = (() =>
   Object.keys(dataSet().countries()).map((code) => ({
@@ -20,6 +22,7 @@ export const getStaticPaths = (() =>
 const { code } = Astro.props;
 const page = countryPage(dataSet(), code);
 const { name, stations, years, temperature, latest, notShown } = page;
+const stripes = stripesPage(dataSet(), code);
 const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
 ---
 
@@ -94,6 +97,8 @@ const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
           </p>
         </section>
       )}
+
+      {stripes && <WarmingStripes page={stripes} />}
 
       <h2 id="latest">Latest values</h2>
       <div class="table-wrap">

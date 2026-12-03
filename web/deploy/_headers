@@ -21,6 +21,10 @@
 /boundaries/*
   Cache-Control: public, max-age=31536000, immutable
 
+# Warming stripes keep their paths from release to release: at most a day.
+/stripes/*
+  Cache-Control: public, max-age=86400
+
 # Data files: at most a day.
 /files/*
   Cache-Control: public, max-age=86400

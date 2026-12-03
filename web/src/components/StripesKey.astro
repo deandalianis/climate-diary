@@ -1,0 +1,86 @@
+---
+// The colour key of the warming stripes, drawn from the same colours as the files
+// (docs/design/warming-stripes.md, "Colours").
+import { MAP_COLOURS, STRIPE_RAMP, STRIPE_SPREAD } from "../lib/map/colour";
+
+interface Props {
+  gaps?: boolean;
+}
+
+const { gaps = true } = Astro.props;
+const { hatchBase, hatchLine } = MAP_COLOURS.light;
+---
+
+<span class="stripes-key">
+  <span class="scale">
+    <span class="end">−{STRIPE_SPREAD} °C or colder</span>
+    <svg class="ramp" viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="stripes-ramp">
+          {STRIPE_RAMP.map((colour, i) => (
+            <stop offset={i / (STRIPE_RAMP.length - 1)} stop-color={colour} />
+          ))}
+        </linearGradient>
+      </defs>
+      <rect width="200" height="10" fill="url(#stripes-ramp)" />
+    </svg>
+    <span class="end">+{STRIPE_SPREAD} °C or warmer</span>
+  </span>
+  {gaps && (
+    <span class="gap">
+      <svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true">
+        <defs>
+          <pattern
+            id="stripes-key-gap"
+            width="5"
+            height="5"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(45)"
+          >
+            <rect width="5" height="5" fill={hatchBase} />
+            <rect width="2" height="5" fill={hatchLine} />
+          </pattern>
+        </defs>
+        <rect width="16" height="12" fill="url(#stripes-key-gap)" />
+      </svg>
+      No value
+    </span>
+  )}
+</span>
+
+<style>
+  .stripes-key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .scale {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex: 1 1 18rem;
+    max-width: 30rem;
+  }
+
+  .scale .end {
+    line-height: 1.3;
+  }
+
+  .ramp {
+    flex: 1 1 4rem;
+    max-width: 18rem;
+    height: 0.75rem;
+    border: 1px solid var(--border);
+  }
+
+  .gap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-left: 0.5rem;
+  }
+</style>

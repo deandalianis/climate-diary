@@ -1,0 +1,134 @@
+---
+// The warming stripes of a country page (docs/design/warming-stripes.md, "On the page"):
+// the picture, what it shows, the colour key, the downloads and the embed snippet.
+import { stripesPath } from "../lib/paths";
+import {
+  BASELINE,
+  CONCEPT_AUTHOR,
+  CONCEPT_URL,
+  embedSnippet,
+  stripesTitle,
+  yearRanges,
+  type StripesPage,
+} from "../lib/stripes/model";
+import { HEIGHT, WIDTH } from "../lib/stripes/svg";
+import StripesKey from "./StripesKey.astro";
+
+interface Props {
+  page: NonNullable<StripesPage>;
+}
+
+const { page } = Astro.props;
+const stripes = "stripes" in page ? page.stripes : null;
+const file = (format: "svg" | "png") =>
+  stripes &&
+  `warming-stripes-${stripes.code.toLowerCase()}-${stripes.first}-${stripes.last}.${format}`;
+---
+
+<section id="stripes" aria-labelledby="stripes-heading">
+  <h2 id="stripes-heading">Warming stripes</h2>
+  {!stripes ? (
+    <p class="muted">{"missing" in page && page.missing}</p>
+  ) : (
+    <figure class="card">
+      <img
+        src={stripesPath(stripes.code, "svg")}
+        width={WIDTH}
+        height={HEIGHT}
+        alt={`${stripesTitle(stripes)}: one coloured stripe per year. The yearly values are in the mean temperature table below.`}
+      />
+      <figcaption>
+        <p>
+          Mean temperature of {stripes.name}, one stripe per year from{" "}
+          <span class="num">{stripes.first}</span> to <span class="num">{stripes.last}</span>: each
+          year's difference from the {BASELINE} mean. Source: {stripes.source}.
+        </p>
+        {stripes.gaps.length > 0 && (
+          <p>
+            Hatched grey, {yearRanges(stripes.gaps)}: no value, because the{" "}
+            {stripes.gapYears === 1 ? "year does" : "years do"} not meet the{" "}
+            <a href="/methodology/#coverage">coverage rule</a>
+            {stripes.gapReasons.length > 0 && ` (${stripes.gapReasons.join("; ")})`}.
+          </p>
+        )}
+      </figcaption>
+      <p>
+        <StripesKey gaps={stripes.gaps.length > 0} />
+      </p>
+      <p class="downloads">
+        <a href={stripesPath(stripes.code, "png")} download={file("png")}>
+          Download PNG
+        </a>
+        <a href={stripesPath(stripes.code, "svg")} download={file("svg")}>
+          Download SVG
+        </a>
+      </p>
+      <details>
+        <summary>Embed on your site</summary>
+        <p>Copy this HTML (one click selects it). It links back to this page.</p>
+        <pre><code>{embedSnippet(stripes, Astro.site!)}</code></pre>
+      </details>
+      <p class="muted credit">
+        Warming stripes are an idea of {CONCEPT_AUTHOR},{" "}
+        <a href={CONCEPT_URL}>showyourstripes.info</a> (
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>). These are drawn from
+        this site's data, with{" "}
+        <a href="/methodology/#stripes">one colour scale for every country</a>. When you share one,
+        credit Climate Diary and Ed Hawkins.
+        {!stripes.commercialUse && (
+          <strong>
+            {" "}
+            This series is <a href="/data/">not for commercial use</a>.
+          </strong>
+        )}
+      </p>
+    </figure>
+  )}
+</section>
+
+<style>
+  figure {
+    margin: 0;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 1;
+    object-fit: fill;
+    border-radius: 4px;
+  }
+
+  figcaption p,
+  .credit {
+    max-width: 46rem;
+  }
+
+  .downloads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    font-weight: 600;
+  }
+
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  pre {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    overflow-x: auto;
+    background: var(--surface-2);
+    border-radius: 4px;
+    font-size: 0.8rem;
+    user-select: all;
+  }
+
+  .credit {
+    margin-bottom: 0;
+    font-size: 0.85rem;
+  }
+</style>

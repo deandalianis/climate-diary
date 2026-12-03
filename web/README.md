@@ -59,6 +59,12 @@ depend on; a library that reaches the browser therefore belongs in `dependencies
 `devDependencies`. The Methodology page takes the method's numbers from the pipeline's
 method files.
 
+## Warming stripes
+
+Each country page shows warming stripes, and the build writes them to
+`/stripes/<code>.svg` and `.png` ([../docs/design/warming-stripes.md](../docs/design/warming-stripes.md)).
+Their colours are with the map's in `src/lib/map/colour.ts`.
+
 ## Search engines
 
 Titles, descriptions, canonical URLs, the sitemap, `robots.txt` and the icons are

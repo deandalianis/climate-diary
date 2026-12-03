@@ -87,6 +87,44 @@ export const SCALE_DOMAINS: Readonly<Record<string, Domain>> = {
   "degree_days.cooling": { spread: 300, value: [0, 4000] },
 };
 
+/**
+ * The warming stripes' colours (docs/design/warming-stripes.md, "Colours"): ColorBrewer
+ * RdBu in nine steps, whose ends and middle are the light "warmer" ramp of the map.
+ */
+export const STRIPE_RAMP: readonly string[] = [
+  PALETTES.warmer.light[0],
+  "#4393c3",
+  "#92c5de",
+  "#d1e5f0",
+  PALETTES.warmer.light[1],
+  "#fddbc7",
+  "#f4a582",
+  "#d6604d",
+  PALETTES.warmer.light[2],
+];
+
+/**
+ * How far the stripe colours reach each side of the normal, in °C. Tighter than the map's:
+ * a country's yearly mean seldom goes further, and the map's reach would leave stripes pale.
+ */
+export const STRIPE_SPREAD = 2;
+
+/** The colour of a year's temperature anomaly, the same for every country. */
+export function stripeColour(anomaly: number): string {
+  const share = Math.min(Math.max(anomaly / STRIPE_SPREAD, -1), 1);
+  const at = ((share + 1) / 2) * (STRIPE_RAMP.length - 1);
+  const step = Math.min(Math.floor(at), STRIPE_RAMP.length - 2);
+  const channel = (colour: string, i: number) => parseInt(colour.slice(1 + 2 * i, 3 + 2 * i), 16);
+  const mixed = [0, 1, 2].map((i) => {
+    const from = channel(STRIPE_RAMP[step]!, i);
+    const to = channel(STRIPE_RAMP[step + 1]!, i);
+    return Math.round(from + (to - from) * (at - step))
+      .toString(16)
+      .padStart(2, "0");
+  });
+  return `#${mixed.join("")}`;
+}
+
 export interface ColourScale {
   /** Which array of the map file colours the map. */
   field: View;

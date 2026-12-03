@@ -1,0 +1,154 @@
+// What the warming stripes of a country show and say (docs/design/warming-stripes.md).
+// Every value is the pipeline's mean temperature anomaly; nothing is computed here.
+import { sourceLabel } from "../country";
+import { DEFAULT_MEASUREMENT } from "../data/site";
+import type { DataSet } from "../data/load";
+import type { Manifest } from "../data/schema";
+import { STRIPE_SPREAD } from "../map/colour";
+import { countryPath, stripesPath } from "../paths";
+import { yearAt } from "../years";
+
+export const CONCEPT_URL = "https://showyourstripes.info/";
+export const CONCEPT_AUTHOR = "Professor Ed Hawkins (University of Reading)";
+export const BASELINE = "1991–2020";
+
+export interface YearRange {
+  first: number;
+  last: number;
+}
+
+export interface Stripes {
+  code: string;
+  name: string;
+  /** First and last year with an anomaly. */
+  first: number;
+  last: number;
+  /** One anomaly in °C per year from `first` to `last`; `null` is a gap. */
+  values: (number | null)[];
+  gaps: YearRange[];
+  gapYears: number;
+  /** The pipeline's reasons for the gaps, each once. */
+  gapReasons: string[];
+  source: string;
+  /** False where a licence of the series' values forbids commercial use. */
+  commercialUse: boolean;
+}
+
+/** The stripes of a country, why it has none, or `null` without a shown series. */
+export type StripesPage = { stripes: Stripes } | { missing: string } | null;
+
+/** "1983–1985, 1990 and 1992–1993". */
+export function yearRanges(ranges: readonly YearRange[]): string {
+  const texts = ranges.map((r) => (r.first === r.last ? `${r.first}` : `${r.first}–${r.last}`));
+  const last = texts.pop() ?? "";
+  return texts.length ? `${texts.join(", ")} and ${last}` : last;
+}
+
+/**
+ * Whether the values of `source` in a file of the set may be used commercially: its own
+ * licences allow it, and so do those of its restricted values where the file holds any.
+ */
+export function commercialUseOf(manifest: Manifest, path: string, source: string): boolean {
+  const listed = manifest.sources.find((s) => s.id === source);
+  const file = manifest.files.find((f) => f.path === path);
+  if (!listed || !file) throw new Error(`The manifest lacks ${source} or ${path}`);
+  const ids = [
+    ...listed.licences,
+    ...(file.restricted.includes(source) ? listed.restricted_licences : []),
+  ];
+  return ids.every((id) => manifest.licences.find((l) => l.id === id)?.commercial_use === true);
+}
+
+export function stripesPage(data: DataSet, code: string): StripesPage {
+  const country = data.countries()[code];
+  if (!country) throw new Error(`No country ${code} in the output set`);
+  if (country.measurements[DEFAULT_MEASUREMENT]?.status !== "shown") return null;
+  const entry = data.series(code)?.measurements[DEFAULT_MEASUREMENT];
+  if (!entry) throw new Error(`${code} shows its temperature but series/${code}.json lacks it`);
+  const source = sourceLabel(entry.source, data.manifest.sources);
+  const anomaly = entry.anomaly_unit === "°C" ? (entry.anomaly ?? []) : [];
+  const all = entry.value.map((value, i) => (value === null ? null : (anomaly[i] ?? null)));
+  const start = all.findIndex((v) => v !== null);
+  if (start < 0) {
+    return {
+      missing:
+        `This data version gives no anomalies for the mean temperature series of ` +
+        `${country.name}, so there are no warming stripes for it.`,
+    };
+  }
+  const end = all.findLastIndex((v) => v !== null);
+  const values = all.slice(start, end + 1);
+  const first = yearAt(entry.first_year, start);
+
+  const gaps: YearRange[] = [];
+  const reasons = new Set<string>();
+  values.forEach((value, i) => {
+    if (value !== null) return;
+    const year = first + i;
+    const open = gaps.at(-1);
+    if (open && open.last === year - 1) open.last = year;
+    else gaps.push({ first: year, last: year });
+    const reason = entry.reason?.[start + i];
+    if (reason) reasons.add(reason);
+  });
+
+  return {
+    stripes: {
+      code,
+      name: country.name,
+      first,
+      last: yearAt(entry.first_year, end),
+      values,
+      gaps,
+      gapYears: values.filter((v) => v === null).length,
+      gapReasons: [...reasons],
+      source,
+      commercialUse: commercialUseOf(data.manifest, `series/${code}.json`, entry.source),
+    },
+  };
+}
+
+export function stripesTitle(s: Stripes): string {
+  return `Warming stripes of ${s.name}, ${s.first}–${s.last}`;
+}
+
+/** The words that travel inside the image files. */
+export function stripesDescription(s: Stripes): string {
+  return [
+    `Mean temperature, one stripe per year from ${s.first} to ${s.last}: each year's ` +
+      `difference from the ${BASELINE} mean, blue below and red above, on a scale of ` +
+      `${STRIPE_SPREAD} °C each side shared by every country.`,
+    s.gaps.length ? `Hatched grey: no value (${yearRanges(s.gaps)}).` : "",
+    `Data: ${s.source}, as processed by Climate Diary.`,
+    s.commercialUse ? "" : "Not for commercial use: see the data terms of Climate Diary.",
+    `Warming stripes concept: ${CONCEPT_AUTHOR}, ${CONCEPT_URL} (CC BY 4.0).`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+export function escapeXml(text: string): string {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+/** HTML that shows the PNG elsewhere, linking back to the country page. */
+export function embedSnippet(s: Stripes, site: URL): string {
+  const url = (path: string) => escapeXml(new URL(path, site).href);
+  const page = url(countryPath(s.code));
+  const years = `${s.first}–${s.last}`;
+  const name = escapeXml(s.name);
+  const terms = s.commercialUse ? "" : ` <a href="${url("/data/")}">Not for commercial use</a>.`;
+  return [
+    "<figure>",
+    `  <a href="${page}"><img src="${url(stripesPath(s.code, "png"))}" ` +
+      `alt="${escapeXml(stripesTitle(s))}" width="600" height="300"></a>`,
+    `  <figcaption><a href="${page}">Warming stripes of ${name}, ${years}</a> by Climate Diary: ` +
+      `yearly mean temperature against ${BASELINE}. Concept: ` +
+      `<a href="${CONCEPT_URL}">${CONCEPT_AUTHOR}</a>, CC BY 4.0.${terms}</figcaption>`,
+    "</figure>",
+  ].join("\n");
+}

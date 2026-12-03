@@ -31,6 +31,11 @@ export function supportFilePath(dataVersion: string, measurement: string): strin
   return `/files/${dataVersion}/support/${measurement}.json`;
 }
 
+/** The warming stripes image of a country or region; the path carries no data version. */
+export function stripesPath(code: string, format: "svg" | "png"): string {
+  return `/stripes/${countrySlug(code)}.${format}`;
+}
+
 /** The GitHub repository the code and the data releases live in. */
 export const REPOSITORY = "https://github.com/deandalianis/climate-diary";
 

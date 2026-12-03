@@ -80,9 +80,9 @@ export function releaseAssetUrl(dataVersion: string, name: string): string {
 export const NAVIGATION: readonly { href: string; label: string }[] = [
   { href: "/", label: "Map" },
   { href: COUNTRIES_PATH, label: "Countries" },
-  { href: "/about/", label: "About" },
   { href: "/methodology/", label: "Methodology" },
   { href: DATA_PATH, label: "Data" },
+  { href: "/about/", label: "About" },
 ];
 
 /**

@@ -20,7 +20,7 @@ const GOOGLE_ANALYTICS = ["https://*.google-analytics.com", "https://*.analytics
 
 /**
  * The site's Content-Security-Policy: its own origin only. There are no basemap tiles,
- * web fonts or third-party scripts; MapLibre loads its worker from its own file and its
+ * third-party fonts or third-party scripts (Inter is bundled under /_astro/); MapLibre loads its worker from its own file and its
  * controls use data: icons (docs/design/deploy.md, "Headers"). With analytics on, and
  * only then, Google's GA4 sources are added (docs/design/analytics.md).
  * @param {{ scriptHashes?: string[], analytics?: boolean }} [options]

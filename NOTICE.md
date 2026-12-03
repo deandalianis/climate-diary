@@ -150,6 +150,13 @@ its licence banner ships in the built map worker. It loads no map tiles or fonts
 sites. The site's About page lists it and the packages it depends on, each with its licence
 text.
 
+## Font
+
+The new site sets its text in [Inter](https://rsms.me/inter/) by Rasmus Andersson, under
+the [SIL Open Font License 1.1](https://openfontlicense.org/). The site serves its font
+files itself, from the `@fontsource/inter` package; the About page names it with the
+licence text. The logo's wordmark and the preview images are drawn from Inter too.
+
 ## Logo and icon of the 2023 site
 
 The origin of the logo (`diary/src/components/Logo.jsx`) and the icon

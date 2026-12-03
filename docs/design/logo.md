@@ -75,7 +75,8 @@ it in a single colour.
 mark's 32, starting 8 units after the cover, its capitals centred on the mark. Inter is
 under the SIL Open Font License 1.1, which allows drawing it into a logo; the site
 already bundles it (`@expo-google-fonts/inter`) for its preview images. In the header the
-name stays HTML text in the site's system font, so it is real, selectable text.
+name stays HTML text in the site's own Inter (CLIMATEDIARY-85), so it is real, selectable
+text.
 
 ## Clear space and size
 

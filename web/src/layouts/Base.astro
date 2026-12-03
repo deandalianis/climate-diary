@@ -1,6 +1,9 @@
 ---
 // The shell every page sits in (docs/design/site-shell.md, "Layout and theme").
 import "../styles/global.css";
+// The one font file every page needs at once (docs/design/site-shell.md, "Fonts"); the
+// same file fonts.css names, so the preload and the font face share one download.
+import interLatin400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import Analytics from "../components/Analytics.astro";
 import PageMeta from "../components/PageMeta.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
@@ -8,7 +11,15 @@ import { dataSet, isSample } from "../lib/data/load";
 import type { JsonLd } from "../lib/jsonld";
 import { markSvg } from "../lib/logo";
 import { siteImage, type PreviewImage } from "../lib/og";
-import { NAVIGATION, PRIVACY_PATH, REPOSITORY, currentOf, releaseUrl } from "../lib/paths";
+import {
+  COUNTRIES_PATH,
+  DATA_PATH,
+  NAVIGATION,
+  PRIVACY_PATH,
+  REPOSITORY,
+  currentOf,
+  releaseUrl,
+} from "../lib/paths";
 import { SITE_NAME, type PageText } from "../lib/seo";
 import { GA_MEASUREMENT_ID, SITE_VERIFICATION } from "../lib/settings";
 import { utcDay } from "../lib/years";
@@ -24,6 +35,8 @@ const { title, description, notFound = false, image, structuredData = [] } = Ast
 const { manifest } = dataSet();
 const sample = isSample(manifest);
 const pathname = Astro.url.pathname;
+// Each source's credit line as the manifest words it, once where sources share one.
+const credits = [...new Set(manifest.sources.map((source) => source.credit))];
 ---
 
 <!doctype html>
@@ -31,6 +44,7 @@ const pathname = Astro.url.pathname;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preload" href={interLatin400} as="font" type="font/woff2" crossorigin />
     <PageMeta
       title={title}
       description={description}
@@ -59,7 +73,7 @@ const pathname = Astro.url.pathname;
     <a class="skip" href="#main">
       Skip to content
     </a>
-    <header class="site-header">
+    <header class="site-header glass">
       <div class="bar">
         <a class="brand" href="/">
           <Fragment
@@ -70,6 +84,61 @@ const pathname = Astro.url.pathname;
           />
           <span>{SITE_NAME}</span>
         </a>
+        <nav class="nav-wide" aria-label="Main">
+          <ul>
+            {NAVIGATION.map(({ href, label }) => (
+              <li>
+                <a href={href} aria-current={currentOf(href, pathname)}>
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div class="tools">
+          {/* Find a country (docs/design/visual-design.md) comes with CLIMATEDIARY-88; until
+              then, and later without scripts, this is the way to the Countries list. */}
+          <a class="find" href={COUNTRIES_PATH}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+              <circle
+                cx="10.5"
+                cy="10.5"
+                r="6.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              ></circle>
+              <path
+                d="M15.5 15.5 21 21"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              ></path>
+            </svg>
+            <span class="find-text">Find a country</span>
+          </a>
+          <span class="theme-wide">
+            <ThemeToggle />
+          </span>
+          <button
+            type="button"
+            class="menu-button"
+            popovertarget="site-menu"
+            aria-controls="site-menu"
+            aria-label="Menu"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+              <path
+                d="M4 7h16M4 12h16M4 17h16"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              ></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div id="site-menu" class="menu" popover>
         <nav aria-label="Main">
           <ul>
             {NAVIGATION.map(({ href, label }) => (
@@ -81,7 +150,10 @@ const pathname = Astro.url.pathname;
             ))}
           </ul>
         </nav>
-        <ThemeToggle />
+        <div class="menu-theme">
+          <span aria-hidden="true">Theme</span>
+          <ThemeToggle />
+        </div>
       </div>
     </header>
 
@@ -95,45 +167,41 @@ const pathname = Astro.url.pathname;
     </main>
 
     <footer class="site-footer">
-      <div class="bar footer-grid">
-        <section aria-labelledby="footer-data">
-          <h2 id="footer-data">Data</h2>
-          <p>
+      <div class="bar">
+        <ul class="footer-links">
+          <li>
             Data version{" "}
             {sample ? (
-              <span class="num">{manifest.data_version}</span>
+              <span>{manifest.data_version}</span>
             ) : (
-              <a class="num" href={releaseUrl(manifest.data_version)}>
-                {manifest.data_version}
-              </a>
+              <a href={releaseUrl(manifest.data_version)}>{manifest.data_version}</a>
             )}
             , published{" "}
-            <time datetime={manifest.generated_at}>{utcDay(manifest.generated_at)}</time> (UTC).{" "}
-            <a href="/data/">Sources, licences and downloads</a>.
-          </p>
-        </section>
-        <section aria-labelledby="footer-credits">
-          <h2 id="footer-credits">Credits</h2>
-          <ul class="credits">
-            {manifest.sources.map((source) => (
-              <li>{source.credit}</li>
-            ))}
-          </ul>
-        </section>
-        <section aria-labelledby="footer-code">
-          <h2 id="footer-code">Code</h2>
-          <p>
-            Open source under the MIT licence, on <a href={REPOSITORY}>GitHub</a>.
-          </p>
-          <p class="privacy-links">
+            <time datetime={manifest.generated_at}>{utcDay(manifest.generated_at)}</time> (UTC)
+          </li>
+          <li>
+            <a href={DATA_PATH}>Sources, licences and downloads</a>
+          </li>
+          <li>
+            Code under the MIT licence, on <a href={REPOSITORY}>GitHub</a>
+          </li>
+          <li>
             <a href={PRIVACY_PATH}>Privacy and cookies</a>
-            {GA_MEASUREMENT_ID && (
+          </li>
+          {GA_MEASUREMENT_ID && (
+            <li class="needs-js">
               <button type="button" class="link-button" data-consent-settings>
                 Cookie settings
               </button>
-            )}
-          </p>
-        </section>
+            </li>
+          )}
+        </ul>
+        <h2 class="visually-hidden">Credits</h2>
+        <ul class="credits">
+          {credits.map((credit) => (
+            <li>{credit}</li>
+          ))}
+        </ul>
       </div>
     </footer>
     {GA_MEASUREMENT_ID && <Analytics measurementId={GA_MEASUREMENT_ID} />}
@@ -146,7 +214,7 @@ const pathname = Astro.url.pathname;
     padding: 0.5rem 1.25rem;
     text-align: center;
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: var(--type-small);
     background: var(--accent);
     color: var(--accent-text);
   }
@@ -168,118 +236,251 @@ const pathname = Astro.url.pathname;
   .bar {
     max-width: var(--shell);
     margin: 0 auto;
-    padding: 0 1.25rem;
+    padding: 0 var(--edge);
   }
 
+  /* The header (visual-design.md, "Header, footer and the other pages"): a glass bar that
+     sticks to the top, 56 px on a phone and 64 px from 1024 px. Below 1024 px the pages
+     and the theme button move into the menu. */
   .site-header {
     position: sticky;
     top: 0;
     z-index: 5;
-    background: color-mix(in srgb, var(--bg) 88%, transparent);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--line);
   }
 
   .site-header .bar {
     display: flex;
     align-items: center;
-    gap: 1rem;
-    min-height: 4rem;
-    flex-wrap: wrap;
+    gap: var(--step-2);
+    height: var(--header);
   }
 
   .brand {
     display: inline-flex;
     align-items: center;
     gap: 0.6rem;
-    font-weight: 700;
-    font-size: 1.15rem;
+    flex-shrink: 0;
+    font-weight: 800;
+    font-size: 1.125rem;
     color: var(--text);
     text-decoration: none;
-    letter-spacing: -0.01em;
-  }
-
-  nav {
-    margin-left: auto;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
   }
 
   nav ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
     list-style: none;
     margin: 0;
     padding: 0;
   }
 
-  nav a {
+  .nav-wide {
+    display: none;
+    margin-left: var(--step-5);
+  }
+
+  .nav-wide ul {
+    display: flex;
+    gap: var(--step-1);
+  }
+
+  .nav-wide a {
     display: block;
-    padding: 0.4rem 0.75rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: var(--radius);
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.9375rem;
+  }
+
+  .nav-wide a:hover {
+    color: var(--text);
+  }
+
+  .nav-wide a[aria-current] {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: var(--step-2);
+    margin-left: auto;
+  }
+
+  .find,
+  .menu-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--step-2);
+    min-width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid var(--line);
     border-radius: 999px;
+    background: var(--surface);
     color: var(--text);
     text-decoration: none;
-    font-weight: 500;
+    font: inherit;
+    cursor: pointer;
   }
 
-  nav a:hover {
-    background: var(--surface-2);
+  .find:hover,
+  .menu-button:hover {
+    border-color: var(--muted);
   }
 
-  nav a[aria-current] {
-    background: var(--text);
-    color: var(--bg);
+  /* On a phone the search link is an icon; its text stays its name. */
+  .find-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
   }
 
-  @media (max-width: 40rem) {
-    .site-header {
-      position: static;
-    }
-
-    nav {
-      order: 3;
-      margin-left: 0;
-      width: 100%;
-      padding-bottom: 0.75rem;
-    }
+  .theme-wide {
+    display: none;
   }
 
-  .site-footer {
-    border-top: 1px solid var(--border);
-    background: var(--surface-2);
-    color: var(--muted);
-    font-size: 0.875rem;
-    padding: 2rem 0 2.5rem;
-  }
-
-  .footer-grid {
-    display: grid;
-    gap: 1.5rem 2.5rem;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
-  }
-
-  @media (max-width: 52rem) {
-    .footer-grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
-
-  .site-footer h2 {
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    margin: 0 0 0.5rem;
+  /* The menu: a sheet under the header with the pages and the theme button, solid so
+     its links read clearly over any page. It is a popover, so it opens and closes
+     without scripts, closes with Escape or a click outside, and comes after its button
+     in the tab order. */
+  .menu {
+    position: fixed;
+    inset: calc(var(--header) + var(--step-2)) var(--step-2) auto var(--step-2);
+    margin: 0;
+    padding: var(--step-3);
+    width: auto;
+    max-height: calc(100dvh - var(--header) - var(--step-4));
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow);
+    background: var(--surface);
     color: var(--text);
   }
 
-  .site-footer p {
-    margin: 0;
+  .menu:popover-open {
+    animation: menu-in 200ms ease-out;
   }
 
-  .site-footer .privacy-links {
+  .menu::backdrop {
+    background: rgb(0 0 0 / 0.25);
+  }
+
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .menu:popover-open {
+      animation: none;
+    }
+  }
+
+  @media (min-width: 30rem) {
+    .menu {
+      left: auto;
+      width: 18rem;
+    }
+  }
+
+  .menu a {
+    display: block;
+    padding: var(--step-3) var(--step-4);
+    border-radius: var(--radius);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 1.0625rem;
+  }
+
+  .menu a:hover {
+    background: var(--surface-2);
+  }
+
+  .menu a[aria-current] {
+    background: var(--surface-2);
+    font-weight: 600;
+  }
+
+  .menu-theme {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: var(--step-2);
+    padding: var(--step-3) var(--step-2) 0 var(--step-4);
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+  }
+
+  /* Without scripts the theme button cannot work, so its row goes too. */
+  :global(html:not(.js)) .menu-theme {
+    display: none;
+  }
+
+  @media (min-width: 64rem) {
+    .nav-wide,
+    .theme-wide {
+      display: block;
+    }
+
+    .menu-button,
+    .menu {
+      display: none;
+    }
+
+    .find {
+      justify-content: flex-start;
+      width: 15rem;
+      padding: 0 var(--step-4);
+      border-radius: var(--radius);
+      color: var(--muted);
+      font-size: 0.9375rem;
+    }
+
+    .find-text {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip: auto;
+    }
+  }
+
+  /* The footer: one band in small type, with every source's credit line as the
+     manifest words it. */
+  .site-footer {
+    border-top: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: var(--type-small);
+    line-height: 1.5;
+    padding: var(--step-5) 0 var(--step-6);
+  }
+
+  .footer-links,
+  .credits {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-    margin-top: 0.5rem;
+    gap: var(--step-1) var(--step-5);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .credits {
+    margin-top: var(--step-3);
+    padding-top: var(--step-3);
+    border-top: 1px solid var(--line);
+    gap: var(--step-1) var(--step-4);
   }
 
   .link-button {
@@ -294,16 +495,7 @@ const pathname = Astro.url.pathname;
   }
 
   /* The button works only with scripts. */
-  :global(html:not(.js)) .link-button {
+  :global(html:not(.js)) .needs-js {
     display: none;
-  }
-
-  .credits {
-    margin: 0;
-    padding-left: 1.1rem;
-  }
-
-  .credits li + li {
-    margin-top: 0.35rem;
   }
 </style>

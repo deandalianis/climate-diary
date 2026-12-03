@@ -106,18 +106,51 @@ map item wires them to its controls.
 
 ## Layout and theme
 
-- **Shell.** `src/layouts/Base.astro`: a header with the site name and the navigation
-  (Map, Countries, About, Methodology, Data), the page in `<main>`, and a footer with the
-  data version, the credit of every source in the manifest (`credit`, linking to the Data
-  page for licences and citations) and the code's MIT licence. A skip link leads to
-  `<main>`; the current page is marked with `aria-current`.
-- **Theme.** Colours are CSS custom properties with a light and a dark set. With no choice
-  stored, `prefers-color-scheme` decides. A button in the header switches between light
-  and dark and stores the choice in `localStorage`; a small inline script in `<head>`
-  applies a stored choice before the first paint, so there is no flash. Without
-  JavaScript the site follows the system setting.
-- **No web fonts.** The system font stack keeps the shell free of third-party requests
-  (the CSP of CLIMATEDIARY-28 stays simple) and fast.
+The look is the night globe's ([visual design](visual-design.md)); CLIMATEDIARY-85 put
+in its tokens, font, header and footer.
+
+- **Shell.** `src/layouts/Base.astro`: a header, the page in `<main>`, and a footer. A
+  skip link leads to `<main>`; the current page is marked with `aria-current`.
+- **Header.** A glass bar that sticks to the top, 64 px high from 1024 px and 56 px
+  below. From 1024 px it holds the logo's mark and the site name, the navigation (Map,
+  Countries, Methodology, Data, About; the current page in the text colour, the others
+  muted), a "Find a country" link to the Countries page (CLIMATEDIARY-88 turns it into a
+  search box) and the theme button. Below 1024 px it holds the mark and name, the same
+  link as a search icon and a menu button; the menu is a solid sheet under the bar
+  (so its links read clearly over any page) with the five pages and the theme
+  button. The sheet is an HTML popover, so it needs no script: it opens from its button,
+  closes with Escape, a click outside or the button, and its links follow the button in
+  the tab order. The bar never wraps, down to 320 px.
+- **Footer.** One band in small type: the data version (linking its release) and when it
+  was published, the Data page ("Sources, licences and downloads"), the code's MIT
+  licence and GitHub, Privacy and cookies, and Cookie settings where analytics is on
+  (CLIMATEDIARY-45). Under it, the credit line of every source in the manifest
+  (`credit`), with its wording unchanged and each line once where sources share one.
+- **Tokens.** `src/styles/global.css` holds the colour tokens of
+  [visual design](visual-design.md) ("Tokens") as `light-dark()` pairs, day and night,
+  the type scale (phone sizes, desktop sizes from 1024 px), the 4 px spacing steps, the
+  radii and the shadow. The class `night` applies the night set to one part of a page
+  whatever the theme (the map scene of CLIMATEDIARY-89), and `glass` is the frosted
+  background of floating bars and panels, solid where `backdrop-filter` is missing or
+  `prefers-reduced-transparency` asks for it. Older names stay where pages use them:
+  `--border` is `--line`, and `--surface-2` is the footer's and the placeholders' tone.
+- **Theme.** With no choice stored, `prefers-color-scheme` decides. A button in the
+  header (in the menu on a phone) switches between light and dark and stores the choice
+  in `localStorage`; a small inline script in `<head>` applies a stored choice before the
+  first paint, so there is no flash. Without JavaScript the site follows the system
+  setting and the theme button is hidden. Dark is the night scene.
+- **Fonts.** Inter (SIL Open Font License 1.1), the face of the logo's wordmark, for all
+  text, served from the site: `@fontsource/inter`, a runtime dependency so the About
+  page credits it with its licence, in weights 400, 600 and 800 and the Latin, Latin
+  Extended and Greek subsets (`src/styles/fonts.css`), each limited by `unicode-range`
+  so a browser fetches only what a page uses. Vite bundles the files into `/_astro/`
+  with a hash in the name, so they are cached for good and the CSP's `font-src 'self'`
+  is unchanged; no request leaves the site. Only 400 Latin is preloaded. Until it
+  arrives (`font-display: swap`), Arial or Roboto stands in, scaled to Inter's width and
+  given its ascent and descent, so the swap does not move the text. Bold text is set in
+  600 or 800, never a weight that is not loaded. All text uses tabular figures, so
+  values line up; the monospace number style is gone. Long words such as addresses
+  break rather than widen a phone's page.
 - **Favicon.** An SVG in `public/`, which Astro copies as is (the 2023 build lost its
   favicon and SVGs, F28), drawn from the [logo](logo.md). The header shows the logo's
   mark inline, so its ink follows the theme. The other icons, the web manifest and the
@@ -133,3 +166,6 @@ map item wires them to its controls.
   `web/data-version.txt`, and refuses to upload a build from anything else for the deploy.
 - 2026-12-03, CLIMATEDIARY-27: `web/data-version.txt` is gone; CI builds from the newest
   data release (Dean), so the data refresh deploys a new release without a commit.
+- 2026-12-03, CLIMATEDIARY-85 (own defaults, not Dean's words): Inter in 400, 600 and 800
+  with the Latin, Latin Extended and Greek subsets; the phone layout below 1024 px; the
+  menu as an HTML popover; the Find a country link until CLIMATEDIARY-88.

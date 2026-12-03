@@ -361,6 +361,64 @@ describe("the built site", () => {
   });
 });
 
+describe("the site shell", () => {
+  /** The stylesheets of the build, read from the files the pages link. */
+  function styles(): string {
+    const links = new Set(
+      pages(out).flatMap((page) =>
+        [...page.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((match) => match[1]!),
+      ),
+    );
+    return [...links].map((href) => readFileSync(join(out, href), "utf8")).join("\n");
+  }
+
+  it("serves Inter from the site, 400, 600 and 800, preloading only 400 Latin", () => {
+    const faces = [...styles().matchAll(/@font-face\s*\{([^}]*)\}/g)].map((match) => match[1]!);
+    const inter = [...new Set(faces.filter((face) => /font-family:\s*"?Inter"?;/.test(face)))];
+    const weights = inter.map((face) => /font-weight:\s*(\d+)/.exec(face)?.[1]).sort();
+    expect(weights).toEqual(["400", "400", "400", "600", "600", "600", "800", "800", "800"]);
+    for (const face of inter) {
+      const url = /url\(([^)]+)\)/.exec(face)![1]!.replace(/"/g, "");
+      expect(url).toMatch(/^\/_astro\/inter-(latin|latin-ext|greek)-\d00-normal\.[\w-]+\.woff2$/);
+      expect(existsSync(join(out, url))).toBe(true);
+    }
+    const fallback = faces.find((face) => face.includes("Inter Fallback"));
+    expect(fallback).toContain("size-adjust");
+    for (const page of pages(out)) {
+      const preloads = [...page.matchAll(/<link rel="preload"[^>]*>/g)].map(([tag]) => tag);
+      expect(preloads).toHaveLength(1);
+      expect(preloads[0]).toMatch(/href="\/_astro\/inter-latin-400-normal\.[\w-]+\.woff2"/);
+      expect(preloads[0]).toContain("crossorigin");
+    }
+  });
+
+  it("uses no monospace figures", () => {
+    expect(styles()).not.toMatch(/monospace/);
+  });
+
+  it("puts the pages and the theme button in a menu that works without scripts", () => {
+    for (const page of pages(out)) {
+      expect(page).toMatch(/<button[^>]*popovertarget="site-menu"[^>]*aria-label="Menu"/);
+      const menu = /<div id="site-menu"[^>]*popover[^>]*>([\s\S]*?)<\/header>/.exec(page)?.[1];
+      for (const href of ["/", "/countries/", "/methodology/", "/data/", "/about/"]) {
+        expect(menu).toContain(`href="${href}"`);
+      }
+      expect(menu).toContain("data-theme-toggle");
+      expect(page).toMatch(/<a class="find"[^>]*href="\/countries\/"/);
+    }
+  });
+
+  it("credits every source once in the footer, in the manifest's words", () => {
+    const manifest = JSON.parse(readFileSync(join(SAMPLE_DIR, "manifest.json"), "utf8")) as {
+      sources: { credit: string }[];
+    };
+    const footer = /<footer[\s\S]*<\/footer>/.exec(html("about"))![0];
+    for (const credit of new Set(manifest.sources.map((source) => source.credit))) {
+      expect(footer.split(`>${credit}</li>`)).toHaveLength(2);
+    }
+  });
+});
+
 describe("a build from a released set", () => {
   const version = () =>
     (

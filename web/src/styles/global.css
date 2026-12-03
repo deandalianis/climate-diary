@@ -1,27 +1,77 @@
-/* The site shell's styles (docs/design/site-shell.md, "Layout and theme").
-   Colours are light-dark() pairs: the system setting picks one unless the visitor chose a
-   theme, which sets color-scheme on <html> through data-theme. */
+/* The site shell's styles (docs/design/site-shell.md, "Layout and theme"; the tokens and
+   type scale are those of docs/design/visual-design.md). Colours are light-dark() pairs of
+   the day and night scenes: the system setting picks one unless the visitor chose a theme,
+   which sets color-scheme on <html> through data-theme. `.night` applies the night set to
+   one part of a page whatever the theme (the map scene). */
+@import "./fonts.css";
 
 :root {
   color-scheme: light dark;
 
-  --bg: light-dark(#f8f6f1, #11151a);
-  --surface: light-dark(#ffffff, #192028);
-  --surface-2: light-dark(#efece4, #222b35);
-  --text: light-dark(#1b2129, #e6e9ed);
-  --muted: light-dark(#5a6470, #9aa5b1);
-  --border: light-dark(#dcd7cb, #2e3843);
-  --accent: light-dark(#b3401d, #f08a5d);
-  --accent-text: light-dark(#ffffff, #11151a);
+  /* Colour (visual-design.md, "Tokens"). */
+  --bg: light-dark(#f8f6f1, #070b10);
+  --surface: light-dark(#ffffff, #0e141c);
+  --surface-2: light-dark(#efece4, #151d27);
+  --glass: light-dark(rgb(251 249 244 / 0.88), rgb(12 18 25 / 0.85));
+  --line: light-dark(#dcd7cb, rgb(255 255 255 / 0.12));
+  --border: var(--line);
+  --text: light-dark(#1b2129, #eef2f6);
+  --muted: light-dark(#5a6470, #93a1b0);
+  --accent: light-dark(#b3401d, #ff8a5c);
+  --accent-text: light-dark(#ffffff, #070b10);
   --link: light-dark(#1f5c99, #8cc4ff);
   --focus: light-dark(#1f5c99, #8cc4ff);
   --cool: light-dark(#2b6cb0, #74b3f0);
   --warm: light-dark(#c2410c, #f5915a);
+  --shadow-colour: light-dark(rgb(90 70 30 / 0.14), rgb(0 0 0 / 0.5));
+  --shadow: 0 10px 40px var(--shadow-colour);
 
-  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-num: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  /* The night scene's own colours, the same in both themes. */
+  --space-centre: #0d1826;
+  --space-edge: #04070b;
+  --space: radial-gradient(circle at 50% 50%, var(--space-centre), var(--space-edge) 70%);
+  --sea: #0b141e;
+  --graticule: rgb(140 170 200 / 0.08);
+
+  /* Type (visual-design.md, "Type"): phone sizes here, desktop from 64rem below. */
+  --font: "Inter", "Inter Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --type-year: 4rem;
+  --type-country: 3.625rem;
+  --type-title: 2.5rem;
+  --type-figure: 1.875rem;
+  --type-h2: 1.5rem;
+  --type-body: 1rem;
+  --type-small: 0.8125rem;
+  --type-label: 0.75rem;
+
+  /* Spacing and shape (visual-design.md, "Spacing and shape"): a 4 px step. */
+  --step-1: 0.25rem;
+  --step-2: 0.5rem;
+  --step-3: 0.75rem;
+  --step-4: 1rem;
+  --step-5: 1.5rem;
+  --step-6: 2rem;
+  --step-7: 3rem;
+  --step-8: 4rem;
+  --edge: var(--step-4);
+  --radius-panel: 14px;
   --radius: 10px;
+  --radius-track: 6px;
   --shell: 72rem;
+  --prose: 42rem;
+  --header: 3.5rem;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --type-year: 9.25rem;
+    --type-country: 6rem;
+    --type-title: 3.5rem;
+    --type-figure: 2.5rem;
+    --type-h2: 1.75rem;
+    --edge: var(--step-5);
+    --header: 4rem;
+  }
 }
 
 :root[data-theme="light"] {
@@ -30,6 +80,11 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+}
+
+.night {
+  color-scheme: dark;
+  color: var(--text);
 }
 
 *,
@@ -51,8 +106,12 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font);
-  font-size: 1.0625rem;
+  font-size: var(--type-body);
   line-height: 1.6;
+  /* Every value the site shows lines up in columns: tabular figures throughout. */
+  font-variant-numeric: tabular-nums;
+  /* A long address in prose breaks rather than widening a phone's page. */
+  overflow-wrap: break-word;
 }
 
 main {
@@ -70,13 +129,28 @@ h3 {
   letter-spacing: -0.01em;
 }
 
+/* Inter is loaded at 400, 600 and 800; bold text uses 600 or 800, never a weight the
+   browser would have to fake or round. */
+h1,
+h2 {
+  font-weight: 800;
+}
+
+h3,
+b,
+strong {
+  font-weight: 600;
+}
+
 h1 {
-  font-size: clamp(1.9rem, 1.4rem + 2vw, 2.75rem);
+  font-size: var(--type-title);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
   margin: 0 0 0.75rem;
 }
 
 h2 {
-  font-size: 1.4rem;
+  font-size: var(--type-h2);
   margin: 2.5rem 0 0.75rem;
 }
 
@@ -91,9 +165,9 @@ a {
 }
 
 .lead {
-  font-size: 1.2rem;
+  font-size: 1.125rem;
   color: var(--muted);
-  max-width: 42rem;
+  max-width: var(--prose);
   margin: 0 0 1.5rem;
 }
 
@@ -102,18 +176,57 @@ a {
 }
 
 .num {
-  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
 }
 
+.small {
+  font-size: var(--type-small);
+}
+
+.label {
+  font-size: var(--type-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.figure {
+  font-size: var(--type-figure);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
 .prose {
-  max-width: 42rem;
+  max-width: var(--prose);
+}
+
+/* Floating panels and bars: frosted over what lies behind, solid where the browser cannot
+   blur or the visitor asks for less transparency. */
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--surface);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-panel);
   padding: 1.25rem 1.5rem;
 }
 
@@ -142,9 +255,9 @@ td {
 th {
   font-weight: 600;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--type-label);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
 }
 
 .table-wrap {

@@ -259,6 +259,8 @@ so it does not take the place of the station series where that series stands up.
   it runs alongside as its own line.
 - A trend, a decade mean or a "change between two normals" is taken from one series,
   never from a mix of the two.
+- The ERA5 anomalies, decades and trends the site shows come from the pipeline, like every
+  other number; publishing them as tables is CLIMATEDIARY-57.
 - Both series are anomalies against their own 1991–2020 mean. Absolute values are not
   mixed: ERA5 is the mean over the whole country's area, the stations are where people
   measure, usually lower and nearer the coast.
@@ -277,9 +279,6 @@ so it does not take the place of the station series where that series stands up.
 - Where the two trends since 1971 differ by more than the sum of their intervals, the
   country page says so next to the trend.
 
-- The ERA5 anomalies, decades and trends the site shows come from the pipeline, like every
-  other number; publishing them as tables is CLIMATEDIARY-57.
-
 **How the two compare** (the run of 3 December 2026: GSOY archive of 28 November 2026,
 ERA5 1950–2025), for the reference countries. Years compared are those where both have a
 value, shown or not, each series with its own mean over them removed; trends are since
@@ -292,8 +291,8 @@ value, shown or not, each series with its own mean over them removed; trends are
 | Chad | 25 (1950–1977) | 0.57 | 0.41 | not enough data | +0.35 (+0.28 to +0.42) |
 
 ERA5 follows the stations closely where they are many and stable, and gives Argentina and
-Chad a trend their stations cannot; each ERA5 trend is within the two intervals of
-Berkeley Earth's for 1971–2020 (above). Over all 134 countries that have both series, the
+Chad a trend their stations cannot; over its window to 2025, each ERA5 trend is within the
+two intervals of Berkeley Earth's for 1971–2020 (above). Over all 134 countries that have both series, the
 median correlation is 0.89 and the median RMS difference 0.24 °C (0.97 and 0.21 °C over
 the shown years of the 47 countries with at least 10). The pipeline writes these numbers
 for every country (`cckp_era5-comparison.json`), and the Methodology page shows the
@@ -395,7 +394,8 @@ pipeline first runs on real GSOY data.
 - 2026-12-03, CLIMATEDIARY-42: mean temperature from ERA5 added
   ([gridded temperature](gridded-temperature.md)), from the World Bank's public copy of
   the ERA5 grid (Dean's choice; no account needed), with the rules for when the site
-  shows it and how it is labelled ("Mean temperature from ERA5").
+  shows it and how it is labelled ("Mean temperature from ERA5"). Decades and trends of the
+  ERA5 series, beyond the comparison, are CLIMATEDIARY-57.
 
 Later changes are added here with their date and work item.
 

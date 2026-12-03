@@ -1,0 +1,144 @@
+import json
+import shutil
+import subprocess
+import zipfile
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pytest
+from publish_fixtures import write_stage_outputs
+
+from climate_diary.__main__ import main
+from climate_diary.publish.inputs import PublishError
+from climate_diary.publish.release import SITE_ZIP, release
+from climate_diary.publish.run import run
+
+VERSION = "2026.11.28"
+
+
+@pytest.fixture(scope="module")
+def published(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    stages = write_stage_outputs(tmp_path_factory.mktemp("stages") / "out")
+    out = tmp_path_factory.mktemp("publish")
+    run(stages, out, now=lambda: datetime(2026, 12, 3, tzinfo=UTC))
+    return out / VERSION
+
+
+class FakeGh:
+    """Records gh commands; `existing` is the manifest of a release already there, if any."""
+
+    def __init__(self, existing: dict | None = None, create_fails: bool = False) -> None:
+        self.existing = existing
+        self.create_fails = create_fails
+        self.commands: list[list[str]] = []
+
+    def __call__(self, command: Sequence[str]) -> subprocess.CompletedProcess:
+        command = list(command)
+        self.commands.append(command)
+        code, error = 0, ""
+        if command[:3] == ["gh", "release", "view"]:
+            code = 0 if self.existing is not None else 1
+        elif command[:3] == ["gh", "release", "download"]:
+            folder = Path(command[command.index("--dir") + 1])
+            (folder / "manifest.json").write_text(json.dumps(self.existing), encoding="utf-8")
+        elif command[:3] == ["gh", "release", "create"] and self.create_fails:
+            code, error = 1, "HTTP 403"
+        return subprocess.CompletedProcess(command, code, "", error)
+
+    def created(self) -> list[str] | None:
+        return next((c for c in self.commands if c[:3] == ["gh", "release", "create"]), None)
+
+
+def copy_of(published: Path, tmp_path: Path) -> Path:
+    return Path(shutil.copytree(published, tmp_path / VERSION))
+
+
+def test_creates_the_release_with_manifest_zip_and_tables(published: Path, tmp_path: Path) -> None:
+    gh = FakeGh()
+    done = release(published, repo="owner/repo", runner=gh, work_dir=tmp_path)
+    assert done.status == "created" and done.tag == "data-2026.11.28"
+    command = gh.created()
+    assert command[3] == "data-2026.11.28"
+    names = [Path(arg).name for arg in command[4 : command.index("--title")]]
+    assert names == [
+        "manifest.json",
+        SITE_ZIP,
+        "country-decadal.parquet",
+        "country-series.parquet",
+        "country-trends.parquet",
+        "station-years.parquet",
+        "stations.parquet",
+    ]
+    assert command[command.index("--title") + 1] == "Data 2026.11.28"
+    assert command[command.index("--repo") + 1] == "owner/repo"
+    notes = command[command.index("--notes") + 1]
+    assert "Global Summary of the Year" in notes and "files of 2026-11-28" in notes
+
+
+def test_site_zip_holds_every_json_file_and_repeats_byte_for_byte(
+    published: Path, tmp_path: Path
+) -> None:
+    release(published, runner=FakeGh(), work_dir=tmp_path / "a")
+    release(published, runner=FakeGh(), work_dir=tmp_path / "b")
+    first, second = (tmp_path / d / SITE_ZIP for d in "ab")
+    assert first.read_bytes() == second.read_bytes()
+    with zipfile.ZipFile(first) as archive:
+        names = archive.namelist()
+        assert names == sorted(names)
+        assert "manifest.json" in names and "series/BIG.json" in names
+        assert not any(name.endswith(".parquet") for name in names)
+        assert archive.read("countries.json") == (published / "countries.json").read_bytes()
+
+
+def test_dry_run_creates_nothing(published: Path, tmp_path: Path) -> None:
+    gh = FakeGh()
+    done = release(published, dry_run=True, runner=gh, work_dir=tmp_path)
+    assert done.status == "dry run" and gh.created() is None
+
+
+def test_an_existing_release_with_the_same_data_is_left_alone(
+    published: Path, tmp_path: Path
+) -> None:
+    manifest = json.loads((published / "manifest.json").read_text("utf-8"))
+    gh = FakeGh(existing={**manifest, "generated_at": "2026-12-04T00:00:00Z"})
+    assert release(published, runner=gh, work_dir=tmp_path).status == "exists"
+    assert gh.created() is None
+
+
+def test_an_existing_release_with_other_data_asks_for_a_new_version(
+    published: Path, tmp_path: Path
+) -> None:
+    manifest = json.loads((published / "manifest.json").read_text("utf-8"))
+    manifest["files"][0]["sha256"] = "0" * 64
+    with pytest.raises(PublishError, match=r"--version 2026\.11\.28\.<n>"):
+        release(published, runner=FakeGh(existing=manifest), work_dir=tmp_path)
+
+
+def test_a_changed_file_is_not_released(published: Path, tmp_path: Path) -> None:
+    folder = copy_of(published, tmp_path)
+    (folder / "countries.json").write_text("{}", encoding="utf-8")
+    gh = FakeGh()
+    with pytest.raises(PublishError, match="countries.json"):
+        release(folder, runner=gh, work_dir=tmp_path / "work")
+    assert gh.commands == []
+
+
+def test_an_extra_file_is_not_released(published: Path, tmp_path: Path) -> None:
+    folder = copy_of(published, tmp_path)
+    (folder / "series" / "XXX.json").write_text("{}", encoding="utf-8")
+    with pytest.raises(PublishError, match="not in the manifest"):
+        release(folder, runner=FakeGh(), work_dir=tmp_path / "work")
+
+
+def test_a_failed_upload_is_reported(published: Path, tmp_path: Path) -> None:
+    with pytest.raises(PublishError, match="HTTP 403"):
+        release(published, runner=FakeGh(create_fails=True), work_dir=tmp_path)
+
+
+def test_cli_dry_run(published: Path, capsys: pytest.CaptureFixture[str], monkeypatch) -> None:
+    monkeypatch.setattr("climate_diary.publish.release.run_command", FakeGh())
+    assert main(["release", str(published), "--dry-run"]) == 0
+    printed = capsys.readouterr().out
+    assert "would create release data-2026.11.28" in printed
+    shutil.rmtree(published.parent / f".{VERSION}.release")

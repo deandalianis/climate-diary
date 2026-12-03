@@ -1,0 +1,215 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "series.schema.json",
+  "title": "Series of one country or region",
+  "description": "series/<CODE>.json: every measurement's yearly values, decades and trends",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "data_version", "code", "name", "kind", "measurements"],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Changes only when a file's shape changes in a way an older site build cannot read"
+    },
+    "data_version": {
+      "type": "string",
+      "pattern": "^\\d{4}\\.\\d{2}\\.\\d{2}(\\.[1-9]\\d*)?$",
+      "description": "Data version: date of the newest source file, YYYY.MM.DD, with .N for a rerun without new source data"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 3166-1 alpha-3, or a reserved region code (WLD, XAR, XAN)"
+    },
+    "name": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": ["country", "region"]
+    },
+    "measurements": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_.\\-]+)+$",
+        "description": "Measurement ID, as in measurements.json"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "status",
+          "unit",
+          "anomaly_unit",
+          "normal",
+          "first_year",
+          "value",
+          "anomaly",
+          "anomaly_low",
+          "anomaly_high",
+          "decades",
+          "trends"
+        ],
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "enum": ["shown", "not_enough_data", "not_applicable"],
+            "description": "shown: at least 30 shown years (every source series); not_enough_data: fewer; not_applicable: the threshold of a day count is never reached"
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1
+          },
+          "anomaly_unit": {
+            "type": ["string", "null"]
+          },
+          "normal": {
+            "type": ["number", "null"],
+            "description": "1991-2020 country normal in unit"
+          },
+          "first_year": {
+            "type": "integer",
+            "minimum": 1700,
+            "maximum": 2200,
+            "description": "Year of entry 0 of every array"
+          },
+          "value": {
+            "type": "array",
+            "items": {
+              "type": ["number", "null"]
+            },
+            "description": "Value in unit per year; null where not shown"
+          },
+          "anomaly": {
+            "type": "array",
+            "items": {
+              "type": ["number", "null"]
+            },
+            "description": "Anomaly against 1991-2020 in anomaly_unit"
+          },
+          "anomaly_low": {
+            "type": "array",
+            "items": {
+              "type": ["number", "null"]
+            },
+            "description": "Lower end of the 95 % band"
+          },
+          "anomaly_high": {
+            "type": "array",
+            "items": {
+              "type": ["number", "null"]
+            },
+            "description": "Upper end of the 95 % band"
+          },
+          "uncertainty": {
+            "type": "array",
+            "items": {
+              "type": ["number", "null"]
+            },
+            "description": "Source series only: the source's own uncertainty, in unit"
+          },
+          "stations": {
+            "type": "array",
+            "items": {
+              "type": ["integer", "null"],
+              "minimum": 0
+            },
+            "description": "Station-derived only: stations behind each year"
+          },
+          "boxes": {
+            "type": "array",
+            "items": {
+              "type": ["integer", "null"],
+              "minimum": 0
+            },
+            "description": "Station-derived only: grid boxes behind each year"
+          },
+          "reason": {
+            "type": "array",
+            "items": {
+              "type": ["string", "null"]
+            },
+            "description": "Station-derived only: why the year is not shown"
+          },
+          "decades": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["decade", "years", "value", "anomaly"],
+              "properties": {
+                "decade": {
+                  "type": "integer",
+                  "minimum": 1700,
+                  "maximum": 2200,
+                  "description": "First year: 1991 for 1991-2000"
+                },
+                "years": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 10
+                },
+                "value": {
+                  "type": ["number", "null"]
+                },
+                "anomaly": {
+                  "type": ["number", "null"]
+                }
+              }
+            }
+          },
+          "trends": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "period",
+                "first_year",
+                "last_year",
+                "years",
+                "rate",
+                "rate_low",
+                "rate_high",
+                "reason"
+              ],
+              "properties": {
+                "period": {
+                  "type": "string"
+                },
+                "first_year": {
+                  "type": ["integer", "null"]
+                },
+                "last_year": {
+                  "type": ["integer", "null"]
+                },
+                "years": {
+                  "type": ["integer", "null"],
+                  "minimum": 0
+                },
+                "rate": {
+                  "type": ["number", "null"],
+                  "description": "Per decade, in anomaly_unit"
+                },
+                "rate_low": {
+                  "type": ["number", "null"]
+                },
+                "rate_high": {
+                  "type": ["number", "null"]
+                },
+                "reason": {
+                  "type": ["string", "null"],
+                  "description": "Why there is no trend"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

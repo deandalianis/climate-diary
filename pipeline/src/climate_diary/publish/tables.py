@@ -1,0 +1,146 @@
+"""The Parquet tables of an output set, rounded as docs/design/published-outputs.md says."""
+
+import json
+from dataclasses import dataclass
+from functools import cache
+from importlib.resources import files
+
+import polars as pl
+
+from climate_diary.publish.inputs import Inputs, PublishError
+
+COUNTRY_SERIES_SCHEMA = pl.Schema(
+    {
+        "source": pl.String,
+        "country": pl.String,
+        "measurement": pl.String,
+        "year": pl.Int16,
+        "value": pl.Float64,
+        "unit": pl.String,
+        "uncertainty": pl.Float64,
+        "anomaly": pl.Float64,
+        "anomaly_unit": pl.String,
+        "anomaly_low": pl.Float64,
+        "anomaly_high": pl.Float64,
+        "normal": pl.Float64,
+        "stations": pl.Int32,
+        "boxes": pl.Int32,
+        "boxes_ever": pl.Int32,
+        "coverage": pl.Float64,
+        "shown": pl.Boolean,
+        "reason": pl.String,
+    }
+)
+SERIES_KEY = ("country", "measurement", "source", "year")
+# Fixed writer settings, so the same rows always give the same bytes.
+PARQUET = {"compression": "zstd", "compression_level": 9, "statistics": True}
+
+
+@dataclass(frozen=True)
+class Precision:
+    units: dict[str, int]
+    coverage: int
+    trend_extra: int
+
+    def decimals(self, unit: str) -> int:
+        try:
+            return self.units[unit]
+        except KeyError:
+            raise PublishError(
+                f"no rounding precision for the unit {unit!r}; add it to publish/precision.json"
+            ) from None
+
+
+@cache
+def load_precision() -> Precision:
+    raw = json.loads(files(__package__).joinpath("precision.json").read_text("utf-8"))
+    return Precision(units=raw["units"], coverage=raw["coverage"], trend_extra=raw["trend_extra"])
+
+
+def _no_negative_zero(expression: pl.Expr) -> pl.Expr:
+    """-0.0 (a small negative value rounded) written as 0.0. Polars drops `+ 0.0`."""
+    return pl.when(expression == 0).then(pl.lit(0.0)).otherwise(expression)
+
+
+def round_by_unit(
+    table: pl.DataFrame, columns: list[str], unit_column: str, extra: int = 0
+) -> pl.DataFrame:
+    """Round each column to the decimals of the unit in `unit_column` on its row."""
+    precision = load_precision()
+    columns = [name for name in columns if name in table.columns]
+    if not columns or table.is_empty():
+        return table
+    for name in columns:
+        if table.filter(pl.col(name).is_not_null() & pl.col(unit_column).is_null()).height:
+            raise PublishError(f"{name} has values without a {unit_column}")
+    units = table[unit_column].drop_nulls().unique().sort().to_list()
+    decimals = {unit: precision.decimals(unit) + extra for unit in units}
+
+    def rounded(name: str) -> pl.Expr:
+        expression = pl.lit(None, dtype=pl.Float64)
+        for unit, places in decimals.items():
+            expression = (
+                pl.when(pl.col(unit_column) == unit)
+                .then(pl.col(name).round(places))
+                .otherwise(expression)
+            )
+        return _no_negative_zero(expression).alias(name)
+
+    return table.with_columns(rounded(name) for name in columns)
+
+
+def country_series(inputs: Inputs) -> pl.DataFrame:
+    """The station-derived yearly series and every source's own series, in one table."""
+    yearly = pl.read_parquet(inputs.files["yearly"])
+    parts = [yearly.with_columns(uncertainty=pl.lit(None, dtype=pl.Float64))]
+    for path in inputs.series.values():
+        parts.append(pl.read_parquet(path).with_columns(shown=pl.lit(True)))
+    table = pl.concat(
+        [
+            part.select(name for name in COUNTRY_SERIES_SCHEMA if name in part.columns)
+            for part in parts
+        ],
+        how="diagonal_relaxed",
+    )
+    table = table.select(
+        pl.col(name).cast(dtype) if name in table.columns else pl.lit(None, dtype=dtype).alias(name)
+        for name, dtype in COUNTRY_SERIES_SCHEMA.items()
+    )
+    duplicated = table.select("country", "measurement", "year").is_duplicated()
+    if duplicated.any():
+        row = table.filter(duplicated).row(0, named=True)
+        raise PublishError(
+            f"two sources give {row['measurement']} for {row['country']} in {row['year']}; "
+            "the methodology must say which one the site shows"
+        )
+    table = round_by_unit(table, ["value", "uncertainty", "normal"], "unit")
+    table = round_by_unit(table, ["anomaly", "anomaly_low", "anomaly_high"], "anomaly_unit")
+    table = table.with_columns(
+        _no_negative_zero(pl.col("coverage").round(load_precision().coverage))
+    )
+    return table.sort(*SERIES_KEY)
+
+
+def decadal(inputs: Inputs) -> pl.DataFrame:
+    table = pl.read_parquet(inputs.files["decadal"])
+    table = round_by_unit(table, ["value"], "unit")
+    table = round_by_unit(table, ["anomaly"], "anomaly_unit")
+    return table.sort("country", "measurement", "decade")
+
+
+def trends(inputs: Inputs) -> pl.DataFrame:
+    table = pl.read_parquet(inputs.files["trends"])
+    extra = load_precision().trend_extra
+    table = round_by_unit(
+        table, ["rate", "rate_low", "rate_high", "theil_sen"], "anomaly_unit", extra
+    )
+    return table.sort("country", "measurement", "period")
+
+
+def station_years(inputs: Inputs) -> pl.DataFrame:
+    table = pl.read_parquet(inputs.files["quality"])
+    return round_by_unit(table, ["value"], "unit").sort("station", "year", "measurement")
+
+
+def write_parquet(table: pl.DataFrame, path) -> None:
+    table.write_parquet(path, **PARQUET)

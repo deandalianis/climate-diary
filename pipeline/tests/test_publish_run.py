@@ -1,0 +1,306 @@
+import gzip
+import hashlib
+import json
+import random
+import re
+from datetime import UTC, datetime
+from pathlib import Path
+
+import polars as pl
+import pytest
+from jsonschema import Draft202012Validator
+from publish_fixtures import write_stage_outputs
+
+from climate_diary.__main__ import main
+from climate_diary.publish import site
+from climate_diary.publish.inputs import PublishError
+from climate_diary.publish.run import MAP_LIMIT_GZIP_BYTES, run
+from climate_diary.publish.tables import round_by_unit
+
+SCHEMA_DIR = Path(__file__).parents[1] / "schema"
+SCHEMAS = {
+    name: json.loads((SCHEMA_DIR / f"{name}.schema.json").read_text("utf-8"))
+    for name in ("manifest", "measurements", "countries", "series", "map")
+}
+MOMENT = datetime(2026, 12, 3, 10, 15, tzinfo=UTC)
+
+
+def schema_for(path: str) -> str:
+    if path == "manifest.json":
+        return "manifest"
+    if path.startswith("series/"):
+        return "series"
+    if path.startswith("map/"):
+        return "map"
+    return path.removesuffix(".json")
+
+
+@pytest.fixture(scope="module")
+def stage_outputs(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return write_stage_outputs(tmp_path_factory.mktemp("stages") / "out")
+
+
+@pytest.fixture(scope="module")
+def published(stage_outputs: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    out = tmp_path_factory.mktemp("publish")
+    run(stage_outputs, out, now=lambda: MOMENT)
+    return out / "2026.11.28"
+
+
+def read(folder: Path, path: str) -> dict:
+    return json.loads((folder / path).read_text("utf-8"))
+
+
+@pytest.mark.parametrize("name", sorted(SCHEMAS))
+def test_schemas_are_valid_json_schema(name: str) -> None:
+    Draft202012Validator.check_schema(SCHEMAS[name])
+
+
+def test_every_json_file_matches_its_schema(published: Path) -> None:
+    paths = sorted(p.relative_to(published).as_posix() for p in published.rglob("*.json"))
+    assert {"manifest.json", "countries.json", "measurements.json"} <= set(paths)
+    assert any(p.startswith("series/") for p in paths)
+    assert any(p.startswith("map/") for p in paths)
+    for path in paths:
+        validator = Draft202012Validator(SCHEMAS[schema_for(path)])
+        errors = [error.message for error in validator.iter_errors(read(published, path))]
+        assert errors == [], path
+
+
+def test_folder_has_the_layout_of_the_contract(published: Path) -> None:
+    files = sorted(p.relative_to(published).as_posix() for p in published.rglob("*") if p.is_file())
+    assert files == [
+        "countries.json",
+        "manifest.json",
+        "map/days.min_at_most_-17.8c.json",
+        "map/degree_days.heating.json",
+        "map/precipitation.total.json",
+        "map/temperature.mean.json",
+        "measurements.json",
+        "series/BIG.json",
+        "series/SML.json",
+        "series/WLD.json",
+        "tables/country-decadal.parquet",
+        "tables/country-series.parquet",
+        "tables/country-trends.parquet",
+        "tables/station-years.parquet",
+        "tables/stations.parquet",
+    ]
+
+
+def test_manifest_lists_every_file_with_size_and_checksum(published: Path) -> None:
+    manifest = read(published, "manifest.json")
+    assert manifest["data_version"] == "2026.11.28"
+    assert manifest["schema_version"] == 1
+    assert manifest["generated_at"] == "2026-12-03T10:15:00Z"
+    listed = {entry["path"]: entry for entry in manifest["files"]}
+    on_disk = {
+        p.relative_to(published).as_posix(): p
+        for p in published.rglob("*")
+        if p.is_file() and p.name != "manifest.json"
+    }
+    assert set(listed) == set(on_disk)
+    for path, file in on_disk.items():
+        assert listed[path]["bytes"] == file.stat().st_size
+        assert listed[path]["sha256"] == hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def test_manifest_names_sources_dates_and_measurements(published: Path) -> None:
+    manifest = read(published, "manifest.json")
+    sources = {source["id"]: source for source in manifest["sources"]}
+    assert set(sources) == {"gsoy", "naturalearth", "noaa_gml"}
+    assert sources["gsoy"]["date"] == "2026-11-28"
+    assert sources["gsoy"]["files"][0]["sha256"] == "1" * 64
+    assert "doi:10.7289/jwpf-y430" in sources["gsoy"]["citation"]
+    assert sources["noaa_gml"]["date"] == "2026-06-01"
+    assert sources["noaa_gml"]["licence"] == "Public domain"
+    assert sources["naturalearth"]["date"] is None
+    units = {m["id"]: (m["unit"], m["anomaly_unit"]) for m in manifest["measurements"]}
+    assert units["temperature.mean"] == ("°C", "°C")
+    assert units["precipitation.total"] == ("mm", "% of normal")
+    assert units["co2.concentration.mauna_loa"] == ("ppm", None)
+
+
+def test_countries_lists_every_country_and_region_with_a_status(published: Path) -> None:
+    countries = read(published, "countries.json")
+    assert list(countries) == ["BIG", "NON", "SML", "WLD"]
+    assert countries["NON"] == {
+        "name": "No stations",
+        "kind": "country",
+        "stations": 0,
+        "measurements": {},
+    }
+    assert countries["WLD"]["kind"] == "region" and countries["WLD"]["name"] == "World"
+    big = countries["BIG"]["measurements"]
+    assert big["temperature.mean"] == {
+        "status": "shown",
+        "shown_years": 60,
+        "first_year": 1961,
+        "last_year": 2020,
+    }
+    assert big["days.min_at_most_-17.8c"]["status"] == "not_applicable"
+    assert big["degree_days.heating"]["status"] == "not_enough_data"
+    assert countries["BIG"]["stations"] == 3
+
+
+def test_series_holds_yearly_values_decades_and_trends(published: Path) -> None:
+    series = read(published, "series/BIG.json")
+    temperature = series["measurements"]["temperature.mean"]
+    assert temperature["first_year"] == 1961
+    assert len(temperature["value"]) == 60
+    assert temperature["stations"] == [3] * 60
+    assert temperature["reason"] == [None] * 60
+    assert temperature["decades"][0]["decade"] == 1961
+    assert {t["period"] for t in temperature["trends"]} == {"record", "since_1971"}
+    assert temperature["trends"][0]["rate"] == 0.123  # one decimal more than °C
+    assert temperature["trends"][0]["rate_low"] == 0  # -0.0001 rounds to 0, not -0.0
+    heating = series["measurements"]["degree_days.heating"]
+    assert heating["status"] == "not_enough_data"
+    assert set(heating["value"]) == {None}  # the downloads keep the numbers
+    assert heating["trends"] == [] and heating["decades"] == []
+    co2 = read(published, "series/WLD.json")["measurements"]["co2.concentration.mauna_loa"]
+    assert co2["status"] == "shown" and co2["first_year"] == 1959
+    assert co2["value"][1] == 316.46  # 316.4567 at 2 decimals for ppm
+    assert co2["uncertainty"][0] == 0.12
+    assert "stations" not in co2
+
+
+def test_values_are_rounded_by_unit(published: Path) -> None:
+    def decimals(number: float) -> int:
+        text = repr(number)
+        return len(text.split(".")[1]) if "." in text else 0
+
+    series = read(published, "series/BIG.json")["measurements"]
+    for measurement, places in (("temperature.mean", 2), ("precipitation.total", 1)):
+        entry = series[measurement]
+        values = [v for v in entry["value"] + entry["anomaly"] if v is not None]
+        assert values and max(decimals(v) for v in values) <= places, measurement
+    table = pl.read_parquet(published / "tables/country-series.parquet")
+    temperature = table.filter(pl.col("unit") == "°C")["value"].drop_nulls()
+    assert (temperature == temperature.round(2)).all()
+    assert not re.search(r"-0(\.0+)?(?![.0-9])", (published / "series/BIG.json").read_text("utf-8"))
+
+
+def test_map_holds_only_countries_with_a_shown_series(published: Path) -> None:
+    temperature = read(published, "map/temperature.mean.json")
+    assert set(temperature["countries"]) == {"BIG", "SML"}
+    assert temperature["first_year"] == 1961 and temperature["last_year"] == 2020
+    assert len(temperature["countries"]["BIG"]["anomaly"]) == 60
+    assert read(published, "map/degree_days.heating.json")["countries"] == {}
+    assert not (published / "map/co2.concentration.mauna_loa.json").exists()
+
+
+def test_parquet_tables_join_station_and_source_series(published: Path) -> None:
+    table = pl.read_parquet(published / "tables/country-series.parquet")
+    assert set(table["source"]) == {"gsoy", "noaa_gml"}
+    co2 = table.filter(pl.col("source") == "noaa_gml")
+    assert co2["shown"].all() and co2["stations"].is_null().all()
+    years = pl.read_parquet(published / "tables/station-years.parquet")
+    assert "quality" in years.columns and years.height > 0
+
+
+def test_two_runs_give_identical_bytes_apart_from_the_run_time(
+    stage_outputs: Path, tmp_path: Path
+) -> None:
+    run(stage_outputs, tmp_path / "a", now=lambda: MOMENT)
+    run(stage_outputs, tmp_path / "b", now=lambda: datetime(2027, 1, 1, tzinfo=UTC))
+    a, b = tmp_path / "a" / "2026.11.28", tmp_path / "b" / "2026.11.28"
+    files = sorted(p.relative_to(a) for p in a.rglob("*") if p.is_file())
+    assert files == sorted(p.relative_to(b) for p in b.rglob("*") if p.is_file())
+    for path in files:
+        left, right = (a / path).read_bytes(), (b / path).read_bytes()
+        if path.name == "manifest.json":
+            left, right = (
+                json.loads(left) | {"generated_at": None},
+                json.loads(right) | {"generated_at": None},
+            )
+        assert left == right, path
+
+
+def test_rerun_of_the_same_version_replaces_the_folder(stage_outputs: Path, tmp_path: Path) -> None:
+    run(stage_outputs, tmp_path, now=lambda: MOMENT)
+    (tmp_path / "2026.11.28" / "stale.json").write_text("{}", encoding="utf-8")
+    run(stage_outputs, tmp_path, now=lambda: MOMENT)
+    assert not (tmp_path / "2026.11.28" / "stale.json").exists()
+    assert [p.name for p in tmp_path.iterdir()] == ["2026.11.28"]
+
+
+def test_version_can_be_given(stage_outputs: Path, tmp_path: Path) -> None:
+    summary = run(stage_outputs, tmp_path, version="2026.11.28.1", now=lambda: MOMENT)
+    assert summary["folder"] == tmp_path / "2026.11.28.1"
+    assert read(summary["folder"], "series/BIG.json")["data_version"] == "2026.11.28.1"
+    with pytest.raises(PublishError, match="not YYYY.MM.DD"):
+        run(stage_outputs, tmp_path, version="v1")
+
+
+def test_a_source_without_a_date_needs_a_version(tmp_path: Path) -> None:
+    stages = write_stage_outputs(tmp_path / "out", gsoy_last_modified=None)
+    with pytest.raises(PublishError, match="--version"):
+        run(stages, tmp_path / "publish")
+    assert run(stages, tmp_path / "publish", version="2026.12.01")["version"] == "2026.12.01"
+
+
+def test_a_changed_input_stops_the_run_and_writes_nothing(tmp_path: Path) -> None:
+    stages = write_stage_outputs(tmp_path / "out")
+    trends = pl.read_parquet(stages / "gsoy-country-trends.parquet")
+    trends.with_columns(rate=pl.lit(9.0)).write_parquet(stages / "gsoy-country-trends.parquet")
+    with pytest.raises(PublishError, match="does not match gsoy-country-trends-report.json"):
+        run(stages, tmp_path / "publish")
+    assert not (tmp_path / "publish").exists()
+
+
+def test_trends_from_another_yearly_table_are_refused(tmp_path: Path) -> None:
+    stages = write_stage_outputs(tmp_path / "out")
+    report = json.loads((stages / "gsoy-country-trends-report.json").read_text("utf-8"))
+    report["inputs"] = {"gsoy-country-yearly.parquet": "0" * 64}
+    (stages / "gsoy-country-trends-report.json").write_text(json.dumps(report), encoding="utf-8")
+    with pytest.raises(PublishError, match="run `climate-diary trends`"):
+        run(stages, tmp_path / "publish")
+
+
+def test_a_missing_input_names_the_command_to_run(tmp_path: Path) -> None:
+    stages = write_stage_outputs(tmp_path / "out")
+    (stages / "gsoy-country-yearly-report.json").unlink()
+    with pytest.raises(PublishError, match="climate-diary aggregate"):
+        run(stages, tmp_path / "publish")
+
+
+def test_an_unknown_unit_fails_instead_of_guessing() -> None:
+    table = pl.DataFrame({"value": [1.23456], "unit": ["furlongs"]})
+    with pytest.raises(PublishError, match="precision.json"):
+        round_by_unit(table, ["value"], "unit")
+
+
+def test_whole_world_map_stays_under_the_size_limit() -> None:
+    """249 countries with a value in every year 1763-2026: the worst case for one map file."""
+    generator = random.Random(18)
+    codes = [f"{a}{b}{c}" for a in "ABCDEFGHIJ" for b in "ABCDE" for c in "ABCDE"][:249]
+    years = list(range(1763, 2027))
+    document = {
+        "countries": {
+            code: {
+                "anomaly": [round(generator.gauss(0, 1.2), 2) for _ in years],
+                "value": [round(generator.uniform(-20, 30), 2) for _ in years],
+            }
+            for code in codes
+        }
+    }
+    size = len(gzip.compress(site.dumps(document), compresslevel=9))
+    assert size < MAP_LIMIT_GZIP_BYTES
+
+
+def test_cli_prints_every_file_with_its_size(
+    stage_outputs: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    code = main(["publish", "--data-dir", str(stage_outputs), "--out", str(tmp_path)])
+    printed = capsys.readouterr().out
+    assert code == 0
+    assert "Published data version 2026.11.28" in printed
+    for path in ("countries.json", "series/BIG.json", "tables/station-years.parquet"):
+        assert path in printed
+    assert "Largest map file: map/" in printed
+
+
+def test_cli_reports_a_failure(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["publish", "--data-dir", str(tmp_path), "--out", str(tmp_path / "p")]) == 1
+    assert "FAILED" in capsys.readouterr().err

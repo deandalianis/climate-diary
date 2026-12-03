@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "measurements.schema.json",
+  "title": "Measurements of an output set",
+  "description": "measurements.json, keyed by measurement ID",
+  "type": "object",
+  "propertyNames": {
+    "type": "string",
+    "pattern": "^[a-z0-9_]+(\\.[a-z0-9_.\\-]+)+$",
+    "description": "Measurement ID, as in measurements.json"
+  },
+  "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["name", "unit", "anomaly_unit", "decimals", "source", "kind", "map"],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "unit": {
+        "type": "string",
+        "minLength": 1
+      },
+      "anomaly_unit": {
+        "type": ["string", "null"],
+        "description": "Unit of anomalies (the unit, or % of normal); null when there are none"
+      },
+      "decimals": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Decimals values in unit are rounded to"
+      },
+      "source": {
+        "type": "string"
+      },
+      "kind": {
+        "enum": ["difference", "ratio", "count", "series"],
+        "description": "How station values are compared with their normal; series for a source's own series"
+      },
+      "map": {
+        "type": "boolean",
+        "description": "Whether map/<id>.json exists"
+      }
+    }
+  }
+}

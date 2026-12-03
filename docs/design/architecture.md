@@ -234,9 +234,9 @@ The site never computes a climate number; it only displays what the pipeline wro
    load whole, so the slider never waits on the network.
 4. The **Data** page links to the Parquet files and the release they come from.
 
-Exact file shapes are written in `pipeline/schema/` by CLIMATEDIARY-18 and may differ
-in detail from the names above; the rule that the site reads only these files does
-not.
+Exact file shapes are in `pipeline/schema/`, described in
+[published outputs](published-outputs.md) (CLIMATEDIARY-18). A release holds
+`manifest.json`, the site's JSON files in `site-data.zip`, and each Parquet table.
 
 ## What is removed, and when
 
@@ -274,5 +274,11 @@ removes it in one change and the old home-server deployment is shut down.
 - 2026-12-03, CLIMATEDIARY-54: decision 8 extended. Projections are not observations, so
   their adapter writes a table of its own beside the two common ones
   ([projections](projections.md)).
+
+- 2026-12-03, CLIMATEDIARY-18: decision 2 made concrete in
+  [published outputs](published-outputs.md). A data version is the date of the newest
+  source file (`2026.11.28`, with `.1` for a rerun without new source data), values are
+  rounded by unit in JSON and Parquet alike, and a release holds the manifest, the site's
+  JSON files in one zip, and each Parquet table.
 
 Later changes are added here with their date and work item.

@@ -30,6 +30,8 @@ uv run climate-diary cckp-era5  # ERA5 yearly temperature averaged over each cou
 uv run climate-diary trends --source cckp_era5  # ERA5 anomalies, decades and trends
 uv run climate-diary compare-era5  # compare the station and ERA5 temperature series
 uv run climate-diary cckp-cmip6  # CMIP6 temperature projections per country (on demand)
+uv run climate-diary publish    # one versioned output set into data/publish/<version>/
+uv run climate-diary release data/publish/<version>  # publish it as a GitHub release
 ```
 
 The `gsoy` command downloads NOAA's Global Summary of the Year archive into `data/cache/`
@@ -149,6 +151,26 @@ the reason). It is run on demand. It exits with code 1 and writes nothing if an 
 empty, incomplete or implausible. `--source` names another station source;
 `--files <folder>` reads saved answers; `--offline`, `--data-dir` and `--cache-dir` work as
 above. The rules are in [../docs/design/projections.md](../docs/design/projections.md).
+The `publish` command reads the outputs of the stages above in `data/out/` (each checked
+against its run report, and against the reports of the stages before it), including the
+decadal values and trends, and writes `data/publish/<version>/`: `manifest.json` (data
+version, sources with their versions and licences, measurements, every file's size and
+SHA-256), `measurements.json`, `countries.json`, `series/<CODE>.json`,
+`map/<measurement>.json` and the Parquet tables in `tables/`. The version is the date of the
+newest source file (`2026.11.28`); `--version` sets it, and is needed when a source was read
+from local files. Values are rounded by unit (`src/climate_diary/publish/precision.json`).
+It prints every file's size and gzip size, and fails (exit code 1, nothing written) on a
+missing or changed input, or if a map file is over 300 KB gzipped. Two runs on the same
+inputs give the same bytes, apart from `generated_at` in the manifest. The JSON Schema of
+every JSON file is in [`schema/`](schema/README.md); the contract is
+[../docs/design/published-outputs.md](../docs/design/published-outputs.md).
+
+The `release` command checks a set against its manifest, packs its JSON files into
+`site-data.zip` and creates the GitHub release `data-<version>` with the GitHub CLI (`gh`,
+signed in), with `manifest.json`, the zip and the Parquet tables as assets. If the release
+exists with the same data it does nothing; with other data it fails and asks for a new
+`--version`. `--dry-run` prints the release instead; `--repo OWNER/REPO` picks the
+repository.
 
 The JSON, YAML and Markdown files here (not test fixtures) are formatted by Prettier:
 `npm run format` in [`../web/`](../web/README.md).

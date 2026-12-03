@@ -1,0 +1,295 @@
+"""The JSON files the site reads, built from the rounded tables.
+
+Shapes are in docs/design/published-outputs.md and pipeline/schema/.
+"""
+
+import json
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+import polars as pl
+
+from climate_diary.aggregate.method import load_method
+from climate_diary.country_series import ANTARCTIC, ARCTIC, WORLD
+from climate_diary.measurements import load_measurements
+from climate_diary.publish.tables import load_precision
+
+SCHEMA_VERSION = 1
+PAGE_MIN_SHOWN_YEARS = 30  # methodology: fewer shown years get no country page series
+NEVER_REACHED = "threshold never reached"
+REGION_NAMES = {WORLD: "World", ARCTIC: "Arctic", ANTARCTIC: "Antarctic"}
+SHOWN, NOT_ENOUGH_DATA, NOT_APPLICABLE = "shown", "not_enough_data", "not_applicable"
+
+
+def dumps(document: object, *, indent: int | None = None) -> bytes:
+    """Sorted keys, no extra spaces, UTF-8: the same document always gives the same bytes."""
+    separators = (",", ": ") if indent else (",", ":")
+    text = json.dumps(
+        document,
+        ensure_ascii=False,
+        sort_keys=True,
+        indent=indent,
+        separators=separators,
+        allow_nan=False,
+    )
+    return (text + "\n").encode("utf-8")
+
+
+def _number(value: float | int | None, decimals: int) -> float | int | None:
+    if value is None:
+        return None
+    return int(value) if decimals == 0 else float(value)
+
+
+@dataclass(frozen=True)
+class MeasurementInfo:
+    id: str
+    name: str
+    unit: str
+    anomaly_unit: str | None
+    decimals: int
+    anomaly_decimals: int | None
+    source: str
+    kind: str
+    map: bool
+
+
+def measurement_info(series: pl.DataFrame) -> dict[str, MeasurementInfo]:
+    """Every measurement in the country series, with how it is shown and rounded."""
+    known = load_measurements()
+    kinds = load_method().measurements
+    precision = load_precision()
+    info = {}
+    for row in (
+        series.group_by("measurement", "source", "unit", "anomaly_unit")
+        .agg(stations=pl.col("stations").is_not_null().any())
+        .sort("measurement")
+        .iter_rows(named=True)
+    ):
+        derived = bool(row["stations"])
+        anomaly_unit = row["anomaly_unit"]
+        info[row["measurement"]] = MeasurementInfo(
+            id=row["measurement"],
+            name=known[row["measurement"]].name,
+            unit=row["unit"],
+            anomaly_unit=anomaly_unit,
+            decimals=precision.decimals(row["unit"]),
+            anomaly_decimals=precision.decimals(anomaly_unit) if anomaly_unit else None,
+            source=row["source"],
+            kind=kinds.get(row["measurement"], "series") if derived else "series",
+            map=derived,
+        )
+    return info
+
+
+def measurements_document(info: dict[str, MeasurementInfo]) -> dict[str, object]:
+    return {
+        m.id: {
+            "name": m.name,
+            "unit": m.unit,
+            "anomaly_unit": m.anomaly_unit,
+            "decimals": m.decimals,
+            "source": m.source,
+            "kind": m.kind,
+            "map": m.map,
+        }
+        for m in info.values()
+    }
+
+
+def _status(rows: pl.DataFrame, derived: bool) -> tuple[str, int]:
+    shown = int(rows["shown"].sum())
+    if not derived:
+        return SHOWN, shown
+    if rows["reason"].eq(NEVER_REACHED).fill_null(False).all():
+        return NOT_APPLICABLE, shown
+    return (SHOWN if shown >= PAGE_MIN_SHOWN_YEARS else NOT_ENOUGH_DATA), shown
+
+
+def _summaries(
+    series: pl.DataFrame, info: dict[str, MeasurementInfo]
+) -> dict[tuple[str, str], dict[str, object]]:
+    """Status and shown years per code and measurement."""
+    summaries = {}
+    for (code, measurement), rows in series.group_by("country", "measurement", maintain_order=True):
+        status, shown = _status(rows, info[measurement].map)
+        shown_years = rows.filter(pl.col("shown"))["year"]
+        summaries[code, measurement] = {
+            "status": status,
+            "shown_years": shown,
+            "first_year": int(shown_years.min()) if shown else None,
+            "last_year": int(shown_years.max()) if shown else None,
+        }
+    return summaries
+
+
+def countries_document(
+    series: pl.DataFrame,
+    info: dict[str, MeasurementInfo],
+    countries: dict[str, str],
+    stations: dict[str, int],
+) -> dict[str, object]:
+    """Every country of the boundary file and every region with a series."""
+    summaries = _summaries(series, info)
+    codes = sorted(set(countries) | {code for code, _ in summaries})
+    document = {}
+    for code in codes:
+        region = code not in countries
+        document[code] = {
+            "name": REGION_NAMES.get(code, code) if region else countries[code],
+            "kind": "region" if region else "country",
+            "stations": 0 if region else stations.get(code, 0),
+            "measurements": {
+                measurement: summary for (c, measurement), summary in summaries.items() if c == code
+            },
+        }
+    return document
+
+
+def _column(rows: dict[int, dict], years: Iterable[int], name: str, decimals: int | None):
+    return [
+        _number(rows[year][name], decimals or 0) if year in rows and decimals is not None else None
+        for year in years
+    ]
+
+
+def _counts(rows: dict[int, dict], years: Iterable[int], name: str) -> list[int | None]:
+    return [rows[year][name] if year in rows else None for year in years]
+
+
+def series_documents(
+    series: pl.DataFrame,
+    decadal: pl.DataFrame,
+    trends: pl.DataFrame,
+    info: dict[str, MeasurementInfo],
+    countries_doc: dict[str, dict],
+    data_version: str,
+) -> dict[str, dict[str, object]]:
+    """One document per code with rows."""
+    precision = load_precision()
+    decades = {key: rows for key, rows in decadal.group_by("country", "measurement")}
+    trend_rows = {key: rows for key, rows in trends.group_by("country", "measurement")}
+    documents: dict[str, dict[str, object]] = {}
+    for (code, measurement), rows in series.group_by("country", "measurement", maintain_order=True):
+        m = info[measurement]
+        summary = countries_doc[code]["measurements"][measurement]
+        visible = summary["status"] == SHOWN
+        by_year = {row["year"]: row for row in rows.iter_rows(named=True)}
+        first, last = min(by_year), max(by_year)
+        years = range(first, last + 1)
+        shown = {year: row for year, row in by_year.items() if row["shown"] and visible}
+        normal = rows["normal"].drop_nulls()
+        entry: dict[str, object] = {
+            "source": m.source,
+            "status": summary["status"],
+            "unit": m.unit,
+            "anomaly_unit": m.anomaly_unit,
+            "normal": _number(normal[0], m.decimals) if len(normal) and visible else None,
+            "first_year": first,
+            "value": _column(shown, years, "value", m.decimals),
+            "anomaly": _column(shown, years, "anomaly", m.anomaly_decimals),
+            "anomaly_low": _column(shown, years, "anomaly_low", m.anomaly_decimals),
+            "anomaly_high": _column(shown, years, "anomaly_high", m.anomaly_decimals),
+        }
+        if m.map:
+            entry["stations"] = _counts(by_year, years, "stations")
+            entry["boxes"] = _counts(by_year, years, "boxes")
+            entry["reason"] = _counts(by_year, years, "reason")
+        else:
+            entry["uncertainty"] = _column(shown, years, "uncertainty", m.decimals)
+        decade_rows = decades.get((code, measurement))
+        entry["decades"] = (
+            [
+                {
+                    "decade": row["decade"],
+                    "years": row["years"],
+                    "value": _number(row["value"], m.decimals),
+                    "anomaly": _number(row["anomaly"], m.anomaly_decimals or 0)
+                    if m.anomaly_decimals is not None
+                    else None,
+                }
+                for row in decade_rows.sort("decade").iter_rows(named=True)
+            ]
+            if decade_rows is not None and visible
+            else []
+        )
+        trend_decimals = (
+            m.anomaly_decimals if m.anomaly_decimals is not None else m.decimals
+        ) + precision.trend_extra
+        trend_list = trend_rows.get((code, measurement))
+        entry["trends"] = (
+            [
+                {
+                    "period": row["period"],
+                    "first_year": row["first_year"],
+                    "last_year": row["last_year"],
+                    "years": row["years"],
+                    "rate": _number(row["rate"], trend_decimals),
+                    "rate_low": _number(row["rate_low"], trend_decimals),
+                    "rate_high": _number(row["rate_high"], trend_decimals),
+                    "reason": row["reason"],
+                }
+                for row in trend_list.sort("period").iter_rows(named=True)
+            ]
+            if trend_list is not None and visible
+            else []
+        )
+        document = documents.setdefault(
+            code,
+            {
+                "schema_version": SCHEMA_VERSION,
+                "data_version": data_version,
+                "code": code,
+                "name": countries_doc[code]["name"],
+                "kind": countries_doc[code]["kind"],
+                "measurements": {},
+            },
+        )
+        document["measurements"][measurement] = entry
+    return documents
+
+
+def map_documents(
+    series: pl.DataFrame,
+    info: dict[str, MeasurementInfo],
+    countries_doc: dict[str, dict],
+    data_version: str,
+) -> dict[str, dict[str, object]]:
+    """One document per measurement with station-derived country series."""
+    documents = {}
+    for measurement, m in info.items():
+        if not m.map:
+            continue
+        codes = sorted(
+            code
+            for code, entry in countries_doc.items()
+            if entry["kind"] == "country"
+            and entry["measurements"].get(measurement, {}).get("status") == SHOWN
+        )
+        rows = series.filter(
+            (pl.col("measurement") == measurement)
+            & pl.col("shown")
+            & pl.col("country").is_in(codes)
+        )
+        document: dict[str, object] = {
+            "schema_version": SCHEMA_VERSION,
+            "data_version": data_version,
+            "measurement": measurement,
+            "unit": m.unit,
+            "anomaly_unit": m.anomaly_unit,
+            "first_year": None,
+            "last_year": None,
+            "countries": {},
+        }
+        if not rows.is_empty():
+            first, last = int(rows["year"].min()), int(rows["year"].max())
+            years = range(first, last + 1)
+            document["first_year"], document["last_year"] = first, last
+            for (code,), country_rows in rows.group_by("country", maintain_order=True):
+                by_year = {row["year"]: row for row in country_rows.iter_rows(named=True)}
+                document["countries"][code] = {
+                    "anomaly": _column(by_year, years, "anomaly", m.anomaly_decimals),
+                    "value": _column(by_year, years, "value", m.decimals),
+                }
+        documents[measurement] = document
+    return documents

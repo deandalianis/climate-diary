@@ -1,0 +1,206 @@
+"""Stage outputs for the publish tests: small, but written by the real aggregate stage."""
+
+import hashlib
+import json
+from pathlib import Path
+
+import polars as pl
+from shapely.geometry import box
+
+from climate_diary.aggregate.run import run as aggregate
+from climate_diary.assign.boundaries import Country, write_boundaries
+from climate_diary.country_series import SCHEMA as SERIES_SCHEMA
+from climate_diary.country_series import WORLD, write_country_series
+
+COUNTRIES = [
+    Country("SML", "SM", "Small", None, box(0, 0, 2.5, 2.5)),
+    Country("BIG", "BG", "Big", None, box(10, 40, 15, 45)),
+    Country("NON", "NN", "No stations", None, box(30, 0, 32, 2)),
+]
+YEARS = range(1961, 2021)
+GSOY_LAST_MODIFIED = "Fri, 28 Nov 2026 06:12:00 GMT"
+GML_LAST_MODIFIED = "Mon, 01 Jun 2026 10:00:00 GMT"
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _observation(station, year, measurement, value, unit, quality="used"):
+    return {
+        "source": "gsoy",
+        "station": station,
+        "year": year,
+        "measurement": measurement,
+        "value": value,
+        "unit": unit,
+        "quality": quality,
+    }
+
+
+def _write_json(path: Path, document: object) -> None:
+    path.write_text(json.dumps(document, indent=2), encoding="utf-8")
+
+
+def write_stage_outputs(out: Path, *, gsoy_last_modified: str | None = GSOY_LAST_MODIFIED) -> Path:
+    """gsoy, quality, assign, aggregate, trends and noaa-gml outputs with their reports."""
+    out.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for year in YEARS:
+        warm = 0.02 * (year - 1961) + 0.004321 * (year % 3)
+        rows.append(_observation("S1", year, "temperature.mean", 25.0 + warm, "°C"))
+        rows.append(_observation("S1", year, "snowfall.total", 0.0, "mm"))
+        for i, station in enumerate(("B1", "B2", "B3")):
+            rows.append(_observation(station, year, "temperature.mean", 10.0 + i + warm, "°C"))
+            rows.append(
+                _observation(station, year, "precipitation.total", 500.0 * (i + 1) + year % 7, "mm")
+            )
+            rows.append(_observation(station, year, "days.min_at_most_-17.8c", 0.0, "days"))
+            if year >= 1995:  # too short a record for a page series
+                rows.append(
+                    _observation(station, year, "degree_days.heating", 2000.0 + year % 5, "°C days")
+                )
+    rows.append(_observation("S1", 2021, "temperature.mean", 99.0, "°C", "out_of_bounds"))
+    pl.DataFrame(rows).write_parquet(out / "gsoy-quality.parquet")
+    _write_json(
+        out / "gsoy-report.json",
+        {
+            "source": "gsoy",
+            "status": "complete",
+            "archive": {
+                "url": "https://www.ncei.noaa.gov/data/gsoy/archive/gsoy-latest.tar.gz",
+                "etag": '"abc"',
+                "last_modified": gsoy_last_modified,
+                "size": 123,
+                "sha256": "1" * 64,
+                "downloaded_at": "2026-12-01T00:00:00Z",
+                "file": "gsoy-latest.tar.gz",
+            },
+            "outputs": {"gsoy-observations.parquet": "2" * 64, "gsoy-stations.parquet": "3" * 64},
+        },
+    )
+    _write_json(
+        out / "gsoy-quality-report.json",
+        {
+            "input": {
+                "file": "gsoy-observations.parquet",
+                "sha256": "2" * 64,
+                "status": "complete",
+            },
+            "outputs": {"gsoy-quality.parquet": sha256(out / "gsoy-quality.parquet")},
+        },
+    )
+    pl.DataFrame(
+        {
+            "source": ["gsoy"] * 4,
+            "station": ["S1", "B1", "B2", "B3"],
+            "latitude": [1.0, 41.0, 41.0, 43.0],
+            "longitude": [1.0, 11.0, 13.0, 11.0],
+            "country_iso3": ["SML", "BIG", "BIG", "BIG"],
+        }
+    ).write_parquet(out / "stations.parquet")
+    write_boundaries(COUNTRIES, out / "boundaries.geojson")
+    _write_json(
+        out / "stations-report.json",
+        {
+            "inputs": {"gsoy": {"files": {"gsoy-observations.parquet": "2" * 64}}},
+            "natural_earth": {
+                "ne_10m_admin_0_countries_iso.zip": {
+                    "url": "https://naciscdn.org/naturalearth/10m/cultural/x.zip",
+                    "size": 10,
+                    "sha256": "4" * 64,
+                }
+            },
+            "outputs": {
+                name: sha256(out / name) for name in ("stations.parquet", "boundaries.geojson")
+            },
+        },
+    )
+    aggregate(out)
+    write_trends(out)
+    gml = pl.DataFrame(
+        [
+            (
+                "noaa_gml",
+                WORLD,
+                year,
+                "co2.concentration.mauna_loa",
+                315.0 + 1.4567 * i,
+                0.12,
+                "ppm",
+            )
+            for i, year in enumerate(range(1959, 2026))
+        ],
+        schema=SERIES_SCHEMA,
+        orient="row",
+    )
+    write_country_series(
+        out,
+        "noaa_gml",
+        gml,
+        {
+            "source": "noaa_gml",
+            "status": "complete",
+            "licence": "Public domain",
+            "series": [
+                {
+                    "file": "co2_annmean_mlo.csv",
+                    "credit": "NOAA GML and Scripps",
+                    "citation": None,
+                    "version": {
+                        "url": "https://gml.noaa.gov/webdata/ccgg/trends/co2/co2_annmean_mlo.csv",
+                        "etag": None,
+                        "last_modified": GML_LAST_MODIFIED,
+                        "size": 5,
+                        "sha256": "5" * 64,
+                    },
+                }
+            ],
+        },
+    )
+    return out
+
+
+def write_trends(out: Path) -> None:
+    """Decadal and trend tables as CLIMATEDIARY-17 writes them, from the yearly table."""
+    yearly = pl.read_parquet(out / "gsoy-country-yearly.parquet").filter(pl.col("shown"))
+    decadal = (
+        yearly.with_columns(decade=((pl.col("year") - 1) // 10 * 10 + 1).cast(pl.Int16))
+        .group_by("source", "country", "measurement", "decade", "unit", "anomaly_unit")
+        .agg(
+            value=pl.col("value").mean(),
+            anomaly=pl.col("anomaly").mean(),
+            years=pl.len().cast(pl.Int16),
+        )
+        .filter(pl.col("years") >= 7)
+        .sort("country", "measurement", "decade")
+    )
+    decadal.write_parquet(out / "gsoy-country-decadal.parquet")
+    keys = yearly.select("source", "country", "measurement", "anomaly_unit").unique()
+    trends = pl.concat(
+        [
+            keys.with_columns(
+                period=pl.lit(period),
+                first_year=pl.lit(first, dtype=pl.Int16),
+                last_year=pl.lit(2020, dtype=pl.Int16),
+                years=pl.lit(2021 - first, dtype=pl.Int16),
+                rate=pl.lit(0.123456),
+                rate_low=pl.lit(-0.0001),
+                rate_high=pl.lit(0.25),
+                theil_sen=pl.lit(0.12),
+                reason=pl.lit(None, dtype=pl.String),
+            )
+            for period, first in (("record", 1961), ("since_1971", 1971))
+        ]
+    ).sort("country", "measurement", "period")
+    trends.write_parquet(out / "gsoy-country-trends.parquet")
+    _write_json(
+        out / "gsoy-country-trends-report.json",
+        {
+            "inputs": {"gsoy-country-yearly.parquet": sha256(out / "gsoy-country-yearly.parquet")},
+            "outputs": {
+                name: sha256(out / name)
+                for name in ("gsoy-country-decadal.parquet", "gsoy-country-trends.parquet")
+            },
+        },
+    )

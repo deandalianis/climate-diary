@@ -1,0 +1,13 @@
+{
+  "units": {
+    "°C": 2,
+    "mm": 1,
+    "days": 1,
+    "% of normal": 1,
+    "°C days": 0,
+    "ppm": 2,
+    "million km²": 3
+  },
+  "coverage": 3,
+  "trend_extra": 1
+}

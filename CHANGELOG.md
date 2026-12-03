@@ -55,6 +55,12 @@ data pipeline.
 - `climate-diary cckp-cmip6` adds CMIP6 temperature [projections](docs/design/projections.md)
   per country from the World Bank Climate Change Knowledge Portal, re-based to 1991–2020
   with the observed series.
+- `climate-diary publish` writes one versioned output set: a manifest with every
+  source's version and every file's checksum, JSON files for the site (country index,
+  one series file per country, one map file per measurement) and Parquet tables for
+  downloads, rounded by unit and described by JSON Schema
+  ([published outputs](docs/design/published-outputs.md)). `climate-diary release`
+  publishes a set as a GitHub release.
 
 ### Removed
 

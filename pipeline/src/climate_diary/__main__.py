@@ -326,6 +326,52 @@ def _trends(args: argparse.Namespace) -> int:
             f"for {given[since]}, "
             f"over the record for {given['record']}"
         )
+
+
+def _publish(args: argparse.Namespace) -> int:
+    from climate_diary.publish.inputs import PublishError
+    from climate_diary.publish.run import run
+
+    try:
+        summary = run(args.data_dir, args.out, version=args.version)
+    except (PublishError, OSError) as error:
+        print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
+        return EXIT_FAILED
+
+    for entry in summary["files"]:
+        gzipped = f", {entry['gzip_bytes']:>11,} gzipped" if entry["gzip_bytes"] is not None else ""
+        print(f"  {entry['bytes']:>13,} bytes{gzipped}  {entry['path']}")
+    largest = summary["largest_map"]
+    print(
+        f"Published data version {summary['version']}: {len(summary['files'])} files, "
+        f"{summary['series']} series and {summary['maps']} map files, in {summary['seconds']} s. "
+        f"Written to {summary['folder']}."
+    )
+    if largest:
+        print(f"Largest map file: {largest['path']}, {largest['gzip_bytes']:,} bytes gzipped.")
+    return 0
+
+
+def _release(args: argparse.Namespace) -> int:
+    from climate_diary.publish.inputs import PublishError
+    from climate_diary.publish.release import release
+
+    try:
+        done = release(args.folder, repo=args.repo, dry_run=args.dry_run)
+    except (PublishError, OSError) as error:
+        print(f"FAILED: {error}", file=sys.stderr)
+        return EXIT_FAILED
+
+    if done.status == "exists":
+        print(f"Release {done.tag} already exists with this data; nothing to do.")
+    elif done.status == "dry run":
+        print(f"Dry run: would create release {done.tag} with:")
+        for asset in done.assets:
+            print(f"  {asset}")
+        print("Notes:")
+        print(done.notes)
+    else:
+        print(f"Created release {done.tag} with {len(done.assets)} assets.")
     return 0
 
 
@@ -557,6 +603,45 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="source whose country series to read: a station source or cckp_era5 (default: gsoy)",
     )
     trend.set_defaults(handler=_trends)
+
+    publish = commands.add_parser(
+        "publish",
+        help="write one versioned output set for the site and the downloads",
+        description="Check the stage outputs in --data-dir, round them and write the JSON "
+        "files, Parquet tables and manifest of one data version into --out/<version>/; print "
+        "every file's size.",
+    )
+    publish.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("data/out"),
+        help="folder with the stage outputs (default: data/out)",
+    )
+    publish.add_argument(
+        "--out",
+        type=Path,
+        default=Path("data/publish"),
+        help="folder for the output sets (default: data/publish)",
+    )
+    publish.add_argument(
+        "--version",
+        help="data version YYYY.MM.DD[.N] (default: the date of the newest source file)",
+    )
+    publish.set_defaults(handler=_publish)
+
+    release = commands.add_parser(
+        "release",
+        help="publish one output set as a GitHub release (needs gh)",
+        description="Check an output set against its manifest, pack its JSON files into "
+        "site-data.zip and create the GitHub release data-<version> with the GitHub CLI, "
+        "unless it already exists with the same data.",
+    )
+    release.add_argument("folder", type=Path, help="the output set, data/publish/<version>")
+    release.add_argument("--repo", help="OWNER/REPO (default: the repository gh finds)")
+    release.add_argument(
+        "--dry-run", action="store_true", help="check and pack, print the release, create nothing"
+    )
+    release.set_defaults(handler=_release)
 
     args = parser.parse_args(argv)
     if args.command is None:

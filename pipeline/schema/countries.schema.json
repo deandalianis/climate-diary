@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "countries.schema.json",
+  "title": "Country index",
+  "description": "countries.json, keyed by code: every country of the boundary file and every region with a series",
+  "type": "object",
+  "propertyNames": {
+    "type": "string",
+    "pattern": "^[A-Z]{3}$",
+    "description": "ISO 3166-1 alpha-3, or a reserved region code (WLD, XAR, XAN)"
+  },
+  "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["name", "kind", "stations", "measurements"],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "kind": {
+        "enum": ["country", "region"]
+      },
+      "stations": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Stations assigned to the country"
+      },
+      "measurements": {
+        "type": "object",
+        "propertyNames": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+(\\.[a-z0-9_.\\-]+)+$",
+          "description": "Measurement ID, as in measurements.json"
+        },
+        "additionalProperties": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "shown_years", "first_year", "last_year"],
+          "properties": {
+            "status": {
+              "enum": ["shown", "not_enough_data", "not_applicable"],
+              "description": "shown: at least 30 shown years (every source series); not_enough_data: fewer; not_applicable: the threshold of a day count is never reached"
+            },
+            "shown_years": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "first_year": {
+              "type": ["integer", "null"]
+            },
+            "last_year": {
+              "type": ["integer", "null"]
+            }
+          }
+        }
+      }
+    }
+  }
+}

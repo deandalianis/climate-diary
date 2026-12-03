@@ -205,6 +205,10 @@ def test_map_holds_only_countries_with_a_shown_series(published: Path) -> None:
     temperature = read(published, "map/temperature.mean.json")
     assert set(temperature["countries"]) == {"BIG", "NON", "SML"}
     assert temperature["countries"]["NON"]["source"] == "cckp_era5"
+    # ERA5's anomalies, not its absolute values: those are not mixed with the stations'
+    assert set(temperature["countries"]["NON"]["value"]) == {None}
+    assert None not in temperature["countries"]["NON"]["anomaly"]
+    assert None not in temperature["countries"]["BIG"]["value"][11:71]
     assert temperature["first_year"] == 1950 and temperature["last_year"] == 2025  # ERA5's
     assert len(temperature["countries"]["BIG"]["anomaly"]) == 76
     assert temperature["countries"]["BIG"]["source"] == "ghcnm"
@@ -458,6 +462,7 @@ def test_another_source_is_the_headline_where_the_station_series_has_too_little_
     assert big["station_series"]["shown_years"] == 20
     assert len(big["station_series"]["stations"]) == len(big["station_series"]["reason"]) == 60
     assert "comparison" not in big
+    assert list(Draft202012Validator(SCHEMAS["series"]).iter_errors(documents["BIG"])) == []
     assert licences.series_file_sources(documents["BIG"]) >= {"cckp_era5", "ghcnm"}
     assert Keys(
         pl.DataFrame({"source": ["ghcnm"], "country": ["BIG"], "measurement": ["temperature.mean"]})

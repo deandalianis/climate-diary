@@ -589,7 +589,7 @@ export interface MapFile {
        */
       anomaly: (number | null)[];
       /**
-       * Value in unit; null where not shown
+       * Value in unit; null where not shown, and in every year of an ERA5 country (absolute values of the two kinds of series are not mixed)
        */
       value: (number | null)[];
     };

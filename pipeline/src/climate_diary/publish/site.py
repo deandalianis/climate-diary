@@ -478,7 +478,8 @@ def map_documents(
 ) -> dict[str, dict[str, object]]:
     """One document per measurement with station-derived country series: the series the
     site shows, a station series or ERA5, for every country whose status is `shown` and
-    whose series has anomalies."""
+    whose series has anomalies. Of ERA5 only the anomalies: its absolute values, means over
+    a country's whole area, are not mixed with the stations' (methodology)."""
     documents = {}
     for measurement, m in info.items():
         if not m.map:
@@ -511,10 +512,11 @@ def map_documents(
             document["first_year"], document["last_year"] = first, last
             for (code,), country_rows in rows.group_by("country", maintain_order=True):
                 by_year = {row["year"]: row for row in country_rows.iter_rows(named=True)}
+                decimals = m.decimals if _derived(country_rows) else None  # None: no values
                 document["countries"][code] = {
                     "source": country_rows["source"][0],
                     "anomaly": _column(by_year, years, "anomaly", m.anomaly_decimals),
-                    "value": _column(by_year, years, "value", m.decimals),
+                    "value": _column(by_year, years, "value", decimals),
                 }
         documents[measurement] = document
     return documents

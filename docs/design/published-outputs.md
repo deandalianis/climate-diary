@@ -176,7 +176,8 @@ CLIMATEDIARY-52). The code is `publish/restricted.py`.
   (each licence's name, URL and conditions, ECA&D's citation among them).
 - **Site files.** The site reads one file per country and measurement map, so these are
   not split: a series file that shows a restricted series, a comparison line of one or
-  the shown years of a missing primary series, a map with a country whose series is
+  the shown years of a missing primary series, the facts of a station series ERA5 stands in
+  for (`station_series`), a map with a country whose series is
   restricted, and `countries.json` (statuses and shown years) when any series it
   describes is restricted, list the sources in `restricted`. `measurements.json` holds
   no values and is never restricted. The site can tell these files apart by `restricted`
@@ -197,9 +198,9 @@ The sources of a file:
 
 | File | Made from |
 |---|---|
-| `series/<CODE>.json` | The source of every series in it, of its comparison lines and of `primary_missing`; `naturalearth` for a country, and for a region with station-derived or ERA5 series |
+| `series/<CODE>.json` | The source of every series in it, of its comparison lines, of `primary_missing` and of `station_series`; `naturalearth` for a country, and for a region with station-derived or ERA5 series |
 | `map/<measurement>.json` | The source of every country on it (for an empty map, of the measurement's station series), and `naturalearth` |
-| `countries.json` | The sources of the series the site shows, the station sources (station counts) and `naturalearth` |
+| `countries.json` | The sources of the series the site shows, the station sources (station counts), `cckp_era5` where a country has `trends_differ`, and `naturalearth` |
 | `measurements.json` | Every source with a country series |
 | `tables/station-years.parquet` and `-restricted` | The station sources |
 | `tables/stations.parquet`, `country-decadal.parquet`, `country-trends.parquet`, and the last two's `-restricted` | The station sources and `naturalearth` |
@@ -352,7 +353,9 @@ The ERA5 comparison line also has its own `normal`, `decades`, `normals` and `tr
 differ by more than the sum of the half widths of their intervals, `null` where one of the
 two has no such trend. It is the result of `compare-era5`
 ([gridded temperature](gridded-temperature.md)), which takes both trends over the window
-of that station source.
+of that station source. Where GSOY stands in for GHCN-Monthly that is GSOY's window, while
+the ERA5 line's own `trends` end where GHCN-Monthly's do; the two are the same year unless
+the sources' latest complete years differ ([decadal values and trends](country-trends.md#the-era5-series)).
 
 Arrays cover the years from the first to the last row of the series. For a series whose
 status is not `shown` the value arrays are all `null` (the downloads keep the numbers);
@@ -367,7 +370,10 @@ One per measurement that has station-derived country series. `measurement`, `uni
 `anomaly_unit`, `data_version`, `first_year`, `last_year`, and `countries`: for every
 country whose status is `shown` and whose shown series has anomalies, that series (as in
 its series file), a station series or ERA5: `source`, and `anomaly` and `value` arrays from
-`first_year` to `last_year` of the file (`null` where not shown). A shown series without
+`first_year` to `last_year` of the file (`null` where not shown). An ERA5 country has its
+anomalies only, and `value` `null` throughout: ERA5 is the mean over the whole area of a
+country, and its absolute values are not mixed with the stations' (methodology). Its series
+file and the tables have them. A shown series without
 anomalies is not on the map, since absolute values of two kinds of series are not mixed;
 the map colours such a country "no map value" from its `source` in `countries.json`. An
 ERA5 headline is on the map, and its `source` tells the map to mark it. Countries without

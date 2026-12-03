@@ -72,7 +72,7 @@
             "items": {
               "type": ["number", "null"]
             },
-            "description": "Value in unit; null where not shown"
+            "description": "Value in unit; null where not shown, and in every year of an ERA5 country (absolute values of the two kinds of series are not mixed)"
           }
         }
       }

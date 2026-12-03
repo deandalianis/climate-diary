@@ -2,10 +2,40 @@
 import Base from "../layouts/Base.astro";
 import { dataSet } from "../lib/data/load";
 import { mapStateOptions } from "../lib/data/site";
+import { BOUNDARIES_URL } from "../lib/map/boundaries";
+import type { MeasurementInfo } from "../lib/map/describe";
 
 const data = dataSet();
 const measurements = data.measurements();
 const options = mapStateOptions(data);
+// What the map island needs, all read from the set (docs/design/world-map.md).
+const mapData = {
+  dataVersion: data.manifest.data_version,
+  measurements: Object.fromEntries(
+    Object.keys(options.spans).flatMap((id): [string, MeasurementInfo][] => {
+      const m = measurements[id];
+      return m
+        ? [
+            [
+              id,
+              {
+                name: m.name,
+                unit: m.unit,
+                decimals: m.decimals,
+                anomaly_unit: m.anomaly_unit,
+                anomaly_decimals: m.anomaly_decimals,
+              },
+            ],
+          ]
+        : [];
+    }),
+  ),
+  names: Object.fromEntries(
+    Object.entries(data.countries()).map(([code, entry]) => [code, entry.name]),
+  ),
+  attribution: data.manifest.sources.find((source) => source.id === "naturalearth")?.credit ?? null,
+  boundaries: BOUNDARIES_URL,
+};
 const ids = Object.keys(options.spans).sort((a, b) =>
   (measurements[a]?.name ?? a).localeCompare(measurements[b]?.name ?? b, "en"),
 );
@@ -31,6 +61,7 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
       data-map-controls
       data-options={JSON.stringify(options)}
       data-names={JSON.stringify(names)}
+      data-map={JSON.stringify(mapData)}
     >
       <label>
         <span>Measurement</span>
@@ -40,21 +71,42 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
           ))}
         </select>
       </label>
-      <label class="year">
-        <span>
+      <div class="year">
+        <label for="map-year">
           Year{" "}
           <output name="year-out" class="num">
             {defaultSpan?.last}
           </output>
+        </label>
+        <span class="player">
+          <button type="button" name="back" class="icon" aria-label="Previous year">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3 3h2v10H3zM13 3v10L6 8z" />
+            </svg>
+          </button>
+          <button type="button" name="play" class="icon" aria-label="Play" aria-pressed="false">
+            <svg class="when-paused" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M4 2.5v11L13.5 8z"></path>
+            </svg>
+            <svg class="when-playing" viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"></path>
+            </svg>
+          </button>
+          <button type="button" name="forward" class="icon" aria-label="Next year">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M11 3h2v10h-2zM3 3v10l7-5z" />
+            </svg>
+          </button>
+          <input
+            id="map-year"
+            type="range"
+            name="year"
+            min={defaultSpan?.first}
+            max={defaultSpan?.last}
+            value={defaultSpan?.last}
+          />
         </span>
-        <input
-          type="range"
-          name="year"
-          min={defaultSpan?.first}
-          max={defaultSpan?.last}
-          value={defaultSpan?.last}
-        />
-      </label>
+      </div>
       <fieldset class="range">
         <legend>Years on the slider</legend>
         <label>
@@ -68,12 +120,21 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
         </label>
       </fieldset>
     </form>
-    <div class="map-placeholder">
-      <p class="state" data-map-summary></p>
-      <p class="muted">
-        The world map comes next. The address bar already keeps this view, so a link reproduces it.
-      </p>
+    <div class="map-frame" data-map-frame>
+      <div class="map" data-map-canvas></div>
+      <div class="map-placeholder" data-map-placeholder>
+        <p class="state" data-map-summary></p>
+        <p class="muted" data-map-status>
+          Loading the map…
+        </p>
+      </div>
+      <div class="tooltip" data-map-tooltip hidden></div>
+      <p class="visually-hidden" aria-live="polite" data-map-live></p>
     </div>
+    <p class="map-note muted">
+      Hatched countries have no value for the year. Select a country to open its page, or browse the{" "}
+      <a href="/country/">list of countries</a>.
+    </p>
   </section>
 </Base>
 
@@ -84,20 +145,42 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
     type MapState,
     type MapStateOptions,
   } from "../lib/map-state";
+  import { loadJson, loadMapFile } from "../lib/map/files";
+  import { nextPlayState, PLAY_STEP_MS, playStart, stepYear } from "../lib/map/playback";
+  import type { MeasurementInfo } from "../lib/map/describe";
+  import type { FeatureCollection } from "geojson";
+  import type { WorldMap } from "../islands/world-map";
+
+  interface MapData {
+    dataVersion: string;
+    measurements: Record<string, MeasurementInfo>;
+    names: Record<string, string>;
+    attribution: string | null;
+    boundaries: string;
+  }
 
   const form = document.querySelector<HTMLFormElement>("[data-map-controls]");
   if (form) {
     const options = JSON.parse(form.dataset["options"] ?? "{}") as MapStateOptions;
     const names = JSON.parse(form.dataset["names"] ?? "{}") as Record<string, string>;
+    const mapData = JSON.parse(form.dataset["map"] ?? "{}") as MapData;
     const field = <T extends Element>(name: string) => form.elements.namedItem(name) as T;
     const select = field<HTMLSelectElement>("m");
     const year = field<HTMLInputElement>("year");
     const from = field<HTMLInputElement>("from");
     const to = field<HTMLInputElement>("to");
     const yearOut = field<HTMLOutputElement>("year-out");
+    const back = field<HTMLButtonElement>("back");
+    const play = field<HTMLButtonElement>("play");
+    const forward = field<HTMLButtonElement>("forward");
     const summary = document.querySelector<HTMLElement>("[data-map-summary]");
+    const status = document.querySelector<HTMLElement>("[data-map-status]");
 
-    const show = (state: MapState): void => {
+    let state: MapState = readMapState(location.search, options);
+    let map: WorldMap | null = null;
+    let timer: ReturnType<typeof setInterval> | null = null;
+
+    const show = (): void => {
       const span = options.spans[state.measurement];
       select.value = state.measurement;
       for (const input of [from, to]) {
@@ -110,12 +193,16 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
       year.max = String(state.to);
       year.value = String(state.year);
       yearOut.value = String(state.year);
+      back.disabled = state.year <= state.from;
+      forward.disabled = state.year >= state.to;
       if (summary)
         summary.textContent = `${names[state.measurement] ?? state.measurement}, ${state.year}`;
+      void map?.show(state);
     };
 
-    const write = (state: MapState): void => {
-      show(state);
+    const write = (next: MapState): void => {
+      state = next;
+      show();
       history.replaceState(
         null,
         "",
@@ -129,16 +216,92 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
         options,
       );
 
+    // Play: one year per step on a fixed timer, stopping at the end of the range.
+    const stop = (): void => {
+      if (timer !== null) clearInterval(timer);
+      timer = null;
+      play.setAttribute("aria-pressed", "false");
+      play.setAttribute("aria-label", "Play");
+    };
+    const start = (): void => {
+      write(playStart(state));
+      play.setAttribute("aria-pressed", "true");
+      play.setAttribute("aria-label", "Pause");
+      timer = setInterval(() => {
+        const next = nextPlayState(state);
+        if (next) write(next);
+        if (!next || next.year >= next.to) stop();
+      }, PLAY_STEP_MS);
+    };
+
     // Normalise the address too, so a link with unknown or out-of-range values is cleaned up.
-    write(readMapState(location.search, options));
+    write(state);
     // A new measurement starts on its own years.
-    select.addEventListener("change", () =>
-      write(readMapState(new URLSearchParams({ m: select.value }), options)),
-    );
+    select.addEventListener("change", () => {
+      stop();
+      write(readMapState(new URLSearchParams({ m: select.value }), options));
+    });
     year.addEventListener("input", () => write(fromForm()));
     from.addEventListener("change", () => write(fromForm()));
     to.addEventListener("change", () => write(fromForm()));
+    back.addEventListener("click", () => write(stepYear(state, -1)));
+    forward.addEventListener("click", () => write(stepYear(state, 1)));
+    play.addEventListener("click", () => (timer === null ? start() : stop()));
     form.addEventListener("submit", (event) => event.preventDefault());
+
+    // The map loads after the first paint, in chunks of its own, with its files in parallel.
+    const frame = document.querySelector<HTMLElement>("[data-map-frame]");
+    const loadMap = async (): Promise<void> => {
+      if (!frame) return;
+      const container = frame.querySelector<HTMLElement>("[data-map-canvas]");
+      const tooltip = frame.querySelector<HTMLElement>("[data-map-tooltip]");
+      const live = frame.querySelector<HTMLElement>("[data-map-live]");
+      if (!container || !tooltip || !live) return;
+      const [island, boundaries] = await Promise.all([
+        import("../islands/world-map"),
+        loadJson<FeatureCollection>(mapData.boundaries),
+        loadMapFile(mapData.dataVersion, state.measurement),
+      ]);
+      const mounted = await island.mountWorldMap({
+        container,
+        boundaries,
+        dataVersion: mapData.dataVersion,
+        measurements: mapData.measurements,
+        names: mapData.names,
+        attribution: mapData.attribution,
+        tooltip,
+        live,
+      });
+      // From here every change of state reaches the map; its latest call wins.
+      map = mounted;
+      await mounted.show(state);
+      frame.dataset["ready"] = "";
+    };
+    const failed = (error: unknown): void => {
+      console.error(error);
+      if (status) {
+        status.textContent =
+          "The map could not be drawn here (it needs WebGL). Every country is on the ";
+        const link = document.createElement("a");
+        link.href = "/country/";
+        link.textContent = "Countries page";
+        status.append(link, ".");
+      }
+    };
+    // After the first paint: the browser's paint timing where it has one, else two frames.
+    const afterFirstPaint = (run: () => void): void => {
+      const later = () => setTimeout(run, 0);
+      if (performance.getEntriesByType("paint").length > 0) return void later();
+      if (PerformanceObserver.supportedEntryTypes.includes("paint")) {
+        new PerformanceObserver((_, observer) => {
+          observer.disconnect();
+          later();
+        }).observe({ type: "paint" });
+      } else {
+        requestAnimationFrame(() => requestAnimationFrame(later));
+      }
+    };
+    afterFirstPaint(() => void loadMap().catch(failed));
   }
 </script>
 
@@ -168,6 +331,7 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
   }
 
   label > span,
+  .year > label,
   legend {
     display: block;
     font-size: 0.8rem;
@@ -219,8 +383,134 @@ const names = Object.fromEntries(ids.map((id) => [id, measurements[id]?.name ?? 
     padding: 0;
   }
 
+  .player {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  .icon {
+    flex: none;
+    display: inline-grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    padding: 0;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .icon:hover:not(:disabled) {
+    border-color: var(--muted);
+  }
+
+  .icon:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .icon svg {
+    width: 0.9rem;
+    height: 0.9rem;
+    fill: currentColor;
+  }
+
+  .icon[aria-pressed="true"] {
+    color: var(--accent-text);
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .icon .when-playing,
+  .icon[aria-pressed="true"] .when-paused {
+    display: none;
+  }
+
+  .icon[aria-pressed="true"] .when-playing {
+    display: block;
+  }
+
+  .player input[type="range"] {
+    margin-left: 0.4rem;
+  }
+
+  /* The frame has its size before the map arrives, so nothing moves when it does. */
+  .map-frame {
+    position: relative;
+    aspect-ratio: 3 / 2;
+    max-height: clamp(20rem, 62vh, 38rem);
+    width: 100%;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+
+  /* The world from 58° S to 84° N is 3:2 in Web Mercator. MapLibre without world copies
+     zooms until the world fills the width, so the map keeps that shape, centred in a
+     frame whose background is the sea's. */
+  .map {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    translate: -50% 0;
+    aspect-ratio: 3 / 2;
+    max-width: 100%;
+  }
+
+  .map-frame[data-ready] .map-placeholder {
+    display: none;
+  }
+
+  /* A crosshair marks the selected centre while the map has keyboard focus. */
+  .map-frame:has(canvas:focus-visible)::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 1.5rem;
+    height: 1.5rem;
+    translate: -50% -50%;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--text), var(--text)) center / 2px 100% no-repeat,
+      linear-gradient(var(--text), var(--text)) center / 100% 2px no-repeat;
+  }
+
+  .map-frame :global(canvas:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+
+  .tooltip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    max-width: 18rem;
+    padding: 0.4rem 0.6rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 0.15);
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .map-note {
+    margin: 0;
+    padding: 0.75rem 1.5rem;
+    font-size: 0.875rem;
+    border-top: 1px solid var(--border);
+  }
+
   .map-placeholder {
-    min-height: 26rem;
+    position: absolute;
+    inset: 0;
     display: grid;
     place-content: center;
     text-align: center;

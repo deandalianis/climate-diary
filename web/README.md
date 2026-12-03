@@ -18,6 +18,7 @@ npm run lint      # lint with ESLint
 npm run build     # type check (astro check), then build to dist/
 npm run types     # regenerate src/lib/data/schema.ts after a change in ../pipeline/schema/
 npm run sample    # regenerate the made-up sample set in sample-data/
+npm run boundaries  # regenerate the map's boundary file from a local pipeline run
 ```
 
 ## Data
@@ -33,6 +34,14 @@ only what it holds. It takes the first of:
   real data. Every page built from it says it shows sample data.
 
 The build checks every file against the manifest and the schemas and stops on a mismatch.
+
+## Map
+
+The home page's map ([../docs/design/world-map.md](../docs/design/world-map.md)) loads
+after the first paint: MapLibre GL JS in a chunk of its own, the boundary file in
+`public/boundaries/` and the set's map file of the chosen measurement. The boundary file
+is committed; `npm run boundaries` rewrites it from `../pipeline/data/out/boundaries.geojson`
+(or a path given after `--`) when the pipeline's boundaries change.
 
 ## Deploy
 

@@ -17,3 +17,6 @@ pipeline/data/
 
 # The sample set keeps the bytes its manifest checksums.
 web/sample-data/
+
+# The map's boundary file is named by the hash of its bytes (web/scripts/boundaries.mjs).
+web/public/boundaries/

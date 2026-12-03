@@ -45,7 +45,8 @@ The new code lives in two projects, each with its own README:
 - [`web/`](web/README.md): the Astro static site (TypeScript, Vitest, Prettier, ESLint). It
   builds from a local output set, or from a made-up sample when there is none
   ([how](docs/design/site-shell.md)), with a page and a searchable list of every country
-  ([how](docs/design/country-pages.md)).
+  ([how](docs/design/country-pages.md)). Its home page is a world map drawn with MapLibre
+  GL JS over Natural Earth country shapes ([how](docs/design/world-map.md)).
 
 `python tools/run_tests.py` runs every test suite in the repository
 (`--list` shows which).

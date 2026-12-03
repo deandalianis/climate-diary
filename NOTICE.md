@@ -95,11 +95,19 @@ terms.
 
 Country shapes come from [Natural Earth](https://www.naturalearthdata.com/), which is
 in the [public domain](https://www.naturalearthdata.com/about/terms-of-use/). Made
-with Natural Earth.
+with Natural Earth. The new site's map draws a simplified copy of the pipeline's boundary
+file, `web/public/boundaries/` ([how](docs/design/world-map.md)).
 
 The map data of the 2023 site, `diary/src/utils/geoData.js`, is derived from Natural
 Earth Admin 0 countries with changes, described in
 [this note](docs/research/2026-12-03-geodata-cleaner.md).
+
+## Map library
+
+The new site's map is drawn with [MapLibre GL JS](https://maplibre.org/), which is under
+the [BSD 3-Clause licence](https://github.com/maplibre/maplibre-gl-js/blob/main/LICENSE.txt);
+its licence banner ships in the built map worker. It loads no map tiles or fonts from other
+sites.
 
 ## Logo and icon of the 2023 site
 

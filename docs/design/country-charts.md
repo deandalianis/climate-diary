@@ -85,9 +85,8 @@ temperatures, the blue of "colder" where more means colder (frost days, heating 
 days), the blue-green of "wetter" for precipitation, and the dark orange of the sequential
 scale for a series without anomalies. So a warmer year is the same red on the map and on
 the chart. The chart colours are CSS custom properties in `src/styles/chart.css`, in one
-place, for the colour scales (CLIMATEDIARY-21) to share; a test checks they match the
-map's palettes. Every colour is a `light-dark()` pair, so the charts follow the theme
-without a script. The units are the map's: the series file's `anomaly_unit`.
+place; a test checks they match the map's palettes ([map controls](map-controls.md)).
+Every colour is a `light-dark()` pair, so the charts follow the theme without a script. The units are the map's: the series file's `anomaly_unit`.
 
 ## Reading a chart without seeing it
 

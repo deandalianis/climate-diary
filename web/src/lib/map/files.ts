@@ -1,23 +1,26 @@
-// Fetches map files in the browser, each once per page (docs/design/world-map.md,
+// Fetches the map's files in the browser, each once per page (docs/design/world-map.md,
 // "Loading"). Small and free of MapLibre, so the page starts a fetch while the map island
 // is still loading.
-import { mapFilePath } from "../paths";
+import { mapFilePath, supportFilePath } from "../paths";
 import type { MapFile } from "../data/schema";
+import type { SupportFile } from "../data/support";
 
-const files = new Map<string, Promise<MapFile>>();
+/** How long a fetch may take before it counts as failed (review F17: nothing waits on). */
+export const FETCH_TIMEOUT_MS = 30_000;
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url);
+const files = new Map<string, Promise<unknown>>();
+
+/** A JSON file of the site, such as the boundary file. */
+export async function loadJson<T>(url: string): Promise<T> {
+  const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   return (await response.json()) as T;
 }
 
-/** The map file of a measurement in a data version; fetched on first use, then kept. */
-export function loadMapFile(dataVersion: string, measurement: string): Promise<MapFile> {
-  const url = mapFilePath(dataVersion, measurement);
-  let file = files.get(url);
+function kept<T>(url: string): Promise<T> {
+  let file = files.get(url) as Promise<T> | undefined;
   if (!file) {
-    file = fetchJson<MapFile>(url);
+    file = loadJson<T>(url);
     // A failed fetch is not kept, so the next request tries again.
     file.catch(() => files.delete(url));
     files.set(url, file);
@@ -25,7 +28,19 @@ export function loadMapFile(dataVersion: string, measurement: string): Promise<M
   return file;
 }
 
-/** A JSON file of the site, such as the boundary file. */
-export function loadJson<T>(url: string): Promise<T> {
-  return fetchJson<T>(url);
+export interface MeasurementFiles {
+  map: MapFile;
+  support: SupportFile;
+}
+
+/** The files of a measurement in a data version; fetched on first use, then kept. */
+export async function loadMeasurementFiles(
+  dataVersion: string,
+  measurement: string,
+): Promise<MeasurementFiles> {
+  const [map, support] = await Promise.all([
+    kept<MapFile>(mapFilePath(dataVersion, measurement)),
+    kept<SupportFile>(supportFilePath(dataVersion, measurement)),
+  ]);
+  return { map, support };
 }

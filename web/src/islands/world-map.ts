@@ -5,7 +5,6 @@ import {
   type ErrorEvent,
   Map as MapLibreMap,
   setWorkerUrl,
-  type ExpressionSpecification,
   type MapLayerMouseEvent,
 } from "maplibre-gl";
 // MapLibre's styles come with the map, not in the page's head where they would hold up
@@ -13,12 +12,12 @@ import {
 import stylesUrl from "maplibre-gl/dist/maplibre-gl.css?url";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { FeatureCollection } from "geojson";
-import type { MapFile } from "../lib/data/schema";
 import type { MapState } from "../lib/map-state";
-import { colourStops, MAP_COLOURS, scaleFor, type ColourScale } from "../lib/map/colour";
+import { MAP_COLOURS, scaleFor, type ColourScale } from "../lib/map/colour";
 import { describeValue, type MeasurementInfo } from "../lib/map/describe";
 import { BOUNDARIES_CREDIT } from "../lib/map/boundaries";
-import { loadMapFile } from "../lib/map/files";
+import { loadMeasurementFiles, type MeasurementFiles } from "../lib/map/files";
+import { fillColour, VALUE_OPACITY } from "../lib/map/paint";
 import { countryPath } from "../lib/paths";
 import { valueIn } from "../lib/years";
 
@@ -85,20 +84,6 @@ function hatch(background: string, line: string): ImageData {
   return context.getImageData(0, 0, size, size);
 }
 
-const shownValue: ExpressionSpecification = ["feature-state", "v"];
-const hasValue: ExpressionSpecification = ["==", ["typeof", shownValue], "number"];
-
-function fillColour(scale: ColourScale, dark: boolean): ExpressionSpecification | string {
-  const stops = colourStops(scale, dark);
-  if (stops.length < 2) return stops[0]?.[1] ?? "#888888";
-  return [
-    "interpolate",
-    ["linear"],
-    ["to-number", ["coalesce", shownValue, scale.centre]],
-    ...stops.flat(),
-  ] as ExpressionSpecification;
-}
-
 /** Adds MapLibre's stylesheet to the page once; resolves when it applies. */
 function loadStyles(): Promise<void> {
   const existing = document.querySelector<HTMLLinkElement>(`link[href="${stylesUrl}"]`);
@@ -108,7 +93,10 @@ function loadStyles(): Promise<void> {
   link.href = stylesUrl;
   const loaded = new Promise<void>((resolve, reject) => {
     link.addEventListener("load", () => resolve());
-    link.addEventListener("error", () => reject(new Error(`${stylesUrl} did not load`)));
+    link.addEventListener("error", () => {
+      link.remove();
+      reject(new Error(`${stylesUrl} did not load`));
+    });
   });
   document.head.append(link);
   return loaded;
@@ -150,7 +138,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
           id: "values",
           type: "fill",
           source: SOURCE,
-          paint: { "fill-color": "#888888", "fill-opacity": ["case", hasValue, 1, 0] },
+          paint: { "fill-color": "#888888", "fill-opacity": VALUE_OPACITY },
         },
         {
           id: "borders",
@@ -212,7 +200,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   fitWorld();
   map.on("resize", fitWorld);
 
-  let file: MapFile | null = null;
+  let files: MeasurementFiles | null = null;
   let scale: ColourScale | null = null;
   let state: MapState | null = null;
   let hovered: string | null = null;
@@ -227,10 +215,12 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   const describe = (code: string): string => {
     const name = options.countryNames[code] ?? code;
     const measurement = info();
-    if (!state || !file || !scale || file.first_year === null || !measurement) return name;
+    const first = files?.map.first_year;
+    if (!state || !files || !scale || first == null || !measurement) return name;
     const text = describeValue(
-      file.countries[code],
-      file.first_year,
+      files.map.countries[code],
+      files.support.countries[code],
+      first,
       state.year,
       measurement,
       scale.field,
@@ -246,12 +236,27 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   };
 
   const applyYear = () => {
-    if (!file || !scale || !state || file.first_year === null) return;
-    for (const [code, entry] of Object.entries(file.countries))
-      setState(code, { v: valueIn(entry[scale.field], file.first_year, state.year) });
+    const first = files?.map.first_year;
+    if (!files || !scale || !state || first == null) return;
+    for (const [code, entry] of Object.entries(files.map.countries))
+      setState(code, { v: valueIn(entry[scale.field], first, state.year) });
     if (selected) live.textContent = describe(selected);
     // A tooltip still over the map follows the year, even when the mouse rests.
-    if (hovered && !tooltip.hidden) tooltip.textContent = describe(hovered);
+    const named = hovered ?? selected;
+    if (named && !tooltip.hidden) tooltip.textContent = describe(named);
+  };
+
+  // The tooltip, beside a point of the map's own box.
+  const showTooltip = (code: string, point: { x: number; y: number }) => {
+    tooltip.textContent = describe(code);
+    tooltip.hidden = false;
+    // The tooltip sits beside the map in its frame.
+    const box = container.getBoundingClientRect();
+    const frame = (tooltip.offsetParent ?? container).getBoundingClientRect();
+    const x = point.x + box.left - frame.left;
+    const y = point.y + box.top - frame.top;
+    const flip = point.x > container.clientWidth / 2;
+    tooltip.style.transform = `translate(${flip ? `calc(${x - 12}px - 100%)` : `${x + 12}px`}, ${y + 12}px)`;
   };
 
   // Hover and click.
@@ -269,15 +274,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       hovered = code;
       setState(code, { hover: true });
     }
-    tooltip.textContent = describe(code);
-    tooltip.hidden = false;
-    // The tooltip sits beside the map in its frame; the point is in the map's own box.
-    const box = container.getBoundingClientRect();
-    const frame = (tooltip.offsetParent ?? container).getBoundingClientRect();
-    const x = event.point.x + box.left - frame.left;
-    const y = event.point.y + box.top - frame.top;
-    const flip = event.point.x > container.clientWidth / 2;
-    tooltip.style.transform = `translate(${flip ? `calc(${x - 12}px - 100%)` : `${x + 12}px`}, ${y + 12}px)`;
+    showTooltip(code, event.point);
     map.getCanvas().style.cursor = Object.hasOwn(options.countryNames, code) ? "pointer" : "";
   });
   map.on("mouseleave", "no-data", hideTooltip);
@@ -297,15 +294,22 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     const center = map.project(map.getCenter());
     const code = map.queryRenderedFeatures(center, { layers: ["no-data"] })[0]?.id;
     const next = typeof code === "string" ? code : null;
-    if (next === selected) return;
-    if (selected) setState(selected, { selected: false });
+    if (selected && selected !== next) setState(selected, { selected: false });
     selected = next;
-    if (selected) setState(selected, { selected: true });
-    live.textContent = selected ? describe(selected) : "No country at the centre of the map.";
+    if (selected) {
+      setState(selected, { selected: true });
+      // The same words as the mouse gets, for a sighted keyboard user.
+      showTooltip(selected, center);
+    } else {
+      tooltip.hidden = true;
+    }
+    const text = selected ? describe(selected) : "No country at the centre of the map.";
+    if (live.textContent !== text) live.textContent = text;
   };
   const unselect = () => {
     if (selected) setState(selected, { selected: false });
     selected = null;
+    if (!hovered) tooltip.hidden = true;
   };
   canvas.addEventListener("focus", () => {
     if (canvas.matches(":focus-visible")) select();
@@ -345,17 +349,21 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       const changed = next.measurement !== state?.measurement;
       if (changed) {
         // A failed load throws to the caller and leaves the map on what it showed.
-        const loaded = await loadMapFile(options.dataVersion, next.measurement);
+        const loaded = await loadMeasurementFiles(options.dataVersion, next.measurement);
         // A later call has already moved on; it draws its own state.
         if (ticket !== request) return;
         map.removeFeatureState({ source: SOURCE });
         hovered = selected = null;
         tooltip.hidden = true;
-        file = loaded;
-        scale = scaleFor(loaded);
+        files = loaded;
+      }
+      const rescaled = changed || next.view !== state?.view;
+      state = next;
+      const measurement = info();
+      if (rescaled && measurement) {
+        scale = scaleFor(next.measurement, measurement.anomaly_unit, next.view ?? "anomaly");
         paint();
       }
-      state = next;
       const country = next.country ?? null;
       if (changed || country !== pointed) {
         if (pointed && !changed) setState(pointed, { pointed: false });

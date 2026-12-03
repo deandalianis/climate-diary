@@ -3,8 +3,12 @@ import Base from "../layouts/Base.astro";
 import { dataSet } from "../lib/data/load";
 import { mapStateOptions } from "../lib/data/site";
 import { BOUNDARIES_URL } from "../lib/map/boundaries";
-import { COUNTRIES_PATH } from "../lib/paths";
+import { scaleFor } from "../lib/map/colour";
 import type { MeasurementInfo } from "../lib/map/describe";
+import { legendFor } from "../lib/map/legend";
+import { pickerGroups, unmapped } from "../lib/map/picker";
+import { COUNTRIES_PATH, countryPath } from "../lib/paths";
+import { rangeChoices } from "../lib/map-state";
 
 const data = dataSet();
 const measurements = data.measurements();
@@ -36,10 +40,20 @@ const mapData = {
   ),
   boundaries: BOUNDARIES_URL,
 };
-const ids = Object.keys(options.spans).sort((a, b) =>
-  (measurements[a]?.name ?? a).localeCompare(measurements[b]?.name ?? b, "en"),
+const groups = pickerGroups(data.manifest.measurements, new Set(Object.keys(options.spans)));
+const withoutMap = unmapped(groups, data.countries());
+/** Longer lists of pages are left to the Countries page. */
+const MOST_PLACES = 5;
+// A mapped measurement without a colour scale stops the build here, not in a browser.
+const legends = Object.fromEntries(
+  Object.entries(mapData.measurements).map(([id, info]) => [
+    id,
+    legendFor(scaleFor(id, info.anomaly_unit, "anomaly"), info),
+  ]),
 );
-const defaultSpan = options.spans[options.defaultMeasurement];
+const legend = legends[options.defaultMeasurement]!;
+const defaultSpan = options.spans[options.defaultMeasurement]!;
+const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
 ---
 
 <Base>
@@ -64,16 +78,37 @@ const defaultSpan = options.spans[options.defaultMeasurement];
       <label>
         <span>Measurement</span>
         <select name="m">
-          {ids.map((id) => (
-            <option value={id}>{measurements[id]?.name ?? id}</option>
+          {groups.map((group) => (
+            <optgroup label={group.name}>
+              {group.options.map((option) => (
+                <option
+                  value={option.id}
+                  disabled={!option.mapped}
+                  selected={option.id === options.defaultMeasurement}
+                >
+                  {option.mapped ? option.name : `${option.name} (no map)`}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </label>
+      <fieldset class="view">
+        <legend>View</legend>
+        <label>
+          <input type="radio" name="view" value="anomaly" checked />
+          <span data-anomaly-label>Difference from 1991–2020</span>
+        </label>
+        <label>
+          <input type="radio" name="view" value="value" />
+          <span>Value</span>
+        </label>
+      </fieldset>
       <div class="year">
         <label for="map-year">
           Year{" "}
           <output name="year-out" class="num">
-            {defaultSpan?.last}
+            {defaultSpan.last}
           </output>
         </label>
         <span class="player">
@@ -99,9 +134,9 @@ const defaultSpan = options.spans[options.defaultMeasurement];
             id="map-year"
             type="range"
             name="year"
-            min={defaultSpan?.first}
-            max={defaultSpan?.last}
-            value={defaultSpan?.last}
+            min={defaultSpan.first}
+            max={defaultSpan.last}
+            value={defaultSpan.last}
           />
         </span>
       </div>
@@ -109,12 +144,20 @@ const defaultSpan = options.spans[options.defaultMeasurement];
         <legend>Years on the slider</legend>
         <label>
           <span class="visually-hidden">From</span>
-          <input type="number" name="from" class="num" />
+          <select name="from" class="num">
+            {choices.from.map((y) => (
+              <option selected={y === defaultSpan.first}>{y}</option>
+            ))}
+          </select>
         </label>
         <span aria-hidden="true">–</span>
         <label>
           <span class="visually-hidden">To</span>
-          <input type="number" name="to" class="num" />
+          <select name="to" class="num">
+            {choices.to.map((y) => (
+              <option selected={y === defaultSpan.last}>{y}</option>
+            ))}
+          </select>
         </label>
       </fieldset>
     </form>
@@ -122,29 +165,84 @@ const defaultSpan = options.spans[options.defaultMeasurement];
       <div class="map" data-map-canvas></div>
       <div class="map-placeholder" data-map-placeholder>
         <p class="state" data-map-summary></p>
-        <p class="muted" data-map-status>
+        <p class="muted" role="status" data-map-status>
           Loading the map…
         </p>
+        <button type="button" class="retry" data-map-retry hidden>
+          Retry
+        </button>
       </div>
       <div class="tooltip" data-map-tooltip hidden></div>
-      <p class="map-error" role="status" data-map-error hidden></p>
+      <div class="map-error" data-map-error hidden>
+        <p role="status" data-error-text></p>
+        <button type="button" class="retry" data-error-retry hidden>
+          Retry
+        </button>
+      </div>
       <p class="visually-hidden" aria-live="polite" data-map-live></p>
     </div>
+    <div class="legend" data-legend>
+      <p class="legend-title" data-legend-title>
+        {legend.title}
+      </p>
+      <div class="legend-keys">
+        <div class="scale">
+          <div class="bar" data-legend-bar></div>
+          <ol class="ticks num">
+            {legend.ticks.map((tick) => (
+              <li data-legend-tick>{tick}</li>
+            ))}
+          </ol>
+        </div>
+        <p class="no-data">
+          <span class="swatch" data-legend-hatch aria-hidden="true" />
+          No data
+        </p>
+      </div>
+    </div>
     <p class="map-note muted">
-      Hatched countries have no value to compare for the year. Select a country to open its page, or
-      browse the <a href={COUNTRIES_PATH}>list of countries</a>.
+      Select a country to open its page, or browse the{" "}
+      <a href={COUNTRIES_PATH}>list of countries</a>.
     </p>
+    {withoutMap.length > 0 && (
+      <details class="map-note muted">
+        <summary>Measurements without a map ({withoutMap.length})</summary>
+        <ul>
+          {withoutMap.map((m) => (
+            <li>
+              {m.name}:{" "}
+              {m.places.length === 0 ? (
+                "no series in this data version"
+              ) : m.places.length > MOST_PLACES ? (
+                <a href={COUNTRIES_PATH}>{m.places.length} country pages</a>
+              ) : (
+                m.places.map((place, i) => (
+                  <>
+                    {i > 0 && ", "}
+                    <a href={countryPath(place.code)}>{place.name}</a>
+                  </>
+                ))
+              )}
+            </li>
+          ))}
+        </ul>
+      </details>
+    )}
   </section>
 </Base>
 
 <script>
   import {
+    rangeChoices,
     readMapState,
     writeMapState,
     type MapState,
     type MapStateOptions,
   } from "../lib/map-state";
-  import { loadJson, loadMapFile } from "../lib/map/files";
+  import { loadJson, loadMeasurementFiles } from "../lib/map/files";
+  import { MAP_COLOURS, PALETTES, PERCENT_OF_NORMAL, scaleFor } from "../lib/map/colour";
+  import { legendFor } from "../lib/map/legend";
+  import { attempts, type LoadingView } from "../lib/map/loading";
   import { COUNTRIES_PATH } from "../lib/paths";
   import { nextPlayState, PLAY_STEP_MS, playStart, stepYear } from "../lib/map/playback";
   import type { MeasurementInfo } from "../lib/map/describe";
@@ -164,16 +262,26 @@ const defaultSpan = options.spans[options.defaultMeasurement];
     const mapData = JSON.parse(form.dataset["map"] ?? "{}") as MapData;
     const field = <T extends Element>(name: string) => form.elements.namedItem(name) as T;
     const select = field<HTMLSelectElement>("m");
+    const views = form.elements.namedItem("view") as RadioNodeList;
+    const [anomalyView, valueView] = Array.from(views) as HTMLInputElement[];
+    const anomalyLabel = form.querySelector<HTMLElement>("[data-anomaly-label]");
     const year = field<HTMLInputElement>("year");
-    const from = field<HTMLInputElement>("from");
-    const to = field<HTMLInputElement>("to");
+    const from = field<HTMLSelectElement>("from");
+    const to = field<HTMLSelectElement>("to");
     const yearOut = field<HTMLOutputElement>("year-out");
     const back = field<HTMLButtonElement>("back");
     const play = field<HTMLButtonElement>("play");
     const forward = field<HTMLButtonElement>("forward");
     const summary = document.querySelector<HTMLElement>("[data-map-summary]");
     const status = document.querySelector<HTMLElement>("[data-map-status]");
-    const mapError = document.querySelector<HTMLElement>("[data-map-error]");
+    const retry = document.querySelector<HTMLButtonElement>("[data-map-retry]");
+    const errorBox = document.querySelector<HTMLElement>("[data-map-error]");
+    const errorText = document.querySelector<HTMLElement>("[data-error-text]");
+    const errorRetry = document.querySelector<HTMLButtonElement>("[data-error-retry]");
+    const legendTitle = document.querySelector<HTMLElement>("[data-legend-title]");
+    const legendBar = document.querySelector<HTMLElement>("[data-legend-bar]");
+    const legendTicks = document.querySelectorAll<HTMLElement>("[data-legend-tick]");
+    const legendHatch = document.querySelector<HTMLElement>("[data-legend-hatch]");
     const nameOf = (id: string): string => mapData.measurements[id]?.name ?? id;
 
     let state: MapState = readMapState(location.search, options);
@@ -188,31 +296,101 @@ const defaultSpan = options.spans[options.defaultMeasurement];
     const enabled = (button: HTMLButtonElement): boolean =>
       button.getAttribute("aria-disabled") !== "true";
 
-    // Draws the state on the map, saying so when its file cannot be loaded.
+    // The legend's colours are set through the style object, which the CSP allows, as
+    // light-dark() pairs, so they follow the theme.
+    const pair = (light: string, dark: string): string => `light-dark(${light}, ${dark})`;
+    legendHatch?.style.setProperty(
+      "--hatch-base",
+      pair(MAP_COLOURS.light.hatchBase, MAP_COLOURS.dark.hatchBase),
+    );
+    legendHatch?.style.setProperty(
+      "--hatch-line",
+      pair(MAP_COLOURS.light.hatchLine, MAP_COLOURS.dark.hatchLine),
+    );
+    const showLegend = (info: MeasurementInfo): void => {
+      const scale = scaleFor(state.measurement, info.anomaly_unit, state.view ?? "anomaly");
+      const { title, ticks } = legendFor(scale, info);
+      if (legendTitle) legendTitle.textContent = title;
+      legendTicks.forEach((tick, i) => (tick.textContent = ticks[i] ?? ""));
+      const { light, dark } = PALETTES[scale.palette];
+      ["--low", "--middle", "--high"].forEach((name, i) =>
+        legendBar?.style.setProperty(name, pair(light[i] ?? "", dark[i] ?? "")),
+      );
+    };
+
+    // Another measurement loading, or failing to: the message covers the map, so its old
+    // colours are never read under the new legend.
+    let slow: ReturnType<typeof setTimeout> | undefined;
+    let drawAgain: (() => void) | null = null;
+    const message = (text: string, again: (() => void) | null): void => {
+      if (!errorBox || !errorText || !errorRetry) return;
+      errorText.textContent = text;
+      drawAgain = again;
+      errorRetry.hidden = again === null;
+      errorBox.hidden = false;
+    };
+    const drawing: LoadingView = {
+      loading() {
+        clearTimeout(slow);
+        const name = nameOf(state.measurement);
+        // A drawn year or a kept file is there at once; only a wait is worth a message.
+        slow = setTimeout(() => message(`Loading ${name}…`, null), 300);
+      },
+      done() {
+        clearTimeout(slow);
+        if (errorBox) errorBox.hidden = true;
+      },
+      failed(error, again) {
+        console.error(error);
+        clearTimeout(slow);
+        stop();
+        message(`${nameOf(state.measurement)} could not be loaded.`, again);
+      },
+    };
+    const redraw = attempts(drawing);
+    errorRetry?.addEventListener("click", () => {
+      const again = drawAgain;
+      message(`Loading ${nameOf(state.measurement)}…`, null);
+      again?.();
+    });
     const draw = (): void => {
+      const mounted = map;
       const shown = state;
-      map
-        ?.show(shown)
-        .then(() => {
-          if (mapError && shown === state) mapError.hidden = true;
-        })
-        .catch((error: unknown) => {
-          console.error(error);
-          if (!mapError || shown !== state) return;
-          mapError.textContent = `${nameOf(shown.measurement)} could not be loaded; the map still shows what it showed before. Pick it again to retry.`;
-          mapError.hidden = false;
-        });
+      if (mounted)
+        void redraw(
+          () => mounted.show(shown),
+          () => {},
+        );
+    };
+
+    // The two lists of the range offer only years that keep "from" before "to".
+    const offer = (list: HTMLSelectElement, years: number[], chosen: number): void => {
+      if (list.options.length !== years.length || list.options[0]?.value !== String(years[0]))
+        list.replaceChildren(...years.map((y) => new Option(String(y))));
+      list.value = String(chosen);
     };
 
     const show = (): void => {
       const span = options.spans[state.measurement];
+      const info = mapData.measurements[state.measurement];
       select.value = state.measurement;
-      for (const input of [from, to]) {
-        input.min = String(span?.first);
-        input.max = String(span?.last);
+      if (span) {
+        const choices = rangeChoices(span, state.from, state.to);
+        offer(from, choices.from, state.from);
+        offer(to, choices.to, state.to);
       }
-      from.value = String(state.from);
-      to.value = String(state.to);
+      if (info && anomalyView && valueView) {
+        const hasAnomaly = info.anomaly_unit !== null;
+        anomalyView.disabled = !hasAnomaly;
+        anomalyView.checked = hasAnomaly && !state.view;
+        valueView.checked = !anomalyView.checked;
+        if (anomalyLabel)
+          anomalyLabel.textContent =
+            info.anomaly_unit === PERCENT_OF_NORMAL
+              ? "Share of the 1991–2020 normal"
+              : "Difference from 1991–2020";
+        showLegend(info);
+      }
       year.min = String(state.from);
       year.max = String(state.to);
       year.value = String(state.year);
@@ -253,6 +431,7 @@ const defaultSpan = options.spans[options.defaultMeasurement];
         readMapState(
           new URLSearchParams({
             m: select.value,
+            view: views.value,
             year: year.value,
             from: from.value,
             to: to.value,
@@ -286,8 +465,12 @@ const defaultSpan = options.spans[options.defaultMeasurement];
     // A new measurement starts on its own years.
     select.addEventListener("change", () => {
       stop();
-      write(keepCountry(readMapState(new URLSearchParams({ m: select.value }), options)));
+      const params = new URLSearchParams({ m: select.value });
+      if (state.view) params.set("view", state.view);
+      write(keepCountry(readMapState(params, options)));
     });
+    for (const radio of [anomalyView, valueView])
+      radio?.addEventListener("change", () => write(fromForm()));
     year.addEventListener("input", () => write(fromForm()));
     from.addEventListener("change", () => write(fromForm()));
     to.addEventListener("change", () => write(fromForm()));
@@ -305,16 +488,23 @@ const defaultSpan = options.spans[options.defaultMeasurement];
 
     // The map loads after the first paint, in chunks of its own, with its files in parallel.
     const frame = document.querySelector<HTMLElement>("[data-map-frame]");
-    const loadMap = async (): Promise<void> => {
-      if (!frame) return;
-      const container = frame.querySelector<HTMLElement>("[data-map-canvas]");
-      const tooltip = frame.querySelector<HTMLElement>("[data-map-tooltip]");
-      const live = frame.querySelector<HTMLElement>("[data-map-live]");
-      if (!container || !tooltip || !live) return;
+    // Whether the last start failed on a data file, which can be fetched again in place.
+    let dataFailed = false;
+    const data = <T,>(file: Promise<T>): Promise<T> =>
+      file.catch((error: unknown) => {
+        dataFailed = true;
+        throw error;
+      });
+    const startMap = async (): Promise<WorldMap> => {
+      const container = frame?.querySelector<HTMLElement>("[data-map-canvas]");
+      const tooltip = frame?.querySelector<HTMLElement>("[data-map-tooltip]");
+      const live = frame?.querySelector<HTMLElement>("[data-map-live]");
+      if (!container || !tooltip || !live) throw new Error("The map's elements are missing");
+      dataFailed = false;
       const [island, boundaries] = await Promise.all([
         import("../islands/world-map"),
-        loadJson<FeatureCollection>(mapData.boundaries),
-        loadMapFile(mapData.dataVersion, state.measurement),
+        data(loadJson<FeatureCollection>(mapData.boundaries)),
+        data(loadMeasurementFiles(mapData.dataVersion, state.measurement)),
       ]);
       const mounted = await island.mountWorldMap({
         container,
@@ -326,27 +516,55 @@ const defaultSpan = options.spans[options.defaultMeasurement];
         live,
       });
       await mounted.show(state);
-      // From here every change of state reaches the map; one made while it was loading is
-      // drawn now.
-      map = mounted;
-      frame.dataset["ready"] = "";
-      draw();
+      return mounted;
     };
     const hasWebGl = (): boolean => {
       const canvas = document.createElement("canvas");
       return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
     };
-    const failed = (error: unknown): void => {
-      console.error(error);
-      if (status) {
-        status.textContent = hasWebGl()
-          ? "The map could not be loaded; reloading the page may help. Every country is on the "
-          : "The map cannot be drawn in this browser, as it needs WebGL. Every country is on the ";
-        const link = document.createElement("a");
-        link.href = COUNTRIES_PATH;
-        link.textContent = "Countries page";
-        status.append(link, ".");
+    const explain = (text: string): void => {
+      if (!status) return;
+      const link = document.createElement("a");
+      link.href = COUNTRIES_PATH;
+      link.textContent = "Countries page";
+      status.replaceChildren(text, link, ".");
+    };
+    let startAgain: (() => void) | null = null;
+    const starting: LoadingView = {
+      loading() {
+        if (status) status.textContent = "Loading the map…";
+        if (retry) retry.hidden = true;
+      },
+      done() {},
+      failed(error, again) {
+        console.error(error);
+        explain("The map could not be loaded. Every country is also on the ");
+        // A browser keeps a module that failed to load, so only a reload can fetch the
+        // map's code again; the address holds the view.
+        startAgain = dataFailed
+          ? again
+          : () => {
+              writeUrl();
+              location.reload();
+            };
+        if (retry) retry.hidden = false;
+      },
+    };
+    retry?.addEventListener("click", () => startAgain?.());
+    const loadMap = (): void => {
+      if (!hasWebGl()) {
+        explain(
+          "The map cannot be drawn in this browser, as it needs WebGL. Every country is on the ",
+        );
+        return;
       }
+      void attempts(starting)(startMap, (mounted) => {
+        // From here every change of state reaches the map; one made while it was loading
+        // is drawn now.
+        map = mounted;
+        if (frame) frame.dataset["ready"] = "";
+        draw();
+      });
     };
     // After the first paint: the browser's paint timing where it has one, else two frames.
     const afterFirstPaint = (run: () => void): void => {
@@ -361,7 +579,7 @@ const defaultSpan = options.spans[options.defaultMeasurement];
         requestAnimationFrame(() => requestAnimationFrame(later));
       }
     };
-    afterFirstPaint(() => void loadMap().catch(failed));
+    afterFirstPaint(loadMap);
   }
 </script>
 
@@ -377,7 +595,7 @@ const defaultSpan = options.spans[options.defaultMeasurement];
 
   .controls {
     display: grid;
-    grid-template-columns: minmax(12rem, 2fr) minmax(12rem, 3fr) auto;
+    grid-template-columns: minmax(12rem, 3fr) minmax(14rem, 2fr);
     gap: 1rem 1.5rem;
     align-items: end;
     padding: 1.25rem 1.5rem;
@@ -390,7 +608,7 @@ const defaultSpan = options.spans[options.defaultMeasurement];
     }
   }
 
-  label > span,
+  .controls > label > span,
   .year > label,
   legend {
     display: block;
@@ -409,8 +627,7 @@ const defaultSpan = options.spans[options.defaultMeasurement];
     text-transform: none;
   }
 
-  select,
-  input[type="number"] {
+  select {
     font: inherit;
     color: var(--text);
     background: var(--bg);
@@ -420,8 +637,8 @@ const defaultSpan = options.spans[options.defaultMeasurement];
     width: 100%;
   }
 
-  input[type="number"] {
-    width: 5.5rem;
+  .range select {
+    width: 6rem;
   }
 
   input[type="range"] {
@@ -429,6 +646,7 @@ const defaultSpan = options.spans[options.defaultMeasurement];
     accent-color: var(--accent);
   }
 
+  .view,
   .range {
     border: 0;
     padding: 0;
@@ -439,8 +657,26 @@ const defaultSpan = options.spans[options.defaultMeasurement];
     gap: 0.5rem;
   }
 
+  .view {
+    gap: 0.35rem 1.25rem;
+    min-height: 2.5rem;
+  }
+
+  .view legend,
   .range legend {
     padding: 0;
+  }
+
+  .view label {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.95rem;
+  }
+
+  .view input {
+    accent-color: var(--accent);
+    margin: 0;
   }
 
   .player {
@@ -561,19 +797,104 @@ const defaultSpan = options.spans[options.defaultMeasurement];
     z-index: 2;
   }
 
+  /* Covers the map while another measurement loads or has failed to. */
   .map-error {
     position: absolute;
-    left: 0.75rem;
-    right: 0.75rem;
-    top: 0.75rem;
-    margin: 0;
-    padding: 0.5rem 0.75rem;
-    font-size: 0.875rem;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 0.75rem;
+    text-align: center;
+    padding: 2rem;
     color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--accent);
-    border-radius: 6px;
+    background: var(--surface-2);
     z-index: 3;
+  }
+
+  .map-error p {
+    margin: 0;
+  }
+
+  .map-error[hidden],
+  .retry[hidden] {
+    display: none;
+  }
+
+  .retry {
+    font: inherit;
+    font-weight: 600;
+    justify-self: center;
+    padding: 0.45rem 1.25rem;
+    color: var(--accent-text);
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  .legend {
+    padding: 0.9rem 1.5rem 0.75rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.875rem;
+  }
+
+  .legend-title {
+    margin: 0 0 0.4rem;
+    font-weight: 600;
+  }
+
+  .legend-keys {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem 2rem;
+  }
+
+  .scale {
+    flex: 1 1 14rem;
+    max-width: 28rem;
+  }
+
+  .bar,
+  .swatch {
+    border: 1px solid var(--border);
+    height: 0.9rem;
+  }
+
+  .bar {
+    background: linear-gradient(90deg, var(--low), var(--middle), var(--high));
+  }
+
+  .ticks {
+    display: flex;
+    justify-content: space-between;
+    margin: 0.2rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8rem;
+  }
+
+  .no-data {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    line-height: 0.9rem;
+  }
+
+  .swatch {
+    width: 1.6rem;
+    background: repeating-linear-gradient(
+      135deg,
+      var(--hatch-base) 0 3px,
+      var(--hatch-line) 3px 4.25px
+    );
+  }
+
+  .map-note ul {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
   }
 
   .map-note {
@@ -602,6 +923,10 @@ const defaultSpan = options.spans[options.defaultMeasurement];
         transparent 55%
       ),
       var(--surface-2);
+  }
+
+  .map-placeholder .retry {
+    margin: 0.75rem auto 0;
   }
 
   .state {

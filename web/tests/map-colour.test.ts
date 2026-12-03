@@ -1,57 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { MapFile } from "../src/lib/data/schema";
-import {
-  colourStops,
-  PALETTES,
-  paletteFor,
-  quantile,
-  roundUp,
-  scaleFor,
-} from "../src/lib/map/colour";
-
-function mapFile(
-  measurement: string,
-  anomalyUnit: string | null,
-  countries: Record<string, { anomaly: (number | null)[]; value: (number | null)[] }>,
-): MapFile {
-  return {
-    schema_version: 1,
-    data_version: "2026.12.02",
-    measurement,
-    unit: "°C",
-    anomaly_unit: anomalyUnit,
-    first_year: 2000,
-    last_year: 2000 + (Object.values(countries)[0]?.value.length ?? 1) - 1,
-    countries: Object.fromEntries(
-      Object.entries(countries).map(([code, arrays]) => [code, { source: "gsoy", ...arrays }]),
-    ),
-  };
-}
-
-describe("roundUp", () => {
-  it("rounds up to 1, 2, 2.5 or 5 times a power of ten", () => {
-    expect(roundUp(2.12)).toBe(2.5);
-    expect(roundUp(0.3)).toBe(0.5);
-    expect(roundUp(126.2)).toBe(200);
-    expect(roundUp(694)).toBe(1000);
-    expect(roundUp(20)).toBe(20);
-    expect(roundUp(0.2)).toBe(0.2);
-  });
-
-  it("gives 1 for nothing to span", () => {
-    expect(roundUp(0)).toBe(1);
-    expect(roundUp(Number.NaN)).toBe(1);
-  });
-});
-
-describe("quantile", () => {
-  it("takes the nearest rank", () => {
-    const sorted = Array.from({ length: 100 }, (_, i) => i + 1);
-    expect(quantile(sorted, 0.95)).toBe(95);
-    expect(quantile([3], 0.95)).toBe(3);
-    expect(quantile([], 0.5)).toBeNull();
-  });
-});
+import method from "../../pipeline/src/climate_diary/aggregate/method.json";
+import { colourStops, PALETTES, paletteFor, SCALE_DOMAINS, scaleFor } from "../src/lib/map/colour";
 
 describe("paletteFor", () => {
   it("follows what more of a measurement means", () => {
@@ -68,86 +17,140 @@ describe("paletteFor", () => {
   });
 });
 
+describe("SCALE_DOMAINS", () => {
+  it("has an entry for every measurement the pipeline maps, and for no other", () => {
+    expect(Object.keys(SCALE_DOMAINS).sort()).toEqual(Object.keys(method.measurements).sort());
+  });
+
+  it("has ordered ends, and keeps a share of the normal at or above 0", () => {
+    for (const [id, domain] of Object.entries(SCALE_DOMAINS)) {
+      expect(domain.spread, id).toBeGreaterThan(0);
+      expect(domain.value[0], id).toBeLessThan(domain.value[1]);
+      if ((method.measurements as Record<string, string>)[id] === "ratio")
+        expect(domain.spread, id).toBeLessThanOrEqual(100);
+    }
+  });
+});
+
 describe("scaleFor", () => {
-  it("centres anomalies on 0 and spans the rounded 95th percentile of their distance", () => {
-    const anomaly = Array.from({ length: 20 }, (_, i) => (i % 2 ? 1 : -1) * (i + 1) * 0.1);
-    anomaly[19] = 9; // one outlier does not stretch the scale
-    const file = mapFile("temperature.mean", "°C", {
-      AAA: { anomaly, value: anomaly.map(() => 10) },
-      BBB: { anomaly: anomaly.map(() => null), value: anomaly.map(() => null) },
-    });
-    expect(scaleFor(file)).toEqual({
+  it("centres anomalies on 0, each side reaching the same", () => {
+    expect(scaleFor("temperature.mean", "°C", "anomaly")).toEqual({
       field: "anomaly",
       palette: "warmer",
-      low: -2,
+      low: -3,
       centre: 0,
-      high: 2,
+      high: 3,
+    });
+    for (const id of Object.keys(SCALE_DOMAINS)) {
+      const scale = scaleFor(id, "days", "anomaly");
+      expect(scale.centre, id).toBe(0);
+      expect(scale.low, id).toBe(-scale.high);
+    }
+  });
+
+  it("centres a share of the normal on 100", () => {
+    expect(scaleFor("precipitation.total", "% of normal", "anomaly")).toEqual({
+      field: "anomaly",
+      palette: "wetter",
+      low: 50,
+      centre: 100,
+      high: 150,
     });
   });
 
-  it("centres a share of the normal on 100 and never goes below 0", () => {
-    const file = mapFile("precipitation.total", "% of normal", {
-      AAA: { anomaly: [10, 50, 190, 260], value: [1, 2, 3, 4] },
-    });
-    expect(scaleFor(file)).toEqual({
-      field: "anomaly",
-      palette: "wetter",
-      low: 0,
-      centre: 100,
-      high: 300,
+  it("colours values on the sequential scale", () => {
+    expect(scaleFor("temperature.mean", "°C", "value")).toEqual({
+      field: "value",
+      palette: "sequential",
+      low: -10,
+      centre: 10,
+      high: 30,
     });
   });
 
   it("colours values when the measurement has no anomalies", () => {
-    const value = Array.from({ length: 20 }, (_, i) => i + 1);
-    const file = mapFile("sea_ice.extent.lowest_month", null, {
-      AAA: { anomaly: value.map(() => null), value },
-    });
-    expect(scaleFor(file)).toEqual({
-      field: "value",
-      palette: "sequential",
-      low: 1,
-      centre: 10,
-      high: 19,
-    });
+    expect(scaleFor("temperature.mean", null, "anomaly").field).toBe("value");
   });
 
-  it("still has a range when the file holds no number", () => {
-    const file = mapFile("temperature.mean", "°C", {
-      AAA: { anomaly: [null], value: [null] },
-    });
-    const scale = scaleFor(file);
-    expect(scale.low).toBeLessThan(scale.centre);
-    expect(scale.centre).toBeLessThan(scale.high);
+  it("refuses a measurement without a scale", () => {
+    expect(() => scaleFor("fog.days", "days", "anomaly")).toThrow(/No colour scale/);
+    expect(() => scaleFor("constructor", "days", "anomaly")).toThrow(/No colour scale/);
   });
 });
 
 describe("colourStops", () => {
   it("gives three ascending stops in the palette of the theme", () => {
-    const scale = { field: "anomaly", palette: "warmer", low: -2, centre: 0, high: 2 } as const;
+    const scale = scaleFor("temperature.mean", "°C", "anomaly");
     expect(colourStops(scale, false)).toEqual([
-      [-2, PALETTES.warmer.light[0]],
+      [-3, PALETTES.warmer.light[0]],
       [0, PALETTES.warmer.light[1]],
-      [2, PALETTES.warmer.light[2]],
+      [3, PALETTES.warmer.light[2]],
     ]);
     expect(colourStops(scale, true).map(([, colour]) => colour)).toEqual(PALETTES.warmer.dark);
   });
+});
 
-  it("drops a low end that falls on the centre", () => {
-    const scale = {
-      field: "anomaly",
-      palette: "wetter",
-      low: 100,
-      centre: 100,
-      high: 200,
-    } as const;
-    expect(colourStops(scale, false).map(([n]) => n)).toEqual([100, 200]);
+// Colour-blind safety: the palettes as a person with each kind of dichromacy sees them
+// (Machado, Oliveira and Fernandes 2009, severity 1), compared in CIELAB.
+type Triple = [number, number, number];
+const SIGHT: Record<string, Triple[]> = {
+  full: [
+    [1, 0, 0],
+    [0, 1, 0],
+    [0, 0, 1],
+  ],
+  protanopia: [
+    [0.152286, 1.052583, -0.204868],
+    [0.114503, 0.786281, 0.099216],
+    [-0.003882, -0.048116, 1.051998],
+  ],
+  deuteranopia: [
+    [0.367322, 0.860646, -0.227968],
+    [0.280085, 0.672501, 0.047413],
+    [-0.01182, 0.04294, 0.968881],
+  ],
+  tritanopia: [
+    [1.255528, -0.076749, -0.178779],
+    [-0.078411, 0.930809, 0.147602],
+    [0.004733, 0.691367, 0.3039],
+  ],
+};
+
+function seen(hex: string, matrix: Triple[]): Triple {
+  const linear = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
+  const [r, g, b] = matrix.map((row) =>
+    Math.min(1, Math.max(0, row[0] * linear[0]! + row[1] * linear[1]! + row[2] * linear[2]!)),
+  ) as Triple;
+  const f = (t: number) => (t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 / 116) * t + 16 / 116);
+  const x = f((0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047);
+  const y = f(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  const z = f((0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883);
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+}
 
-  it("has a light and a dark colour for each stop of every palette", () => {
-    for (const palette of Object.values(PALETTES)) {
-      expect(palette.light).toHaveLength(3);
-      expect(palette.dark).toHaveLength(3);
+const distance = (a: Triple, b: Triple) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+describe("colour-blind safety", () => {
+  for (const [name, palette] of Object.entries(PALETTES)) {
+    for (const theme of ["light", "dark"] as const) {
+      for (const [sight, matrix] of Object.entries(SIGHT)) {
+        it(`keeps ${name} (${theme}) readable with ${sight} vision`, () => {
+          const [low, middle, high] = palette[theme].map((c) => seen(c, matrix)) as [
+            Triple,
+            Triple,
+            Triple,
+          ];
+          expect(distance(low, middle)).toBeGreaterThan(20);
+          expect(distance(middle, high)).toBeGreaterThan(20);
+          expect(distance(low, high)).toBeGreaterThan(20);
+          // A sequential ramp must also read as one order: its lightness only rises or falls.
+          if (name === "sequential")
+            expect((middle[0] - low[0]) * (high[0] - middle[0])).toBeGreaterThan(0);
+        });
+      }
     }
-  });
+  }
 });

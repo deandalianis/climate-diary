@@ -1,8 +1,8 @@
 // The map's view in the query string (docs/design/site-shell.md, "Map state in the URL"):
-// `m` (measurement), `year`, `from`/`to` (the time slider's range) and `country`. Pure functions,
+// `m` (measurement), `view`, `year`, `from`/`to` (the time slider's range) and `country`. Pure functions,
 // so the map item (CLIMATEDIARY-20) wires them to its controls and tests cover them here.
 import { codeFromSlug, countrySlug } from "./paths";
-import { clampYear, parseYear } from "./years";
+import { clampYear, parseYear, yearsFrom } from "./years";
 
 /** The years a measurement's map file covers, from its `first_year` and `last_year`. */
 export interface YearSpan {
@@ -22,6 +22,8 @@ export interface MapState {
   year: number;
   from: number;
   to: number;
+  /** Set when the map shows values; without it, the difference from the normal. */
+  view?: "value";
   /** The code of a country to point out (`GRC`), as a country page links to the map. */
   country?: string;
 }
@@ -58,7 +60,8 @@ export function readMapState(search: string | URLSearchParams, options: MapState
   if (from > to) [from, to] = [to, from];
   const year = clampYear(yearIn("year", to), from, to);
   const country = codeFromSlug(params.get("country") ?? "");
-  return { measurement, year, from, to, ...(country && { country }) };
+  const view = params.get("view") === "value" ? "value" : undefined;
+  return { measurement, year, from, to, ...(view && { view }), ...(country && { country }) };
 }
 
 /**
@@ -70,10 +73,26 @@ export function writeMapState(state: MapState, options: MapStateOptions): string
   const span = spanOf(state.measurement, options);
   const params = new URLSearchParams();
   if (state.measurement !== options.defaultMeasurement) params.set("m", state.measurement);
+  if (state.view) params.set("view", state.view);
   if (state.year !== state.to) params.set("year", String(state.year));
   if (state.from !== span.first) params.set("from", String(state.from));
   if (state.to !== span.last) params.set("to", String(state.to));
   if (state.country) params.set("country", countrySlug(state.country));
   const query = params.toString();
   return query ? `?${query}` : "";
+}
+
+/**
+ * The years the range's two lists offer: "from" none after the range's end and "to" none
+ * before its start, so a range cannot be set backwards (review F18).
+ */
+export function rangeChoices(
+  span: YearSpan,
+  from: number,
+  to: number,
+): { from: number[]; to: number[] } {
+  return {
+    from: yearsFrom(span.first, to - span.first + 1),
+    to: yearsFrom(from, span.last - from + 1),
+  };
 }

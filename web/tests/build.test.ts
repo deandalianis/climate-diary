@@ -100,6 +100,31 @@ describe("the built site", () => {
     expect(html("countries")).toContain('href="/country/grc/"');
   });
 
+  it("offers every measurement of the manifest on the map page, grouped", () => {
+    const page = html("");
+    for (const group of ["Temperature", "Precipitation", "Other"])
+      expect(page).toContain(`<optgroup label="${group}"`);
+    expect(page).toMatch(/<option value="temperature\.mean"[^>]*>\s*Mean temperature/);
+    expect(page).toMatch(/<option value="precipitation\.total"[^>]*>\s*Total precipitation/);
+    expect(page).toMatch(/<option value="co2\.concentration\.sample" disabled[^>]*>/);
+    expect(text("")).toContain("Atmospheric CO2 (sample): World");
+  });
+
+  it("has a legend with the unit and the no-data swatch, and a retry for a failed load", () => {
+    const page = text("");
+    expect(page).toContain("Difference from the 1991–2020 normal (°C)");
+    expect(page).toContain("No data");
+    expect(html("")).toMatch(/<button[^>]*data-map-retry[^>]*hidden/);
+    expect(html("")).toMatch(/<button[^>]*data-error-retry[^>]*hidden/);
+  });
+
+  it("writes the stations behind each map file", () => {
+    const [version] = readdirSync(join(out, "files"));
+    const file = join(out, "files", version!, "support", "temperature.mean.json");
+    const support = JSON.parse(readFileSync(file, "utf8")) as { countries: object };
+    expect(Object.keys(support.countries)).toContain("GRC");
+  });
+
   it("asks no third party for anything", () => {
     for (const path of ["countries", "country/grc"]) {
       const external = [...html(path).matchAll(/(?:src|<link[^>]+href)="(https?:[^"]*)"/g)];

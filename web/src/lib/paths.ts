@@ -23,6 +23,11 @@ export function mapFilePath(dataVersion: string, measurement: string): string {
   return `/files/${dataVersion}/map/${measurement}.json`;
 }
 
+/** The stations and grid boxes behind each value of a measurement's map file. */
+export function supportFilePath(dataVersion: string, measurement: string): string {
+  return `/files/${dataVersion}/support/${measurement}.json`;
+}
+
 /** The GitHub repository of the code (and, later, of the data releases). */
 export const REPOSITORY = "https://github.com/deandalianis/climate-diary";
 

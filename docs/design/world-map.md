@@ -58,18 +58,9 @@ sequenceDiagram
   and the borders. The source is GeoJSON with `promoteId: "iso3"`, so each country's
   value is a feature state: a new year sets 249 numbers and the GPU recolours, with no
   re-parse or new source.
-- **Colour.** By anomaly, the comparison with the 1991–2020 normal that the page talks
-  about, on a continuous diverging scale centred on the normal: 0, or 100 when the
-  anomaly unit is `% of normal`. The scale spans the 95th percentile of the distance
-  from the centre over all countries and years of the file, rounded up to a round
-  number, so it stays fixed while the slider moves and one outlier does not wash out
-  the rest. Values beyond it take the end colour. A measurement without anomalies
-  (`anomaly_unit` null) is coloured by value on a sequential scale. This range is a
-  display setting, not a climate number; the values themselves are only read.
-  Palettes, in `src/lib/map/colour.ts` and nowhere else: blue to red where more means
-  warmer (temperatures, hot days, cooling degree days), red to blue where more means
-  colder (frost days, heating degree days), brown to blue-green for precipitation. The
-  legend and the picker come with CLIMATEDIARY-21, which may replace these.
+- **Colour.** By the difference from the 1991–2020 normal or by value, on a fixed scale
+  per measurement ([map controls](map-controls.md), "Colour scales"); the palettes and
+  domains are in `src/lib/map/colour.ts`.
 - **No data.** A country without a shown value for the year in the array the map colours
   by (the anomaly, or the value without anomalies) is drawn with a grey diagonal hatch.
   Its stripes are in no scale, and its average tone sits between the sea's cool tint and
@@ -106,9 +97,9 @@ sequenceDiagram
   `history.replaceState` as in the site shell, 250 ms after the last change, as browsers
   refuse many address changes in a short time (Safari throws after 100); so a dragged
   slider writes it once it rests, and playing writes every year.
-- **Errors.** A measurement whose map file fails to load leaves the map on what it showed,
-  with a message over it until a later state draws. If the map cannot start, the
-  placeholder says why: no WebGL, or a failed load, with a link to the Countries page.
+- **Errors.** A failed load ends in a message with a Retry button; without WebGL the
+  placeholder says so, with a link to the Countries page ([map controls](map-controls.md),
+  "Loading and errors").
 - **Resizing** is MapLibre's own: it watches its container and redraws at the new size.
   Nothing is fetched or rebuilt. Until the visitor has moved the map, the world is fitted
   to the new size again.
@@ -129,8 +120,6 @@ the footer credits the manifest's sources. Natural Earth's terms do not require 
 
 ## For later items
 
-- **CLIMATEDIARY-21** (picker, legend, colour scale): `colour.ts` gives the scale's
-  centre, range and palette; a legend reads them from there.
 - **CLIMATEDIARY-28** (deploy, CSP): the map works under its CSP as deployed. The worker
   is a file of the site handed to MapLibre with `setWorkerUrl`, so `worker-src 'self'`
   covers it; MapLibre's stylesheet is a file too (`style-src 'self'`), its icons are

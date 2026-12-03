@@ -6,7 +6,7 @@
 :root {
   --chart-warmer: light-dark(#b2182b, #e0644f);
   --chart-colder: light-dark(#2166ac, #4393c3);
-  --chart-wetter: light-dark(#01665e, #35a89c);
+  --chart-wetter: light-dark(#01665e, #3db8aa);
   --chart-sequential: light-dark(#8c2d04, #ffb27a);
   --chart-era5: light-dark(#5e3c99, #b9a3e3);
   --chart-compare: light-dark(#5a6470, #9aa5b1);

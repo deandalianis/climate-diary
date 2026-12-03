@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   defaultState,
+  rangeChoices,
   readMapState,
   writeMapState,
   type MapStateOptions,
@@ -102,5 +103,35 @@ describe("the country of a map link", () => {
   it("is left out when the address names none or nonsense", () => {
     expect(readMapState("?country=GREECE", options)).not.toHaveProperty("country");
     expect(writeMapState(readMapState("", options), options)).toBe("");
+  });
+});
+
+describe("the view", () => {
+  it("is the difference from the normal unless the address asks for values", () => {
+    expect(readMapState("", options).view).toBeUndefined();
+    expect(readMapState("?view=nonsense", options).view).toBeUndefined();
+    expect(readMapState("?view=value", options).view).toBe("value");
+  });
+
+  it("is written only when it shows values", () => {
+    const state = readMapState("?view=value&year=1990", options);
+    expect(writeMapState(state, options)).toBe("?view=value&year=1990");
+  });
+});
+
+// Review F18: "from" could be set after "to".
+describe("rangeChoices", () => {
+  const span = { first: 1990, last: 2000 };
+
+  it("offers no start after the end and no end before the start", () => {
+    const choices = rangeChoices(span, 1993, 1997);
+    expect(choices.from).toEqual([1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997]);
+    expect(choices.to).toEqual([1993, 1994, 1995, 1996, 1997, 1998, 1999, 2000]);
+  });
+
+  it("keeps a range of one year possible, and no reversed one", () => {
+    const choices = rangeChoices(span, 1995, 1995);
+    expect(Math.max(...choices.from)).toBe(1995);
+    expect(Math.min(...choices.to)).toBe(1995);
   });
 });

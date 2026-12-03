@@ -43,6 +43,11 @@ after the first paint: MapLibre GL JS in a chunk of its own, the boundary file i
 is committed; `npm run boundaries` rewrites it from `../pipeline/data/out/boundaries.geojson`
 (or a path given after `--`) when the pipeline's boundaries change.
 
+The picker, the legend and the fixed colour scales are described in
+[../docs/design/map-controls.md](../docs/design/map-controls.md). A measurement the
+pipeline newly combines into country values needs its entry in `SCALE_DOMAINS`
+(`src/lib/map/colour.ts`); a test fails until it has one.
+
 ## Credits and method numbers
 
 The About page credits every source from `src/lib/credits.ts` (a test fails when the

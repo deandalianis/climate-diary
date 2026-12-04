@@ -499,7 +499,8 @@ describe("the site shell", () => {
     };
     const footer = /<footer[\s\S]*<\/footer>/.exec(html("about"))![0];
     expect(footer).toContain(`Credits: ${mapCredits(manifest.sources, true).join(" · ")}.`);
-    expect(footer).toContain('href="/data/"');
+    expect(footer).toContain('href="/data/#sources"');
+    expect(html("data")).toContain('id="sources"');
     for (const credit of new Set(manifest.sources.map((source) => source.credit))) {
       expect(html("data")).toContain(`>${credit}</dd>`);
     }

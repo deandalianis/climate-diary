@@ -317,9 +317,12 @@ visitor starts.
   settings. It is a `<details>` (works without JavaScript), closes on Escape (focus back
   to the button) and on a click elsewhere, and is closed when the page opens. The credits
   line names each source of the manifest by a short name (`mapCredits` in
-  `lib/credits.ts`): "NOAA NCEI", "ERA5 through the World Bank (contains modified
-  Copernicus Climate Change Service information <year>)", "NOAA GML", "NSIDC", "Made with
-  Natural Earth"; the full notices are a link away on the Data page. That meets each
+  `lib/credits.ts`): "NOAA NCEI", "Contains modified Copernicus Climate Change Service
+  information <year> (ERA5 through the World Bank)", "NOAA GML and Scripps", "NSIDC",
+  "Made with Natural Earth" (always: the boundaries ship with every build); the full
+  notices, the Copernicus disclaimer among them, are a link away on the Data page
+  (`/data/#sources`). The open menu scrolls on a short window rather than run under the
+  header, and stays open while the consent banner it opened is answered. That meets each
   licence (checked 2026-12-04, recorded on CLIMATEDIARY-102): ERA5 and the World Bank
   portal are CC BY 4.0, whose section 3(a)(2) allows the credit as a link to a page that
   carries it, and the Copernicus notice keeps its own words; NOAA and NSIDC data are

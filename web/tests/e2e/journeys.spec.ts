@@ -192,7 +192,6 @@ test.describe("an address with no page", () => {
 
 test("the credits and the small print open from the map's i, and close again", async ({ page }) => {
   await openMap(page);
-  const button = page.getByText("Credits and privacy");
   const sources = page.getByRole("link", { name: "Sources and licences" });
   await expect(sources).toBeHidden();
   await page.locator("[data-site-info] summary").focus();
@@ -202,8 +201,13 @@ test("the credits and the small print open from the map's i, and close again", a
   await expect(page.locator("[data-site-info]")).toContainText("Made up by a formula", {
     ignoreCase: true,
   });
+  await expect(page.locator("[data-site-info]")).toContainText("Made with Natural Earth");
   await page.keyboard.press("Escape");
   await expect(sources).toBeHidden();
   await expect(page.locator("[data-site-info] summary")).toBeFocused();
-  await expect(button).toBeAttached();
+  // A click or tap anywhere else closes it too.
+  await page.locator("[data-site-info] summary").click();
+  await expect(sources).toBeVisible();
+  await page.mouse.click(4, 200);
+  await expect(sources).toBeHidden();
 });

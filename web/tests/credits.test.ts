@@ -150,8 +150,8 @@ describe("the home map's credits line", () => {
   it("names each source once, keeping the Copernicus notice word for word", () => {
     expect(mapCredits(released, false)).toEqual([
       "NOAA NCEI",
-      "ERA5 through the World Bank (contains modified Copernicus Climate Change Service information 2026)",
-      "NOAA GML",
+      "Contains modified Copernicus Climate Change Service information 2026 (ERA5 through the World Bank)",
+      "NOAA GML and Scripps",
       "NSIDC",
       "Made with Natural Earth",
     ]);
@@ -166,10 +166,10 @@ describe("the home map's credits line", () => {
         ],
         false,
       ),
-    ).toEqual(["ERA5 from ECMWF", "A new source"]);
+    ).toEqual(["ERA5 from ECMWF", "A new source", "Made with Natural Earth"]);
   });
 
-  it("keeps the sample set's own words", () => {
+  it("keeps the sample set's own words, and credits the boundaries every set draws", () => {
     const sample = "Sample data made up by a formula; these are not climate records";
     expect(
       mapCredits(
@@ -179,6 +179,6 @@ describe("the home map's credits line", () => {
         ],
         true,
       ),
-    ).toEqual([sample]);
+    ).toEqual([sample, "Made with Natural Earth"]);
   });
 });

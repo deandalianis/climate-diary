@@ -4,6 +4,7 @@
 // Data page shows what the manifest of the set in use says. No climate values here.
 
 import published from "../../../pipeline/src/climate_diary/publish/sources.json";
+import { BOUNDARIES_CREDIT } from "./map/boundaries";
 
 export interface Link {
   label: string;
@@ -146,14 +147,13 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
  * Every licence lets the line point to the Data page for the full notices: ERA5 and the
  * World Bank portal are CC BY 4.0, whose section 3(a)(2) allows a link to them; NOAA
  * and NSIDC data are public domain with a credit asked; Natural Earth asks for none.
- * The Copernicus notice keeps its own words (docs/design/visual-design.md, "Credits").
+ * The Copernicus notice keeps its own words (docs/design/visual-design.md, "Home's i").
  */
 const SHORT_NAMES: readonly (readonly [id: string, name: string])[] = [
   ["gsoy", "NOAA NCEI"],
   ["ghcnm", "NOAA NCEI"],
   ["cckp_era5", "ERA5 through the World Bank"],
-  ["cckp_cmip6", "CMIP6 through the World Bank"],
-  ["noaa_gml", "NOAA GML"],
+  ["noaa_gml", "NOAA GML and Scripps"],
   ["nsidc_sea_ice", "NSIDC"],
   ["naturalearth", "Made with Natural Earth"],
 ];
@@ -164,9 +164,10 @@ const COPERNICUS_NOTICE = /Contains modified Copernicus Climate Change Service i
 const whole = (credit: string): string => credit.replace(/\.$/, "");
 
 /**
- * The home map's credits line: each source of the set by its short name, once. A source
- * the list does not know keeps its whole credit, and so does every source of the sample
- * set, whose credits say the numbers are made up.
+ * The short credits line of the home page's "i" and the footer: each source of the set
+ * by its short name, once. A source the list does not know keeps its whole credit, and so
+ * does every source of the sample set, whose credits say the numbers are made up. The
+ * boundary file ships with every build, so its credit closes the line whatever the set.
  */
 export function mapCredits(
   sources: readonly { id: string; credit: string }[],
@@ -184,9 +185,9 @@ export function mapCredits(
       if (source.id !== "cckp_era5") return short;
       // ERA5 is named with the licence's notice, or in full if the notice is missing.
       const notice = COPERNICUS_NOTICE.exec(source.credit)?.[0];
-      return notice ? `${short} (${notice.replace(/^C/, "c")})` : whole(source.credit);
+      return notice ? `${notice} (${short})` : whole(source.credit);
     });
-  return [...new Set(names)];
+  return [...new Set([...names, BOUNDARIES_CREDIT])];
 }
 
 /** Suppliers of station values inside GSOY and GHCN-Monthly whose terms ask for something. */

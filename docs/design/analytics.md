@@ -37,7 +37,9 @@ stateDiagram-v2
 - Nothing is requested from Google before Accept: the tag is not in the HTML, the script
   adds it after consent. No "cookieless pings" of Google's consent mode.
 - Accept and Reject are two buttons of the same size and style. The footer's "Cookie
-  settings" button shows the banner again.
+  settings" button shows the banner again; on the home page, which has no footer, it is
+  behind the map's "i" (CLIMATEDIARY-102), and the "i" stays open while the banner is
+  answered, so focus goes back to it.
 - The choice is kept in `localStorage` as `climate-diary.analytics-consent`
   (`granted` or `denied`). With storage off, it holds for the page.
 - A build without the ID may still write the banner's script to `dist/_astro/`; no page

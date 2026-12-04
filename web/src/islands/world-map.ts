@@ -19,7 +19,6 @@ import type { Feature, FeatureCollection, Position } from "geojson";
 import type { MapState, Projection } from "../lib/map-state";
 import { HATCH_TILE, MAP_COLOURS, scaleFor, type ColourScale } from "../lib/map/colour";
 import { describeValue, formatAnomaly, type MeasurementInfo } from "../lib/map/describe";
-import { BOUNDARIES_CREDIT } from "../lib/map/boundaries";
 import { loadMeasurementFiles, type MeasurementFiles } from "../lib/map/files";
 import { countryState, fillColour, REANALYSIS_OPACITY, VALUE_OPACITY } from "../lib/map/paint";
 import { tooltipPosition, tooltipSide, type Side } from "../lib/map/tooltip";
@@ -246,7 +245,6 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
           type: "geojson",
           data: options.boundaries,
           promoteId: "iso3",
-          attribution: BOUNDARIES_CREDIT,
         },
         [GRATICULE]: { type: "geojson", data: graticule() },
       },

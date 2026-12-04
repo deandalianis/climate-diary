@@ -1,6 +1,6 @@
 // The measurement picker's contents (docs/design/map-controls.md, "Picker"): every
-// measurement the manifest publishes, in the groups of the country charts, and where to
-// find the ones the map cannot show.
+// measurement the manifest publishes, in the groups of the country charts, with the ones
+// the map cannot show marked.
 import { CHART_GROUPS, compareMeasurements, groupOf } from "../charts/groups";
 
 export interface PickerOption {

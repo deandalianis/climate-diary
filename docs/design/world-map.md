@@ -180,12 +180,12 @@ sequenceDiagram
 
 There is no basemap, so no tile credit. The boundary file's credit, "Made with Natural
 Earth", is a constant beside its URL (`src/lib/map/boundaries.ts`), since the file ships
-with every build whatever the data set. Natural Earth's terms do not require it. The home
-page has no footer (CLIMATEDIARY-89): the map's attribution control, folded behind its
-"i" at the bottom right (above the legend), holds the boundary credit, each source's
-credit line as the manifest words it, and a link to the Data page. The panel's last line
-gives the data version with its release, the Data and Privacy pages and Cookie settings,
-which the footer gives the other pages.
+with every build whatever the data set; it closes the short credits line whatever the
+set. Natural Earth's terms do not require it. The home page has no footer
+(CLIMATEDIARY-89), and since CLIMATEDIARY-102 MapLibre's attribution control is off: one
+"i" above the legend opens the short credits line, the data version with its release,
+Sources and licences (the Data page's "Sources", with every credit in full), Privacy and
+Cookie settings ([visual design](visual-design.md), "Home's i").
 
 ## For later items
 

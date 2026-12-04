@@ -209,7 +209,7 @@ const credits = mapCredits(data.manifest.sources, sample);
           )}
         </li>
         <li>
-          <a href={DATA_PATH}>Sources and licences</a>
+          <a href={`${DATA_PATH}#sources`}>Sources and licences</a>
         </li>
         <li>
           <a href={PRIVACY_PATH}>Privacy</a>
@@ -360,16 +360,22 @@ const credits = mapCredits(data.manifest.sources, sample);
 </Base>
 
 <script>
-  // The "i" menu closes as menus do: on Escape, giving focus back to its button, and on a
-  // click or tap anywhere else.
+  // The "i" menu closes as menus do: on Escape and on a click or tap anywhere else, but
+  // not from the consent banner its Cookie settings opened, which gives focus back to that
+  // button. Focus inside the menu moves to its button as it closes.
   for (const menu of document.querySelectorAll<HTMLDetailsElement>("[data-site-info]")) {
-    menu.addEventListener("keydown", (event) => {
-      if (event.key !== "Escape" || !menu.open) return;
+    const close = () => {
+      const inside = menu.contains(document.activeElement);
       menu.open = false;
-      menu.querySelector("summary")?.focus();
+      if (inside) menu.querySelector("summary")?.focus();
+    };
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && menu.open) close();
     });
     document.addEventListener("click", (event) => {
-      if (menu.open && !menu.contains(event.target as Node)) menu.open = false;
+      const target = event.target as Element;
+      if (menu.open && !menu.contains(target) && !target.closest("[data-analytics-consent]"))
+        close();
     });
   }
 </script>
@@ -1078,7 +1084,8 @@ const credits = mapCredits(data.manifest.sources, sample);
     z-index: 2;
     right: var(--edge);
     /* Above the legend's thin bar and the closed sheet; the desktop moves it below. */
-    bottom: calc(6.75rem + 4.5rem);
+    --info-bottom: calc(6.75rem + 4.5rem);
+    bottom: var(--info-bottom);
   }
 
   .site-info summary {
@@ -1124,6 +1131,9 @@ const credits = mapCredits(data.manifest.sources, sample);
     display: grid;
     gap: var(--step-2);
     width: min(22rem, calc(100vw - 2 * var(--edge)));
+    /* On a short window it scrolls rather than run under the header. */
+    max-height: calc(100dvh - var(--info-bottom) - var(--header) - 2.5rem - var(--step-2));
+    overflow-y: auto;
     padding: var(--step-3) var(--step-4);
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
@@ -1393,7 +1403,8 @@ const credits = mapCredits(data.manifest.sources, sample);
      rules would otherwise outrank its fallback. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .legend,
-    .zoom button {
+    .zoom button,
+    .site-info summary {
       background: var(--surface);
     }
 
@@ -1404,7 +1415,8 @@ const credits = mapCredits(data.manifest.sources, sample);
 
   @media (prefers-reduced-transparency: reduce) {
     .legend,
-    .zoom button {
+    .zoom button,
+    .site-info summary {
       background: var(--surface);
     }
 
@@ -2002,7 +2014,7 @@ const credits = mapCredits(data.manifest.sources, sample);
      right, and the timeline along the bottom edge. */
   @media (min-width: 64rem) {
     .site-info {
-      bottom: calc(var(--edge) + 5.75rem + 12.5rem);
+      --info-bottom: calc(var(--edge) + 5.75rem + 12.5rem);
     }
 
     .controls {

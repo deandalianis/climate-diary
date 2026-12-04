@@ -42,7 +42,9 @@ temperature from ERA5, on ERA5's 0.25° grid:
   4.0 deed; we follow the catalogue, as [the datasets research](../research/datasets.md)
   did. The data are Copernicus data, which are
   [CC BY 4.0 since 2 July 2025](https://forum.ecmwf.int/t/cc-by-licence-to-replace-licence-to-use-copernicus-products-on-02-july-2025/13464).
-- **Credit** (in the run report, NOTICE.md, and wherever the site shows the series):
+- **Credit** (in the run report, NOTICE.md, the Data page and beside the series on
+  country pages; the home page's "i" and the footer give the notice word for word and
+  link this full credit, as CC BY 4.0 section 3(a)(2) allows, CLIMATEDIARY-102):
   "Contains modified Copernicus Climate Change Service information [year]", the
   Copernicus disclaimer, "ERA5 from ECMWF, Copernicus Climate Data Store
   (https://cds.climate.copernicus.eu), accessed through the World Bank Climate Change

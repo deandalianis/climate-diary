@@ -18,6 +18,7 @@ from climate_diary.publish.run import MANIFEST
 
 SITE_ZIP = "site-data.zip"
 RESTRICTED_ZIP = "site-data-restricted.zip"  # the JSON files that hold restricted values
+TERMS_FILE = "LICENCES.md"  # the terms of the restricted zip's own files, from the manifest
 NOTES_FILE = "release-notes.md"
 TAG_PREFIX = "data-"
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)  # the earliest a zip entry can hold; fixed so zips repeat
@@ -75,7 +76,8 @@ def zip_of(entry: dict) -> str:
 
 def site_zips(folder: Path, manifest: dict, work: Path) -> list[Path]:
     """`site-data.zip` with the manifest and every JSON file that holds no restricted value,
-    and `site-data-restricted.zip` with those that do, when there are any."""
+    and `site-data-restricted.zip` with those that do plus `LICENCES.md`, the terms of its
+    own files written from the manifest, when there are any."""
     json_files = [e for e in manifest["files"] if e["path"].endswith(".json")]
     zips = [
         site_zip(
@@ -84,21 +86,32 @@ def site_zips(folder: Path, manifest: dict, work: Path) -> list[Path]:
             work / SITE_ZIP,
         )
     ]
-    held = [e["path"] for e in json_files if e["restricted"]]
+    held = [e for e in json_files if e["restricted"]]
     if held:
-        zips.append(site_zip(folder, held, work / RESTRICTED_ZIP))
+        zips.append(
+            site_zip(
+                folder,
+                [e["path"] for e in held],
+                work / RESTRICTED_ZIP,
+                {TERMS_FILE: terms(manifest, held)},
+            )
+        )
     return zips
 
 
-def site_zip(folder: Path, paths: list[str], target: Path) -> Path:
-    """Files of the set in one zip, entries sorted, fixed timestamps."""
-    paths = sorted(paths)
+def site_zip(
+    folder: Path, paths: list[str], target: Path, text: dict[str, str] | None = None
+) -> Path:
+    """Files of the set, and `text` written straight into the zip, in one zip: entries
+    sorted, fixed timestamps. Nothing is added to the set folder itself."""
+    entries = {path: (folder / PurePosixPath(path)).read_bytes() for path in paths}
+    entries.update({path: body.encode("utf-8") for path, body in (text or {}).items()})
     with zipfile.ZipFile(target, "w") as archive:
-        for path in paths:
+        for path in sorted(entries):
             entry = zipfile.ZipInfo(path, date_time=ZIP_TIME)
             entry.compress_type = zipfile.ZIP_DEFLATED
             entry.external_attr = 0o644 << 16
-            archive.writestr(entry, (folder / PurePosixPath(path)).read_bytes(), compresslevel=9)
+            archive.writestr(entry, entries[path], compresslevel=9)
     return target
 
 
@@ -157,6 +170,44 @@ RESTRICTED_NOTE = (
 )
 
 
+def _licence_line(licence: dict) -> str:
+    """One licence as a list item: its name, where it is and what it asks."""
+    return f"- {licence['name']} ({licence['url']}): {licence['conditions']}"
+
+
+def _source_lines(source: dict) -> list[str]:
+    """One source as a list item, with its suppliers' terms under it."""
+    date = f", files of {source['date']}" if source.get("date") else ""
+    if source.get("fetched"):
+        date += f", fetched {source['fetched']}"
+    cite = f" Cite: {source['citation']}" if source.get("citation") else ""
+    line = f"- {source['name']}{date}. {source['credit']}. Licence: {source['licence']}.{cite}"
+    return [line, *_suppliers(source)]
+
+
+def terms(manifest: dict, entries: Sequence[dict]) -> str:
+    """`LICENCES.md` of the restricted zip: the licences its JSON files list, and the terms
+    of the sources and suppliers whose restricted values they hold."""
+    licence_of = {licence["id"]: licence for licence in manifest["licences"]}
+    listed = sorted({i for entry in entries for i in entry["licences"]})
+    held = {source for entry in entries for source in entry["restricted"]}
+    lines = [
+        f"# Licences of {RESTRICTED_ZIP}",
+        "",
+        f"Climate Diary data version {manifest['data_version']}. The JSON files in this zip "
+        "hold values that may not be used commercially; every licence below applies to them.",
+        "",
+        RESTRICTED_NOTE,
+        "",
+        *(_licence_line(licence_of[i]) for i in listed),
+        "",
+    ]
+    for source in manifest["sources"]:
+        if source["id"] in held:
+            lines += _source_lines(source)
+    return "\n".join(lines) + "\n"
+
+
 def _code(flag: str) -> str:
     """A flag as Markdown code; the backtick, itself a flag, needs a double fence."""
     return "`` ` ``" if flag == "`" else f"`{flag}`"
@@ -182,14 +233,7 @@ def notes(manifest: dict) -> str:
         "Sources:",
     ]
     for source in manifest["sources"]:
-        date = f", files of {source['date']}" if source.get("date") else ""
-        if source.get("fetched"):
-            date += f", fetched {source['fetched']}"
-        cite = f" Cite: {source['citation']}" if source.get("citation") else ""
-        lines.append(
-            f"- {source['name']}{date}. {source['credit']}. Licence: {source['licence']}.{cite}"
-        )
-        lines += _suppliers(source)
+        lines += _source_lines(source)
     lines += [
         "",
         "Licences. The code is MIT; the data is not: each file keeps the terms of its "
@@ -202,7 +246,7 @@ def notes(manifest: dict) -> str:
         "The licences:",
     ]
     for licence in manifest["licences"]:
-        lines.append(f"- {licence['name']} ({licence['url']}): {licence['conditions']}")
+        lines.append(_licence_line(licence))
     commit = manifest["pipeline"].get("commit")
     lines += [
         "",

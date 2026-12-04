@@ -205,7 +205,8 @@ CLIMATEDIARY-52). The code is `publish/restricted.py`.
   describes is restricted, list the sources in `restricted`. `measurements.json` holds
   no values and is never restricted. The site can tell these files apart by `restricted`
   or by their licences; it shows them as before. The release packs them apart: the
-  restricted JSON files in `site-data-restricted.zip`, the others in `site-data.zip`.
+  restricted JSON files in `site-data-restricted.zip`, with `LICENCES.md` giving their
+  terms ("The release"), the others in `site-data.zip`.
 - **Licences.** `sources.json` gives each station source `licences`, which every file of
   it carries, and `restricted_licences` (`ecad`, `ncei-synoptic`; `ghcnm` also
   `ecad-monthly`, `hadisd`, `histalp`, `sacad`), which only files that
@@ -533,8 +534,10 @@ releases). It:
    those this pipeline states now (`publish/sources.json` and `publish/licences.json`), or
    whose file licences do not follow from the files' sources;
 2. packs the JSON files into two zips: `site-data.zip` (the manifest and every file that
-   holds no restricted value) and `site-data-restricted.zip` (the others), entries
-   sorted, fixed timestamps, so the same set gives the same zips;
+   holds no restricted value) and `site-data-restricted.zip` (the others, and `LICENCES.md`
+   with the names, links and conditions of the licences of its files and the terms of the
+   sources and suppliers whose restricted values it holds, written from the manifest),
+   entries sorted, fixed timestamps, so the same set gives the same zips;
 3. looks for the tag: if a release exists whose manifest has the same files, licences and
    sources, it says so and stops (nothing to do); if one exists with other data, it fails and asks for a new
    `--version`; any other `gh` error stops it, so a failed lookup is never taken for a

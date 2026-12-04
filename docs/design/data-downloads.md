@@ -21,7 +21,7 @@ flowchart LR
 | Download | Made by | Holds |
 |---|---|---|
 | `manifest.json` | publish | The version, sources, licences and every file with its checksum |
-| `site-data.zip`, `site-data-restricted.zip` | release | The JSON files the site reads, restricted ones apart |
+| `site-data.zip`, `site-data-restricted.zip` | release | The JSON files the site reads, restricted ones apart; the restricted zip also holds `LICENCES.md`, their terms |
 | `<table>.parquet` and `<table>-restricted.parquet` | publish | The tables of [published outputs](published-outputs.md#parquet-tables) |
 | `<table>.csv` and `<table>-restricted.csv` | publish | CSV versions of the country series, decadal, trend and smoothed-line tables (below) |
 | `country/<code>.csv` | site build | One country's series as its page shows them (below) |

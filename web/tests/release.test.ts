@@ -7,6 +7,7 @@ import {
   MANIFEST,
   RESTRICTED_ZIP,
   SITE_ZIP,
+  TERMS_FILE,
   compareVersions,
   isComplete,
   newestVersion,
@@ -110,6 +111,22 @@ describe("the data release", () => {
     const { download, asked } = release({ restricted: [] });
     await readRelease(version, download);
     expect(asked).toEqual([MANIFEST, SITE_ZIP]);
+  });
+
+  it("reads the restricted zip's terms file without putting it in the set", async () => {
+    const terms = Buffer.from("# Licences\n", "utf8");
+    const set = await readRelease(
+      version,
+      release({ zips: (z) => (z[RESTRICTED_ZIP]![TERMS_FILE] = terms) }).download,
+    );
+    expect(set.has(TERMS_FILE)).toBe(false);
+    expect(set.has(HELD)).toBe(true);
+    await expect(
+      readRelease(
+        version,
+        release({ zips: (z) => (z[RESTRICTED_ZIP]!["notes.txt"] = terms) }).download,
+      ),
+    ).rejects.toThrow("unexpected file");
   });
 
   it("is refused when its manifest lists a path outside the set", async () => {

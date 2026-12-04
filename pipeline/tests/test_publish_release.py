@@ -11,7 +11,14 @@ from publish_fixtures import write_stage_outputs
 
 from climate_diary.__main__ import main
 from climate_diary.publish.inputs import PublishError
-from climate_diary.publish.release import RESTRICTED_ZIP, SITE_ZIP, notes, release
+from climate_diary.publish.release import (
+    RESTRICTED_NOTE,
+    RESTRICTED_ZIP,
+    SITE_ZIP,
+    TERMS_FILE,
+    notes,
+    release,
+)
 from climate_diary.publish.run import run
 
 VERSION = "2026.11.28"
@@ -291,8 +298,39 @@ def test_site_zip_holds_every_json_file_and_repeats_byte_for_byte(
         assert "series/NON.json" in names
     with zipfile.ZipFile(tmp_path / "a" / RESTRICTED_ZIP) as archive:
         names = archive.namelist()
-        assert set(names) == restricted and "series/BIG.json" in names
+        assert set(names) == restricted | {TERMS_FILE} and "series/BIG.json" in names
         assert archive.read("countries.json") == (published / "countries.json").read_bytes()
+
+
+def test_the_restricted_zip_carries_its_own_terms(published: Path, tmp_path: Path) -> None:
+    release(published, runner=FakeGh(), work_dir=tmp_path)
+    manifest = json.loads((published / "manifest.json").read_text("utf-8"))
+    files = manifest["files"]
+    held = [e for e in files if e["restricted"] and e["path"].endswith(".json")]
+    free = [e for e in files if not e["restricted"] and e["path"].endswith(".json")]
+    with zipfile.ZipFile(tmp_path / RESTRICTED_ZIP) as archive:
+        text = archive.read(TERMS_FILE).decode("utf-8")
+    with zipfile.ZipFile(tmp_path / SITE_ZIP) as archive:
+        assert TERMS_FILE not in archive.namelist()
+    assert f"Climate Diary data version {manifest['data_version']}" in text
+    assert RESTRICTED_NOTE in text
+    licence_of = {licence["id"]: licence for licence in manifest["licences"]}
+    listed = {i for entry in held for i in entry["licences"]}
+    for licence_id in sorted(listed):
+        licence = licence_of[licence_id]
+        assert f"- {licence['name']} ({licence['url']}): {licence['conditions']}" in text, (
+            licence_id
+        )
+    for licence_id in sorted({i for e in free for i in e["licences"]} - listed):
+        assert licence_of[licence_id]["url"] not in text, licence_id
+    for source in manifest["sources"]:
+        if any(source["id"] in entry["restricted"] for entry in held):
+            assert f"- {source['name']}" in text, source["id"]
+            if source["citation"]:
+                assert source["citation"] in text, source["id"]
+            for supplier in source["suppliers"]:
+                assert f"  - {supplier['name']} (" in text, supplier["name"]
+                assert supplier["terms"] in text, supplier["name"]
 
 
 def test_dry_run_creates_nothing(published: Path, tmp_path: Path) -> None:

@@ -17,6 +17,8 @@ const VERSION = /^\d{4}\.\d{2}\.\d{2}(\.\d+)?$/;
 export const SITE_ZIP = "site-data.zip";
 /** The JSON files that hold restricted values (docs/design/published-outputs.md). */
 export const RESTRICTED_ZIP = "site-data-restricted.zip";
+/** The terms of the restricted zip's own files, which the site does not read. */
+export const TERMS_FILE = "LICENCES.md";
 export const MANIFEST = "manifest.json";
 
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -97,7 +99,8 @@ export async function isComplete(dir, version) {
  * The set of a release, keyed by path: the manifest and the JSON files of the two zips.
  * `download` returns the bytes of a release asset by name. Each zip must hold exactly the
  * JSON files the manifest puts in it (restricted ones apart from the others), with their
- * size and SHA-256.
+ * size and SHA-256. The restricted zip also holds `LICENCES.md`, its own terms: it is
+ * accepted but stays out of the set, and an older release without it is read as well.
  */
 export async function readRelease(version, download) {
   const manifestBytes = await download(MANIFEST);
@@ -109,16 +112,17 @@ export async function readRelease(version, download) {
   const outside = json.find((file) => !isInside(file.path));
   if (outside) throw new Error(`The manifest lists a path outside the set: ${outside.path}`);
   const zips = [
-    [SITE_ZIP, json.filter((file) => file.restricted.length === 0), [MANIFEST]],
-    [RESTRICTED_ZIP, json.filter((file) => file.restricted.length > 0), []],
+    [SITE_ZIP, json.filter((file) => file.restricted.length === 0), [MANIFEST], []],
+    [RESTRICTED_ZIP, json.filter((file) => file.restricted.length > 0), [], [TERMS_FILE]],
   ];
   const set = new Map([[MANIFEST, manifestBytes]]);
-  for (const [name, files, others] of zips) {
+  for (const [name, files, others, allowed] of zips) {
     // The release has no restricted zip when no file is restricted.
     if (files.length === 0 && others.length === 0) continue;
     const entries = unzipSync(await download(name));
-    // Only the files the manifest puts in this zip, so nothing else is ever written.
-    const expected = new Set([...others, ...files.map((file) => file.path)]);
+    // Only the files the manifest puts in this zip, and the terms file it may carry, so
+    // nothing else is ever written.
+    const expected = new Set([...others, ...allowed, ...files.map((file) => file.path)]);
     const unexpected = Object.keys(entries).find((path) => !expected.has(path));
     if (unexpected !== undefined)
       throw new Error(`${name} holds an unexpected file: ${unexpected}`);

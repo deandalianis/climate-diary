@@ -159,6 +159,9 @@ CLIMATEDIARY-52). The code is `publish/restricted.py`.
 
 - **Which values.** `publish/suppliers.json` lists the suppliers of each station source
   by source flag, with their licences and terms in words (the manifest's `suppliers`).
+  Publishing stops, naming the flag, when a quality table holds a source flag that no
+  supplier of its source lists (a blank flag is allowed), so a flag NCEI adds later is
+  never published as free for commercial use.
   A supplier marked `restricted` makes a value restricted `everywhere` (ECA&D, flag `E`;
   in GHCN-Monthly also `k`, `]`, `h` and `:`) or at stations `outside_us` (synoptic
   summaries: GSOY `S` and `2`, GHCN-Monthly `S`).

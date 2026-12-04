@@ -21,6 +21,7 @@ from climate_diary.quality.rules import USED
 US_STATION_PREFIX = "US"  # GHCN station IDs start with the FIPS code; US is the 50 states
 MONTHS = 12
 GHCNM_FLAG_WIDTH = 3  # measurement, quality and source flag of each month in `attributes`
+BLANK_FLAGS = ["", " "]  # a value without a source flag, which no supplier needs to list
 SERIES_KEY = ["source", "country", "measurement"]
 EMPTY_KEYS = pl.Schema({"source": pl.String, "country": pl.String, "measurement": pl.String})
 
@@ -53,9 +54,9 @@ def _source_flags(source: str) -> list[pl.Expr]:
     raise PublishError(f"no rule says which {source} values carry supplier terms")
 
 
-def is_flagged(source: str, columns: Iterable[str]) -> pl.Expr:
-    """True on a row of a station source's quality table whose source flag (any month's, in
-    GHCN-Monthly) is that of a supplier whose terms forbid commercial use. Never null."""
+def _checked_columns(source: str, columns: Iterable[str]) -> None:
+    """Whether suppliers.json knows this source and the table has the columns its flags
+    live in."""
     if source not in suppliers():
         raise PublishError(f"suppliers.json does not name the suppliers of {source}")
     columns = set(columns)
@@ -65,6 +66,12 @@ def is_flagged(source: str, columns: Iterable[str]) -> pl.Expr:
             f"the {source} quality table lacks {', '.join(sorted(needed - columns))}, "
             "needed to keep restricted values apart"
         )
+
+
+def is_flagged(source: str, columns: Iterable[str]) -> pl.Expr:
+    """True on a row of a station source's quality table whose source flag (any month's, in
+    GHCN-Monthly) is that of a supplier whose terms forbid commercial use. Never null."""
+    _checked_columns(source, columns)
     flags = _source_flags(source)
     everywhere, outside_us = _flags(source, "everywhere"), _flags(source, "outside_us")
     abroad = ~pl.col("station").str.starts_with(US_STATION_PREFIX)
@@ -82,6 +89,39 @@ def is_restricted(source: str, columns: Iterable[str]) -> pl.Expr:
     (is_flagged). A flag names only the supplier of most of the days or months behind a
     value, so the others of the same station may hold some of that supplier's too."""
     return is_flagged(source, columns).any().over("station", "measurement")
+
+
+def unlisted_flags(source: str, table: pl.LazyFrame | pl.DataFrame) -> list[str]:
+    """The source flags of a quality table that no supplier of `source` lists in
+    suppliers.json, sorted and without repeats; a blank flag (null, empty or a space) is
+    allowed. suppliers.json should name every flag NCEI gives, so a flag missing from it
+    would otherwise publish its values as free for commercial use."""
+    _checked_columns(source, table.collect_schema().names())
+    listed = sorted({flag for supplier in suppliers()[source] for flag in supplier["flags"]})
+    table = table.lazy()
+    # The distinct flags of each month first, so a large table is never stacked twelve times
+    found = pl.concat([table.select(flag.alias("flag")).unique() for flag in _source_flags(source)])
+    return (
+        found.select(pl.col("flag").fill_null(""))
+        .filter(~pl.col("flag").is_in(BLANK_FLAGS) & ~pl.col("flag").is_in(listed))
+        .unique()
+        .sort("flag")
+        .collect()["flag"]
+        .to_list()
+    )
+
+
+def check_source_flags(inputs: Inputs) -> None:
+    """Stop when a quality table holds a source flag that no supplier of its source lists."""
+    for source, paths in inputs.stations.items():
+        flags = unlisted_flags(source, pl.scan_parquet(paths["quality"]))
+        if flags:
+            word = "flags" if len(flags) > 1 else "flag"
+            named = ", ".join(f"'{flag}'" for flag in flags)
+            raise PublishError(
+                f"the {source} quality table holds the source {word} {named}, which no "
+                f"supplier of {source} lists in publish/suppliers.json"
+            )
 
 
 def station_years(inputs: Inputs) -> pl.LazyFrame:

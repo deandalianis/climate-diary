@@ -15,8 +15,15 @@ from publish_fixtures import write_era5_stages, write_stage_outputs
 from climate_diary.__main__ import main
 from climate_diary.publish import comparison, licences, site
 from climate_diary.publish import run as publish_run
-from climate_diary.publish.inputs import PublishError
-from climate_diary.publish.restricted import Keys, is_flagged, is_restricted, listed_suppliers
+from climate_diary.publish.inputs import Inputs, PublishError
+from climate_diary.publish.restricted import (
+    Keys,
+    check_source_flags,
+    is_flagged,
+    is_restricted,
+    listed_suppliers,
+    unlisted_flags,
+)
 from climate_diary.publish.run import MAP_LIMIT_GZIP_BYTES, run
 from climate_diary.publish.tables import round_by_unit
 from climate_diary.trends.run import run as trends_run
@@ -334,6 +341,33 @@ def test_a_missing_input_names_the_command_to_run(tmp_path: Path) -> None:
     (stages / "gsoy-country-yearly-report.json").unlink()
     with pytest.raises(PublishError, match="climate-diary aggregate"):
         run(stages, tmp_path / "publish")
+
+
+def test_a_source_flag_no_supplier_lists_stops_the_run(tmp_path: Path) -> None:
+    stages = write_stage_outputs(tmp_path / "out")
+    quality = stages / "gsoy-quality.parquet"
+    table = pl.read_parquet(quality)
+    table.with_columns(
+        pl.when(pl.col("station") == "S1")
+        .then(pl.lit("Y"))  # no GSOY supplier carries this flag
+        .otherwise(pl.col("source_flag"))
+        .alias("source_flag")
+    ).write_parquet(quality)
+    digest = hashlib.sha256(quality.read_bytes()).hexdigest()
+    for name, keys in (
+        ("gsoy-quality-report.json", ("outputs", "gsoy-quality.parquet")),
+        ("gsoy-country-yearly-report.json", ("inputs", "files", "gsoy-quality.parquet")),
+    ):
+        report = json.loads((stages / name).read_text("utf-8"))
+        found = report
+        for key in keys[:-1]:
+            found = found[key]
+        found[keys[-1]] = digest
+        (stages / name).write_text(json.dumps(report), encoding="utf-8")
+    with pytest.raises(PublishError) as error:
+        run(stages, tmp_path / "publish")
+    assert "'Y'" in str(error.value)
+    assert "gsoy" in str(error.value)
 
 
 def test_an_unknown_unit_fails_instead_of_guessing() -> None:
@@ -810,6 +844,35 @@ def test_which_values_are_restricted(
     table = pl.DataFrame(row, schema=dict.fromkeys(row, pl.String))
     marked = table.select(is_flagged(source, table.columns))
     assert marked.to_series().to_list() == [restricted]
+
+
+def test_a_gsoy_flag_no_supplier_lists_is_found() -> None:
+    flags = ["0", "E", None, "", " "]
+    row = {"station": ["S1"] * len(flags), "source_flag": flags}
+    table = pl.DataFrame(row, schema=dict.fromkeys(row, pl.String))
+    assert unlisted_flags("gsoy", table) == []
+    flags += ["Y", "k"]  # `k` is a GHCN-Monthly flag, not a GSOY one
+    row["station"] = ["S1"] * len(flags)
+    table = pl.DataFrame(row, schema=dict.fromkeys(row, pl.String))
+    assert unlisted_flags("gsoy", table) == ["Y", "k"]
+
+
+@pytest.mark.parametrize(
+    ("flags", "unlisted"),
+    [(["W"] * 12, []), ([" "] * 12, []), (["W"] * 11 + ["%"], ["%"])],
+)
+def test_a_ghcnm_flag_no_supplier_lists_is_found(flags: list[str], unlisted: list[str]) -> None:
+    row = {"station": ["JA000047662"], "attributes": ["".join(f"  {f}" for f in flags)]}
+    table = pl.DataFrame(row, schema=dict.fromkeys(row, pl.String))
+    assert unlisted_flags("ghcnm", table) == unlisted
+
+
+def test_check_source_flags_names_the_source_and_its_flag(tmp_path: Path) -> None:
+    quality = tmp_path / "gsoy-quality.parquet"
+    pl.DataFrame({"station": ["S1", "S2"], "source_flag": ["k", "E"]}).write_parquet(quality)
+    inputs = Inputs(tmp_path, stations={"gsoy": {"quality": quality}})
+    with pytest.raises(PublishError, match=r"the gsoy quality table holds the source flag 'k'"):
+        check_source_flags(inputs)
 
 
 def test_one_flagged_value_restricts_its_station_and_measurement() -> None:

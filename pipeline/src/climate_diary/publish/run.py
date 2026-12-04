@@ -144,6 +144,7 @@ def build(inputs: Inputs, version: str) -> Build:
 
     The rows of every table that hold or are computed from a restricted value go to a table
     of their own; a site file says which sources' restricted series it holds."""
+    restricted.check_source_flags(inputs)
     all_series = tables.country_series(inputs)
     series = site.site_series(all_series)
     decadal = tables.decadal([files["decadal"] for files in inputs.stations.values()])

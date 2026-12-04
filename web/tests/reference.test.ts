@@ -21,6 +21,11 @@ import {
   type Period,
 } from "../src/lib/reference";
 import { valueIn } from "../src/lib/years";
+import { scaleFor } from "../src/lib/map/colour";
+import { describeValue, type MeasurementInfo } from "../src/lib/map/describe";
+import { legendFor } from "../src/lib/map/legend";
+import { yearCounts, yearSentence } from "../src/lib/map/sentence";
+import { readMapState, writeMapState, type MapStateOptions } from "../src/lib/map-state";
 
 const file = JSON.parse(
   readFileSync(new URL("./fixtures/series-asm.json", import.meta.url), "utf8"),
@@ -164,5 +169,62 @@ describe("re-basing", () => {
     const none = rebaseMapEntry(entry, 1990, "°C", period);
     expect(none).toEqual({ value: entry.value, anomaly: [null, null, null], noReference: true });
     expect(rebaseMapEntry(entry, 2000, "°C", DEFAULT_PERIOD)).toBe(entry);
+  });
+});
+
+describe("the map against another period", () => {
+  const options: MapStateOptions = {
+    spans: { "temperature.mean": { first: 1875, last: 2025 } },
+    defaultMeasurement: "temperature.mean",
+  };
+  const info: MeasurementInfo = {
+    name: "Mean temperature",
+    unit: "°C",
+    decimals: 2,
+    anomaly_unit: "°C",
+    anomaly_decimals: 2,
+  };
+  const period = { first: 1971, last: 2000 };
+
+  it("keeps the period in the address, and leaves the default out", () => {
+    const state = readMapState("?ref=1971-2000", options);
+    expect(state.reference).toEqual(period);
+    expect(writeMapState(state, options)).toBe("?ref=1971-2000");
+    expect(readMapState("?ref=1991-2020", options).reference).toBeUndefined();
+    expect(readMapState("?ref=1995-2005", options).reference).toBeUndefined();
+    expect(writeMapState({ ...state, reference: DEFAULT_PERIOD }, options)).toBe("");
+  });
+
+  it("names the period in the legend and the sentence", () => {
+    const scale = scaleFor("temperature.mean", "°C", "anomaly");
+    expect(legendFor(scale, info, period).title).toBe("Difference from the 1971–2000 normal (°C)");
+    expect(legendFor(scale, info).title).toBe("Difference from the 1991–2020 normal (°C)");
+    const counts = yearCounts("temperature.mean", {
+      anomaly_unit: "°C",
+      first_year: 2000,
+      last_year: 2000,
+      countries: { AAA: { value: [1], anomaly: [0.4] } },
+    });
+    expect(yearSentence(counts, 2000, period)).toBe(
+      "2000: 1 of 1 country with data was warmer than its 1971–2000 normal.",
+    );
+  });
+
+  it("describes a country against the period, or says it has no reference", () => {
+    const entry = rebaseMapEntry({ value: [10, 11], anomaly: [0.5, 1.5] }, 1999, "°C", {
+      first: 1981,
+      last: 2000,
+    });
+    expect(entry.noReference).toBe(true);
+    expect(describeValue(entry, undefined, 1999, 2000, info, "anomaly", period)).toBe(
+      "No reference for 1971–2000",
+    );
+    expect(describeValue(entry, undefined, 1999, 2000, info, "value", period)).toBe(
+      "11.00 °C, no reference for 1971–2000",
+    );
+    const shown = { value: [10, 11], anomaly: [-0.5, 0.5] };
+    expect(describeValue(shown, undefined, 1999, 2000, info, "anomaly", period)).toBe(
+      "11.00 °C, +0.50 °C against 1971–2000",
+    );
   });
 });

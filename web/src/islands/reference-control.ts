@@ -57,7 +57,7 @@ export function initReferenceControl(
       custom.hidden = false;
       from.value = String(current.first);
       to.value = String(current.last);
-      from.focus();
+      // Focus stays on the list: a keyboard may only be passing through this option.
       return;
     }
     custom.hidden = true;

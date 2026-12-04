@@ -62,6 +62,7 @@ const { latest, id } = Astro.props;
   <p class="note muted" id={`${id}-note`} data-reference-note>
     At least 20 years. Each country is compared with its own mean over these years.
   </p>
+  <p class="note" role="status" data-reference-status></p>
 </div>
 
 <style>
@@ -162,6 +163,10 @@ const { latest, id } = Astro.props;
   }
 
   .error:empty {
+    display: none;
+  }
+
+  .note:empty {
     display: none;
   }
 

@@ -50,7 +50,6 @@ test("a custom period needs 20 years and survives a reload", async ({ page }) =>
   await page.getByLabel("Compared with").selectOption("custom");
   const from = page.getByRole("spinbutton", { name: "From" });
   const to = page.getByRole("spinbutton", { name: "To" });
-  await expect(from).toBeFocused();
   await from.fill("1990");
   await to.fill("2004");
   await page.getByRole("button", { name: "Apply" }).click();
@@ -94,9 +93,25 @@ test("a country page follows the period in its address", async ({ page }) => {
   await expect(page.locator("a[data-map-link]").first()).not.toHaveAttribute("href", /ref=/);
 });
 
-test("a country page says when a series has no reference", async ({ page }) => {
+test("a country page says when a series has no reference, and recovers", async ({ page }) => {
   await page.goto("/country/ken/?ref=1961-1990");
   await expect(page.locator(".chart-missing").first()).toHaveText(
     "No reference for 1961–1990: fewer than 21 of its 30 years have values.",
+  );
+  const stripes = page.locator("[data-stripes-figure] img");
+  await expect(stripes).toBeHidden();
+  await expect(page.locator("[data-stripes-missing]")).toContainText("No reference for 1961–1990");
+
+  // A period Kenya has values in: the charts and the stripes are back.
+  await page.getByLabel("Compared with").selectOption("custom");
+  await page.getByRole("spinbutton", { name: "From" }).fill("1981");
+  await page.getByRole("spinbutton", { name: "To" }).fill("2010");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(page.locator(".chart-missing")).toHaveCount(0);
+  await expect(stripes).toBeVisible();
+  await expect(stripes).toHaveAttribute("src", /^blob:/);
+  await expect(page.locator("[data-stripes-missing]")).toBeHidden();
+  await expect(page.getByRole("status").filter({ hasText: "1981–2010" })).toHaveText(
+    "The page is drawn against 1981–2010.",
   );
 });

@@ -29,13 +29,13 @@ one, each on its own mean, as the pipeline does for 1991–2020.
 
 What follows from the two formulas:
 
-| Published number                        | Difference           | Share of the normal |
-| --------------------------------------- | -------------------- | ------------------- |
-| Yearly anomaly, 95 % range, decade mean | − m                  | × 100 / m           |
-| Change against the decade before        | unchanged            | × 100 / m           |
-| Trend per decade and its interval       | unchanged            | × 100 / m           |
-| Value (°C, mm, days) and normal         | unchanged            | unchanged           |
-| 30-year normal entries (1961–1990, …)   | anomaly − m, change unchanged | not published |
+| Published number                        | Difference                    | Share of the normal |
+| --------------------------------------- | ----------------------------- | ------------------- |
+| Yearly anomaly, 95 % range, decade mean | − m                           | × 100 / m           |
+| Change against the decade before        | unchanged                     | × 100 / m           |
+| Trend per decade and its interval       | unchanged                     | × 100 / m           |
+| Value (°C, mm, days) and normal         | unchanged                     | unchanged           |
+| 30-year normal entries (1961–1990, …)   | anomaly − m, change unchanged | not published       |
 
 - **1991–2020 is the identity.** The default period is not computed: the browser shows
   the published numbers as they are, so nothing changes for a reader who does not choose.
@@ -69,7 +69,7 @@ What follows from the two formulas:
   WMO standard, and the IPCC's long-time base) and 1951–1980 (GISTEMP's base).
 - **Custom:** a start and an end year, both whole years from 1850 to the last year of the
   data. A period must be **at least 20 years**: a shorter one is refused with "Choose at
-  least 20 years: 19 years is too short for a stable reference." and nothing changes.
+  least 20 years: 19 years are too short for a stable reference." and nothing changes.
   The years must also be in order; reversed years are swapped, not refused.
 - **Words:** every label names the period: "Difference from 1971–2000 (°C)", "Share of
   the 1971–2000 normal (%)", "+0.8 °C against 1971–2000", "warmer than their 1971–2000
@@ -142,8 +142,9 @@ and source details the charts need) and redraws in place:
 - each chart's axis words, finding, "How this is made" lines and tables;
 - the warming stripes (at the top and in their section), drawn from the re-based
   anomalies with the same colours, as an SVG in the page;
-- the fact tiles "latest year" (above or below the period's mean) and the trend tile's
-  note on the change between normals;
+- the fact tile of the latest year (above or below the period's mean); the trend tile
+  stays as it is, since neither a trend of a difference nor the change between two
+  published normals depends on the period;
 - the "Latest values" table's "Against …" column.
 
 A series without a reference shows "No reference for 1971–2000: fewer than 21 of its 30

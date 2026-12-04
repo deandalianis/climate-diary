@@ -22,8 +22,9 @@ flowchart LR
 
 - **Observable Plot at build time** ([architecture](architecture.md), decision 5). Each
   chart is drawn to SVG during `astro build`, with [linkedom](https://github.com/WebReflection/linkedom)
-  as the document. Plot and d3 never reach the browser, so the chart library adds nothing to
-  a page. The only chart script is the readout, under 2 KB compressed. A build test fails
+  as the document. Plot and d3 reach the browser only when a reader chooses another
+  reference period ([reference period](reference-period.md)), as a chunk loaded then, so the
+  chart library adds nothing to a page as it opens. The only chart script is the readout, under 2 KB compressed. A build test fails
   if a country page's script passes 80 KB compressed.
 - **Two sizes.** Every chart is drawn 520 × 240 and 380 × 260 (520 since CLIMATEDIARY-91,
   to fit one of the page's two columns; the projections chart, a full column wide, keeps

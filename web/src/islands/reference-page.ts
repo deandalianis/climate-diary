@@ -61,8 +61,11 @@ function keepAttribute(element: Element, name: string): void {
   });
 }
 
-function restoreAll(): void {
-  for (const restore of kept.splice(0)) restore();
+/** Puts the build's markup back: the page against 1991–2020. */
+function restore(): void {
+  for (const undo of kept.splice(0).reverse()) undo();
+  if (stripesUrl) URL.revokeObjectURL(stripesUrl);
+  stripesUrl = null;
   initChartReadouts();
 }
 
@@ -98,8 +101,9 @@ function setMapLinks(period: Period): void {
   }
 }
 
-async function redrawCharts(page: PageData, period: Period): Promise<void> {
-  const { drawChart } = await import("../lib/charts/draw");
+type Draw = typeof import("../lib/charts/draw").drawChart;
+
+function redrawCharts(page: PageData, period: Period, drawChart: Draw): void {
   for (const figure of document.querySelectorAll<HTMLElement>("figure[data-chart-id]")) {
     const id = figure.dataset.chartId ?? "";
     const series = page.series[id];
@@ -128,19 +132,39 @@ async function redrawCharts(page: PageData, period: Period): Promise<void> {
   initChartReadouts();
 }
 
+// The stripes picture as the build wrote it: fetched once from its own address (never from
+// a `blob:` one, which the CSP's connect-src does not allow), then recoloured for each period.
+let stripesText: Promise<string> | null = null;
+function loadStripes(): Promise<string> | null {
+  const source = document.querySelector("img[data-stripes-image]")?.getAttribute("src");
+  if (!source || source.startsWith("blob:")) return stripesText;
+  stripesText ??= fetch(source).then((response) => {
+    if (!response.ok) throw new Error(`Stripes: HTTP ${response.status}`);
+    return response.text();
+  });
+  stripesText.catch(() => (stripesText = null));
+  return stripesText;
+}
+let stripesUrl: string | null = null;
+
 /** The warming stripes, recoloured from the re-based mean temperature, or set aside. */
-async function redrawStripes(page: PageData, period: Period): Promise<void> {
+function redrawStripes(page: PageData, period: Period, text: string | null): void {
   const images = [...document.querySelectorAll<HTMLImageElement>("img[data-stripes-image]")];
   const series = page.series["temperature.mean"];
-  if (images.length === 0 || !series) return;
+  if (images.length === 0 || !series || text === null) return;
   const rebased = rebaseEntry(series.entry, period);
-  const section = document.querySelector<HTMLElement>("[data-stripes-figure]");
-  const missing = document.querySelector<HTMLElement>("[data-stripes-missing]");
   if ("missing" in rebased) {
     for (const image of images) {
       keepAttribute(image, "hidden");
       image.hidden = true;
     }
+    const hero = document.querySelector(".hero.has-stripes");
+    if (hero) {
+      keepAttribute(hero, "class");
+      hero.classList.remove("has-stripes");
+    }
+    const section = document.querySelector<HTMLElement>("[data-stripes-figure]");
+    const missing = document.querySelector<HTMLElement>("[data-stripes-missing]");
     if (section && missing) {
       keepAttribute(section, "hidden");
       keepAttribute(missing, "hidden");
@@ -151,8 +175,6 @@ async function redrawStripes(page: PageData, period: Period): Promise<void> {
     }
     return;
   }
-  const source = images[0]!.getAttribute("src") ?? "";
-  const text = await (await fetch(source)).text();
   const svg = new DOMParser().parseFromString(text, "image/svg+xml");
   const { entry } = rebased;
   for (const rect of svg.querySelectorAll("rect[data-year]")) {
@@ -164,12 +186,12 @@ async function redrawStripes(page: PageData, period: Period): Promise<void> {
     );
     if (anomaly !== null) rect.setAttribute("fill", stripeColour(anomaly));
   }
-  const url = URL.createObjectURL(
+  stripesUrl = URL.createObjectURL(
     new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" }),
   );
   for (const image of images) {
     keepAttribute(image, "src");
-    image.src = url;
+    image.src = stripesUrl;
   }
 }
 
@@ -220,26 +242,39 @@ function redrawLatest(page: PageData, period: Period): void {
 
 let drawn = 0;
 
+/**
+ * Draws the page against `period`. Everything it needs is fetched first; then, unless a
+ * later choice has started meanwhile, the page goes back to the build's markup and is
+ * written in one go, so no earlier, slower redraw can land over a later one and a failed
+ * one leaves the page as it was.
+ */
 async function apply(root: HTMLElement, period: Period): Promise<void> {
   const turn = ++drawn;
+  const status = root.querySelector<HTMLElement>("[data-reference-status]");
   if (isDefaultPeriod(period)) {
-    restoreAll();
+    restore();
+    if (status) status.textContent = "";
     return;
   }
-  setLabels(period);
-  setMapLinks(period);
-  root.setAttribute("aria-busy", "true");
+  if (status) status.textContent = `Redrawing against ${periodLabel(period)}…`;
   try {
-    const page = await loadData(root.dataset.version ?? "", root.dataset.code ?? "");
+    const [page, draw, stripes] = await Promise.all([
+      loadData(root.dataset.version ?? "", root.dataset.code ?? ""),
+      import("../lib/charts/draw"),
+      loadStripes(),
+    ]);
     if (turn !== drawn) return;
+    restore();
+    setLabels(period);
+    setMapLinks(period);
     redrawLatest(page, period);
-    await Promise.all([redrawCharts(page, period), redrawStripes(page, period)]);
+    redrawCharts(page, period, draw.drawChart);
+    redrawStripes(page, period, stripes);
+    if (status) status.textContent = `The page is drawn against ${periodLabel(period)}.`;
   } catch (error) {
     console.error(error);
-    const failed = root.querySelector<HTMLElement>("[data-reference-error]");
-    if (failed) failed.textContent = "The page could not be redrawn for this period. Try again.";
-  } finally {
-    if (turn === drawn) root.removeAttribute("aria-busy");
+    if (turn === drawn && status)
+      status.textContent = `The page could not be drawn against ${periodLabel(period)}. Try again.`;
   }
 }
 
@@ -249,12 +284,16 @@ export function initReferencePage(): void {
   if (!root || !control) return;
   const latest = Number(control.dataset.latest);
   const initial = periodFromSearch(location.search, latest);
-  initReferenceControl(control, initial, (period) => {
+  // An address with a period that breaks a rule, or names the default, is cleaned up.
+  const clean = (period: Period) =>
     history.replaceState(
       history.state,
       "",
       location.pathname + withPeriod(location.search, period) + location.hash,
     );
+  clean(initial);
+  initReferenceControl(control, initial, (period) => {
+    clean(period);
     void apply(root, period);
   });
   if (!isDefaultPeriod(initial)) void apply(root, initial);

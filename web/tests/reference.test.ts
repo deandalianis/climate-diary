@@ -89,6 +89,17 @@ describe("re-basing", () => {
     }
   });
 
+  it("finds the pipeline's 1991–2020 normal, so that period is the identity", () => {
+    for (const [id, entry] of entries) {
+      // The pipeline's own mean over 1991–2020: 0, or 100 % of normal.
+      const normal = entry.normals.find((n) => n.first_year === 1991)!.anomaly!;
+      expect(normal, id).toBe(entry.anomaly_unit === "% of normal" ? 100 : 0);
+      const old = entry.normals.find((n) => n.first_year === 1961)!.anomaly!;
+      const mean = periodMean(entry.anomaly, entry.first_year, DEFAULT_PERIOD)!;
+      expect(Math.abs(mean - normal), id).toBeLessThanOrEqual(halfDigit(old) + 0.005);
+    }
+  });
+
   it("re-bases every series on the pipeline's 1961–1990 mean, within its rounding", () => {
     expect(entries.length).toBeGreaterThan(5);
     for (const [id, entry] of entries) {

@@ -51,8 +51,8 @@ flowchart TB
   fixed distance from the top (11rem, 6.5rem on a phone), and from there down the night
   covers at least 88 % of the stripes, so the text keeps at least 4.5:1 against the
   lightest stripe, however many lines a long name takes. A page without stripes is plain
-  night, as tall as its words. The picture is decoration here (`alt=""`); the stripes section below has it
-  with its description.
+  night, as tall as its words. The picture is decoration here (`alt=""`); the stripes
+  section below has it with its description.
 - **Words:** the breadcrumb ("Countries / Greece", by name), the name as the page's `h1`
   and one line: what the stripes show and their years ("from the ERA5 reanalysis" where
   that is the series), or the years with values, or "No climate series yet"; then the

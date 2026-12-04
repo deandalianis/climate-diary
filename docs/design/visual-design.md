@@ -213,6 +213,9 @@ the home page applies to the map scene whatever the theme.
 | `--link` / `--focus` | `#1f5c99` | `#8cc4ff` | links, the 3 px focus outline |
 | `--sea` | | `#0b141e` | the ocean on the globe |
 | `--graticule` | | `rgb(140 170 200 / 0.08)` | 10° graticule on the globe |
+| `--space-band` | | `#04070b` → `#13243a` | the night band of the content pages, lit from its bottom right |
+| `--stars` | | | the still star field of the home and the night band, drawn over space |
+| `--band-lead` | | `#c3ccd6` | the lead in the night band, readable over its globe |
 
 - **Glass must stay readable over the brightest map colour.** At 0.85 opacity the
   muted text keeps at least 4.5:1 over the warmest end of the scale (checked: about
@@ -294,7 +297,7 @@ the home page applies to the map scene whatever the theme.
 | A linked or searched country | fly to it in 1.2 s | jump |
 | Panels, sheet, card | appear in 200 ms (opacity and 8 px rise), card 120 ms | appear at once |
 | Hover | outline at once, no movement | the same |
-| Moving to another page | the header stays; the old page fades out in 120 ms, the new one fades in rising 8 px in 240 ms (see "One site") | the page loads at once |
+| Moving to another page | the header stays; the new page fades in over the old one in 240 ms, rising 8 px (see "One site") | the page loads at once |
 
 Nothing moves on its own except the first turn of the globe and playing, which the
 visitor starts.
@@ -318,17 +321,21 @@ with subtle page transitions.
   (the page title size, `--text` at night) and its lead (`--band-lead`, `#c3ccd6`, lighter
   than `--muted` so that it keeps 4.5:1 over the globe). Below the band the page follows
   the theme as before. On a phone the globe sinks to the band's bottom right corner,
-  behind the words; from 640 px it sits right of them.
+  behind the words; from 640 px the title and lead stop short of it, so a long title
+  wraps rather than run over it.
 - **The band's globe** is a static SVG drawn at build time, like the locators
   (`/night-globe.svg`, 560 px, the locator's colours with no country picked out, turned to
-  20° E, 30° N as the map opens): about 14 KB compressed and the same file on every page,
-  so content pages load no map library and no tiles.
+  20° E, 30° N as the map opens): about 14 KB compressed, the same file on every page and
+  cached for a day like the locators, so content pages load no map library and no
+  tiles.
 - **Country pages**: the stripes hero fades into the night rather than the page colour,
   in both themes, so the name and breadcrumb are white on night under the night header,
   as on the band. Below the hero the page follows the theme.
 - **Page transitions**: cross-document view transitions (`@view-transition`), where the
   browser has them (Chrome and Edge, Safari 18.2): the header is its own transition
-  group and stays put, the old page fades out and the new one fades in rising 8 px.
+  group, so between content pages it stays put (to and from the map, whose header spans
+  the whole window, its items glide to their places); the new page fades in over the old
+  one in 240 ms, rising 8 px.
   Browsers without them load the page as before; under `prefers-reduced-motion` there is
   no transition.
 - **Contrast**: `tests/page-band.test.ts` checks the band's text, lead and links over the
@@ -382,7 +389,7 @@ Same sections and order as [country pages](country-pages.md), with a new top:
    tall (300 px on a phone), fading into the night over its lower half (see "One site"). The
    breadcrumb (with the country's **name**, not its code), the name in large type and
    one line (what the stripes show, the years and the stations) sit on the faded part,
-   where the night covers at least 85 % of the stripes, so the text keeps its
+   where the night covers at least 88 % of the stripes, so the text keeps its
    contrast in both themes. Without stripes, the hero is plain night.
 2. **Locator**: a small night globe (150 px) at the hero's right, turned to the
    country and filling it with the accent, linking to the map with `country=<code>`;

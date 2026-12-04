@@ -343,6 +343,13 @@ describe("the built site", () => {
       expect(band).toMatch(/<h1[^>]*>[^<]+<\/h1>/);
       expect(band).toContain('class="lead"');
     }
+    const notFound = readFileSync(join(out, "404.html"), "utf8");
+    expect(notFound).toMatch(
+      /<div class="band night[^"]*"[^>]*>[\s\S]*?<h1[^>]*>Page not found<\/h1>/,
+    );
+    // The country hero is night too, in both themes.
+    expect(html("country/grc")).toMatch(/<div class="hero night[^"]*has-stripes/);
+    expect(html("country/wld")).toMatch(/<div class="hero night/);
     for (const page of pages(out)) expect(page).toMatch(/<header class="site-header night[ "]/);
     // The band's globe is one small static image, and no map library comes with it.
     const globe = readFileSync(join(out, "night-globe.svg"));

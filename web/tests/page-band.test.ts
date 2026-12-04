@@ -44,9 +44,12 @@ const mix = (a: Rgb, b: Rgb, share: number): Rgb =>
 describe("the night band", () => {
   // The band's background runs from the space edge to the glow behind the globe, and the
   // globe's sea, land and rim can sit under the words on a phone.
+  const glow = /--space-band: radial-gradient\(circle at [^,]+, (#\w+), var\(--space-edge\)/.exec(
+    css,
+  )?.[1];
   const behind = [
     night("--space-edge"),
-    parse("#13243a"),
+    parse(glow ?? "none"),
     ...[GLOBE_COLOURS.sea, GLOBE_COLOURS.land, GLOBE_COLOURS.rim].map(parse),
   ];
 
@@ -57,11 +60,25 @@ describe("the night band", () => {
       expect(worst).toBeGreaterThanOrEqual(4.5);
     });
   }
+});
 
-  it("draws its globe's glow from the same space as the band", () => {
-    expect(css).toMatch(
-      /--space-band: radial-gradient\(circle at 85% 110%, #13243a, var\(--space-edge\) 70%\);/,
-    );
+describe("moving between pages", () => {
+  it("keeps the header as a group of its own and the new page fading in over the old", () => {
+    const base = readFileSync(new URL("../src/layouts/Base.astro", import.meta.url), "utf8");
+    expect(base).toMatch(/\.site-header \{[^}]*view-transition-name: site-header;/);
+    expect(css).toMatch(/@view-transition \{\s*navigation: auto;\s*\}/);
+    expect(css).toMatch(/::view-transition-old\(root\) \{\s*animation: none;/);
+    expect(css).toMatch(/::view-transition-new\(root\) \{\s*animation: [^;]*page-in;/);
+  });
+
+  it("does not move under reduced motion", () => {
+    const auto = css.indexOf("navigation: auto");
+    const none =
+      /@media \(prefers-reduced-motion: reduce\) \{\s*@view-transition \{\s*navigation: none;/.exec(
+        css,
+      );
+    expect(none).not.toBeNull();
+    expect(none!.index).toBeGreaterThan(auto);
   });
 });
 

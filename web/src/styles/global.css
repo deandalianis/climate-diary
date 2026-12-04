@@ -104,7 +104,9 @@
 }
 
 /* Moving between pages (visual-design.md, "One site"): where the browser can, the header
-   stays put and the new page fades in, rising 8 px; nothing moves under reduced motion. */
+   is a group of its own and the new page fades in over the old one, rising 8 px; nothing
+   moves under reduced motion. The old page stays whole underneath, so nothing behind the
+   two shows through while they cross. */
 @view-transition {
   navigation: auto;
 }
@@ -116,17 +118,11 @@
 }
 
 ::view-transition-old(root) {
-  animation: 120ms ease-out both page-out;
+  animation: none;
 }
 
 ::view-transition-new(root) {
   animation: 240ms ease-out both page-in;
-}
-
-@keyframes page-out {
-  to {
-    opacity: 0;
-  }
 }
 
 @keyframes page-in {

@@ -29,6 +29,10 @@
 /locator/*
   Cache-Control: public, max-age=86400
 
+# The night band's globe of the content pages: at most a day.
+/night-globe.svg
+  Cache-Control: public, max-age=86400
+
 # Data files: at most a day.
 /files/*
   Cache-Control: public, max-age=86400

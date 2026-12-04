@@ -202,6 +202,7 @@ export function bandGlobeSvg(): string {
       strokeWidth: 0.75,
     }),
   ];
+  // FIRST_CENTRE of islands/world-map.ts, which this build-time file does not import.
   return globeSvg(BAND_GLOBE_SIZE, 20, 30, marks);
 }
 

@@ -116,7 +116,8 @@ in its tokens, font, header and footer.
   page (`home`) has no footer and does not scroll; its header floats over the map, always
   night, with a shade instead of the bar ([visual design](visual-design.md), "Home: the
   map is the page").
-- **Header.** A glass bar that sticks to the top, 64 px high from 1024 px and 56 px
+- **Header.** A night glass bar, in both themes ([visual design](visual-design.md), "One
+  site"), that sticks to the top, 64 px high from 1024 px and 56 px
   below. From 1024 px it holds the logo's mark and the site name, the navigation (Map,
   Countries, Methodology, Data, About; the current page in the text colour, the others
   muted), [Find a country](#find-a-country) and the theme button. Below 1024 px it holds
@@ -125,6 +126,10 @@ in its tokens, font, header and footer.
   button. The sheet is an HTML popover, so it needs no script: it opens from its button,
   closes with Escape, a click outside or the button, and its links follow the button in
   the tab order. The bar never wraps, down to 320 px.
+- **Night band.** Every content page but a country page puts its `h1` and lead in
+  `components/PageBand.astro`, in the shell's `top` slot: a band of the night scene with
+  the static globe `/night-globe.svg` ([visual design](visual-design.md), "One site").
+  Country pages have their stripes hero there instead.
 - **Footer.** One band in small type, two lines since CLIMATEDIARY-102: the data version
   (linking its release) and when the data was last refreshed (the day the set was
   published), "Sources and licences" (the Data page's "Sources"), Privacy, Cookie
@@ -136,7 +141,8 @@ in its tokens, font, header and footer.
   [visual design](visual-design.md) ("Tokens") as `light-dark()` pairs, day and night,
   the type scale (phone sizes, desktop sizes from 1024 px), the 4 px spacing steps, the
   radii and the shadow. The class `night` applies the night set to one part of a page
-  whatever the theme (the map scene of CLIMATEDIARY-89), and `glass` is the frosted
+  whatever the theme (the map scene of CLIMATEDIARY-89, and since CLIMATEDIARY-104 the
+  header, the night band and the country hero), and `glass` is the frosted
   background of floating bars and panels, solid where `backdrop-filter` is missing or
   `prefers-reduced-transparency` asks for it. Older names stay where pages use them:
   `--border` is `--line`, and `--surface-2` is the footer's and the placeholders' tone.

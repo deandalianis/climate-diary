@@ -1,0 +1,173 @@
+---
+// The reference period control (docs/design/reference-period.md, "Where the control sits"):
+// a list of the presets and "Custom period…", which opens two year fields. The map panel
+// and the country pages each wire it to what they redraw (islands/reference-control.ts).
+// Without a script it shows the default and changes nothing.
+import { DEFAULT_PERIOD, EARLIEST_YEAR, PRESETS, periodLabel, writePeriod } from "../lib/reference";
+
+interface Props {
+  /** The last year a period may end in. */
+  latest: number;
+  /** A prefix for the ids of the fields, unique on the page. */
+  id: string;
+}
+
+const { latest, id } = Astro.props;
+---
+
+<div class="reference" data-reference data-latest={latest}>
+  <label class="pick">
+    <span class="label">Compared with</span>
+    <select data-reference-select aria-describedby={`${id}-note`}>
+      {PRESETS.map(({ period, note }) => (
+        <option value={writePeriod(period)} selected={period === DEFAULT_PERIOD}>
+          {note ? `${periodLabel(period)} · ${note}` : periodLabel(period)}
+        </option>
+      ))}
+      <option value="custom">Custom period…</option>
+    </select>
+  </label>
+  <div class="custom" data-reference-custom hidden>
+    <label>
+      <span class="label">From</span>
+      <input
+        id={`${id}-from`}
+        class="num"
+        type="number"
+        inputmode="numeric"
+        min={EARLIEST_YEAR}
+        max={latest}
+        step="1"
+        data-reference-from
+      />
+    </label>
+    <label>
+      <span class="label">To</span>
+      <input
+        id={`${id}-to`}
+        class="num"
+        type="number"
+        inputmode="numeric"
+        min={EARLIEST_YEAR}
+        max={latest}
+        step="1"
+        data-reference-to
+      />
+    </label>
+    <button type="button" data-reference-apply>
+      Apply
+    </button>
+    <p class="error" role="alert" data-reference-error></p>
+  </div>
+  <p class="note muted" id={`${id}-note`} data-reference-note>
+    At least 20 years. Each country is compared with its own mean over these years.
+  </p>
+</div>
+
+<style>
+  .reference {
+    display: grid;
+    gap: var(--step-2);
+  }
+
+  .pick {
+    display: grid;
+    gap: var(--step-1);
+    padding: var(--step-2) var(--step-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+  }
+
+  .label {
+    color: var(--muted);
+  }
+
+  .pick select {
+    appearance: none;
+    width: 100%;
+    padding: 0 1.5rem 0 0;
+    border: 0;
+    background: transparent
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%2393a1b0' stroke-width='1.6'/%3E%3C/svg%3E")
+      right center / 1rem no-repeat;
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .pick select:focus-visible {
+    outline: none;
+  }
+
+  .pick:has(select:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .pick option {
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  .custom {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: var(--step-2);
+    align-items: end;
+  }
+
+  .custom[hidden] {
+    display: none;
+  }
+
+  .custom label {
+    display: grid;
+    gap: var(--step-1);
+  }
+
+  .custom input,
+  .custom button {
+    min-height: 2.5rem;
+    padding: var(--step-1) var(--step-2);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit;
+  }
+
+  .custom input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .custom button {
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .custom input:focus-visible,
+  .custom button:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .error {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--warm);
+    font-size: var(--type-small, 0.875rem);
+  }
+
+  .error:empty {
+    display: none;
+  }
+
+  .note {
+    margin: 0;
+    font-size: var(--type-small, 0.875rem);
+    line-height: 1.5;
+  }
+</style>

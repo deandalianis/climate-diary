@@ -7,6 +7,7 @@ import { DEFAULT_MEASUREMENT, mapStateOptions } from "./data/site";
 import type { DataSet } from "./data/load";
 import type { Countries, Manifest, Measurements, Series } from "./data/schema";
 import { ERA5 } from "./era5";
+import { DEFAULT_PERIOD, periodLabel, type Period } from "./reference";
 import { countrySlug } from "./paths";
 import { valueIn, yearAt } from "./years";
 
@@ -352,6 +353,7 @@ export function latestTile(
   entry: SeriesEntry,
   measurement: Measurement,
   year: number,
+  period: Period = DEFAULT_PERIOD,
 ): FactTile | null {
   const value = valueIn(entry.anomaly, entry.first_year, year);
   const unit = entry.anomaly_unit;
@@ -364,7 +366,7 @@ export function latestTile(
     label: `${year}`,
     figure: `${formatSigned(value, digits)} ${unit}`,
     unit: null,
-    note: `${level} the 1991–2020 normal`,
+    note: `${level} the ${periodLabel(period)} normal`,
     tone: level === "at" ? null : value > 0 ? "rise" : "fall",
   };
 }

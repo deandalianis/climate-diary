@@ -20,3 +20,6 @@ web/sample-data/
 
 # The map's boundary file is named by the hash of its bytes (web/scripts/boundaries.mjs).
 web/public/boundaries/
+
+# A series file of a release, as the pipeline wrote it (web/tests/reference.test.ts).
+web/tests/fixtures/

@@ -15,6 +15,7 @@ import { formatAnomaly, formatNumber, formatSigned, formatValue } from "../forma
 import { yearAt } from "../years";
 import { paletteFor, type PaletteName } from "../map/colour";
 import { groupOf, isTemperature, type ChartGroupId } from "./groups";
+import { DEFAULT_PERIOD, periodLabel, type Period } from "../reference";
 
 type Measurement = Measurements[string];
 type Trend = SeriesEntry["trends"][number];
@@ -29,7 +30,10 @@ export interface ChartPoint {
   high: number | null;
 }
 
-/** A comparison line: another source's anomalies, re-zeroed to 1991–2020 by the pipeline. */
+/**
+ * A comparison line: another source's anomalies, re-zeroed to 1991–2020 by the pipeline, or
+ * on its own mean over another reference period (lib/reference.ts).
+ */
 export interface ComparisonLine {
   source: string;
   label: string;
@@ -182,13 +186,18 @@ function drawnTrend(entry: SeriesEntry): { trend: Trend; label: string } | null 
   return null;
 }
 
-/** The chart of measurement `id` of a country, from its series entry. */
+/**
+ * The chart of measurement `id` of a country, from its series entry: as published, or
+ * re-based on `period` (lib/reference.ts), which the chart's words then name.
+ */
 export function chartModel(
   id: string,
   entry: SeriesEntry,
   measurement: Measurement,
   sources: Manifest["sources"],
+  period: Period = DEFAULT_PERIOD,
 ): ChartModel | null {
+  const base = periodLabel(period);
   const anomalyUnit = entry.anomaly_unit;
   const hasAnomaly = anomalyUnit !== null;
   const digits = measurement.decimals;
@@ -289,8 +298,8 @@ export function chartModel(
   const shown = points.filter((p): p is ChartPoint & { y: number } => p.y !== null);
   const what = hasAnomaly
     ? ratio
-      ? `Yearly values as a share of the ${BASE_PERIOD} normal (${anomalyUnit})`
-      : `Yearly anomalies against the ${BASE_PERIOD} mean, in ${anomalyUnit}`
+      ? `Yearly values as a share of the ${base} normal (${anomalyUnit})`
+      : `Yearly anomalies against the ${base} mean, in ${anomalyUnit}`
     : `Yearly values, in ${entry.unit}`;
   const summary = [
     `${what}, from ${main[0]} to ${main[1]}: ${shown.length} ${
@@ -350,8 +359,8 @@ export function chartModel(
     source,
     axis: hasAnomaly
       ? ratio
-        ? `${anomalyUnit} (${BASE_PERIOD} = 100)`
-        : `${anomalyUnit} against ${BASE_PERIOD}`
+        ? `${anomalyUnit} (${base} = 100)`
+        : `${anomalyUnit} against ${base}`
       : entry.unit,
     baseline: hasAnomaly ? (ratio ? 100 : 0) : null,
     signed: hasAnomaly && !ratio,
@@ -368,7 +377,7 @@ export function chartModel(
     table: {
       columns: {
         value: "Value",
-        anomaly: hasAnomaly ? `Against ${BASE_PERIOD}` : null,
+        anomaly: hasAnomaly ? `Against ${base}` : null,
         band: points.some((p) => p.low !== null),
         stations: entry.stations !== undefined,
       },

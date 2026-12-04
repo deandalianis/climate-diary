@@ -28,7 +28,15 @@ const line = [
 ---
 
 <div class:list={["hero", { "has-stripes": stripes }]}>
-  {stripes && <img class="stripes" src={stripesPath(code, "svg")} alt="" aria-hidden="true" />}
+  {stripes && (
+    <img
+      class="stripes"
+      src={stripesPath(code, "svg")}
+      alt=""
+      aria-hidden="true"
+      data-stripes-image
+    />
+  )}
   <div class="inner">
     <div class="words">
       <nav class="crumbs" aria-label="Breadcrumb">
@@ -40,12 +48,14 @@ const line = [
       <p class="line">{line.join(" · ")}</p>
       {mapHref && (
         <p class:list={["map-text", { always: !globe }]}>
-          <a href={mapHref}>Show {name} on the map →</a>
+          <a href={mapHref} data-map-link>
+            Show {name} on the map →
+          </a>
         </p>
       )}
     </div>
     {globe && mapHref && (
-      <a class="locator" href={mapHref}>
+      <a class="locator" href={mapHref} data-map-link>
         <img src={locatorPath(code)} width={LOCATOR_SIZE} height={LOCATOR_SIZE} alt="" />
         <span>
           Show <span class="visually-hidden">{name}</span> on the map →

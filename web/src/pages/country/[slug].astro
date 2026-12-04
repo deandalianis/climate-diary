@@ -21,6 +21,8 @@ import { DATA_PATH, countrySlug } from "../../lib/paths";
 import { projectionsModel } from "../../lib/projections";
 import { countryMeta, siteUrl } from "../../lib/seo";
 import { stripesPage } from "../../lib/stripes/model";
+import ReferencePeriod from "../../components/ReferencePeriod.astro";
+import { pageData } from "../../lib/reference-page";
 
 export const getStaticPaths = (() =>
   Object.keys(dataSet().countries()).map((code) => ({
@@ -42,6 +44,8 @@ const csv = download && {
   ...fileTerms(dataSet().manifest)(download.file),
 };
 const projections = projectionsModel(dataSet(), code);
+// Readers can redraw the page against another reference period (reference-period.md).
+const referenceData = page.hasData ? pageData(dataSet(), code) : null;
 // The trend sentence stands in words where no tile gives the trend.
 const trendInTiles = page.facts.some((f) => f.id === "trend");
 // Every source of the series shown, once.
@@ -73,6 +77,20 @@ const sections = [
         </p>
       )}
       <FactTiles tiles={page.facts} />
+      {referenceData && (
+        <div
+          class="reference-line"
+          data-reference-page
+          data-version={dataSet().manifest.data_version}
+          data-code={code}
+        >
+          <ReferencePeriod latest={referenceData.latest} id="page-reference" />
+          <p class="muted" data-reference-other hidden>
+            The CSV files, the warming stripes files and the projections stay against 1991–2020, as
+            the release gives them.
+          </p>
+        </div>
+      )}
 
       {page.hasData && (
         <div class="notes">
@@ -158,18 +176,22 @@ const sections = [
                 <th scope="col">Measurement</th>
                 <th scope="col">Year</th>
                 <th scope="col">Value</th>
-                <th scope="col">Against 1991–2020</th>
+                <th scope="col">
+                  Against <span data-reference-label>1991–2020</span>
+                </th>
                 <th scope="col">Stations that year</th>
                 <th scope="col">Source</th>
               </tr>
             </thead>
             <tbody>
               {latest.map((row) => (
-                <tr>
+                <tr data-latest={row.id} data-year={row.year}>
                   <th scope="row">{row.name}</th>
                   <td class="num">{row.year}</td>
                   <td class="num value">{row.value}</td>
-                  <td class="num value">{row.anomaly ?? "–"}</td>
+                  <td class="num value" data-latest-anomaly>
+                    {row.anomaly ?? "–"}
+                  </td>
                   <td class="num">{row.stations ?? "–"}</td>
                   <td class="muted from">{row.source}</td>
                 </tr>
@@ -269,6 +291,11 @@ const sections = [
   )}
 </Base>
 
+<script>
+  import { initReferencePage } from "../../islands/reference-page";
+  initReferencePage();
+</script>
+
 <style>
   /* Sections, the components' too, land under the sticky header and section bar. */
   :global(main section[id]) {
@@ -286,6 +313,18 @@ const sections = [
     align-items: baseline;
     gap: 0 var(--step-3);
     margin: 0 0 var(--step-3);
+    font-size: var(--type-small);
+  }
+
+  .reference-line {
+    display: grid;
+    gap: var(--step-2);
+    max-width: 36rem;
+    margin-top: var(--step-4);
+  }
+
+  .reference-line p {
+    margin: 0;
     font-size: var(--type-small);
   }
 

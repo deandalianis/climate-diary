@@ -6,6 +6,7 @@ import { ERA5 } from "../era5";
 import { formatSigned, formatValue } from "../format";
 import { valueIn } from "../years";
 import { PERCENT_OF_NORMAL, type View } from "./colour";
+import { DEFAULT_PERIOD, noReference, periodLabel, type Period } from "../reference";
 
 /** What the browser needs of a measurement to describe its values and its legend. */
 export interface MeasurementInfo {
@@ -24,6 +25,8 @@ export interface MapEntry {
   source?: string;
   value: readonly (number | null)[];
   anomaly: readonly (number | null)[];
+  /** Set where the entry has no reference for the chosen period (lib/reference.ts). */
+  noReference?: true;
 }
 
 /** An anomaly as text: signed (`+0.8 °C`), or as a share of the normal (`87.0 % of normal`). */
@@ -61,15 +64,18 @@ export function describeValue(
   year: number,
   info: MeasurementInfo,
   field: View,
+  period: Period = DEFAULT_PERIOD,
 ): string {
   const value = entry ? valueIn(entry.value, firstYear, year) : null;
   const anomaly = entry ? valueIn(entry.anomaly, firstYear, year) : null;
   const reanalysis = entry?.source === ERA5;
+  const missing = entry?.noReference ? noReference(period) : null;
+  if (missing && (reanalysis || field === "anomaly")) return missing;
   if ((reanalysis || field === "anomaly" ? anomaly : value) === null) return "No data";
   const against =
     anomaly === null || info.anomaly_unit === null
-      ? null
-      : `${formatAnomaly(anomaly, info.anomaly_unit, info.anomaly_decimals ?? info.decimals)} against 1991–2020`;
+      ? missing && missing.replace("No", "no")
+      : `${formatAnomaly(anomaly, info.anomaly_unit, info.anomaly_decimals ?? info.decimals)} against ${periodLabel(period)}`;
   if (reanalysis && against !== null) {
     return field === "value"
       ? `ERA5 reanalysis, only anomalies on this map: ${against}`

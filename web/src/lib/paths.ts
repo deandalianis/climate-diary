@@ -58,6 +58,14 @@ export function supportFilePath(dataVersion: string, measurement: string): strin
   return `/files/${dataVersion}/support/${measurement}.json`;
 }
 
+/**
+ * What a country page's script fetches to redraw the page against another reference period
+ * (lib/reference-page.ts).
+ */
+export function pageFilePath(dataVersion: string, code: string): string {
+  return `/files/${dataVersion}/page/${countrySlug(code)}.json`;
+}
+
 /** The warming stripes image of a country or region; the path carries no data version. */
 export function stripesPath(code: string, format: "svg" | "png"): string {
   return `/stripes/${countrySlug(code)}.${format}`;

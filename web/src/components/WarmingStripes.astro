@@ -31,8 +31,10 @@ const file = (format: "svg" | "png") =>
     <p class="muted">{"missing" in page && page.missing}</p>
   ) : (
     <div class="card stripes-grid">
-      <figure>
+      <p class="muted" data-stripes-missing hidden></p>
+      <figure data-stripes-figure>
         <img
+          data-stripes-image
           src={stripesPath(stripes.code, "svg")}
           width={WIDTH}
           height={HEIGHT}
@@ -42,7 +44,8 @@ const file = (format: "svg" | "png") =>
           <p>
             Mean temperature of {stripes.name}, one stripe per year from{" "}
             <span class="num">{stripes.first}</span> to <span class="num">{stripes.last}</span>:
-            each year's difference from the {BASELINE} mean. Source: {stripes.source}.
+            each year's difference from the <span data-reference-label>{BASELINE}</span> mean.
+            Source: {stripes.source}.
           </p>
           {stripes.gaps.length > 0 && (
             <p>

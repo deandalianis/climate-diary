@@ -4,6 +4,7 @@
 // published values; the page's script picks the year's pair and words it.
 import type { MapEntry } from "./describe";
 import { paletteFor, PERCENT_OF_NORMAL } from "./colour";
+import { DEFAULT_PERIOD, periodLabel, type Period } from "../reference";
 
 /** Each year's count of countries with an anomaly, and of those above the normal. */
 export interface YearCounts {
@@ -49,11 +50,15 @@ export function yearCounts(measurement: string, map: CountedMap): YearCounts | n
 }
 
 /** The sentence of a year, or null where the year has no country with an anomaly. */
-export function yearSentence(counts: YearCounts | null | undefined, year: number): string | null {
+export function yearSentence(
+  counts: YearCounts | null | undefined,
+  year: number,
+  period: Period = DEFAULT_PERIOD,
+): string | null {
   const pair = counts?.counts[year - counts.first];
   if (!counts || !pair || pair[0] === 0) return null;
   const [shown, above] = pair;
   const countries = shown === 1 ? "country" : "countries";
   const [verb, their] = shown === 1 ? ["was", "its"] : ["were", "their"];
-  return `${year}: ${above} of ${shown} ${countries} with data ${verb} ${counts.word} than ${their} 1991–2020 normal.`;
+  return `${year}: ${above} of ${shown} ${countries} with data ${verb} ${counts.word} than ${their} ${periodLabel(period)} normal.`;
 }

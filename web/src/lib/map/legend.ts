@@ -3,6 +3,7 @@
 import { formatNumber, formatSigned } from "../format";
 import { PALETTES, PERCENT_OF_NORMAL, type ColourScale, type PaletteName } from "./colour";
 import type { MeasurementInfo } from "./describe";
+import { DEFAULT_PERIOD, periodLabel, type Period } from "../reference";
 
 export interface Legend {
   title: string;
@@ -17,14 +18,19 @@ function digits(x: number): number {
   return Number.isInteger(x) ? 0 : 1;
 }
 
-export function legendFor(scale: ColourScale, info: MeasurementInfo): Legend {
+export function legendFor(
+  scale: ColourScale,
+  info: MeasurementInfo,
+  period: Period = DEFAULT_PERIOD,
+): Legend {
   const anomaly = scale.field === "anomaly" ? info.anomaly_unit : null;
   const percent = anomaly === PERCENT_OF_NORMAL;
   const unit = anomaly ?? info.unit;
+  const years = periodLabel(period);
   const title = percent
-    ? `Share of the 1991–2020 normal (${unit})`
+    ? `Share of the ${years} normal (${unit})`
     : anomaly !== null
-      ? `Difference from the 1991–2020 normal (${unit})`
+      ? `Difference from the ${years} normal (${unit})`
       : `${info.name} (${unit})`;
   const label = (x: number): string =>
     anomaly !== null && !percent ? formatSigned(x, digits(x)) : formatNumber(x, digits(x));

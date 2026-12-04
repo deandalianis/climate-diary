@@ -74,9 +74,11 @@ map"), and the intro sentence moves into the panel's sentence and the About page
   focuses it) and the theme button. The current page is white, the others muted.
 - **Panel**, top left under the header, 340 px wide: the measurement (a button showing
   the chosen name that opens the grouped list of [map controls](map-controls.md),
-  "Picker"), the view as a two-part switch ("Difference from normal" / "Value"), and one
-  sentence about the year, such as "2025: 89 of 92 countries with records were warmer
+  "Picker"), the view as a two-part switch ("Difference from normal" / "Value"), the
+  reference period ([reference period](reference-period.md)), and one sentence about the
+  year, such as "2025: 89 of 92 countries with records were warmer
   than their 1991–2020 normal." The sentence is counted at build time from the map file
+  (in the browser, from the re-based file, for another reference period)
   (countries with a value, and of those above the normal), so it only rearranges
   published numbers; a measurement where more means colder says "colder", and one
   without anomalies leaves the sentence out.

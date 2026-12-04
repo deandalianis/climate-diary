@@ -10,7 +10,8 @@ of the 2023 site are checked by tests so they cannot come back (the
 Since CLIMATEDIARY-89 the controls float over the full-page map
 ([visual design](visual-design.md), "Home: the map is the page"); what they do is unchanged.
 
-- **From 1024 px**: the panel at the top left (the picker, the view switch, the year's
+- **From 1024 px**: the panel at the top left (the picker, the view switch, the
+  reference period's "Compared with" ([reference period](reference-period.md)), the year's
   sentence; since CLIMATEDIARY-102 nothing else: the hint to the Countries page and
   "Measurements without a map" were dropped, and the data version, Sources and licences,
   Privacy and Cookie settings moved behind the map's "i" ([visual design](visual-design.md),

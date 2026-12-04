@@ -102,6 +102,12 @@ flowchart TD
 - **A gap of 10 or more years splits a station** into two records with separate
   normals (a simplified form of Berkeley Earth's "scalpel"): a long gap usually means
   the station changed, and the split stops that change from leaking into the trend.
+- **Readers can choose another reference period** on the map and the country pages
+  ([reference period](reference-period.md)). The browser re-bases each published series
+  on its own mean over the chosen years: it subtracts that mean from a difference, or
+  divides a share of the normal by it (× 100). This needs values in at least 70 % of the
+  chosen years and a period of at least 20 years; it moves each series' zero line only,
+  never the order of its years or the trend of a difference.
 
 ### From stations to a country
 

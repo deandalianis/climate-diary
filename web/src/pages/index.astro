@@ -2014,7 +2014,10 @@ const credits = mapCredits(data.manifest.sources, sample);
      right, and the timeline along the bottom edge. */
   @media (min-width: 64rem) {
     .site-info {
-      --info-bottom: calc(var(--edge) + 5.75rem + 12.5rem);
+      /* The legend's own bottom (below), its tallest content and a gap. */
+      --info-bottom: calc(
+        var(--edge) + 2 * var(--step-3) + 4.225rem + 2px + var(--step-2) + 12.5rem + var(--step-3)
+      );
     }
 
     .controls {

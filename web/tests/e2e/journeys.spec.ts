@@ -194,6 +194,10 @@ test("the credits and the small print open from the map's i, and close again", a
   await openMap(page);
   const sources = page.getByRole("link", { name: "Sources and licences" });
   await expect(sources).toBeHidden();
+  // The "i" sits above the legend, clear of it.
+  const info = (await page.locator("[data-site-info] summary").boundingBox())!;
+  const legend = (await page.locator("[data-legend]").boundingBox())!;
+  expect(info.y + info.height).toBeLessThan(legend.y);
   await page.locator("[data-site-info] summary").focus();
   await page.keyboard.press("Enter");
   await expect(sources).toBeVisible();

@@ -56,8 +56,8 @@ What follows from the two formulas:
 - **The 70 % rule** matches the pipeline's rule for a 30-year normal (21 of 30 years,
   `normals` in the series files) and the decade rule (7 of 10).
 - **Downloads stay against 1991–2020.** The CSV files, the release assets and the
-  warming stripes files (SVG, PNG, embed snippet) are files of the release; the page says
-  so when another period is chosen. Each download carries the 1991–2020 normal, from
+  warming stripes files (SVG, PNG, embed snippet) are files of the release; the country
+  page says so when another period is chosen. Each download carries the 1991–2020 normal, from
   which a user can move to any period ([methodology](methodology.md)).
 - **Scales do not move.** The map's colour domains, the stripes' 2 °C reach and the chart
   axes' rules are the same for every period; the scale is centred on the chosen period's
@@ -151,8 +151,9 @@ years have values." in place of its chart's drawing, in its latest-values row an
 mean temperature, in place of the stripes.
 
 Projections stay against 1991–2020: they are changes from the models' own 1991–2020
-climate, published as such by the World Bank portal; their section says so when another
-period is chosen.
+climate, published as such by the World Bank portal. When another period is chosen, one
+line under the control says that the CSV files, the warming stripes files and the
+projections stay against 1991–2020.
 
 ## Tests
 

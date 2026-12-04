@@ -119,6 +119,9 @@ flowchart LR
 - **Choice.** Country and measurement charts use Observable Plot. Each chart is
   rendered to SVG during the Astro build (Plot accepts a server-side `document`), so it
   shows without JavaScript; an island adds tooltips and range selection on top.
+  Plot reaches the browser in one case only: a reader who chooses another reference
+  period gets the country page's charts redrawn there, with Plot loaded then
+  ([reference period](reference-period.md)).
 - **Why.** Plot's grammar fits the charts this site needs (yearly series, trend lines,
   anomaly bars, warming stripes) in a few lines each. SVG output is crisp, styleable
   with CSS, readable by screen readers with titles and descriptions, and indexable.

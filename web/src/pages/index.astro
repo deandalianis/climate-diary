@@ -17,7 +17,8 @@ import { yearCounts, yearSentence, type YearCounts } from "../lib/map/sentence";
 import type { TrackSeries } from "../lib/map/timeline";
 import { DATA_PATH, PRIVACY_PATH, releaseUrl } from "../lib/paths";
 import { GA_MEASUREMENT_ID } from "../lib/settings";
-import { rangeChoices } from "../lib/map-state";
+import { latestYear, rangeChoices } from "../lib/map-state";
+import ReferencePeriod from "../components/ReferencePeriod.astro";
 import { homeMeta, siteUrl } from "../lib/seo";
 
 const data = dataSet();
@@ -273,6 +274,7 @@ const credits = mapCredits(data.manifest.sources, sample);
           <span>Value</span>
         </label>
       </fieldset>
+      <ReferencePeriod latest={latestYear(options)} id="map-reference" />
       <p class="sentence" data-sentence hidden={sentence === null}>
         {sentence}
       </p>
@@ -393,7 +395,17 @@ const credits = mapCredits(data.manifest.sources, sample);
     type MapStateOptions,
     type Projection,
   } from "../lib/map-state";
-  import { loadJson, loadMeasurementFiles } from "../lib/map/files";
+  import { loadJson, loadMeasurementFiles, mapAgainst } from "../lib/map/files";
+  import { initReferenceControl } from "../islands/reference-control";
+  import {
+    DEFAULT_PERIOD,
+    isDefaultPeriod,
+    noReference,
+    periodLabel,
+    rebaseMapEntry,
+    writePeriod,
+    type Period,
+  } from "../lib/reference";
   import {
     MAP_COLOURS,
     middleColour,
@@ -403,7 +415,7 @@ const credits = mapCredits(data.manifest.sources, sample);
   } from "../lib/map/colour";
   import { legendFor, rampGradient } from "../lib/map/legend";
   import { attempts, type LoadingView } from "../lib/map/loading";
-  import { yearSentence, type YearCounts } from "../lib/map/sentence";
+  import { yearCounts, yearSentence, type YearCounts } from "../lib/map/sentence";
   import { COUNTRIES_PATH } from "../lib/paths";
   import { FIND_COUNTRY_EVENT } from "../lib/search";
   import { nextPlayState, PLAY_STEP_MS, playStart, stepYear } from "../lib/map/playback";
@@ -467,6 +479,8 @@ const credits = mapCredits(data.manifest.sources, sample);
     const handle = one<HTMLButtonElement>("[data-sheet-handle]");
     const projectionButtons = document.querySelectorAll<HTMLButtonElement>("[data-projection]");
     const nameOf = (id: string): string => mapData.measurements[id]?.name ?? id;
+    // The reference period (reference-period.md): the published 1991–2020, or another.
+    const periodOf = (s: MapState): Period => s.reference ?? DEFAULT_PERIOD;
 
     let state: MapState = readMapState(location.search, options);
     let map: WorldMap | null = null;
@@ -491,7 +505,7 @@ const credits = mapCredits(data.manifest.sources, sample);
     stripes?.style.setProperty("--hatch-line", night.hatchLine);
     const showLegend = (info: MeasurementInfo): void => {
       const scale = scaleFor(state.measurement, info.anomaly_unit, state.view ?? "anomaly");
-      const { title, ticks, reanalysis } = legendFor(scale, info);
+      const { title, ticks, reanalysis } = legendFor(scale, info, periodOf(state));
       if (legendReanalysis) legendReanalysis.hidden = reanalysis === null;
       if (legendReanalysisText) legendReanalysisText.textContent = reanalysis;
       // The dots lie on the scale's colours, or on the tone of the view without a number.
@@ -540,7 +554,15 @@ const credits = mapCredits(data.manifest.sources, sample);
     const showStripes = async (): Promise<void> => {
       const shown = state;
       const info = mapData.measurements[shown.measurement];
-      const key = [shown.measurement, shown.view, shown.from, shown.to, named].join("|");
+      const period = periodOf(shown);
+      const key = [
+        shown.measurement,
+        shown.view,
+        shown.from,
+        shown.to,
+        named,
+        writePeriod(period),
+      ].join("|");
       if (!track || !stripes || !info || key === striped) return;
       striped = key;
       const ticket = ++stripeRequest;
@@ -560,7 +582,19 @@ const credits = mapCredits(data.manifest.sources, sample);
         }
         if (ticket !== stripeRequest) return;
       }
-      const choice = trackSeries(named, file, mapData.world[shown.measurement], scale.field);
+      // The world's series and the country's follow the period as the map does.
+      const world = mapData.world[shown.measurement];
+      const unit = info.anomaly_unit;
+      const shownFile = file && mapAgainst(file, period);
+      const shownWorld =
+        world && unit !== null ? rebaseMapEntry(world, world.first_year, unit, period) : world;
+      const choice = trackSeries(named, shownFile, shownWorld, scale.field);
+      // A series without a reference for the period says so beside its name.
+      // (A world without one has no numbers, so the track is plain.)
+      const missing =
+        scale.field === "anomaly" &&
+        choice?.kind === "country" &&
+        shownFile?.countries[choice.code]?.noReference === true;
       track.toggleAttribute("data-striped", choice !== null);
       stripes.style.setProperty(
         "--stripes",
@@ -572,6 +606,7 @@ const credits = mapCredits(data.manifest.sources, sample);
           : choice.kind === "world"
             ? "The world's land"
             : (mapData.countryNames[choice.code] ?? choice.code);
+      if (trackName && missing) trackName.textContent += ` · ${noReference(period).toLowerCase()}`;
     };
 
     // The track follows the country the map names, so a mouse on its way down to the
@@ -706,8 +741,8 @@ const credits = mapCredits(data.manifest.sources, sample);
         if (anomalyLabel)
           anomalyLabel.textContent =
             info.anomaly_unit === PERCENT_OF_NORMAL
-              ? "Share of the 1991–2020 normal"
-              : "Difference from 1991–2020";
+              ? `Share of the ${periodLabel(periodOf(state))} normal`
+              : `Difference from ${periodLabel(periodOf(state))}`;
         showLegend(info);
       }
       year.min = String(state.from);
@@ -717,11 +752,7 @@ const credits = mapCredits(data.manifest.sources, sample);
       year.setAttribute("aria-valuetext", `${state.year}, ${nameOf(state.measurement)}`);
       if (bigYear) bigYear.textContent = String(state.year);
       if (yearName) yearName.textContent = nameOf(state.measurement);
-      const words = yearSentence(counts[state.measurement], state.year);
-      if (sentence) {
-        sentence.hidden = words === null;
-        sentence.textContent = words;
-      }
+      void showSentence();
       showTimeline();
       void showStripes();
       enable(back, state.year > state.from);
@@ -735,6 +766,35 @@ const credits = mapCredits(data.manifest.sources, sample);
       if (summary) summary.textContent = `${nameOf(state.measurement)}, ${state.year}`;
       map?.setProjection(projectionOf(state));
       draw();
+    };
+
+    // The year's sentence: counted at build time for 1991–2020, and in the browser from the
+    // re-based map file for another period, once the file is there.
+    const periodCounts = new Map<string, YearCounts | null>();
+    let sentenceRequest = 0;
+    const showSentence = async (): Promise<void> => {
+      const shown = state;
+      const period = periodOf(shown);
+      const ticket = ++sentenceRequest;
+      let yearly: YearCounts | null | undefined = counts[shown.measurement];
+      if (!isDefaultPeriod(period)) {
+        const key = `${shown.measurement}|${writePeriod(period)}`;
+        if (!periodCounts.has(key)) {
+          try {
+            const file = (await loadMeasurementFiles(mapData.dataVersion, shown.measurement)).map;
+            periodCounts.set(key, yearCounts(shown.measurement, mapAgainst(file, period)));
+          } catch {
+            // The map says the file failed; the sentence waits for the next change.
+          }
+          if (ticket !== sentenceRequest) return;
+        }
+        yearly = periodCounts.get(key) ?? null;
+      }
+      const words = yearSentence(yearly, shown.year, period);
+      if (sentence) {
+        sentence.hidden = words === null;
+        sentence.textContent = words;
+      }
     };
 
     // Browsers limit how often the address may change (Safari throws after 100 changes in
@@ -764,6 +824,7 @@ const credits = mapCredits(data.manifest.sources, sample);
       ...next,
       ...(state.country && { country: state.country }),
       ...(state.projection && { projection: state.projection }),
+      ...(state.reference && { reference: state.reference }),
     });
     const fromForm = (): MapState =>
       keep(
@@ -797,6 +858,15 @@ const credits = mapCredits(data.manifest.sources, sample);
         if (!next || next.year >= next.to) stop();
       }, PLAY_STEP_MS);
     };
+
+    // The reference period's control, in the panel: a new period redraws in place.
+    const referenceRoot = form.querySelector<HTMLElement>("[data-reference]");
+    if (referenceRoot)
+      initReferenceControl(referenceRoot, periodOf(state), (period) => {
+        const next: MapState = { ...state, reference: period };
+        if (isDefaultPeriod(period)) delete next.reference;
+        write(next);
+      });
 
     // Normalise the address too, so a link with unknown or out-of-range values is cleaned up.
     write(state);

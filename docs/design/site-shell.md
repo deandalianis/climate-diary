@@ -98,6 +98,7 @@ The map's view is in the query string, so a copied link reproduces it:
 | `year` | Year shown on the map | the last year of the range (`to`) |
 | `from`, `to` | Year range of the time slider | the measurement's first and last map year |
 | `country` | Slug of a country to point out, as its page links to the map | none |
+| `ref` | Reference period, `1961-1990` ([reference period](reference-period.md)); country pages read it too | `1991-2020` |
 
 `src/lib/map-state.ts` reads the state (an unknown measurement falls back to the default,
 years are clamped to the measurement's map years, `from` ≤ `year` ≤ `to`) and writes it

@@ -19,10 +19,16 @@ import type { Feature, FeatureCollection, Position } from "geojson";
 import type { MapState, Projection } from "../lib/map-state";
 import { HATCH_TILE, MAP_COLOURS, scaleFor, type ColourScale } from "../lib/map/colour";
 import { describeValue, formatAnomaly, type MeasurementInfo } from "../lib/map/describe";
-import { loadMeasurementFiles, type MeasurementFiles } from "../lib/map/files";
+import {
+  loadMeasurementFiles,
+  mapAgainst,
+  type MeasurementFiles,
+  type ShownMap,
+} from "../lib/map/files";
 import { countryState, fillColour, REANALYSIS_OPACITY, VALUE_OPACITY } from "../lib/map/paint";
 import { tooltipPosition, tooltipSide, type Side } from "../lib/map/tooltip";
 import { countryPath } from "../lib/paths";
+import { DEFAULT_PERIOD, samePeriod, withPeriod, type Period } from "../lib/reference";
 import { valueIn } from "../lib/years";
 
 setWorkerUrl(workerUrl);
@@ -405,7 +411,12 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     if (event.originalEvent) moved = true;
   });
 
-  let files: MeasurementFiles | null = null;
+  // The files as fetched, and as shown: the map file re-based on the reference period.
+  let fetched: MeasurementFiles | null = null;
+  let files: { map: ShownMap; support: MeasurementFiles["support"] } | null = null;
+  const periodOf = (s: MapState | null): Period => s?.reference ?? DEFAULT_PERIOD;
+  // A country's page against the period the map shows.
+  const pageOf = (code: string): string => countryPath(code) + withPeriod("", periodOf(state));
   let scale: ColourScale | null = null;
   let state: MapState | null = null;
   // The country under the mouse, or the one a finger tapped.
@@ -451,6 +462,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       state.year,
       measurement,
       scale.field,
+      periodOf(state),
     );
     return `${nameOf(code)}, ${state.year}: ${text}`;
   };
@@ -487,7 +499,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     card.figure.hidden = card.figure.textContent === "";
     card.text.textContent = describe(code);
     card.open.hidden = !hasPage(code);
-    card.open.href = hasPage(code) ? countryPath(code) : "";
+    card.open.href = hasPage(code) ? pageOf(code) : "";
     card.open.textContent = `Open ${nameOf(code)}'s diary`;
   };
   const showCard = (code: string, point: { x: number; y: number }, pinned: boolean) => {
@@ -589,7 +601,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   map.on("click", (event: MapMouseEvent) => {
     const code = countryAt(event.point);
     if (!touching) {
-      if (code && hasPage(code)) location.assign(countryPath(code));
+      if (code && hasPage(code)) location.assign(pageOf(code));
       // A click on the sea or in space puts a card that stays (tapped or found) away.
       else if (!code) hideCard();
       return;
@@ -597,7 +609,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     release();
     const again = code === hovered && tapped !== null && !card.box.hidden;
     if (code && again) {
-      if (hasPage(code)) location.assign(countryPath(code));
+      if (hasPage(code)) location.assign(pageOf(code));
       return;
     }
     unselect();
@@ -688,7 +700,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     // Opens only a country already named to the visitor; after a mouse click on the map
     // nothing is selected yet, so the first Enter selects and names it.
     if (!selected) return select();
-    if (hasPage(selected)) location.assign(countryPath(selected));
+    if (hasPage(selected)) location.assign(pageOf(selected));
   });
 
   // A linked country: the globe turns to it, in 1.2 s or at once under reduced motion.
@@ -719,7 +731,10 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
         hovered = selected = null;
         tapped = null;
         card.box.hidden = true;
-        files = loaded;
+        fetched = loaded;
+      }
+      if (fetched && (changed || !samePeriod(periodOf(next), periodOf(state)))) {
+        files = { map: mapAgainst(fetched.map, periodOf(next)), support: fetched.support };
       }
       const rescaled = changed || next.view !== state?.view;
       state = next;

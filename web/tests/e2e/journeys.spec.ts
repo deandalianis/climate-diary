@@ -189,3 +189,21 @@ test.describe("an address with no page", () => {
     await mapReady(page);
   });
 });
+
+test("the credits and the small print open from the map's i, and close again", async ({ page }) => {
+  await openMap(page);
+  const button = page.getByText("Credits and privacy");
+  const sources = page.getByRole("link", { name: "Sources and licences" });
+  await expect(sources).toBeHidden();
+  await page.locator("[data-site-info] summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(sources).toBeVisible();
+  await expect(page.getByRole("link", { name: "Privacy" })).toBeVisible();
+  await expect(page.locator("[data-site-info]")).toContainText("Made up by a formula", {
+    ignoreCase: true,
+  });
+  await page.keyboard.press("Escape");
+  await expect(sources).toBeHidden();
+  await expect(page.locator("[data-site-info] summary")).toBeFocused();
+  await expect(button).toBeAttached();
+});

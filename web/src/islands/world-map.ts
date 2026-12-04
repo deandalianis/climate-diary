@@ -2,7 +2,6 @@
 // (docs/design/visual-design.md, "The globe"). Imported by the home page after its first
 // paint, so MapLibre and this file are chunks of their own, outside the page's script.
 import {
-  AttributionControl,
   type ErrorEvent,
   LngLat,
   type LngLatLike,
@@ -85,8 +84,6 @@ export interface WorldMapOptions {
   };
   /** Polite live region naming the country selected with the keyboard. */
   live: HTMLElement;
-  /** The credits of the map's sources, as HTML, for its attribution control. */
-  credits: readonly string[];
   projection: Projection;
   /** Room the map leaves for controls over it, so the globe's centre is in view. */
   padding?: () => { bottom: number };
@@ -315,10 +312,6 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   map.touchZoomRotate._tapDragZoom.disable();
   map.doubleClickZoom.disable();
   map.keyboard.disableRotation();
-  map.addControl(
-    new AttributionControl({ compact: true, customAttribution: [...options.credits] }),
-    "bottom-right",
-  );
   map.addImage(HATCH, hatch(COLOURS.hatchBase, COLOURS.hatchLine));
   map.addImage(DOTS, dots(COLOURS.dot, COLOURS.dotRing));
 
@@ -332,9 +325,6 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   });
   // With a listener, MapLibre no longer logs errors itself.
   map.on("error", (event) => console.error(event.error));
-  // The credits start folded behind the "i", which opens them, on every window size:
-  // spread out they would cover the globe.
-  container.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
 
   // The camera. Until the visitor moves the map, a new window size (or the map's styles
   // arriving after it was created) frames the world again; MapLibre itself only redraws.

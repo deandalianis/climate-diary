@@ -3,6 +3,7 @@
 // page"). A night globe fills the window, and the controls float over it: the panel, the
 // year, the legend, zoom and the timeline on a desktop, a bottom sheet below 1024 px.
 import Base from "../layouts/Base.astro";
+import { mapCredits } from "../lib/credits";
 import { dataSet, isSample } from "../lib/data/load";
 import { ERA5 } from "../lib/era5";
 import { websiteLd } from "../lib/jsonld";
@@ -11,10 +12,10 @@ import { BOUNDARIES_URL } from "../lib/map/boundaries";
 import { scaleFor } from "../lib/map/colour";
 import type { MeasurementInfo } from "../lib/map/describe";
 import { legendFor } from "../lib/map/legend";
-import { pickerGroups, unmapped } from "../lib/map/picker";
+import { pickerGroups } from "../lib/map/picker";
 import { yearCounts, yearSentence, type YearCounts } from "../lib/map/sentence";
 import type { TrackSeries } from "../lib/map/timeline";
-import { COUNTRIES_PATH, DATA_PATH, PRIVACY_PATH, countryPath, releaseUrl } from "../lib/paths";
+import { DATA_PATH, PRIVACY_PATH, releaseUrl } from "../lib/paths";
 import { GA_MEASUREMENT_ID } from "../lib/settings";
 import { rangeChoices } from "../lib/map-state";
 import { homeMeta, siteUrl } from "../lib/seo";
@@ -23,8 +24,6 @@ const data = dataSet();
 const measurements = data.measurements();
 const options = mapStateOptions(data);
 const worldSeries = data.series("WLD");
-const escape = (text: string): string =>
-  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 // What the map island needs, all read from the set (docs/design/world-map.md).
 const mapData = {
   dataVersion: data.manifest.data_version,
@@ -74,12 +73,6 @@ const mapData = {
         : [];
     }),
   ),
-  // Each source's credit as the manifest words it, and the way to the full list; the
-  // boundary file adds its own (visual-design.md, "Header, footer and the other pages").
-  credits: [
-    ...new Set(data.manifest.sources.map((source) => escape(source.credit))),
-    `<a href="${DATA_PATH}">Sources, licences and downloads</a>`,
-  ],
 };
 // The year's sentence of the panel: counted here from each map file, so the page only
 // picks the year's numbers (lib/map/sentence.ts).
@@ -91,9 +84,6 @@ const counts: Record<string, YearCounts> = Object.fromEntries(
   }),
 );
 const groups = pickerGroups(data.manifest.measurements, new Set(Object.keys(options.spans)));
-const withoutMap = unmapped(groups, data.countries());
-/** Longer lists of pages are left to the Countries page. */
-const MOST_PLACES = 5;
 // A mapped measurement without a colour scale stops the build here, not in a browser.
 const legends = Object.fromEntries(
   Object.entries(mapData.measurements).map(([id, info]) => [
@@ -107,6 +97,7 @@ const defaultName = mapData.measurements[options.defaultMeasurement]?.name ?? ""
 const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
 const sentence = yearSentence(counts[options.defaultMeasurement], defaultSpan.last);
 const sample = isSample(data.manifest);
+const credits = mapCredits(data.manifest.sources, sample);
 ---
 
 <Base {...homeMeta(data)} structuredData={[websiteLd(data, siteUrl(Astro.site))]} home>
@@ -195,6 +186,45 @@ const sample = isSample(data.manifest);
     </p>
   </div>
 
+  {/* What the footer gives the other pages, folded behind one "i" (visual-design.md,
+      "Header, footer and the other pages"): the credits in short, with the full ones on
+      the Data page, the data version, Privacy and Cookie settings. */}
+  <details class="site-info" data-site-info>
+    <summary title="Credits and privacy">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <circle cx="8" cy="8" r="7"></circle>
+        <path d="M8 7v4.5M8 4.25v.5"></path>
+      </svg>
+      <span class="visually-hidden">Credits and privacy</span>
+    </summary>
+    <div class="site-info-body glass">
+      <p class="credits">Credits: {credits.join(" · ")}.</p>
+      <ul>
+        <li>
+          Data version{" "}
+          {sample ? (
+            <span>{data.manifest.data_version}</span>
+          ) : (
+            <a href={releaseUrl(data.manifest.data_version)}>{data.manifest.data_version}</a>
+          )}
+        </li>
+        <li>
+          <a href={DATA_PATH}>Sources and licences</a>
+        </li>
+        <li>
+          <a href={PRIVACY_PATH}>Privacy</a>
+        </li>
+        {GA_MEASUREMENT_ID && (
+          <li class="needs-js">
+            <button type="button" class="link-button" data-consent-settings>
+              Cookie settings
+            </button>
+          </li>
+        )}
+      </ul>
+    </div>
+  </details>
+
   <form
     class="controls"
     aria-label="Map controls"
@@ -246,59 +276,6 @@ const sample = isSample(data.manifest);
       <p class="sentence" data-sentence hidden={sentence === null}>
         {sentence}
       </p>
-      <p class="panel-note">
-        Select a country to open its page, or browse the{" "}
-        <a href={COUNTRIES_PATH}>list of countries</a>.
-      </p>
-      {withoutMap.length > 0 && (
-        <details class="panel-note">
-          <summary>Measurements without a map ({withoutMap.length})</summary>
-          <ul>
-            {withoutMap.map((m) => (
-              <li>
-                {m.name}:{" "}
-                {m.places.length === 0 ? (
-                  "no series in this data version"
-                ) : m.places.length > MOST_PLACES ? (
-                  <a href={COUNTRIES_PATH}>{m.places.length} country pages</a>
-                ) : (
-                  m.places.map((place, i) => (
-                    <>
-                      {i > 0 && ", "}
-                      <a href={countryPath(place.code)}>{place.name}</a>
-                    </>
-                  ))
-                )}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      {/* What the footer gives the other pages (visual-design.md, "Header, footer and the
-          other pages"); the credits themselves are in the map's attribution. */}
-      <ul class="site-line">
-        <li>
-          Data{" "}
-          {sample ? (
-            <span>{data.manifest.data_version}</span>
-          ) : (
-            <a href={releaseUrl(data.manifest.data_version)}>{data.manifest.data_version}</a>
-          )}
-        </li>
-        <li>
-          <a href={DATA_PATH}>Sources and licences</a>
-        </li>
-        <li>
-          <a href={PRIVACY_PATH}>Privacy</a>
-        </li>
-        {GA_MEASUREMENT_ID && (
-          <li class="needs-js">
-            <button type="button" class="link-button" data-consent-settings>
-              Cookie settings
-            </button>
-          </li>
-        )}
-      </ul>
     </div>
 
     <div class="timeline">
@@ -383,6 +360,21 @@ const sample = isSample(data.manifest);
 </Base>
 
 <script>
+  // The "i" menu closes as menus do: on Escape, giving focus back to its button, and on a
+  // click or tap anywhere else.
+  for (const menu of document.querySelectorAll<HTMLDetailsElement>("[data-site-info]")) {
+    menu.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !menu.open) return;
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    });
+    document.addEventListener("click", (event) => {
+      if (menu.open && !menu.contains(event.target as Node)) menu.open = false;
+    });
+  }
+</script>
+
+<script>
   import {
     rangeChoices,
     readMapState,
@@ -420,7 +412,6 @@ const sample = isSample(data.manifest);
     measurements: Record<string, MeasurementInfo>;
     countryNames: Record<string, string>;
     boundaries: string;
-    credits: string[];
     world: Record<string, TrackSeries>;
   }
 
@@ -928,7 +919,6 @@ const sample = isSample(data.manifest);
         countryNames: mapData.countryNames,
         card,
         live,
-        credits: mapData.credits,
         projection: projectionOf(state),
         // On a phone the globe's centre sits above the closed sheet, even while it is open.
         padding: () => {
@@ -1081,19 +1071,79 @@ const sample = isSample(data.manifest);
     outline-offset: -3px;
   }
 
-  /* The map's attribution: the credits of every source, behind MapLibre's "i". */
-  .scene :global(.maplibregl-ctrl-bottom-right) {
-    bottom: var(--attribution-bottom);
+  /* The "i" of the credits and the small print, above the legend (above the sheet on a
+     phone, and under it when it opens). */
+  .site-info {
+    position: fixed;
+    z-index: 2;
     right: var(--edge);
+    /* Above the legend's thin bar and the closed sheet; the desktop moves it below. */
+    bottom: calc(6.75rem + 4.5rem);
   }
 
-  .scene :global(.maplibregl-ctrl-attrib) {
-    color: #1b2129;
+  .site-info summary {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--glass);
+    color: var(--muted);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  .site-info summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .site-info summary:hover,
+  .site-info[open] summary {
+    color: var(--text);
+  }
+
+  .site-info summary:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  .site-info svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+  }
+
+  .site-info-body {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + var(--step-2));
+    display: grid;
+    gap: var(--step-2);
+    width: min(22rem, calc(100vw - 2 * var(--edge)));
+    padding: var(--step-3) var(--step-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow);
+    color: var(--muted);
     font-size: var(--type-small);
+    line-height: 1.5;
   }
 
-  .scene :global(.maplibregl-ctrl-attrib a) {
-    color: #1f5c99;
+  .site-info-body p {
+    margin: 0;
+  }
+
+  .site-info-body ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--step-1) var(--step-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
   .map-placeholder,
@@ -1541,25 +1591,6 @@ const sample = isSample(data.manifest);
     display: none;
   }
 
-  .panel-note {
-    margin: 0;
-    color: var(--muted);
-    font-size: var(--type-small);
-    line-height: 1.5;
-  }
-
-  .site-line {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--step-1) var(--step-3);
-    margin: 0;
-    padding: var(--step-3) 0 0;
-    border-top: 1px solid var(--line);
-    list-style: none;
-    color: var(--muted);
-    font-size: var(--type-small);
-  }
-
   .link-button {
     padding: 0;
     border: 0;
@@ -1573,15 +1604,6 @@ const sample = isSample(data.manifest);
 
   :global(html:not(.js)) .needs-js {
     display: none;
-  }
-
-  .panel-note ul {
-    margin: var(--step-2) 0 0;
-    padding-left: var(--step-5);
-  }
-
-  .panel-note summary {
-    cursor: pointer;
   }
 
   .timeline {
@@ -1835,7 +1857,6 @@ const sample = isSample(data.manifest);
   @media (max-width: 63.999rem) {
     .scene {
       --sheet: 6.75rem;
-      --attribution-bottom: calc(var(--sheet) + 2.75rem);
       --centre-y: calc((100% - var(--sheet)) / 2);
     }
 
@@ -1980,8 +2001,8 @@ const sample = isSample(data.manifest);
   /* Desktop: the panel top left, zoom top right, the year bottom left, the legend bottom
      right, and the timeline along the bottom edge. */
   @media (min-width: 64rem) {
-    .scene {
-      --attribution-bottom: calc(var(--edge) + 5.75rem + 12.5rem);
+    .site-info {
+      bottom: calc(var(--edge) + 5.75rem + 12.5rem);
     }
 
     .controls {

@@ -9,6 +9,7 @@ import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { releaseBuildProblems } from "../scripts/check-release-build.mjs";
+import { mapCredits } from "../src/lib/credits";
 import { SAMPLE_DIR, sampleFiles, setBytes, writeSet } from "../scripts/sample-set.mjs";
 import { sampleComparison } from "./helpers/comparison";
 
@@ -363,7 +364,8 @@ describe("the built site", () => {
     expect(page).toMatch(/<option value="temperature\.mean"[^>]*>\s*Mean temperature/);
     expect(page).toMatch(/<option value="precipitation\.total"[^>]*>\s*Total precipitation/);
     expect(page).toMatch(/<option value="co2\.concentration\.sample" disabled[^>]*>/);
-    expect(text("")).toContain("Atmospheric CO2 (sample): World");
+    expect(page).toContain("(no map)");
+    expect(text("")).not.toContain("Measurements without a map");
   });
 
   it("has a legend with the unit and the no records swatch, and a retry for a failed load", () => {
@@ -491,13 +493,15 @@ describe("the site shell", () => {
     );
   });
 
-  it("credits every source once in the footer, in the manifest's words", () => {
+  it("credits every source in short in the footer, and in the manifest's words on Data", () => {
     const manifest = JSON.parse(readFileSync(join(SAMPLE_DIR, "manifest.json"), "utf8")) as {
-      sources: { credit: string }[];
+      sources: { id: string; credit: string }[];
     };
     const footer = /<footer[\s\S]*<\/footer>/.exec(html("about"))![0];
+    expect(footer).toContain(`Credits: ${mapCredits(manifest.sources, true).join(" · ")}.`);
+    expect(footer).toContain('href="/data/"');
     for (const credit of new Set(manifest.sources.map((source) => source.credit))) {
-      expect(footer.split(`>${credit}</li>`)).toHaveLength(2);
+      expect(html("data")).toContain(`>${credit}</dd>`);
     }
   });
 });

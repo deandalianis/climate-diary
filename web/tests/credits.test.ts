@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { SOURCE_CREDITS, SUPPLIER_CREDITS } from "../src/lib/credits";
+import { mapCredits, SOURCE_CREDITS, SUPPLIER_CREDITS } from "../src/lib/credits";
 import { shippedLibraries } from "../src/lib/software";
 
 const pipeline = fileURLToPath(new URL("../../pipeline/src/climate_diary/", import.meta.url));
@@ -130,5 +130,55 @@ describe("libraries shipped to the browser", () => {
     const dir = project({ bare: "1.0.0" });
     install(dir, "bare", { "package.json": JSON.stringify({ version: "1.0.0", license: "MIT" }) });
     expect(() => shippedLibraries(dir)).toThrow(/bare/);
+  });
+});
+
+describe("the home map's credits line", () => {
+  const released = [
+    {
+      id: "cckp_era5",
+      credit:
+        "Contains modified Copernicus Climate Change Service information 2026. Neither the European Commission nor ECMWF is responsible for any use.",
+    },
+    { id: "ghcnm", credit: "NOAA National Centers for Environmental Information (NCEI)." },
+    { id: "gsoy", credit: "NOAA National Centers for Environmental Information (NCEI)." },
+    { id: "naturalearth", credit: "Made with Natural Earth." },
+    { id: "noaa_gml", credit: "NOAA Global Monitoring Laboratory, Boulder, Colorado, USA." },
+    { id: "nsidc_sea_ice", credit: "National Snow and Ice Data Center (NSIDC)." },
+  ];
+
+  it("names each source once, keeping the Copernicus notice word for word", () => {
+    expect(mapCredits(released, false)).toEqual([
+      "NOAA NCEI",
+      "ERA5 through the World Bank (contains modified Copernicus Climate Change Service information 2026)",
+      "NOAA GML",
+      "NSIDC",
+      "Made with Natural Earth",
+    ]);
+  });
+
+  it("keeps a whole credit it has no short name for, or that lacks the notice", () => {
+    expect(
+      mapCredits(
+        [
+          { id: "cckp_era5", credit: "ERA5 from ECMWF." },
+          { id: "new_source", credit: "A new source." },
+        ],
+        false,
+      ),
+    ).toEqual(["ERA5 from ECMWF", "A new source"]);
+  });
+
+  it("keeps the sample set's own words", () => {
+    const sample = "Sample data made up by a formula; these are not climate records";
+    expect(
+      mapCredits(
+        [
+          { id: "sample", credit: sample },
+          { id: "cckp_era5", credit: sample },
+        ],
+        true,
+      ),
+    ).toEqual([sample]);
   });
 });

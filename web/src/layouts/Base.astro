@@ -8,6 +8,7 @@ import Analytics from "../components/Analytics.astro";
 import FindCountry from "../components/FindCountry.astro";
 import PageMeta from "../components/PageMeta.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
+import { mapCredits } from "../lib/credits";
 import { dataSet, isSample } from "../lib/data/load";
 import type { JsonLd } from "../lib/jsonld";
 import { markSvg } from "../lib/logo";
@@ -31,8 +32,8 @@ type Props = PageText & {
   structuredData?: JsonLd[];
   /**
    * The home page, where the map is the page (visual-design.md, "Home: the map is the
-   * page"): the header floats over it at night, and there is no footer, as the map's
-   * attribution carries the credits.
+   * page"): the header floats over it at night, and there is no footer: the credits and the
+   * footer's links sit behind the map's "i".
    */
   home?: boolean;
 };
@@ -48,8 +49,9 @@ const {
 const { manifest } = dataSet();
 const sample = isSample(manifest);
 const pathname = Astro.url.pathname;
-// Each source's credit line as the manifest words it, once where sources share one.
-const credits = [...new Set(manifest.sources.map((source) => source.credit))];
+// Each source by its short name; the full credits are on the Data page (visual-design.md,
+// "Header, footer and the other pages").
+const credits = mapCredits(manifest.sources, sample);
 ---
 
 <!doctype html>
@@ -174,23 +176,20 @@ const credits = [...new Set(manifest.sources.map((source) => source.credit))];
         <div class="bar">
           <ul class="footer-links">
             <li>
-              Data version{" "}
+              Data{" "}
               {sample ? (
                 <span>{manifest.data_version}</span>
               ) : (
                 <a href={releaseUrl(manifest.data_version)}>{manifest.data_version}</a>
               )}
               , last refreshed{" "}
-              <time datetime={manifest.generated_at}>{utcDay(manifest.generated_at)}</time> (UTC)
+              <time datetime={manifest.generated_at}>{utcDay(manifest.generated_at)}</time>
             </li>
             <li>
-              <a href={DATA_PATH}>Sources, licences and downloads</a>
+              <a href={DATA_PATH}>Sources and licences</a>
             </li>
             <li>
-              Code under the MIT licence, on <a href={REPOSITORY}>GitHub</a>
-            </li>
-            <li>
-              <a href={PRIVACY_PATH}>Privacy and cookies</a>
+              <a href={PRIVACY_PATH}>Privacy</a>
             </li>
             {GA_MEASUREMENT_ID && (
               <li class="needs-js">
@@ -199,13 +198,11 @@ const credits = [...new Set(manifest.sources.map((source) => source.credit))];
                 </button>
               </li>
             )}
+            <li>
+              <a href={REPOSITORY}>Code on GitHub</a> (MIT)
+            </li>
           </ul>
-          <h2 class="visually-hidden">Credits</h2>
-          <ul class="credits">
-            {credits.map((credit) => (
-              <li>{credit}</li>
-            ))}
-          </ul>
+          <p class="credits">Credits: {credits.join(" · ")}.</p>
         </div>
       </footer>
     )}
@@ -474,19 +471,18 @@ const credits = [...new Set(manifest.sources.map((source) => source.credit))];
     }
   }
 
-  /* The footer: one band in small type, with every source's credit line as the
-     manifest words it. */
+  /* The footer: one band in small type, the links and a short credits line; the full
+     credits are on the Data page. */
   .site-footer {
     border-top: 1px solid var(--line);
     background: var(--surface-2);
     color: var(--muted);
     font-size: var(--type-small);
     line-height: 1.5;
-    padding: var(--step-5) 0 var(--step-6);
+    padding: var(--step-4) 0 var(--step-5);
   }
 
-  .footer-links,
-  .credits {
+  .footer-links {
     display: flex;
     flex-wrap: wrap;
     gap: var(--step-1) var(--step-5);
@@ -496,10 +492,7 @@ const credits = [...new Set(manifest.sources.map((source) => source.credit))];
   }
 
   .credits {
-    margin-top: var(--step-3);
-    padding-top: var(--step-3);
-    border-top: 1px solid var(--line);
-    gap: var(--step-1) var(--step-4);
+    margin: var(--step-2) 0 0;
   }
 
   .link-button {

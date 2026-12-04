@@ -141,6 +141,54 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
   },
 ];
 
+/**
+ * The short names of the sources in the home map's credits line, in the order shown.
+ * Every licence lets the line point to the Data page for the full notices: ERA5 and the
+ * World Bank portal are CC BY 4.0, whose section 3(a)(2) allows a link to them; NOAA
+ * and NSIDC data are public domain with a credit asked; Natural Earth asks for none.
+ * The Copernicus notice keeps its own words (docs/design/visual-design.md, "Credits").
+ */
+const SHORT_NAMES: readonly (readonly [id: string, name: string])[] = [
+  ["gsoy", "NOAA NCEI"],
+  ["ghcnm", "NOAA NCEI"],
+  ["cckp_era5", "ERA5 through the World Bank"],
+  ["cckp_cmip6", "CMIP6 through the World Bank"],
+  ["noaa_gml", "NOAA GML"],
+  ["nsidc_sea_ice", "NSIDC"],
+  ["naturalearth", "Made with Natural Earth"],
+];
+
+/** The notice the Copernicus licence words, with its year, as the manifest gives it. */
+const COPERNICUS_NOTICE = /Contains modified Copernicus Climate Change Service information \d{4}/;
+
+const whole = (credit: string): string => credit.replace(/\.$/, "");
+
+/**
+ * The home map's credits line: each source of the set by its short name, once. A source
+ * the list does not know keeps its whole credit, and so does every source of the sample
+ * set, whose credits say the numbers are made up.
+ */
+export function mapCredits(
+  sources: readonly { id: string; credit: string }[],
+  sample: boolean,
+): string[] {
+  const rank = (id: string): number => {
+    const i = SHORT_NAMES.findIndex(([known]) => known === id);
+    return i < 0 ? SHORT_NAMES.length : i;
+  };
+  const names = [...sources]
+    .sort((a, b) => rank(a.id) - rank(b.id))
+    .map((source) => {
+      const short = SHORT_NAMES[rank(source.id)]?.[1];
+      if (sample || short === undefined) return whole(source.credit);
+      if (source.id !== "cckp_era5") return short;
+      // ERA5 is named with the licence's notice, or in full if the notice is missing.
+      const notice = COPERNICUS_NOTICE.exec(source.credit)?.[0];
+      return notice ? `${short} (${notice.replace(/^C/, "c")})` : whole(source.credit);
+    });
+  return [...new Set(names)];
+}
+
 /** Suppliers of station values inside GSOY and GHCN-Monthly whose terms ask for something. */
 export const SUPPLIER_CREDITS: readonly { name: string; terms: string; links: Link[] }[] = [
   {

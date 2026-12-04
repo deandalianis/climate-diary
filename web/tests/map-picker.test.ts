@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import pipelineMeasurements from "../../pipeline/src/climate_diary/measurements.json";
-import type { Countries } from "../src/lib/data/schema";
-import { pickerGroups, unmapped } from "../src/lib/map/picker";
+import { pickerGroups } from "../src/lib/map/picker";
 
 const all = Object.entries(pipelineMeasurements).map(([id, m]) => ({ id, name: m.name }));
 
@@ -19,41 +18,5 @@ describe("pickerGroups", () => {
   it("leaves out a group without a measurement", () => {
     const groups = pickerGroups([{ id: "precipitation.total", name: "Rain" }], new Set());
     expect(groups.map((g) => g.name)).toEqual(["Precipitation"]);
-  });
-});
-
-describe("unmapped", () => {
-  it("points to the pages that show a measurement without a map", () => {
-    const series = (status: "shown" | "not_enough_data") => ({
-      source: "nsidc_sea_ice",
-      status,
-      shown_years: 40,
-      first_year: 1979,
-      last_year: 2025,
-    });
-    const countries: Countries = {
-      ATA: {
-        name: "Antarctica",
-        kind: "country",
-        stations: 0,
-        measurements: { "sea_ice.extent.mean": series("not_enough_data") },
-      },
-      XAR: {
-        name: "Arctic",
-        kind: "region",
-        stations: 0,
-        measurements: { "sea_ice.extent.mean": series("shown") },
-      },
-    };
-    const groups = pickerGroups(
-      [
-        { id: "sea_ice.extent.mean", name: "Sea ice" },
-        { id: "temperature.mean", name: "Mean temperature" },
-      ],
-      new Set(["temperature.mean"]),
-    );
-    expect(unmapped(groups, countries)).toEqual([
-      { name: "Sea ice", places: [{ code: "XAR", name: "Arctic" }] },
-    ]);
   });
 });

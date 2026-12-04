@@ -11,8 +11,10 @@ Since CLIMATEDIARY-89 the controls float over the full-page map
 ([visual design](visual-design.md), "Home: the map is the page"); what they do is unchanged.
 
 - **From 1024 px**: the panel at the top left (the picker, the view switch, the year's
-  sentence, the way to the Countries page, "Measurements without a map" and a line with
-  the data version, Sources and licences, Privacy and Cookie settings); zoom and the
+  sentence; since CLIMATEDIARY-102 nothing else: the hint to the Countries page and
+  "Measurements without a map" were dropped, and the data version, Sources and licences,
+  Privacy and Cookie settings moved behind the map's "i" ([visual design](visual-design.md),
+  "Home's i")); zoom and the
   Globe/Flat switch at the top right; the year in large type at the bottom left; the legend
   at the bottom right; the timeline along the bottom.
 - **Below 1024 px**: a bottom sheet. Closed (about 108 px) it shows the play button and the
@@ -33,7 +35,8 @@ Since CLIMATEDIARY-89 the controls float over the full-page map
   Precipitation, Snow, Other. A group with nothing in it is left out.
 - A measurement without a map (CO2 and sea ice are series of the world and the polar
   regions; snow stays on station pages) is listed as "(no map)" and cannot be picked.
-  Under the map, "Measurements without a map" links each to the pages that show it.
+  Their pages are found through Countries (the list under the map that linked them went
+  with CLIMATEDIARY-102).
 - It is the native list, drawn as a button that shows the chosen name; the list itself is
   the browser's, grouped as above.
 - **View.** A two-part switch of two radio buttons: "Difference from 1991–2020" (the

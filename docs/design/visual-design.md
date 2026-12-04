@@ -306,13 +306,26 @@ visitor starts.
   it also turns the globe to the country. `/` focuses it. Without JavaScript it is a
   link to the Countries page. [Site shell](site-shell.md) ("Find a country") gives the
   keys and the event the home page takes to turn the globe.
-- **Footer** (not on home): one band with the data version and its link, the code's
-  licence, Privacy and Cookie settings, and the credits as a compact list of each
-  source's credit line in small type. The credit lines keep the exact wording the
-  licences ask for (see [published outputs](published-outputs.md) and the Data page);
-  only their layout changes. On the home page the same credits sit in the map's
-  attribution control ("i" at the bottom right, above the legend on a phone), with a
-  link to the Data page.
+- **Footer** (not on home), since CLIMATEDIARY-102 two short lines in small type: the
+  data version with its link and refresh date, Sources and licences, Privacy, Cookie
+  settings and "Code on GitHub (MIT)"; then the same short credits line as home's "i"
+  below. Each source's full credit, in the exact words its licence asks for, is on the
+  Data page ("Sources"; see [published outputs](published-outputs.md)), one link away.
+- **Home's "i"** (CLIMATEDIARY-102): the home page has no footer, so what it would give
+  sits behind one round "i" button above the legend (above the legend's bar on a phone):
+  the short credits line ("Credits: ..."), then the data version, Sources and licences, Privacy and Cookie
+  settings. It is a `<details>` (works without JavaScript), closes on Escape (focus back
+  to the button) and on a click elsewhere, and is closed when the page opens. The credits
+  line names each source of the manifest by a short name (`mapCredits` in
+  `lib/credits.ts`): "NOAA NCEI", "ERA5 through the World Bank (contains modified
+  Copernicus Climate Change Service information <year>)", "NOAA GML", "NSIDC", "Made with
+  Natural Earth"; the full notices are a link away on the Data page. That meets each
+  licence (checked 2026-12-04, recorded on CLIMATEDIARY-102): ERA5 and the World Bank
+  portal are CC BY 4.0, whose section 3(a)(2) allows the credit as a link to a page that
+  carries it, and the Copernicus notice keeps its own words; NOAA and NSIDC data are
+  public domain with a credit asked; Natural Earth asks for none; the globe uses no map
+  tiles. MapLibre's own attribution control is off: it opened into a line across the map.
+  A source without a short name, and the sample set, keep their whole credit.
 - **Countries**: the search box at the top; each row gets its stripes as a small
   thumbnail (the [warming stripes](warming-stripes.md) SVG, loaded lazily) where the
   country has them.

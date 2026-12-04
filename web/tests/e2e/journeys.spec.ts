@@ -61,9 +61,14 @@ test("the timeline shows the stripes of the country the map names", async ({ pag
 
 test("the map fills the window, and the Globe/Flat switch is kept in the address", async ({
   page,
+  hasTouch,
 }) => {
   await openMap(page);
   const size = page.viewportSize()!;
+  // The legend stands clear of what lies under it: the timeline, or on a phone the sheet.
+  const under = page.locator(hasTouch ? "[data-sheet-handle]" : "[data-track]").locator("..");
+  const legend = (await page.locator("[data-legend]").boundingBox())!;
+  expect((await under.boundingBox())!.y - (legend.y + legend.height)).toBeGreaterThan(7);
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(size.height);
   const box = await page.locator("[data-map-canvas]").boundingBox();
   expect(box).toMatchObject({ x: 0, y: 0, width: size.width, height: size.height });

@@ -2001,9 +2001,10 @@ const sample = isSample(data.manifest);
       bottom: calc(var(--edge) + 5.75rem);
     }
 
+    /* Above the timeline, which is its padding, the 4.225rem track and its borders. */
     .legend {
       right: var(--edge);
-      bottom: calc(var(--edge) + 5.75rem);
+      bottom: calc(var(--edge) + 2 * var(--step-3) + 4.225rem + 2px + var(--step-2));
       width: 18.75rem;
     }
 

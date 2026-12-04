@@ -119,9 +119,9 @@ sequenceDiagram
   flies, then keeps to the country as a tapped card does (it stays put when a cut-short
   flight leaves the country out of sight). It takes clicks, and while the focus is on its
   link the mouse moving over other countries leaves it alone, so the way to the link can
-  cross them; it stays through a change of measurement too. Once the focus has left it
+  cross them (a click still opens the country under it). Once the focus has left it
   (Tab, a click or tap on the map) the mouse names countries again; a click on the sea or
-  in space, a tap elsewhere, or keyboard use of the map puts it away. A region, a country
+  in space, a tap elsewhere, keyboard use of the map or a new measurement puts it away. A region, a country
   without a shape, and any choice while the map is not drawn, loads another measurement
   or is covered by a message, open the place's page.
 - **Click** (of a mouse) opens the country's page (`/country/<code>/`), from the `iso3` of the

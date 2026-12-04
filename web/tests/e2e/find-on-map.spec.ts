@@ -95,7 +95,11 @@ test("the mouse crosses other countries to the found country's button", async ({
   await find(page, "icel", hasTouch);
   await expect(button(page)).toBeFocused();
 
-  // While its link has the focus, the card stays, however long the mouse rests elsewhere.
+  // While its link has the focus, the card stays, however long the mouse rests elsewhere,
+  // also after the window lost the focus and got it back (which the link is told of).
+  await button(page).evaluate((link) =>
+    link.dispatchEvent(new FocusEvent("focusout", { bubbles: true, relatedTarget: null })),
+  );
   await mouseTo(page, GREENLAND);
   await page.waitForTimeout(700);
   await expect(cardName(page)).toHaveText("Iceland");
@@ -169,5 +173,12 @@ test.describe("with motion", () => {
     expect(Math.abs(landed.x - waiting.x)).toBeLessThan(4);
     expect(Math.abs(landed.y - waiting.y)).toBeLessThan(4);
     await expect(button(page)).toBeFocused();
+    // Nor does the next move of the map send it to the other side.
+    const frame = (await mapCanvas(page).boundingBox())!;
+    await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
+    await page.mouse.wheel(0, -40);
+    await page.waitForTimeout(600);
+    const zoomed = await placed(page);
+    expect(Math.abs(zoomed.x - waiting.x)).toBeLessThan(20);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { tooltipPosition } from "../src/lib/map/tooltip";
+import { tooltipPosition, tooltipSide } from "../src/lib/map/tooltip";
 
 const frame = { width: 360, height: 240 };
 const tip = { width: 200, height: 60 };
@@ -20,6 +20,14 @@ describe("tooltipPosition", () => {
 
   it("goes above a point near the bottom edge", () => {
     expect(tooltipPosition({ x: 50, y: 220 }, tip, frame).y).toBe(148);
+  });
+
+  it("keeps a side it was given near the middle, and faces the middle elsewhere", () => {
+    expect(tooltipSide(180.0001, 360)).toBe("left");
+    expect(tooltipSide(180.0001, 360, "right")).toBe("right");
+    expect(tooltipSide(175, 360, "left")).toBe("left");
+    expect(tooltipSide(160, 360, "left")).toBe("right");
+    expect(tooltipPosition({ x: 180, y: 40 }, tip, frame, "left").x).toBe(0);
   });
 
   it("never starts above the frame", () => {

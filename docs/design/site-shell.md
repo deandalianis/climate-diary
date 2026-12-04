@@ -32,8 +32,7 @@ flowchart LR
   `npm run dev` themselves, so tests and a fresh checkout need no network.
 - **Links to the release.** On every page built from a set that is not the sample, the
   footer's data version (on the home page, which has no footer, the one behind the map's
-  "i") links to
-  the release, and the Data page links it, its
+  "i") links to the release, and the Data page links it, its
   `manifest.json` and each Parquet table. A local pipeline run shows the same links,
   which lead nowhere until its version is released.
 - **The sample.** `scripts/sample-set.mjs` (`npm run sample`) writes `web/sample-data/`:

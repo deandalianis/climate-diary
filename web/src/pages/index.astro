@@ -360,6 +360,8 @@ const credits = mapCredits(data.manifest.sources, sample);
 </Base>
 
 <script>
+  import { FIND_COUNTRY_EVENT } from "../lib/search";
+
   // The "i" menu closes as menus do: on Escape and on a click or tap anywhere else, but
   // not from the consent banner its Cookie settings opened, which gives focus back to that
   // button. Focus inside the menu moves to its button as it closes.
@@ -372,6 +374,8 @@ const credits = mapCredits(data.manifest.sources, sample);
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && menu.open) close();
     });
+    // A country found with the keyboard turns the globe and shows its card: out of the way.
+    document.addEventListener(FIND_COUNTRY_EVENT, () => (menu.open = false));
     document.addEventListener("click", (event) => {
       const target = event.target as Element;
       if (menu.open && !menu.contains(target) && !target.closest("[data-analytics-consent]"))
@@ -2013,11 +2017,15 @@ const credits = mapCredits(data.manifest.sources, sample);
   /* Desktop: the panel top left, zoom top right, the year bottom left, the legend bottom
      right, and the timeline along the bottom edge. */
   @media (min-width: 64rem) {
+    /* The legend sits above the timeline, which is its padding, the 4.225rem track and its
+       borders; the "i" above the legend's tallest content, with a gap. */
+    .legend,
     .site-info {
-      /* The legend's own bottom (below), its tallest content and a gap. */
-      --info-bottom: calc(
-        var(--edge) + 2 * var(--step-3) + 4.225rem + 2px + var(--step-2) + 12.5rem + var(--step-3)
-      );
+      --legend-bottom: calc(var(--edge) + 2 * var(--step-3) + 4.225rem + 2px + var(--step-2));
+    }
+
+    .site-info {
+      --info-bottom: calc(var(--legend-bottom) + 12.5rem + var(--step-3));
     }
 
     .controls {
@@ -2052,10 +2060,9 @@ const credits = mapCredits(data.manifest.sources, sample);
       bottom: calc(var(--edge) + 5.75rem);
     }
 
-    /* Above the timeline, which is its padding, the 4.225rem track and its borders. */
     .legend {
       right: var(--edge);
-      bottom: calc(var(--edge) + 2 * var(--step-3) + 4.225rem + 2px + var(--step-2));
+      bottom: var(--legend-bottom);
       width: 18.75rem;
     }
 

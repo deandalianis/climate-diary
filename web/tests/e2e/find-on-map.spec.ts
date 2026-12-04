@@ -110,7 +110,18 @@ test("the mouse crosses other countries to the found country's button", async ({
   await page.mouse.up();
   await expect(tooltip(page)).toBeHidden();
 
-  // Once the focus has moved on, the mouse names countries again: Greenland is one.
+  // A click on a country without a page leaves the card, and moves the focus to the map:
+  // from then on the mouse names countries again, Greenland among them.
+  await find(page, "icel", hasTouch);
+  await mouseTo(page, GREENLAND);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(cardName(page)).toHaveText("Iceland");
+  await page.mouse.move(1, 1, { steps: 1 });
+  await mouseTo(page, GREENLAND);
+  await expect(cardName(page)).toHaveText("GRL");
+
+  // So it does once Tab has moved the focus on.
   await find(page, "icel", hasTouch);
   await expect(button(page)).toBeFocused();
   await page.keyboard.press("Tab");
@@ -153,7 +164,8 @@ test("without a drawn map a found country opens its page", async ({ page, hasTou
 });
 
 test.describe("with motion", () => {
-  test.use({ reducedMotion: "no-preference" });
+  // At 1280 px rounding happens to keep the old card on its side; at 1366 it did not.
+  test.use({ reducedMotion: "no-preference", viewport: { width: 1366, height: 720 } });
 
   test("the globe flies to a found country, and the card waits for it", async ({
     page,

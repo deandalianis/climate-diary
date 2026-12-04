@@ -602,7 +602,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     const code = countryAt(event.point);
     if (!touching) {
       if (code && hasPage(code)) location.assign(countryPath(code));
-      // A click on the sea or in space puts a found country's card away, as a tap does.
+      // A click on the sea or in space puts a card that stays (tapped or found) away.
       else if (!code) hideCard();
       return;
     }
@@ -616,6 +616,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     if (!code) return hideCard();
     hover(code);
     tapped = event.lngLat;
+    side = undefined;
     showCard(code, event.point, true);
     live.textContent = describe(code);
   });
@@ -648,6 +649,8 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     if (tapped || found) hideCard();
     const centre = centrePoint();
     const next = countryAt(centre);
+    // A newly selected country's card picks its own side; the same one keeps it.
+    if (next !== selected) side = undefined;
     if (selected && selected !== next) setState(selected, { selected: false });
     selected = next;
     if (selected) {

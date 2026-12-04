@@ -121,9 +121,11 @@ sequenceDiagram
   link the mouse moving over other countries leaves it alone, so the way to the link can
   cross them (a click still opens the country under it). Once the focus has left it
   (Tab, a click or tap on the map) the mouse names countries again; a click on the sea or
-  in space, a tap elsewhere, keyboard use of the map or a new measurement puts it away. A region, a country
-  without a shape, and any choice while the map is not drawn, loads another measurement
-  or is covered by a message, open the place's page.
+  in space, a tap elsewhere, keyboard use of the map or a new measurement puts it away.
+  Near the middle of the window a card that stays put keeps its side, so a country the
+  globe turned to does not send it across at the next move. A region, a country without
+  a shape, and any choice while the map is not drawn, loads another measurement or is
+  covered by a message, open the place's page.
 - **Click** (of a mouse) opens the country's page (`/country/<code>/`), from the `iso3` of the
   feature; no reverse-geocoding service is called (F13). Only codes the set lists get a
   link and a pointer cursor.

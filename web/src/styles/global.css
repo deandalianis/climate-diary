@@ -30,6 +30,22 @@
   --space-centre: #0d1826;
   --space-edge: #04070b;
   --space: radial-gradient(circle at 50% 50%, var(--space-centre), var(--space-edge) 70%);
+  /* The night band of the content pages: the same space, lit from the globe at its right. */
+  --space-band: radial-gradient(circle at 85% 110%, #13243a, var(--space-edge) 70%);
+  /* A still field of small stars, drawn over --space on the home and in the night band. */
+  --stars:
+    radial-gradient(1px 1px at 12% 18%, rgb(255 255 255 / 0.55), transparent),
+    radial-gradient(1px 1px at 27% 72%, rgb(255 255 255 / 0.4), transparent),
+    radial-gradient(1.5px 1.5px at 41% 9%, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(1px 1px at 58% 86%, rgb(255 255 255 / 0.35), transparent),
+    radial-gradient(1px 1px at 69% 14%, rgb(255 255 255 / 0.45), transparent),
+    radial-gradient(1.5px 1.5px at 83% 63%, rgb(255 255 255 / 0.4), transparent),
+    radial-gradient(1px 1px at 92% 31%, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(1px 1px at 6% 52%, rgb(255 255 255 / 0.35), transparent),
+    radial-gradient(1px 1px at 35% 44%, rgb(255 255 255 / 0.25), transparent),
+    radial-gradient(1px 1px at 76% 47%, rgb(255 255 255 / 0.3), transparent);
+  /* The lead in the night band: lighter than --muted, readable over the band's globe. */
+  --band-lead: #c3ccd6;
   --sea: #0b141e;
   --graticule: rgb(140 170 200 / 0.08);
 
@@ -85,6 +101,39 @@
 .night {
   color-scheme: dark;
   color: var(--text);
+}
+
+/* Moving between pages (visual-design.md, "One site"): where the browser can, the header
+   stays put and the new page fades in, rising 8 px; nothing moves under reduced motion. */
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
+
+::view-transition-old(root) {
+  animation: 120ms ease-out both page-out;
+}
+
+::view-transition-new(root) {
+  animation: 240ms ease-out both page-in;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 *,

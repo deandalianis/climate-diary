@@ -9,6 +9,7 @@ import {
 } from "../lib/credits";
 import { PRIVACY_PATH, REPOSITORY } from "../lib/paths";
 import { shippedLibraries } from "../lib/software";
+import PageBand from "../components/PageBand.astro";
 
 const libraries = shippedLibraries();
 const file = (path: string) => `${REPOSITORY}/blob/main/${path}`;
@@ -18,12 +19,13 @@ const file = (path: string) => `${REPOSITORY}/blob/main/${path}`;
   title="About"
   description="What Climate Diary is, who makes it, how to contribute and whose data it uses."
 >
-  <div class="prose">
-    <h1>About Climate Diary</h1>
+  <PageBand slot="top" title="About Climate Diary">
     <p class="lead">
       Climate Diary turns public climate records into yearly values and trends for countries, for
       anyone to read and check.
     </p>
+  </PageBand>
+  <div class="prose">
     <p>
       Its country values come from weather station records and from a reanalysis, a reconstruction
       of past weather made by a weather model fed with observations. It also reads global

@@ -46,12 +46,12 @@ flowchart TB
 ### The top
 
 - **Stripes:** the country's warming stripes (its `/stripes/<code>.svg`, stretched) across
-  the whole window, 400 px tall from 1024 px and 300 px on a phone, fading into the page
-  colour. The words start at a fixed distance from the top (11rem, 6.5rem on a phone), and
-  from there down the page colour covers at least 88 % of the stripes, so the text keeps
-  at least 4.5:1 against the darkest and lightest stripe in both themes, however many
-  lines a long name takes. A page without stripes has the plain page colour, as tall as
-  its words. The picture is decoration here (`alt=""`); the stripes section below has it
+  the whole window, 400 px tall from 1024 px and 300 px on a phone, fading into the night
+  in both themes ([visual design](visual-design.md), "One site"). The words start at a
+  fixed distance from the top (11rem, 6.5rem on a phone), and from there down the night
+  covers at least 88 % of the stripes, so the text keeps at least 4.5:1 against the
+  lightest stripe, however many lines a long name takes. A page without stripes is plain
+  night, as tall as its words. The picture is decoration here (`alt=""`); the stripes section below has it
   with its description.
 - **Words:** the breadcrumb ("Countries / Greece", by name), the name as the page's `h1`
   and one line: what the stripes show and their years ("from the ERA5 reanalysis" where

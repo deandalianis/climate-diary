@@ -330,6 +330,30 @@ describe("the built site", () => {
     expect(text("country/ken")).toContain("Total precipitation Not enough data");
   });
 
+  it("opens every content page on the night band, under a header at night", () => {
+    for (const path of ["about", "methodology", "countries", "data", "privacy"]) {
+      const markup = html(path);
+      const band =
+        /<main id="main" class="has-top"[^>]*>\s*(<div class="band night[\s\S]*?<\/div>\s*<\/div>)/.exec(
+          markup,
+        )?.[1];
+      expect(band, path).toBeDefined();
+      expect(band).toMatch(/<img[^>]*src="\/night-globe\.svg"/);
+      expect(band).toMatch(/<img[^>]*alt=""/);
+      expect(band).toMatch(/<h1[^>]*>[^<]+<\/h1>/);
+      expect(band).toContain('class="lead"');
+    }
+    for (const page of pages(out)) expect(page).toMatch(/<header class="site-header night[ "]/);
+    // The band's globe is one small static image, and no map library comes with it.
+    const globe = readFileSync(join(out, "night-globe.svg"));
+    expect(globe.toString("utf8")).toMatch(/^<svg xmlns=/);
+    expect(gzipSync(globe).length).toBeLessThan(40 * 1024);
+    const scripts = [...html("about").matchAll(/<script[^>]*src="(\/_astro\/[^"]+)"/g)].map((m) =>
+      readFileSync(join(out, ...m[1]!.split("/").filter(Boolean)), "utf8"),
+    );
+    expect(scripts.join("\n")).not.toMatch(/maplibre/i);
+  });
+
   it("lists every country by name, with a search box", () => {
     const page = text("countries");
     const order = ["Antarctica", "Greece", "Iceland", "Kenya"].map((n) => page.indexOf(n));

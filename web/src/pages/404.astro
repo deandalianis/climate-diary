@@ -1,5 +1,6 @@
 ---
 import Base from "../layouts/Base.astro";
+import PageBand from "../components/PageBand.astro";
 ---
 
 <Base
@@ -7,9 +8,10 @@ import Base from "../layouts/Base.astro";
   description="There is no page at this address of Climate Diary."
   notFound
 >
-  <div class="prose">
-    <h1>Page not found</h1>
+  <PageBand slot="top" title="Page not found">
     <p class="lead">There is no page at this address.</p>
+  </PageBand>
+  <div class="prose">
     <p>
       Try the <a href="/">map</a> or the list of <a href="/countries/">countries</a>.
     </p>

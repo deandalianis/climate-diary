@@ -11,7 +11,7 @@ import { document } from "./charts/render";
 export const LOCATOR_SIZE = 150;
 
 /** The night scene's colours (visual-design.md, "Tokens"), the same in both themes. */
-const COLOURS = {
+export const GLOBE_COLOURS = {
   sea: "#0b141e",
   rim: "#2c4763",
   land: "#2a3a4b",
@@ -164,9 +164,9 @@ export function locatorSvg(code: string): string | null {
   const { lon, lat, span } = locatorCentre(country);
   const others = all.filter((f) => f !== country);
   const marks: Plot.Markish[] = [
-    Plot.sphere({ fill: COLOURS.sea, stroke: COLOURS.rim, strokeWidth: 2 }),
-    Plot.geo(others, { fill: COLOURS.land, stroke: COLOURS.border, strokeWidth: 0.5 }),
-    Plot.geo([country], { fill: COLOURS.country }),
+    Plot.sphere({ fill: GLOBE_COLOURS.sea, stroke: GLOBE_COLOURS.rim, strokeWidth: 2 }),
+    Plot.geo(others, { fill: GLOBE_COLOURS.land, stroke: GLOBE_COLOURS.border, strokeWidth: 0.5 }),
+    Plot.geo([country], { fill: GLOBE_COLOURS.country }),
   ];
   // A country too small to see at this size, under 6° (about 8 px in the middle of the
   // globe), gets a ring around it.
@@ -176,15 +176,40 @@ export function locatorSvg(code: string): string | null {
         x: (d: number[]) => d[0],
         y: (d: number[]) => d[1],
         r: 9,
-        stroke: COLOURS.country,
+        stroke: GLOBE_COLOURS.country,
         strokeWidth: 2,
         fill: "none",
       }),
     );
   }
+  return globeSvg(LOCATOR_SIZE, lon, lat, marks);
+}
+
+/** The band globe's size in pixels: drawn for the band's height on a desktop. */
+export const BAND_GLOBE_SIZE = 560;
+
+/**
+ * The globe of the night band at the top of the content pages (visual-design.md, "One
+ * site"): the same night globe as the locator, with no country picked out, turned to
+ * Europe, Africa and Asia as the home's globe first is.
+ */
+export function bandGlobeSvg(): string {
+  const marks: Plot.Markish[] = [
+    Plot.sphere({ fill: GLOBE_COLOURS.sea, stroke: GLOBE_COLOURS.rim, strokeWidth: 2 }),
+    Plot.geo(boundaries(), {
+      fill: GLOBE_COLOURS.land,
+      stroke: GLOBE_COLOURS.border,
+      strokeWidth: 0.75,
+    }),
+  ];
+  return globeSvg(BAND_GLOBE_SIZE, 20, 30, marks);
+}
+
+/** `marks` on an orthographic globe of `size` pixels turned to `lon`, `lat`, as SVG. */
+function globeSvg(size: number, lon: number, lat: number, marks: Plot.Markish[]): string {
   const plot = Plot.plot({
-    width: LOCATOR_SIZE,
-    height: LOCATOR_SIZE,
+    width: size,
+    height: size,
     margin: 0,
     inset: 2,
     projection: { type: "orthographic", rotate: [-lon, -lat] },
@@ -209,7 +234,7 @@ export function locatorSvg(code: string): string | null {
     if (/[^MLZ\d.,-]/.test(d)) continue;
     // The country keeps every ring that is still a shape at whole pixels; a country with
     // none left has its ring to show where it is.
-    const own = path.closest(`[fill="${COLOURS.country}"]`) !== null;
+    const own = path.closest(`[fill="${GLOBE_COLOURS.country}"]`) !== null;
     const whole = wholePixels(d, own ? 0 : 1);
     if (whole === "") path.remove();
     else path.setAttribute("d", whole);

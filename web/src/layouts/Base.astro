@@ -88,7 +88,7 @@ const credits = mapCredits(manifest.sources, sample);
     <a class="skip" href="#main">
       Skip to content
     </a>
-    <header class:list={["site-header", home ? "night" : "glass"]}>
+    <header class:list={["site-header", "night", { glass: !home }]}>
       <div class="bar">
         <a class="brand" href="/">
           <Fragment
@@ -294,6 +294,9 @@ const credits = mapCredits(manifest.sources, sample);
     top: 0;
     z-index: 5;
     border-bottom: 1px solid var(--line);
+    /* The header is night on every page, as on the map (visual-design.md, "One site"), and
+       stays in place while the page under it changes. */
+    view-transition-name: site-header;
   }
 
   .site-header .bar {

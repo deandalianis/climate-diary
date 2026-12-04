@@ -22,6 +22,7 @@ import { DATA_PATH, REPOSITORY, countryPath, latestAssetPath, releaseUrl } from 
 import { releaseAssets } from "../../lib/release";
 import { dataMeta, siteUrl } from "../../lib/seo";
 import { utcDay } from "../../lib/years";
+import PageBand from "../../components/PageBand.astro";
 
 const data = dataSet();
 const { manifest } = data;
@@ -111,11 +112,12 @@ const citation = `Climate Diary (${year}). Climate Diary data, version ${version
 ---
 
 <Base {...dataMeta(data)} structuredData={[dataVersionLd(data, site, DATA_PATH)]}>
-  <h1>Data</h1>
-  <p class="lead">
-    Everything on this site comes from one published data set. Download it as Parquet, CSV or JSON:
-    below are every file, its terms and what each column means.
-  </p>
+  <PageBand slot="top" title="Data">
+    <p class="lead">
+      Everything on this site comes from one published data set. Download it as Parquet, CSV or
+      JSON: below are every file, its terms and what each column means.
+    </p>
+  </PageBand>
 
   <dl class="facts card">
     <div>

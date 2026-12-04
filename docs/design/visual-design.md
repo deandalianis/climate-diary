@@ -294,15 +294,52 @@ the home page applies to the map scene whatever the theme.
 | A linked or searched country | fly to it in 1.2 s | jump |
 | Panels, sheet, card | appear in 200 ms (opacity and 8 px rise), card 120 ms | appear at once |
 | Hover | outline at once, no movement | the same |
+| Moving to another page | the header stays; the old page fades out in 120 ms, the new one fades in rising 8 px in 240 ms (see "One site") | the page loads at once |
 
 Nothing moves on its own except the first turn of the globe and playing, which the
 visitor starts.
 
+## One site
+
+CLIMATEDIARY-104. Dean, 2026-12-04: going from the map to any other page felt like jumping
+"from a nice fancy beautiful page to normal pages". Three directions were drawn by
+restyling the live About, Countries and Greece pages (desktop and phone, both themes):
+**A, a night band** at the top of every page; **B, night by default** for the whole site;
+**C, a day sheet** rising over a night scene that stays behind every page. Dean chose A,
+with subtle page transitions.
+
+- **The header is night on every page**, as on the map: the same night glass bar in both
+  themes, so the one thing that stays on screen between pages never changes colour. Its
+  phone menu and the Find a country list are night with it.
+- **The night band**: every content page (Countries, Methodology, Data, About, Privacy,
+  the page not found) opens with a band of the home's night scene: the still star field
+  (`--stars`, shared with the home page) over space lit from the bottom right
+  (`--space-band`), and the edge of a night globe at the right. It holds the page's title
+  (the page title size, `--text` at night) and its lead (`--band-lead`, `#c3ccd6`, lighter
+  than `--muted` so that it keeps 4.5:1 over the globe). Below the band the page follows
+  the theme as before. On a phone the globe sinks to the band's bottom right corner,
+  behind the words; from 640 px it sits right of them.
+- **The band's globe** is a static SVG drawn at build time, like the locators
+  (`/night-globe.svg`, 560 px, the locator's colours with no country picked out, turned to
+  20° E, 30° N as the map opens): about 14 KB compressed and the same file on every page,
+  so content pages load no map library and no tiles.
+- **Country pages**: the stripes hero fades into the night rather than the page colour,
+  in both themes, so the name and breadcrumb are white on night under the night header,
+  as on the band. Below the hero the page follows the theme.
+- **Page transitions**: cross-document view transitions (`@view-transition`), where the
+  browser has them (Chrome and Edge, Safari 18.2): the header is its own transition
+  group and stays put, the old page fades out and the new one fades in rising 8 px.
+  Browsers without them load the page as before; under `prefers-reduced-motion` there is
+  no transition.
+- **Contrast**: `tests/page-band.test.ts` checks the band's text, lead and links over the
+  band and its globe, and the hero's text and links over the faded stripes (4.5:1 or
+  more); both are night whatever the theme, so one check covers both themes.
+
 ## Header, footer and the other pages
 
 - **Header** on every page but home: the same items as on the map, as a 64 px bar
-  (56 px on a phone) that sticks to the top with the glass background; the phone menu
-  as on home. The theme button stays a round icon button.
+  (56 px on a phone) that sticks to the top with the night glass background (see "One
+  site"); the phone menu as on home. The theme button stays a round icon button.
 - **Find a country**: a combobox over the names in `countries.json` (accents and case
   ignored, as on the Countries page), which opens the country's page; on the home page
   it also turns the globe to the country. `/` focuses it. Without JavaScript it is a
@@ -342,11 +379,11 @@ visitor starts.
 Same sections and order as [country pages](country-pages.md), with a new top:
 
 1. **Stripes hero**: the country's warming stripes across the full window width, 400 px
-   tall (300 px on a phone), fading into the page colour over its lower half. The
+   tall (300 px on a phone), fading into the night over its lower half (see "One site"). The
    breadcrumb (with the country's **name**, not its code), the name in large type and
    one line (what the stripes show, the years and the stations) sit on the faded part,
-   where the page colour covers at least 85 % of the stripes, so the text keeps its
-   contrast in both themes. Without stripes, the hero is the plain page colour.
+   where the night covers at least 85 % of the stripes, so the text keeps its
+   contrast in both themes. Without stripes, the hero is plain night.
 2. **Locator**: a small night globe (150 px) at the hero's right, turned to the
    country and filling it with the accent, linking to the map with `country=<code>`;
    hidden on a phone, where "Show on the map" is a link under the name. It is a
@@ -418,3 +455,7 @@ best run after these.
   is not covered; the sentence says "countries with data", as ERA5 countries count; the
   stripes on the card wait for CLIMATEDIARY-90 with the timeline's. Details in
   [world map](world-map.md) and [map controls](map-controls.md).
+- 2026-12-04, CLIMATEDIARY-104: A, the night band, chosen by Dean from three, with subtle
+  page transitions: a night header on every page, a night band with the globe's edge at
+  the top of every content page, and the country hero fading into the night. See "One
+  site".

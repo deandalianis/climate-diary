@@ -14,6 +14,7 @@ import { dataSet } from "../lib/data/load";
 import { STRIPE_SPREAD } from "../lib/map/colour";
 import { REPOSITORY } from "../lib/paths";
 import { CONCEPT_AUTHOR, CONCEPT_URL } from "../lib/stripes/model";
+import PageBand from "../components/PageBand.astro";
 
 const doc = (path: string) => `${REPOSITORY}/blob/main/docs/${path}`;
 const base = `${aggregate.base_period.first}–${aggregate.base_period.last}`;
@@ -30,12 +31,13 @@ const comingParagraph = comingText(coming);
   title="Methodology"
   description="How Climate Diary turns weather records into country values and trends, and where the numbers are weak."
 >
-  <div class="prose">
-    <h1>Methodology</h1>
+  <PageBand slot="top" title="Methodology">
     <p class="lead">
       How weather records become one value per country and year, when a year is shown, and where the
       numbers are weak.
     </p>
+  </PageBand>
+  <div class="prose">
     <p>
       This page is the short version. The full method, with the tests behind each choice, is in{" "}
       <a href={doc("design/methodology.md")}>the methodology note</a>.

@@ -7,6 +7,7 @@ import { REPOSITORY } from "../lib/paths";
 import { CONSENT_KEY } from "../lib/consent";
 import { GA_MEASUREMENT_ID } from "../lib/settings";
 import { THEME_KEY } from "../lib/theme";
+import PageBand from "../components/PageBand.astro";
 
 const measurementId = GA_MEASUREMENT_ID;
 const streamCookie = `_ga_${measurementId.replace(/^G-/, "")}`;
@@ -17,13 +18,14 @@ const CONTACT = `${REPOSITORY}/issues`;
   title="Privacy and cookies"
   description="What Climate Diary stores on your device, what it measures, and your choices."
 >
-  <div class="prose">
-    <h1>Privacy and cookies</h1>
+  <PageBand slot="top" title="Privacy and cookies">
     <p class="lead">
       {measurementId
         ? "Visits are counted only if you allow it. There are no accounts, contact forms or advertising."
         : "This site does not measure visits. It has no accounts, forms or advertising."}
     </p>
+  </PageBand>
+  <div class="prose">
     <p>
       Climate Diary is run by Dean Dalianis, who is responsible for the data described here. For
       questions and requests, <a href={CONTACT}>open an issue on GitHub</a>. Issues are public, so

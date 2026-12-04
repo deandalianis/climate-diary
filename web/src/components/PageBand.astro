@@ -1,0 +1,95 @@
+---
+// The night band at the top of a content page (docs/design/visual-design.md, "One site"):
+// the home's night scene (stars, space and the globe's edge) holding the page's title and
+// lead, so a page reached from the map opens where the map left off. The globe is a static
+// SVG drawn at build time; no map library loads.
+import { BAND_GLOBE_SIZE } from "../lib/locator";
+import { BAND_GLOBE_PATH } from "../lib/paths";
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<div class="band night">
+  <img
+    class="globe"
+    src={BAND_GLOBE_PATH}
+    width={BAND_GLOBE_SIZE}
+    height={BAND_GLOBE_SIZE}
+    alt=""
+    decoding="async"
+  />
+  <div class="inner">
+    <h1>{title}</h1>
+    <slot />
+  </div>
+</div>
+
+<style>
+  /* Night in both themes. The words sit left of the globe on a desktop; on a phone the
+     globe sinks to the bottom right corner, and the lead's colour keeps 4.5:1 even over
+     the globe's lightest tone (tests/page-band.test.ts). */
+  .band {
+    position: relative;
+    overflow: hidden;
+    margin-bottom: var(--step-6);
+    background: var(--stars), var(--space-band);
+  }
+
+  .globe {
+    position: absolute;
+    right: -7rem;
+    bottom: -9rem;
+    width: 17.5rem;
+    height: auto;
+    border-radius: 50%;
+    box-shadow: 0 0 80px rgb(80 140 200 / 0.4);
+    opacity: 0.7;
+  }
+
+  .inner {
+    position: relative;
+    max-width: var(--shell);
+    margin: 0 auto;
+    padding: var(--step-6) 1.25rem var(--step-7);
+  }
+
+  h1 {
+    color: var(--text);
+    max-width: var(--prose);
+  }
+
+  .inner :global(.lead) {
+    color: var(--band-lead);
+    margin: 0;
+  }
+
+  @media (min-width: 40rem) {
+    .globe {
+      right: -4rem;
+      bottom: auto;
+      top: var(--step-5);
+      width: 26rem;
+      opacity: 1;
+    }
+
+    .inner :global(.lead) {
+      max-width: min(var(--prose), calc(100% - 18rem));
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .globe {
+      right: max(-5rem, calc((100% - var(--shell)) / 2 - 8rem));
+      top: var(--step-6);
+      width: 35rem;
+    }
+
+    .inner {
+      padding: 4.5rem 1.25rem 5rem;
+    }
+  }
+</style>

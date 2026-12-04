@@ -76,6 +76,9 @@ export function locatorPath(code: string): string {
   return `/locator/${countrySlug(code)}.svg`;
 }
 
+/** The night globe of the band at the top of the content pages (visual-design.md). */
+export const BAND_GLOBE_PATH = "/night-globe.svg";
+
 /** The GitHub repository the code and the data releases live in. */
 export const REPOSITORY = "https://github.com/deandalianis/climate-diary";
 

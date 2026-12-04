@@ -1,6 +1,7 @@
 ---
 // The top of a country page (docs/design/country-pages.md, "The top"): the warming stripes
-// across the window, fading into the page, with the breadcrumb, the name and one line on
+// across the window, fading into the night as the map's scene (visual-design.md, "One
+// site"), with the breadcrumb, the name and one line on
 // the faded part, and the locator globe linking to the map.
 import type { CountryPage } from "../lib/country";
 import { hasLocator, LOCATOR_SIZE } from "../lib/locator";
@@ -27,7 +28,7 @@ const line = [
 ].filter(Boolean);
 ---
 
-<div class:list={["hero", { "has-stripes": stripes }]}>
+<div class:list={["hero", "night", { "has-stripes": stripes }]}>
   {stripes && (
     <img
       class="stripes"
@@ -67,8 +68,8 @@ const line = [
 
 <style>
   /* 400 px tall from 1024 px, 300 px on a phone (visual-design.md, "Country pages"). The
-     stripes fill the box and fade into the page colour; the words start --top below the
-     hero's top, and from there down the page colour covers at least 88 % of the stripes,
+     stripes fill the box and fade into the night, in both themes; the words start --top below the
+     hero's top, and from there down the night covers at least 88 % of the stripes,
      however tall a long name makes the hero. */
   .hero {
     --top: 6.5rem;
@@ -76,6 +77,7 @@ const line = [
     display: flex;
     align-items: flex-end;
     overflow: hidden;
+    margin-bottom: var(--step-5);
     background: var(--bg);
   }
 

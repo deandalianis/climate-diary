@@ -28,6 +28,9 @@ function legend(model: ChartModel): string {
     model.trend
       ? `<li><span class="key key-trend"></span>${escapeHtml(model.trend.label)}, with its 95 % interval</li>`
       : "",
+    model.smooth
+      ? `<li><span class="key key-smooth"></span>${escapeHtml(model.smooth.label)}</li>`
+      : "",
     ...model.comparisons.map(
       (c) =>
         `<li><span class="${c.era5 ? "key key-era5" : "key key-compare"}"></span>${escapeHtml(c.label)}</li>`,

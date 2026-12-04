@@ -80,6 +80,17 @@ export function drawChart(model: ChartModel, size: Size, doc: Document): Drawing
       }),
     );
   });
+  if (model.smooth) {
+    // One piece per line number: `z` keeps the pieces of different numbers apart.
+    marks.push(
+      Plot.lineY(model.smooth.points, {
+        x: "year",
+        y: "y",
+        z: "line",
+        className: "c-smooth",
+      }),
+    );
+  }
   marks.push(
     Plot.lineY(model.points, { x: "year", y: "y", className: "c-line" }),
     Plot.dot(model.points, {

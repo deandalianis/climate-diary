@@ -108,6 +108,11 @@
   background: color-mix(in srgb, var(--chart-trend) 10%, transparent);
 }
 
+.key-smooth {
+  border-top: 3px solid var(--chart-series);
+  opacity: 0.45;
+}
+
 .key-era5 {
   border-top: 2px dashed var(--chart-era5);
 }
@@ -195,6 +200,15 @@
 .chart-svg .c-trend-range {
   fill: var(--chart-trend);
   fill-opacity: 0.1;
+}
+
+.chart-svg .c-smooth {
+  fill: none;
+  stroke: var(--chart-series);
+  stroke-width: 3.5;
+  stroke-opacity: 0.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .chart-svg .c-compare {

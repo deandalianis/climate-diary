@@ -50,7 +50,7 @@ flowchart LR
 | Decades | Thick horizontal segment over the decade's years, stopped at the first and last year drawn | `decades` (at least 7 of 10 years) |
 | Trend | Thin line over its window, with its 95 % interval as a light fan | `trends`: since 1971 where its rate and bounds are given, else the whole record |
 | Comparison line | ERA5 dashed in its own colour; another station source dotted | `comparison` |
-| Smoothed line | Not yet: the chart model keeps a `smooth` slot | `anomaly_smooth`, `smooth_line` (CLIMATEDIARY-81 draws it) |
+| Smoothed line | Thick pale line in the series' colour, broken where the line number changes; named in the legend as a guide for the eye, never read as a number | `anomaly_smooth`, `smooth_line` |
 
 The legend names each line by its source, as the methodology asks ("How visitors can
 tell which they see"). Where ERA5 is the headline series, the title says "ERA5
@@ -124,7 +124,6 @@ and a comparison line for Greece so CI draws them.
 
 ## Not here
 
-- Drawing the smoothed line (CLIMATEDIARY-81).
 - The trend line's anchor from the pipeline (follow-up item).
 - Range selection and zooming: a later island can add them on top of the SVG.
 

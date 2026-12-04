@@ -4,9 +4,11 @@ import { parseHTML } from "linkedom";
 import { afterAll, describe, expect, it } from "vitest";
 import type { SeriesEntry } from "../src/lib/country";
 import { CHART_GROUPS, compareMeasurements, groupOf } from "../src/lib/charts/groups";
+import { chartInner } from "../src/lib/charts/figure";
 import { chartModel, trendLine, type ChartPoint } from "../src/lib/charts/model";
 import { countryCharts } from "../src/lib/charts/page";
 import { drawChart, roundAttributes, tickLabel } from "../src/lib/charts/render";
+import { rebaseEntry } from "../src/lib/reference";
 import { openDataSet } from "../src/lib/data/load";
 import type { Measurements } from "../src/lib/data/schema";
 import { readoutOf, xOfYear, yearAtX } from "../src/islands/chart-readout";
@@ -27,6 +29,14 @@ function model(id: string, entry: SeriesEntry, measurement = measurements[id]!) 
   const result = chartModel(id, entry, measurement, sources);
   if (!result) throw new Error("no chart");
   return result;
+}
+
+/** The entry without the smoothed line's two fields, as in a set that carries neither. */
+function withoutSmooth(entry: SeriesEntry): SeriesEntry {
+  const bare = structuredClone(entry);
+  delete bare.anomaly_smooth;
+  delete bare.smooth_line;
+  return bare;
 }
 
 describe("chart groups", () => {
@@ -304,6 +314,63 @@ describe("chartModel", () => {
     );
     expect(result).toBeNull();
   });
+
+  it("takes the smoothed line of the series, year by year and line by line", () => {
+    const m = model("temperature.mean", temperature);
+    expect(m.smooth?.label).toBe("Smoothed line, a guide for the eye");
+    const points = m.smooth!.points;
+    expect([...new Set(points.map((p) => p.line))]).toEqual([1, 2]);
+    expect(points.some((p) => p.year >= 1983 && p.year <= 1985)).toBe(false);
+    const first = points.find((p) => p.line === 2)!;
+    expect(first.year).toBe(1986);
+    const i = 2000 - temperature.first_year;
+    expect(points.find((p) => p.year === 2000)?.y).toBe(temperature.anomaly_smooth![i]);
+  });
+
+  it("moves the smoothed line with the series against another reference period", () => {
+    const period = { first: 1961, last: 1990 };
+    const rebased = rebaseEntry(temperature, period);
+    if (!("entry" in rebased)) throw new Error("no reference");
+    const before = model("temperature.mean", temperature).smooth!.points;
+    const moved = chartModel(
+      "temperature.mean",
+      rebased.entry,
+      measurements["temperature.mean"]!,
+      sources,
+      period,
+    )!.smooth!.points;
+    expect(moved.map((p) => [p.year, p.line])).toEqual(before.map((p) => [p.year, p.line]));
+    const shift = before[0]!.y - moved[0]!.y;
+    expect(shift).not.toBe(0);
+    for (const [i, p] of moved.entries()) expect(p.y).toBeCloseTo(before[i]!.y - shift, 1);
+  });
+
+  it("keeps the chart as it was where the series carries no smoothed line", () => {
+    const bare = model("temperature.mean", withoutSmooth(temperature));
+    const full = model("temperature.mean", temperature);
+    expect(bare.smooth).toBeNull();
+    expect(bare.points).toEqual(full.points);
+    expect(bare.table).toEqual(full.table);
+    expect(bare.decades).toEqual(full.decades);
+    expect(bare.finding).toBe(full.finding);
+  });
+
+  it("gives no smoothed line to a series without anomalies", () => {
+    const co2 = sample["series/WLD.json"].measurements["co2.concentration.sample"] as SeriesEntry;
+    expect(model("co2.concentration.sample", co2).smooth).toBeNull();
+  });
+
+  it("names the smoothed line in the summary, but never as the finding", () => {
+    const m = model("temperature.mean", temperature);
+    const line =
+      "The thick pale line is a smoothed (LOWESS) line through the yearly values, " +
+      "a guide for the eye only.";
+    expect(m.summary).toContain(line);
+    expect(m.finding).not.toBe(line);
+    // Its own line comes before the comparison lines', and after the rest.
+    expect(m.summary.indexOf(line)).toBe(m.summary.length - 2);
+    expect(m.summary.at(-1)).toMatch(/^The dashed line is ERA5 reanalysis/);
+  });
 });
 
 describe("trendLine", () => {
@@ -378,6 +445,18 @@ describe("drawChart", () => {
     expect(svg.querySelector(".c-era5")).not.toBeNull();
   });
 
+  it("draws the smoothed line as one piece per line number", () => {
+    const smooth = svg.querySelector(".c-smooth");
+    expect(smooth).not.toBeNull();
+    const paths = [...smooth!.querySelectorAll("path")];
+    expect(paths).toHaveLength(2);
+    const pieces = paths.reduce((n, p) => n + (p.getAttribute("d")?.match(/M/g)?.length ?? 0), 0);
+    expect(pieces).toBe(2);
+    const bare = model("temperature.mean", withoutSmooth(temperature));
+    const { document: doc } = parseHTML(`<div>${drawChart(bare, "wide").svg}</div>`);
+    expect(doc.querySelector(".c-smooth")).toBeNull();
+  });
+
   it("stops a decade that reaches past the years drawn at the frame", () => {
     // Greece's series starts in 1959, inside the decade 1951–1960.
     const early: SeriesEntry = {
@@ -413,6 +492,24 @@ describe("drawChart", () => {
       "+100",
     ]);
     expect(tickLabel(150, false)).toBe("150");
+  });
+});
+
+describe("the legend", () => {
+  function inner(m: ReturnType<typeof model>): string {
+    return chartInner(m, drawChart(m, "wide"), drawChart(m, "narrow"));
+  }
+
+  it("names the smoothed line where the series carries one", () => {
+    const html = inner(model("temperature.mean", temperature));
+    expect(html).toContain('<span class="key key-smooth"></span>Smoothed line');
+    expect(html).toContain("a guide for the eye");
+  });
+
+  it("leaves the smoothed line out where the series carries none", () => {
+    const html = inner(model("temperature.mean", withoutSmooth(temperature)));
+    expect(html).not.toContain("key-smooth");
+    expect(html).not.toContain("a guide for the eye");
   });
 });
 

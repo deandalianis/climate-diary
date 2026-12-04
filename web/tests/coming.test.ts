@@ -22,8 +22,31 @@ afterEach(() => {
 });
 
 type SeriesFile = {
-  measurements: Record<string, { source: string; comparison?: object[]; trends: object[] }>;
+  measurements: Record<
+    string,
+    {
+      source: string;
+      comparison?: object[];
+      trends: object[];
+      anomaly_smooth?: (number | null)[];
+      smooth_line?: (number | null)[];
+    }
+  >;
 };
+
+/** The sample without a smoothed line, as in a set from before it was published. */
+function withoutSmooth(files: Record<string, unknown>): Record<string, unknown> {
+  for (const [path, file] of Object.entries(files)) {
+    if (!path.startsWith("series/")) continue;
+    const series = structuredClone(file) as SeriesFile;
+    for (const entry of Object.values(series.measurements)) {
+      delete entry.anomaly_smooth;
+      delete entry.smooth_line;
+    }
+    files[path] = series;
+  }
+  return files;
+}
 
 /** The sample without any ERA5 trend, as in a set from before ERA5 trends were published. */
 function withoutEra5Trends(): Record<string, unknown> {
@@ -63,7 +86,8 @@ describe("notYetPublished", () => {
   });
 
   it("tells whether any series carries a smoothed line", () => {
-    expect(notYetPublished(open(withoutEra5Trends())).smooth).toBe(true);
+    const stripped = withoutSmooth(withoutEra5Trends());
+    expect(notYetPublished(open(stripped)).smooth).toBe(true);
     const files = sampleWithoutProjections();
     const greece = structuredClone(files["series/GRC.json"]) as {
       measurements: Record<string, { anomaly: (number | null)[] } & Record<string, unknown>>;

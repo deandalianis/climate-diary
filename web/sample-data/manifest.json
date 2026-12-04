@@ -100,54 +100,54 @@
       ]
     },
     {
-      "bytes": 9274,
+      "bytes": 10514,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/GRC.json",
       "restricted": [],
-      "sha256": "32176480a6029f1fb6cb1d5a94b6e7070f3e0ff7bd0839985880e919aa926b9e",
+      "sha256": "900c48120a3261f1c6300e2e4352366f14e22f08d82f9bafd9ae1afd7f318c1b",
       "sources": [
         "sample",
         "cckp_era5"
       ]
     },
     {
-      "bytes": 7416,
+      "bytes": 8604,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/ISL.json",
       "restricted": [],
-      "sha256": "2e926c2d9b1681fd197c00e5b3dce8d3d53d59a812b4a03e6c1fbd8ac9e91648",
+      "sha256": "54a5aea40259b91cab96a926688b8f01beab33df6a2b3fb88a3861198ce0aaf5",
       "sources": [
         "sample"
       ]
     },
     {
-      "bytes": 8066,
+      "bytes": 9511,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/KEN.json",
       "restricted": [],
-      "sha256": "6e74029855c21489141d45065c564271e79fe155201caff2df76b6473836e79a",
+      "sha256": "b04138feb8369804523e2b77f7d7391abcc285983c10e8142460bb8161c99b99",
       "sources": [
         "sample"
       ]
     },
     {
-      "bytes": 4811,
+      "bytes": 5407,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/TCD.json",
       "restricted": [],
-      "sha256": "020c0e9c544849a0a51ffd01ff86cc00d9b643e0b2e5f56d40f024e898ebb00b",
+      "sha256": "a589ab45afc1209b756343f1cfb77e63fd1d57bd72ebf795c9a49d40818e8024",
       "sources": [
         "sample",
         "cckp_era5"

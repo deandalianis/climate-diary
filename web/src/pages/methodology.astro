@@ -189,6 +189,8 @@ const comingParagraph = comingText(coming);
         The pipeline looks for no turning points and fits no bending curves: on short or patchy
         records those changed with every new year of data. It also computes a smoothed line over{" "}
         {trends.smooth.span} years, only as a guide for the eye.
+        {!coming.smooth &&
+          " The country charts draw it as a thick pale line and read no number from it."}
       </li>
     </ul>
 

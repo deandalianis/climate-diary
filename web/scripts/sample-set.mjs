@@ -118,6 +118,7 @@ function stationSeries(measurement, base, from, phase, gap = null) {
     v === null ? null : round(ratio ? (v / normal) * 100 : v - normal, m.anomaly_decimals),
   );
   const band = ratio ? 4 : 0.3;
+  const smooth = smoothedLine(anomaly, m);
   return {
     source: SAMPLE_SOURCE,
     status: "shown",
@@ -129,6 +130,8 @@ function stationSeries(measurement, base, from, phase, gap = null) {
     anomaly,
     anomaly_low: anomaly.map((a) => (a === null ? null : round(a - band, m.anomaly_decimals))),
     anomaly_high: anomaly.map((a) => (a === null ? null : round(a + band, m.anomaly_decimals))),
+    anomaly_smooth: smooth.values,
+    smooth_line: smooth.lines,
     // A year in the gap has too few stations to be shown: one.
     stations: years.map((y) => (y < from ? 0 : hidden(y) ? 1 : 5 + ((y * 7) % 11))),
     boxes: years.map((y) => (y < from ? 0 : hidden(y) ? 1 : 3 + ((y * 3) % 5))),
@@ -141,6 +144,30 @@ function stationSeries(measurement, base, from, phase, gap = null) {
       madeUpTrend(period, from, measurement === "temperature.mean" ? 0.1 + (phase % 5) / 20 : null),
     ),
   };
+}
+
+/**
+ * A stand-in for the pipeline's smoothed (LOWESS) line: the mean of the shown years within
+ * ±5 years of the same line, the line breaking at a year that is not shown.
+ */
+function smoothedLine(anomaly, m) {
+  const lines = [];
+  let number = 0;
+  let open = false;
+  for (const a of anomaly) {
+    if (a !== null && !open) number++;
+    open = a !== null;
+    lines.push(open ? number : null);
+  }
+  const values = anomaly.map((a, i) => {
+    if (a === null) return null;
+    // The arrays hold one entry per year, so an index difference is a difference of years.
+    const near = anomaly.filter(
+      (v, j) => v !== null && lines[j] === lines[i] && Math.abs(j - i) <= 5,
+    );
+    return round(near.reduce((s, v) => s + v, 0) / near.length, m.anomaly_decimals);
+  });
+  return { values, lines };
 }
 
 /** Decades with at least 7 of their 10 years shown, from the made-up values. */

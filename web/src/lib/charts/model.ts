@@ -62,6 +62,13 @@ export interface TrendLine {
   points: [TrendPoint, TrendPoint, TrendPoint];
 }
 
+/** The smoothed (LOWESS) line: a guide for the eye, drawn only, never shown as a number. */
+export interface SmoothLine {
+  label: string;
+  /** Points of one line number are joined, across years the line bridges. */
+  points: { year: number; y: number; line: number }[];
+}
+
 export interface TableRow {
   year: number;
   value: string;
@@ -105,11 +112,8 @@ export interface ChartModel {
   comparisons: ComparisonLine[];
   decades: DecadeMark[];
   trend: TrendLine | null;
-  /**
-   * The smoothed (LOWESS) line, which the series files carry and the chart does not draw
-   * yet (CLIMATEDIARY-81): always `null`.
-   */
-  smooth: null;
+  /** The smoothed (LOWESS) line of the series, where it carries one. */
+  smooth: SmoothLine | null;
   /** Every line of the text summary. */
   summary: string[];
   /**
@@ -186,6 +190,27 @@ function drawnTrend(entry: SeriesEntry): { trend: Trend; label: string } | null 
   return null;
 }
 
+/** What the summary and the legend call the smoothed line. */
+const SMOOTH_LABEL = "Smoothed line, a guide for the eye";
+
+/**
+ * The smoothed line the series file carries (CLIMATEDIARY-81): the years of one of its
+ * line numbers, which the chart joins; a year of no line is left out.
+ */
+function smoothLine(entry: SeriesEntry): SmoothLine | null {
+  if (entry.anomaly_unit === null) return null;
+  const values = entry.anomaly_smooth;
+  const lines = entry.smooth_line;
+  if (!values || !lines) return null;
+  const points = values.flatMap((y, i) => {
+    const line = lines[i];
+    return y === null || line === null || line === undefined
+      ? []
+      : [{ year: yearAt(entry.first_year, i), y, line }];
+  });
+  return points.length === 0 ? null : { label: SMOOTH_LABEL, points };
+}
+
 /**
  * The chart of measurement `id` of a country, from its series entry: as published, or
  * re-based on `period` (lib/reference.ts), which the chart's words then name.
@@ -243,6 +268,7 @@ export function chartModel(
 
   const drawn = drawnTrend(entry);
   const trend = drawn ? trendLine(drawn.trend, points, drawn.label) : null;
+  const smooth = smoothLine(entry);
 
   const value = (v: number | null) => formatValue(v, entry.unit, digits);
   const anomaly = (v: number | null) =>
@@ -347,6 +373,12 @@ export function chartModel(
   }
   const covered = landShareNote(entry);
   if (covered) summary.push(covered);
+  if (smooth) {
+    summary.push(
+      "The thick pale line is a smoothed (LOWESS) line through the yearly values, " +
+        "a guide for the eye only.",
+    );
+  }
   for (const c of comparisons) {
     summary.push(`The ${c.era5 ? "dashed" : "dotted"} line is ${c.label}, for comparison.`);
   }
@@ -371,7 +403,7 @@ export function chartModel(
     comparisons,
     decades,
     trend,
-    smooth: null,
+    smooth,
     summary,
     finding,
     table: {

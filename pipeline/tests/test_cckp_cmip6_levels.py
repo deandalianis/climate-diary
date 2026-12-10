@@ -2,6 +2,7 @@ import hashlib
 import io
 import json
 import math
+import re
 import shutil
 from pathlib import Path
 
@@ -531,7 +532,7 @@ def test_downloads_one_file_at_a_time_keeps_none_and_resumes_from_summaries(
     )
     assert len(list((cache / "cckp-cmip6-levels").glob("*.parquet"))) == 20
     assert report["files"][0]["key"].startswith("data/cmip6-x0.25/tas/")
-    assert "accessed 2026-12-0" in report["credit"]
+    assert re.search(r"accessed \d{4}-\d{2}-\d{2},", report["credit"])  # the day it ran
     table = (data_dir / OUTPUT).read_bytes()
 
     seen.clear()

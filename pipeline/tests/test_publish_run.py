@@ -343,6 +343,58 @@ def test_a_missing_input_names_the_command_to_run(tmp_path: Path) -> None:
         run(stages, tmp_path / "publish")
 
 
+REJECTED = [
+    {"entry": "US1INHN0011.csv", "line": 2, "message": "LATITUDE is not a number: ''"},
+    {"entry": "AA000000001.csv", "line": None, "message": "not a CSV file"},
+]
+
+
+def _partial_gsoy(stages: Path, *, errors=REJECTED, quality_status: str = "partial") -> None:
+    """Make the GSOY run partial: it rejected `errors`, below its limit."""
+    report = read(stages, "gsoy-report.json")
+    report["status"] = "partial"
+    report["files"] = {"entries": 86215, "read": 86215 - len(errors), "rejected": len(errors)}
+    report["errors"] = errors
+    (stages / "gsoy-report.json").write_text(json.dumps(report), encoding="utf-8")
+    quality = read(stages, "gsoy-quality-report.json")
+    quality["input"]["status"] = quality_status
+    (stages / "gsoy-quality-report.json").write_text(json.dumps(quality), encoding="utf-8")
+
+
+def test_a_partial_run_is_published_with_its_rejected_files(tmp_path: Path) -> None:
+    stages = write_stage_outputs(tmp_path / "out")
+    _partial_gsoy(stages)
+    run(stages, tmp_path / "publish", now=lambda: MOMENT)
+    manifest = read(tmp_path / "publish" / "2026.11.28", "manifest.json")
+    errors = list(Draft202012Validator(SCHEMAS["manifest"]).iter_errors(manifest))
+    assert [error.message for error in errors] == []
+    sources = {source["id"]: source for source in manifest["sources"]}
+    assert sources["gsoy"]["rejected"] == {
+        "entries": 86215,
+        "files": [
+            {"name": "AA000000001.csv", "line": None, "reason": "not a CSV file"},
+            {"name": "US1INHN0011.csv", "line": 2, "reason": "LATITUDE is not a number: ''"},
+        ],
+    }
+    assert all("rejected" not in source for key, source in sources.items() if key != "gsoy")
+
+
+def test_a_complete_run_lists_no_rejected_files(published: Path) -> None:
+    assert all("rejected" not in source for source in read(published, "manifest.json")["sources"])
+
+
+def test_a_partial_run_must_list_its_files_and_agree_with_its_quality_report(
+    tmp_path: Path,
+) -> None:
+    stages = write_stage_outputs(tmp_path / "out")
+    _partial_gsoy(stages, errors=[])
+    with pytest.raises(PublishError, match="does not list its files"):
+        run(stages, tmp_path / "publish")
+    _partial_gsoy(stages, quality_status="complete")
+    with pytest.raises(PublishError, match="climate-diary quality"):
+        run(stages, tmp_path / "publish")
+
+
 def test_a_source_flag_no_supplier_lists_stops_the_run(tmp_path: Path) -> None:
     stages = write_stage_outputs(tmp_path / "out")
     quality = stages / "gsoy-quality.parquet"

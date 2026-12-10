@@ -15,7 +15,14 @@ import polars as pl
 
 from climate_diary import __version__
 from climate_diary.publish import comparison, licences, projections, restricted, site, tables
-from climate_diary.publish.inputs import Inputs, PublishError, data_version, find_inputs, sha256
+from climate_diary.publish.inputs import (
+    Inputs,
+    PublishError,
+    data_version,
+    find_inputs,
+    rejected,
+    sha256,
+)
 
 MANIFEST = "manifest.json"
 MAP_LIMIT_GZIP_BYTES = 300 * 1000  # the largest map file, gzipped (published-outputs.md)
@@ -72,10 +79,13 @@ def _sources(inputs: Inputs) -> list[dict[str, object]]:
         citations = sorted({s["citation"] for s in found if isinstance(s.get("citation"), str)})
         credits_ = sorted({s["credit"] for s in found if isinstance(s.get("credit"), str)})
         dates = [f.date() for f in source_files]
-        fetched = {"fetched": inputs.fetched[source]} if source in inputs.fetched else {}
+        # Optional fields: when its files were fetched, and the files a partial run rejected
+        optional = {"fetched": inputs.fetched[source]} if source in inputs.fetched else {}
+        if source in inputs.stations and (files_rejected := rejected(source, report)):
+            optional["rejected"] = files_rejected
         entries.append(
             {
-                **fetched,
+                **optional,
                 "id": source,
                 "name": text.get("name", source),
                 "licence": text.get("licence") or report.get("licence"),

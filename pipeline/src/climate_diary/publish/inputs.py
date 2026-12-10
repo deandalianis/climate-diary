@@ -96,6 +96,25 @@ def sha256(path: Path) -> str:
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
+def rejected(source: str, report: dict) -> dict[str, object] | None:
+    """The manifest's `rejected` of a station source: the archive's entry count and every
+    file its run rejected, or None for a complete run."""
+    if report.get("status") != "partial":
+        return None
+    try:
+        entries = report["files"]["entries"]
+        files = [
+            {"name": error["entry"], "line": error.get("line"), "reason": error["message"]}
+            for error in report["errors"]
+        ]
+    except (KeyError, TypeError) as error:
+        raise PublishError(f"the partial {source} run report does not list its files") from error
+    if not files or not isinstance(entries, int):
+        raise PublishError(f"the partial {source} run report does not list its files")
+    files.sort(key=lambda f: (f["name"], f["line"] if f["line"] is not None else -1))
+    return {"entries": entries, "files": files}
+
+
 def _report(data_dir: Path, name: str, command: str) -> dict:
     path = data_dir / name
     try:
@@ -215,11 +234,17 @@ def _station_source(inputs: Inputs, source: str) -> None:
             f"{names['decadal']}, {names['trends']} and {names['smoothed']} were not computed "
             f"from this {names['yearly']}; run `{trends}`"
         )
-    if "partial" in statuses:
+    # A partial run, below its limit, is published with its rejected files listed
+    # (docs/design/published-outputs.md, "Partial source runs"); a failed one wrote nothing.
+    if any(status not in ("complete", "partial") for status in statuses):
+        raise PublishError(f"a {source} run report has an unknown status: {statuses}")
+    if statuses[0] != statuses[1]:
         raise PublishError(
-            f"the {source} run that wrote the inputs rejected some files; "
-            "a partial run is not published"
+            f"{names['quality']} was written from a {statuses[1]} {source} run, "
+            f"but {source_name} says {statuses[0]}; run `{quality}`"
         )
+    if statuses[0] == "partial":
+        rejected(source, source_report)  # refuses a partial report that lists no files
     inputs.stations[source] = files
     inputs.reports[source] = source_report
     inputs.source_files[source] = _unique(_files_in(source_report.get("archive")))

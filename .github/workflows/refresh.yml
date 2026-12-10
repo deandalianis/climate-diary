@@ -100,8 +100,18 @@ jobs:
           key: data-cache-${{ github.run_id }}
           restore-keys: data-cache-
 
+      # Exit code 2 is a partial run: a few archive files rejected, below the limit. It goes
+      # on and is published with those files listed (published-outputs.md, "Partial source
+      # runs"); any other failure stops the refresh.
       - name: Download NOAA GSOY
-        run: uv run --locked climate-diary gsoy
+        run: |
+          code=0
+          uv run --locked climate-diary gsoy || code=$?
+          if [ "$code" -eq 2 ]; then
+            echo "GSOY: some station files were rejected, below the limit; a set published from this run lists them in \`manifest.json\` (\`rejected\`)." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$code" -ne 0 ]; then
+            exit "$code"
+          fi
       - name: Download NOAA GHCN-Monthly
         run: uv run --locked climate-diary ghcnm
       - name: Download NOAA GML CO2
@@ -128,11 +138,13 @@ jobs:
       - name: Run the pipeline
         if: steps.sources.outputs.changed == 'true'
         run: |
-          uv run --locked climate-diary quality
-          uv run --locked climate-diary quality --source ghcnm
+          # quality and aggregate exit 2 when their input came from a partial run
+          partial_ok() { "$@" || { code=$?; [ "$code" -eq 2 ] || exit "$code"; }; }
+          partial_ok uv run --locked climate-diary quality
+          partial_ok uv run --locked climate-diary quality --source ghcnm
           uv run --locked climate-diary assign
-          uv run --locked climate-diary aggregate
-          uv run --locked climate-diary aggregate --source ghcnm
+          partial_ok uv run --locked climate-diary aggregate
+          partial_ok uv run --locked climate-diary aggregate --source ghcnm
           uv run --locked climate-diary trends
           uv run --locked climate-diary trends --source ghcnm
           uv run --locked climate-diary cckp-era5

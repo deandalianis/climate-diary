@@ -101,6 +101,27 @@ export interface Manifest {
        */
       date: string | null;
       /**
+       * Only a station source whose run rejected some archive files, below its limit: the archive's entry count and every rejected file
+       */
+      rejected?: {
+        entries: number;
+        /**
+         * @minItems 1
+         */
+        files: [
+          {
+            name: string;
+            line: number | null;
+            reason: string;
+          },
+          ...{
+            name: string;
+            line: number | null;
+            reason: string;
+          }[],
+        ];
+      };
+      /**
        * Only on a source whose files carry no Last-Modified (cckp_cmip6): the earliest day any of them was fetched, null where all were read from local files
        */
       fetched?: string | null;
@@ -147,6 +168,27 @@ export interface Manifest {
        * Day of the source's newest file (Last-Modified, UTC)
        */
       date: string | null;
+      /**
+       * Only a station source whose run rejected some archive files, below its limit: the archive's entry count and every rejected file
+       */
+      rejected?: {
+        entries: number;
+        /**
+         * @minItems 1
+         */
+        files: [
+          {
+            name: string;
+            line: number | null;
+            reason: string;
+          },
+          ...{
+            name: string;
+            line: number | null;
+            reason: string;
+          }[],
+        ];
+      };
       /**
        * Only on a source whose files carry no Last-Modified (cckp_cmip6): the earliest day any of them was fetched, null where all were read from local files
        */

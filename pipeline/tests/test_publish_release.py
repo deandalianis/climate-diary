@@ -160,6 +160,25 @@ def test_notes_name_each_station_supplier_with_its_terms(published: Path) -> Non
     assert "`` ` ``" in text  # the flag that is a backtick
 
 
+def test_notes_count_the_files_a_partial_run_rejected(published: Path, tmp_path: Path) -> None:
+    manifest = json.loads((published / "manifest.json").read_text("utf-8"))
+    assert "rejected" not in notes(manifest)
+    gsoy = next(source for source in manifest["sources"] if source["id"] == "gsoy")
+    rejected = {"name": "US1INHN0011.csv", "line": 2, "reason": "LATITUDE is not a number"}
+    gsoy["rejected"] = {"entries": 86215, "files": [rejected]}
+    assert (
+        "  Archive files its run rejected, whose values are not in this set: 1 of 86215; "
+        "`manifest.json` lists them (`rejected`)."
+    ) in notes(manifest)
+    gsoy["rejected"]["files"].append({**rejected, "name": "US1INHN0012.csv"})
+    assert "not in this set: 2 of 86215;" in notes(manifest)
+    # A set with a partial source is released like any other
+    folder = copy_of(published, tmp_path)
+    (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    done = release(folder, runner=FakeGh(), work_dir=tmp_path / "w")
+    assert done.status == "created" and "2 of 86215;" in done.notes
+
+
 def test_a_set_whose_free_table_holds_restricted_values_is_not_released(
     published: Path, tmp_path: Path
 ) -> None:

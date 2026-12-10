@@ -38,8 +38,11 @@ flowchart TD
    near-daily updates make most weeks. **Run workflow** with *force* runs on anyway, and
    *version* gives a rerun without new source data its version (`2026.12.03.1`;
    [published outputs](published-outputs.md), "Data version").
-4. **Pipeline.** The other stages in the order of a full run, then `publish`. A partial
-   source run (exit code 2) stops it, as `publish` refuses one. The version is the date of
+4. **Pipeline.** The other stages in the order of a full run, then `publish`. A station
+   source run that is partial (exit code 2: some archive files rejected, below the limit)
+   goes on, and so do the stages after it, which exit 2 for the same input; the run's
+   summary names the source, and the set lists the rejected files ([published
+   outputs](published-outputs.md), "Partial source runs"). Any other failure stops it. The version is the date of
    the newest source file; when a release already has it (a source changed again on the
    same day, or a forced run without *version*), the set is published again with the next
    free rerun number, `2026.12.07.1`.

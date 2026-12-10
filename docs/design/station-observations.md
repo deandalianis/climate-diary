@@ -133,7 +133,8 @@ A rejected file contributes no rows at all, so no station ends up with part of i
   station files fails too.
 - Below that share the outputs are written, the report's status is `partial`, the
   command says how many files were rejected and exits with code 2; it never reports a
-  clean run after losing a file. A clean run has status `complete` and exits with 0; a
+  clean run after losing a file. `publish` publishes such a run and lists the rejected
+  files in the manifest ([published outputs](published-outputs.md), "Partial source runs"). A clean run has status `complete` and exits with 0; a
   failed run exits with 1.
 - Outputs are written to temporary files and renamed into place, so a failed run leaves
   the previous outputs as they were. The old report is removed first and the new one,

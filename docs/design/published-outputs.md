@@ -298,7 +298,7 @@ still says which set it belongs to.
 | `generated_at` | UTC time of the run, `2026-12-03T10:15:00Z`; the only field that differs between two runs on the same inputs |
 | `pipeline` | `version` (the package's), `commit` (Git commit, `null` if unknown) and `dirty` (uncommitted changes under `pipeline/`) |
 | `licences` | Every licence the sources carry: `id`, `name`, `url`, `commercial_use` and `conditions` ("Licences") |
-| `sources` | One entry per source: `id`, `name`, `licence` (its terms in words), `licences` (IDs), `restricted_licences` (IDs carried only by files holding its restricted values), `suppliers` (station sources: `name`, `flags`, `restricted`, `licences`, `terms` of each supplier, "None found" where none were; empty for other sources), `credit`, `citation` (or `null`), `date` (`YYYY-MM-DD` of its newest file, or `null`), and `files`: each file's name, URL, `last_modified`, `etag`, size and SHA-256 as its run report gives them. `fetched` (only `cckp_cmip6`, "Projections") is the day its files were fetched |
+| `sources` | One entry per source: `id`, `name`, `licence` (its terms in words), `licences` (IDs), `restricted_licences` (IDs carried only by files holding its restricted values), `suppliers` (station sources: `name`, `flags`, `restricted`, `licences`, `terms` of each supplier, "None found" where none were; empty for other sources), `credit`, `citation` (or `null`), `date` (`YYYY-MM-DD` of its newest file, or `null`), and `files`: each file's name, URL, `last_modified`, `etag`, size and SHA-256 as its run report gives them. `rejected` (only a station source whose run rejected some archive files, below its limit: "Partial source runs") gives `entries`, the archive's entry count, and `files`, one item per error of the run report, so per rejected entry (a station whose file appears twice gives two): `name`, `line` (or `null`) and `reason`. `fetched` (only `cckp_cmip6`, "Projections") is the day its files were fetched |
 | `measurements` | Every measurement in the set: `id`, `name`, `unit`, `anomaly_unit` (`null` when there are no anomalies), and `decimals`, `anomaly_decimals` and `trend_decimals` as in "Rounding" |
 | `files` | Every other file of the set: `path` (relative, `/` separators), `bytes`, `sha256`, `sources` (IDs it is made from), `restricted` (IDs whose restricted values it holds or is computed from; empty for none), `licences` (IDs that apply to it) and `commercial_use`, sorted by path |
 
@@ -523,6 +523,16 @@ Two runs on the same inputs with the same pipeline give byte-identical files, ex
 by Python's shortest round-trip form, the Parquet writer's settings are fixed, and the
 release zip has fixed timestamps. A test runs the stage twice and compares every byte.
 
+### Partial source runs
+
+A station source run that rejects some archive files, but fewer than its limit, writes its
+outputs with status `partial` and exits with code 2 ([station observations](station-observations.md);
+GSOY: at most 0.1 % of its entries). `publish` publishes such a run and says so: the
+manifest's entry for that source lists the rejected files in `rejected`, and the release
+notes give their number. A run past the limit writes nothing and fails, so it is never
+published. Before CLIMATEDIARY-105 a partial run was refused, so one malformed file at
+NCEI (`US1INHN0011.csv`, 2026-12-07, an empty latitude) stopped every refresh.
+
 ## The release
 
 `uv run climate-diary release data/publish/<version>` publishes one set as the GitHub
@@ -548,7 +558,7 @@ releases). It:
    CSV table, and notes listing the sources and their versions, the licences of each asset
    (a zip those of all its JSON files), which assets are not for commercial use
    and which hold restricted values, every supplier of the station sources with its
-   terms, and what each licence asks.
+   terms, how many archive files a partial source run rejected, and what each licence asks.
 
 `--dry-run` does steps 1 to 3 and prints the `gh` command instead of running it. Release
 assets are limited to 2 GiB each, with no stated limit on total size or bandwidth
@@ -562,6 +572,10 @@ valid ([data downloads](data-downloads.md), "URLs").
 
 ## Decisions
 
+- 2026-12-10, CLIMATEDIARY-105: Dean decided that a station source run that is partial but
+  within its limit is published, with its rejected files listed in the manifest's
+  optional `rejected` and counted in the release notes, so one bad file at NCEI no longer
+  stops the refresh. `schema_version` stays 1.
 - 2026-12-03, CLIMATEDIARY-70: the comparison of the reference countries is published in
   `comparison-era5.json`, only where there is one. The new file is optional and
   `schema_version` stays 1.

@@ -52,8 +52,9 @@ needs room: the ERA5 grid alone is about 315 MB, and `aggregate` takes some minu
 GSOY. `data/` is not committed. Each stage writes a run report beside its outputs and
 checks its inputs against the reports of the stages before it; a missing or changed input
 stops it with exit code 1 and nothing written. Exit code 2 from `gsoy`, or from
-`quality` after it, means that a few station files were rejected and left out; `publish`
-refuses such a partial run.
+`quality` and `aggregate` after it, means that a few station files were rejected and left
+out, below the limit; `publish` publishes such a partial run and lists the rejected files in
+`manifest.json` (`rejected`).
 `uv run climate-diary <command> --help` lists a command's options, such as the output
 folder, `--offline` and reading a local copy of a source.
 

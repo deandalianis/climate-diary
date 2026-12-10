@@ -225,6 +225,18 @@ def _suppliers(source: dict) -> list[str]:
     return lines
 
 
+def _rejected(source: dict) -> list[str]:
+    """A line on the archive files a partial source run rejected, if it rejected any."""
+    rejected = source.get("rejected")
+    if not rejected:
+        return []
+    count, entries = len(rejected["files"]), rejected["entries"]
+    return [
+        f"  Archive files its run rejected, whose values are not in this set: {count} of "
+        f"{entries}; `manifest.json` lists them (`rejected`)."
+    ]
+
+
 def notes(manifest: dict) -> str:
     lines = [
         f"Climate Diary data version {manifest['data_version']} "
@@ -234,6 +246,7 @@ def notes(manifest: dict) -> str:
     ]
     for source in manifest["sources"]:
         lines += _source_lines(source)
+        lines += _rejected(source)
     lines += [
         "",
         "Licences. The code is MIT; the data is not: each file keeps the terms of its "

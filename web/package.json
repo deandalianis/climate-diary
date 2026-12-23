@@ -19,13 +19,15 @@
     "format:check": "prettier --check . ../pipeline --ignore-path ../.prettierignore --ignore-path .gitignore --ignore-path ../pipeline/.gitignore",
     "lint": "eslint . --max-warnings 0",
     "boundaries": "node scripts/boundaries.mjs",
-    "logo": "node scripts/logo.mjs"
+    "logo": "node scripts/logo.mjs",
+    "budget": "lhci collect && node scripts/check-budget.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
     "@expo-google-fonts/inter": "0.4.3",
+    "@lhci/cli": "0.18.0",
     "@maplibre/maplibre-gl-style-spec": "27.6.0",
     "@observablehq/plot": "0.6.19",
     "@playwright/test": "1.66.1",

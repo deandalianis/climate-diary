@@ -55,7 +55,8 @@ npm run dev
 
 Open the address it prints. Without real data, the site shows a small made-up sample and
 says so on every page; [how to use real data](web/README.md#data), a release's or your
-own pipeline run's.
+own pipeline run's. CI also holds the built site to a
+[performance budget](docs/design/performance.md).
 
 ## Run the pipeline on a sample
 

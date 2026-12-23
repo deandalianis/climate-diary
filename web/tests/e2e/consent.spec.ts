@@ -135,6 +135,13 @@ for (const { width, height, phone } of SIZES) {
       await page.keyboard.press("Enter");
       await expect(page.locator("[data-card-open]")).toBeFocused();
       expect(await hiddenFocus(page)).toMatchObject({ hidden: false });
+      // The card stays while the keyboard goes on from its link: what it lies over must
+      // still come up.
+      await unmark(page);
+      const under = await tabThrough(page);
+      expect(under.hidden).toEqual([]);
+      expect(under.stops).toContain("BUTTON Flat");
+      await page.locator("[data-card-open]").focus();
       await page.keyboard.press("Escape");
 
       // In the phone's opened sheet: from the handle, through it to the banner.

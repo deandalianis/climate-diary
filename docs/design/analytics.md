@@ -73,8 +73,8 @@ so none of them can lie under it. After an answer the window is whole again.
   keyboard reaches scrolls clear of the banner and the header.
 - The "i" moves beside the legend, as above it the window is too short for it.
 - On a phone, a message of the map takes the room between the header and the sheet, and the
-  legend and the year give way to it. The card and the sheet can meet: whichever has the
-  keyboard is on top.
+  legend and the year give way to it. A card left open can lie over the zoom switch, the "i" or the
+  sheet: whichever of them has the keyboard is on top.
 - The year menu, which lies over everything, opens above the banner.
 - With the sample data's note on screen and the "i" open, the note steps aside.
 

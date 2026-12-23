@@ -2384,6 +2384,13 @@ const credits = mapCredits(data.manifest.sources, sample);
       z-index: 4;
     }
 
+    /* The zoom switch and the "i" come up over a card left open, while the keyboard is in
+       them. */
+    .zoom:focus-within,
+    .site-info:focus-within {
+      z-index: 5;
+    }
+
     /* With the banner up the window is short: the "i" moves beside the legend, as above it
        it would meet the zoom buttons. */
     :global(body.home:has([data-analytics-consent]:not([hidden]))) .site-info.site-info.site-info {

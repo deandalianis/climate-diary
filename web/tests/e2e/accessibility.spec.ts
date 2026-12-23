@@ -4,7 +4,8 @@ import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, mapReady, test } from "./site";
 
-const SCANNED = ["/", "/country/grc/", "/about/", "/data/", "/contact/"];
+// With the weather stations on the map and in the country's list.
+const SCANNED = ["/?stations=1", "/country/grc/#stations", "/about/", "/data/", "/contact/"];
 const EVERY = [
   ...SCANNED,
   "/countries/",
@@ -19,7 +20,9 @@ const WIDTHS = [320, 390, 768, 1440];
 
 async function open(page: Page, path: string): Promise<void> {
   await page.goto(path);
-  if (path === "/") await mapReady(page);
+  if (path === "/" || path.startsWith("/?")) await mapReady(page);
+  if (path.endsWith("#stations"))
+    await expect(page.locator("[data-stations-rows] tr")).not.toHaveCount(0);
 }
 
 /** The serious and critical issues axe finds, in a form that reads well in a failure. */

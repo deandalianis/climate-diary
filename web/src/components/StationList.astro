@@ -1,0 +1,178 @@
+---
+// The weather stations of a country (docs/design/stations.md, "On the country page"): the
+// count, and a list that loads when the reader asks for it.
+import type { Stations } from "../lib/data/schema";
+import { dataSet } from "../lib/data/load";
+import { formatNumber } from "../lib/format";
+import { DATA_PATH } from "../lib/paths";
+
+interface Props {
+  code: string;
+  name: string;
+  stations: Stations;
+}
+
+const { code, name, stations } = Astro.props;
+const data = dataSet();
+const total = stations.stations.id.length;
+const measurements = stations.measurements.flatMap(({ id, files }) => {
+  const m = data.measurements()[id];
+  return m
+    ? [
+        {
+          id,
+          name: m.name,
+          unit: m.unit,
+          decimals: m.decimals,
+          first: files[0][0],
+          last: files.at(-1)![1],
+        },
+      ]
+    : [];
+});
+const first = measurements.find((m) => m.id === "temperature.mean") ?? measurements[0];
+---
+
+<section id="stations" aria-labelledby="stations-heading">
+  <h2 id="stations-heading">Weather stations</h2>
+  <p>
+    This data version lists <span class="num">{formatNumber(total, 0)}</span> weather{" "}
+    {total === 1 ? "station" : "stations"} in {name}.
+    {!first && " None has a value of a measurement on the map."}
+  </p>
+  <noscript>
+    <p>
+      The list needs JavaScript. The stations table is among the <a href={DATA_PATH}>downloads</a>.
+    </p>
+  </noscript>
+  {first && (
+    <div
+      class="needs-js"
+      data-stations={JSON.stringify(measurements)}
+      data-version={data.manifest.data_version}
+      data-code={code}
+    >
+      <button type="button" class="action" data-stations-open>
+        Show the stations
+      </button>
+      <p class="muted" role="status" data-stations-status></p>
+      <div data-stations-body hidden>
+        <div class="choices">
+          <label>
+            <span class="label">Measurement</span>
+            <select data-stations-measurement>
+              {measurements.map((m) => (
+                <option value={m.id} selected={m === first}>
+                  {m.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span class="label">Year</span>
+            <select class="num" data-stations-year></select>
+          </label>
+          <label>
+            <span class="label">Station name</span>
+            <input type="search" autocomplete="off" spellcheck="false" data-stations-filter />
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table aria-labelledby="stations-heading">
+            <thead>
+              <tr>
+                <th scope="col">Station</th>
+                <th scope="col">Elevation</th>
+                <th scope="col">Years with data</th>
+                <th scope="col" data-stations-column>
+                  Value
+                </th>
+              </tr>
+            </thead>
+            <tbody data-stations-rows></tbody>
+          </table>
+        </div>
+        <p class="muted terms" data-stations-terms hidden>
+          <span aria-hidden="true">†</span> Not for commercial use: the value comes from a{" "}
+          <a href="/about/#suppliers">supplier</a> whose terms forbid it.
+        </p>
+        <button type="button" class="action" data-stations-more hidden>
+          Show more
+        </button>
+        <p class="muted terms">
+          Years with data count any measurement. Values that failed the{" "}
+          <a href="/methodology/">quality checks</a> are left out.
+        </p>
+      </div>
+    </div>
+  )}
+</section>
+
+<script>
+  import { initStationList } from "../islands/station-list";
+  initStationList();
+</script>
+
+<style>
+  .action {
+    padding: var(--step-2) var(--step-4);
+    border: 1px solid var(--control);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .action[hidden] {
+    display: none;
+  }
+
+  .choices {
+    display: grid;
+    gap: var(--step-3);
+    margin-bottom: var(--step-4);
+  }
+
+  .choices label {
+    display: grid;
+    gap: var(--step-1);
+    min-width: 0;
+  }
+
+  .choices :is(select, input) {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 2.5rem;
+    padding: var(--step-2) var(--step-3);
+    border: 1px solid var(--control);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+  }
+
+  tbody :global(th) {
+    color: var(--text);
+    font-size: inherit;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  tbody :global(td) {
+    white-space: nowrap;
+  }
+
+  .terms {
+    max-width: 46rem;
+    font-size: 0.9rem;
+  }
+
+  @media (min-width: 48rem) {
+    .choices {
+      grid-template-columns: 2fr 1fr 2fr;
+    }
+  }
+</style>

@@ -18,7 +18,8 @@ export async function loadJson<T>(url: string): Promise<T> {
   return (await response.json()) as T;
 }
 
-function kept<T>(url: string): Promise<T> {
+/** A JSON file fetched on first use, then kept. */
+export function kept<T>(url: string): Promise<T> {
   let file = files.get(url) as Promise<T> | undefined;
   if (!file) {
     file = loadJson<T>(url);

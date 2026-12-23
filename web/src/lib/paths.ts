@@ -62,6 +62,26 @@ export function supportFilePath(dataVersion: string, measurement: string): strin
   return `/files/${dataVersion}/support/${measurement}.json`;
 }
 
+/** The stations of a country (docs/design/stations.md). */
+export function stationsPath(dataVersion: string, code: string): string {
+  return `/files/${dataVersion}/stations/${code}.json`;
+}
+
+/** The values of a country's stations for the run of years starting in `firstYear`. */
+export function stationValuesPath(
+  dataVersion: string,
+  code: string,
+  measurement: string,
+  firstYear: number,
+): string {
+  return `/files/${dataVersion}/stations/${code}/${measurement}/${firstYear}.json`;
+}
+
+/** How many stations of every country have a value of a measurement in each year. */
+export function stationCountsPath(dataVersion: string, measurement: string): string {
+  return `/files/${dataVersion}/station-counts/${measurement}.json`;
+}
+
 /**
  * What a country page's script fetches to redraw the page against another reference period
  * (lib/reference-page.ts).

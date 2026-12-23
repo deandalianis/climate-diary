@@ -207,4 +207,5 @@ Cookie settings ([visual design](visual-design.md), "Home's i").
   covers it; MapLibre's stylesheet is a file too (`style-src 'self'`), its icons are
   `data:` images, and no other origin is contacted. Checked by serving the build with the
   CSP of `dist/_headers`.
-- **CLIMATEDIARY-35** (station points) adds a layer to the same map.
+- **CLIMATEDIARY-35** (station points) added a layer to the same map, off by default:
+  [stations](stations.md), "On the map".

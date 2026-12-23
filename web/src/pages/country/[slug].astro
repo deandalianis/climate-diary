@@ -6,6 +6,7 @@ import CountryChart from "../../components/CountryChart.astro";
 import CountryHero from "../../components/CountryHero.astro";
 import FactTiles from "../../components/FactTiles.astro";
 import Projections from "../../components/Projections.astro";
+import StationList from "../../components/StationList.astro";
 import SectionBar from "../../components/SectionBar.astro";
 import WarmingStripes from "../../components/WarmingStripes.astro";
 import Base from "../../layouts/Base.astro";
@@ -46,6 +47,8 @@ const csv = download && {
   ...fileTerms(dataSet().manifest)(download.file),
 };
 const projections = projectionsModel(dataSet(), code);
+// The stations of the country, which the page loads on demand (stations.md).
+const stationList = dataSet().stations(code);
 // Readers can redraw the page against another reference period (reference-period.md).
 const referenceData = page.hasData ? pageData(dataSet(), code) : null;
 // The trend sentence stands in words where no tile gives the trend.
@@ -59,6 +62,7 @@ const sections = [
   ...chartGroups.map((g) => ({ id: `charts-${g.id}`, label: g.name })),
   projections && { id: "projections", label: "Projections" },
   notShown.length > 0 && { id: "not-shown", label: "Not shown" },
+  stationList && { id: "stations", label: "Weather stations" },
   (csv || sources.length > 0) && { id: "sources", label: "Sources" },
 ].filter((s): s is { id: string; label: string } => Boolean(s));
 ---
@@ -307,6 +311,8 @@ const sections = [
       </ul>
     </section>
   )}
+
+  {stationList && <StationList code={code} name={name} stations={stationList} />}
 
   {(csv || sources.length > 0) && (
     <section id="sources" aria-labelledby="sources-heading">

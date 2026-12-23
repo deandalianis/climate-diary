@@ -29,10 +29,10 @@ a visitor loads the stations of one country and the values of one measurement at
 - **Years with data.** The first and last year with a used value of any measurement and
   the number of such years.
 - **Years in one file.** All years where that is at most 60,000 values, else decades
-  (1991–2000), else runs of five years. On the archive of 2026-11-28 only the ten countries
-  with the most stations are cut, and the largest file is about 200 KB gzipped. The
-  station list of the United States (37,000 stations) is the largest of its kind, about
-  800 KB gzipped; most countries' are under 20 KB.
+  (1991–2000), else runs of five years. On the GSOY archive of 2026-11-28 only nine
+  countries are cut, and the largest file is about 215 KB gzipped. The station list of the
+  United States is the largest of its kind, about 800 KB gzipped; 191 of the 201 are under
+  20 KB. In all about 4,200 files and 167 MB, of the host's 20,000 files.
 - **No data version inside.** Other files name their version. These do not, so that a
   release that changes nothing in a country gives the same bytes, and the host uploads
   only the files that changed. The manifest ties each file to its set by SHA-256.

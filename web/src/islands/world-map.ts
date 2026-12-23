@@ -28,6 +28,7 @@ import {
 import { countryState, fillColour, REANALYSIS_OPACITY, VALUE_OPACITY } from "../lib/map/paint";
 import { tooltipPosition, tooltipSide, type Side } from "../lib/map/tooltip";
 import { countryPath } from "../lib/paths";
+import type { StationHit, StationLayer } from "./station-layer";
 import { DEFAULT_PERIOD, samePeriod, withPeriod, type Period } from "../lib/reference";
 import { valueIn } from "../lib/years";
 
@@ -58,6 +59,10 @@ const TURN_SPEED = 360 / 120_000;
 const FLIGHT_MS = 1200;
 /** Past this zoom the globe has turned into the flat map; the countries need no more. */
 const MAX_ZOOM = 7;
+/** With the weather stations on, two more part the near ones (docs/design/stations.md). */
+const STATIONS_MAX_ZOOM = 9;
+/** How far from the centre the keyboard finds a station: an arrow key moves the map 100. */
+const KEYBOARD_REACH = 72;
 /**
  * The globe at world zoom, the flat Web Mercator map from zoom 5, as MapLibre's own
  * "globe" does at 10 to 12; countries are the finest detail here, so it turns flat sooner.
@@ -99,6 +104,8 @@ export interface WorldMapOptions {
    * else the one selected with the keyboard, else the linked or found one, else null.
    */
   onCountry?: (code: string | null) => void;
+  /** Called when the station layer could not be loaded; the map goes on without it. */
+  onStationsFailed?: () => void;
 }
 
 export interface WorldMap {
@@ -417,6 +424,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   const periodOf = (s: MapState | null): Period => s?.reference ?? DEFAULT_PERIOD;
   // A country's page against the period the map shows.
   const pageOf = (code: string): string => countryPath(code) + withPeriod("", periodOf(state));
+  const stationsPageOf = (code: string): string => `${pageOf(code)}#stations`;
   let scale: ColourScale | null = null;
   let state: MapState | null = null;
   // The country under the mouse, or the one a finger tapped.
@@ -435,6 +443,9 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   const release = () => {
     found = false;
   };
+  // The weather stations, while they are on, and the station or group the card is of.
+  let stations: StationLayer | null = null;
+  let station: StationHit | null = null;
   let request = 0;
   // The country last told to onCountry; undefined before the first.
   let told: string | null | undefined;
@@ -502,9 +513,25 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     card.open.href = hasPage(code) ? pageOf(code) : "";
     card.open.textContent = `Open ${nameOf(code)}'s diary`;
   };
-  const showCard = (code: string, point: { x: number; y: number }, pinned: boolean) => {
+  const fillStationCard = (hit: StationHit) => {
+    card.name.textContent = hit.title;
+    card.caption.textContent = `${info()?.name ?? ""} · ${hit.year}`;
+    card.figure.textContent = hit.figure;
+    card.figure.hidden = hit.figure === "";
+    card.text.textContent = hit.text;
+    const code = hit.code;
+    card.open.hidden = code === null || !hasPage(code);
+    card.open.href = code !== null && hasPage(code) ? stationsPageOf(code) : "";
+    card.open.textContent = code === null ? "" : `All stations in ${nameOf(code)}`;
+  };
+  const showCard = (
+    subject: string | StationHit,
+    point: { x: number; y: number },
+    pinned: boolean,
+  ) => {
     cardPoint = point;
-    fillCard(code);
+    if (typeof subject === "string") fillCard(subject);
+    else fillStationCard(subject);
     card.box.hidden = false;
     // Its link takes clicks only when the card stays put: a tap or the keyboard.
     card.box.toggleAttribute("data-pinned", pinned);
@@ -529,6 +556,8 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     if (!files || !scale || !state || first == null) return;
     for (const [code, entry] of Object.entries(files.map.countries))
       setState(code, countryState(entry, scale.field, first, state.year));
+    // A station's card follows once the layer has drawn the year (`stationsDrawn`).
+    if (station) return;
     if (selected) live.textContent = describe(selected);
     // A card still over the map follows the year, even when the mouse rests.
     const named = hovered ?? selected;
@@ -567,8 +596,14 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     setState(code, { hover: true });
     tell();
   };
+  const setStation = (hit: StationHit | null) => {
+    if (!hit && !station) return;
+    station = hit;
+    stations?.ring(hit);
+  };
   const hideCard = () => {
     release();
+    setStation(null);
     if (hovered) setState(hovered, { hover: false });
     hovered = null;
     tapped = null;
@@ -582,8 +617,23 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     hover(code);
     showCard(code, point, false);
   };
+  // Stations lie over the countries, and some off their coasts, so they are asked first.
+  map.on("mousemove", (event: MapMouseEvent) => {
+    if (touching || !stations || (held() && !card.box.hidden)) return;
+    const hit = onEarth(event.point) ? stations.at(event.point) : null;
+    if (!hit) {
+      if (station) hideCard();
+      return;
+    }
+    release();
+    tapped = null;
+    if (hit.code) hover(hit.code);
+    setStation(hit);
+    map.getCanvas().style.cursor = "pointer";
+    showCard(hit, event.point, false);
+  });
   map.on("mousemove", "no-data", (event: MapLayerMouseEvent) => {
-    if (touching) return;
+    if (touching || station) return;
     const found = onEarth(event.point) ? event.features?.[0]?.id : undefined;
     const code = typeof found === "string" ? found : null;
     map.getCanvas().style.cursor = code && hasPage(code) ? "pointer" : "";
@@ -592,13 +642,42 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     name(code, event.point);
   });
   map.on("mouseleave", "no-data", () => {
-    if (touching) return;
+    if (touching || station) return;
     if (!held()) return hideCard();
     map.getCanvas().style.cursor = "";
   });
+  const sameStation = (a: StationHit | null, b: StationHit) =>
+    a !== null && !b.group && a.code === b.code && a.index === b.index;
+  // A station opens its country's list, on a touch screen at the second tap; a group zooms in.
+  const openStation = (hit: StationHit, point: { x: number; y: number }) => {
+    if (hit.group) {
+      hideCard();
+      stopTurning();
+      moved = true;
+      if (touching) live.textContent = `${hit.title}: ${hit.text}`;
+      void stations?.open(hit);
+      return;
+    }
+    const again = tapped !== null && sameStation(station, hit) && !card.box.hidden;
+    if (!touching || again) {
+      if (hit.code && hasPage(hit.code)) location.assign(stationsPageOf(hit.code));
+      return;
+    }
+    unselect();
+    hideCard();
+    if (hit.code) hover(hit.code);
+    setStation(hit);
+    tapped = LngLat.convert([hit.lng, hit.lat]);
+    side = undefined;
+    showCard(hit, point, true);
+    live.textContent = stationWordsOf(hit);
+  };
   // A click opens the country's page. A first tap only shows its card and outlines it, as
   // the mouse does on its way to a click; a second tap on the country so named opens it.
   map.on("click", (event: MapMouseEvent) => {
+    const hit = onEarth(event.point) ? stations?.at(event.point, touching ? 12 : undefined) : null;
+    if (hit) return openStation(hit, event.point);
+    if (station) hideCard();
     const code = countryAt(event.point);
     if (!touching) {
       if (code && hasPage(code)) location.assign(pageOf(code));
@@ -630,7 +709,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       point.y >= 0 &&
       point.x <= container.clientWidth &&
       point.y <= container.clientHeight;
-    if (inside) showCard(hovered, point, true);
+    if (inside) showCard(station ?? hovered, point, true);
     // A card holding the focus stays, rather than let the focus fall to the page.
     else if (!held()) hideCard();
   });
@@ -648,26 +727,38 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   const select = () => {
     if (tapped || found) hideCard();
     const centre = centrePoint();
+    const hit = stations?.at(centre, KEYBOARD_REACH) ?? null;
+    setStation(hit);
     const next = countryAt(centre);
     // A newly selected country's card picks its own side; the same one keeps it.
     if (next !== selected) side = undefined;
     if (selected && selected !== next) setState(selected, { selected: false });
     selected = next;
-    if (selected) {
+    if (hit) {
+      if (selected) setState(selected, { selected: true });
+      showCard(hit, map.project([hit.lng, hit.lat]), true);
+    } else if (selected) {
       setState(selected, { selected: true });
       // The same words as the mouse gets, for a sighted keyboard user.
       showCard(selected, centre, true);
     } else {
       card.box.hidden = true;
     }
-    const text = selected ? describe(selected) : "No country at the centre of the map.";
+    const text = hit
+      ? stationWordsOf(hit)
+      : selected
+        ? describe(selected)
+        : "No country at the centre of the map.";
     if (live.textContent !== text) live.textContent = text;
     tell();
   };
   const unselect = () => {
     if (selected) setState(selected, { selected: false });
     selected = null;
-    if (!hovered) card.box.hidden = true;
+    if (!hovered) {
+      setStation(null);
+      card.box.hidden = true;
+    }
     tell();
   };
   canvas.addEventListener("focus", () => {
@@ -677,12 +768,12 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   // keeping the selection; the card sits elsewhere in the page, after MapLibre's controls.
   const linkShown = () => !card.box.hidden && !card.open.hidden;
   canvas.addEventListener("keydown", (event) => {
-    if (event.key !== "Tab" || event.shiftKey || !selected || !linkShown()) return;
+    if (event.key !== "Tab" || event.shiftKey || !(selected || station) || !linkShown()) return;
     event.preventDefault();
     card.open.focus();
   });
   card.open.addEventListener("keydown", (event) => {
-    if (event.key !== "Tab" || !event.shiftKey || !selected) return;
+    if (event.key !== "Tab" || !event.shiftKey || !(selected || station)) return;
     event.preventDefault();
     canvas.focus();
   });
@@ -697,6 +788,11 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   });
   canvas.addEventListener("keydown", (event) => {
     if (event.key !== "Enter") return;
+    if (station?.group) return void stations?.open(station);
+    if (station) {
+      if (station.code && hasPage(station.code)) location.assign(stationsPageOf(station.code));
+      return;
+    }
     // Opens only a country already named to the visitor; after a mouse click on the map
     // nothing is selected yet, so the first Enter selects and names it.
     if (!selected) return select();
@@ -717,6 +813,70 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     else map.flyTo({ center: centre, duration: FLIGHT_MS, essential: false });
   };
 
+  // The weather stations (docs/design/stations.md), whose code loads when they are first on.
+  const stationWordsOf = (hit: StationHit) =>
+    `${hit.title}, ${hit.year}: ${hit.figure ? `${hit.figure}. ` : ""}${hit.text}`;
+  // The keyboard's place is asked again once the points are on screen: a group has new sums
+  // then, and a map that got the focus before that has its first station.
+  const selectDrawn = () => {
+    const focused = document.activeElement === canvas && canvas.matches(":focus-visible");
+    if (stations && focused && !tapped && !(station && !station.group)) select();
+  };
+  const stationsDrawn = () => {
+    void map.once("idle", selectDrawn);
+    if (!station) return;
+    const pinned = card.box.hasAttribute("data-pinned");
+    const next = stations?.again(station) ?? null;
+    if (next && !card.box.hidden) {
+      setStation(next);
+      showCard(next, cardPoint, pinned);
+      if (pinned) live.textContent = stationWordsOf(next);
+    } else if (!held() && document.activeElement !== canvas) hideCard();
+  };
+  let stationsWanted = false;
+  const showStations = async (next: MapState) => {
+    stationsWanted = next.stations === true;
+    if (!stationsWanted) {
+      if (!stations) return;
+      if (station) hideCard();
+      stations.remove();
+      stations = null;
+      map.setMaxZoom(MAX_ZOOM);
+      return;
+    }
+    try {
+      if (!stations) {
+        const { addStationLayer } = await import("./station-layer");
+        // Turned off, or on twice, while its code was loading.
+        if (!stationsWanted) return;
+        stations ??= addStationLayer(map, {
+          dataVersion: options.dataVersion,
+          measurements: options.measurements,
+          nameOf,
+          middleOf: (code) => {
+            const middle = middleOf(features.get(code));
+            return middle && LngLat.convert(middle);
+          },
+          inView: () => [
+            ...new Set(
+              map
+                .queryRenderedFeatures({ layers: ["no-data"] })
+                .map((feature) => String(feature.id)),
+            ),
+          ],
+          still: () => stillness.matches,
+          onDraw: stationsDrawn,
+        });
+        map.setMaxZoom(STATIONS_MAX_ZOOM);
+      }
+      // The year may have moved on while the code was loading.
+      if (state) await stations.show(state.measurement, state.year);
+    } catch (error) {
+      console.error(error);
+      if (stationsWanted) options.onStationsFailed?.();
+    }
+  };
+
   return {
     async show(next) {
       const ticket = ++request;
@@ -728,6 +888,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
         if (ticket !== request) return;
         map.removeFeatureState({ source: SOURCE });
         release();
+        setStation(null);
         hovered = selected = null;
         tapped = null;
         card.box.hidden = true;
@@ -753,6 +914,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       }
       tell();
       applyYear();
+      void showStations(next);
     },
     setProjection(next) {
       if (next === projection) return;

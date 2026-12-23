@@ -55,6 +55,8 @@ const mapData = {
     Object.entries(data.countries()).map(([code, entry]) => [code, entry.name]),
   ),
   boundaries: BOUNDARIES_URL,
+  // Whether the set has station files for the layer (docs/design/stations.md).
+  stations: data.stationFiles().length > 0,
   // The world's series of each mapped measurement, for the timeline's stripes when no
   // country is named (visual-design.md, "The timeline").
   world: Object.fromEntries(
@@ -191,6 +193,20 @@ const credits = mapCredits(data.manifest.sources, sample);
       <span class="swatch dots" data-legend-dots aria-hidden="true"></span>
       <span data-legend-reanalysis-text>{legend.reanalysis}</span>
     </p>
+    <ul class="station-key" data-legend-stations hidden>
+      <li>
+        <span class="station-dot reported" aria-hidden="true"></span>
+        Station with a value
+      </li>
+      <li>
+        <span class="station-dot" aria-hidden="true"></span>
+        Without one
+      </li>
+      <li>
+        <span class="station-dot group" aria-hidden="true"></span>
+        Group: lighter if more have one
+      </li>
+    </ul>
     {restrictions.map(({ id }) => (
       <p class="restricted" data-restricted={id} hidden={id !== options.defaultMeasurement}>
         <strong>Not for commercial use.</strong>{" "}
@@ -318,6 +334,15 @@ const credits = mapCredits(data.manifest.sources, sample);
         </label>
       </fieldset>
       <ReferencePeriod latest={latestYear(options)} id="map-reference" />
+      {mapData.stations && (
+        <div class="stations-switch">
+          <label>
+            <input type="checkbox" name="stations" />
+            Weather stations
+          </label>
+          <p class="stations-error" role="status" data-stations-error></p>
+        </div>
+      )}
       <p class="sentence" data-sentence hidden={sentence === null}>
         {sentence}
       </p>
@@ -451,6 +476,7 @@ const credits = mapCredits(data.manifest.sources, sample);
   } from "../lib/reference";
   import {
     MAP_COLOURS,
+    STATION_COLOURS,
     middleColour,
     PALETTES,
     PERCENT_OF_NORMAL,
@@ -519,6 +545,9 @@ const credits = mapCredits(data.manifest.sources, sample);
     const legendDots = one<HTMLElement>("[data-legend-dots]");
     const legendReanalysis = one<HTMLElement>("[data-legend-reanalysis]");
     const legendReanalysisText = one<HTMLElement>("[data-legend-reanalysis-text]");
+    const legendStations = one<HTMLElement>("[data-legend-stations]");
+    const stationsBox = form.querySelector<HTMLInputElement>("[name=stations]");
+    const stationsError = one<HTMLElement>("[data-stations-error]");
     const handle = one<HTMLButtonElement>("[data-sheet-handle]");
     const projectionButtons = document.querySelectorAll<HTMLButtonElement>("[data-projection]");
     const restrictedNotes = document.querySelectorAll<HTMLElement>("[data-restricted]");
@@ -527,6 +556,8 @@ const credits = mapCredits(data.manifest.sources, sample);
     const periodOf = (s: MapState): Period => s.reference ?? DEFAULT_PERIOD;
 
     let state: MapState = readMapState(location.search, options);
+    // A set without station files has no layer to turn on.
+    if (!stationsBox) delete state.stations;
     let map: WorldMap | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
     let urlTimer: ReturnType<typeof setTimeout> | null = null;
@@ -547,6 +578,8 @@ const credits = mapCredits(data.manifest.sources, sample);
     legendDots?.style.setProperty("--dot-ring", night.dotRing);
     stripes?.style.setProperty("--hatch-base", night.hatchBase);
     stripes?.style.setProperty("--hatch-line", night.hatchLine);
+    for (const [name, colour] of Object.entries(STATION_COLOURS))
+      legendStations?.style.setProperty(`--station-${name}`, colour);
     const showLegend = (info: MeasurementInfo): void => {
       const scale = scaleFor(state.measurement, info.anomaly_unit, state.view ?? "anomaly");
       const { title, ticks, reanalysis } = legendFor(scale, info, periodOf(state));
@@ -809,6 +842,8 @@ const credits = mapCredits(data.manifest.sources, sample);
           "aria-pressed",
           String(button.dataset["projection"] === projectionOf(state)),
         );
+      if (stationsBox) stationsBox.checked = state.stations === true;
+      if (legendStations) legendStations.hidden = !state.stations;
       if (summary) summary.textContent = `${nameOf(state.measurement)}, ${state.year}`;
       map?.setProjection(projectionOf(state));
       draw();
@@ -870,6 +905,7 @@ const credits = mapCredits(data.manifest.sources, sample);
       ...next,
       ...(state.country && { country: state.country }),
       ...(state.projection && { projection: state.projection }),
+      ...(state.stations && { stations: state.stations }),
       ...(state.reference && { reference: state.reference }),
     });
     const fromForm = (): MapState =>
@@ -930,6 +966,15 @@ const credits = mapCredits(data.manifest.sources, sample);
     });
     for (const radio of [anomalyView, valueView])
       radio?.addEventListener("change", () => write(fromForm()));
+    const turnStations = (on: boolean): void => {
+      const next: MapState = { ...state, stations: true };
+      if (!on) delete next.stations;
+      write(next);
+    };
+    stationsBox?.addEventListener("change", () => {
+      if (stationsError) stationsError.textContent = "";
+      turnStations(stationsBox.checked);
+    });
     year.addEventListener("input", () => write(fromForm()));
     from.addEventListener("change", () => write(fromForm()));
     to.addEventListener("change", () => write(fromForm()));
@@ -1058,6 +1103,11 @@ const credits = mapCredits(data.manifest.sources, sample);
         onCountry: (code) => {
           fromMap = code;
           follow();
+        },
+        onStationsFailed: () => {
+          turnStations(false);
+          if (stationsError)
+            stationsError.textContent = "The weather stations could not be loaded.";
         },
       });
       await mounted.show(state);
@@ -1194,8 +1244,22 @@ const credits = mapCredits(data.manifest.sources, sample);
     z-index: 2;
     right: var(--edge);
     /* Above the legend's thin bar and the closed sheet; the desktop moves it below. */
-    --info-bottom: calc(6.75rem + 4.5rem);
+    --info-bottom: calc(6.75rem + 4.5rem + var(--legend-more));
+    --legend-more: 0rem;
     bottom: var(--info-bottom);
+  }
+
+  /* What the legend grows by: a line where the map is restricted, the key of the stations. */
+  .legend:has(.restricted:not([hidden])) ~ .site-info {
+    --legend-more: 2rem;
+  }
+
+  .legend:has(.station-key:not([hidden])) ~ .site-info {
+    --legend-more: 4rem;
+  }
+
+  .legend:has(.restricted:not([hidden])):has(.station-key:not([hidden])) ~ .site-info {
+    --legend-more: 6rem;
   }
 
   .site-info summary {
@@ -1632,6 +1696,69 @@ const credits = mapCredits(data.manifest.sources, sample);
       var(--dot-base);
   }
 
+  .station-key {
+    display: grid;
+    gap: var(--step-1);
+    margin: var(--step-2) 0 0;
+    padding: 0;
+    color: var(--muted);
+    list-style: none;
+  }
+
+  .station-key[hidden] {
+    display: none;
+  }
+
+  .station-key li {
+    display: flex;
+    align-items: center;
+    gap: var(--step-2);
+  }
+
+  .station-dot {
+    flex: none;
+    box-sizing: border-box;
+    width: 0.75rem;
+    height: 0.75rem;
+    margin: 0 0.425rem;
+    border: 1.5px solid var(--station-edge);
+    border-radius: 50%;
+    background: var(--station-none);
+  }
+
+  .station-dot.reported {
+    border-color: var(--station-none);
+    background: var(--station-reported);
+  }
+
+  .station-dot.group {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0 0.175rem;
+    background: linear-gradient(90deg, var(--station-none), var(--station-reported));
+  }
+
+  .stations-switch label {
+    display: flex;
+    align-items: center;
+    gap: var(--step-2);
+    min-height: 1.5rem;
+    cursor: pointer;
+  }
+
+  .stations-switch input {
+    width: 1.125rem;
+    height: 1.125rem;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+
+  .stations-error {
+    margin: 0;
+    color: var(--muted);
+    font-size: var(--type-small);
+  }
+
   /* The controls: the panel and the timeline. */
   .panel {
     display: grid;
@@ -2041,6 +2168,13 @@ const credits = mapCredits(data.manifest.sources, sample);
       border-radius: var(--radius);
     }
 
+    /* Two lines, under the bar's labels. */
+    .station-key {
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: var(--step-4);
+    }
+
     .legend-title,
     .no-records,
     .reanalysis {
@@ -2061,11 +2195,6 @@ const credits = mapCredits(data.manifest.sources, sample);
       width: auto;
       z-index: 3;
       padding: var(--step-3) var(--step-4);
-    }
-
-    /* Above the legend's second line, where the map is restricted. */
-    .legend:has(.restricted:not([hidden])) ~ .site-info {
-      --info-bottom: calc(6.75rem + 6.5rem);
     }
 
     .card .card-figure {
@@ -2172,12 +2301,7 @@ const credits = mapCredits(data.manifest.sources, sample);
     }
 
     .site-info {
-      --info-bottom: calc(var(--legend-bottom) + 12.5rem + var(--step-3));
-    }
-
-    /* A restricted map's legend has one line more. */
-    .legend:has(.restricted:not([hidden])) ~ .site-info {
-      --info-bottom: calc(var(--legend-bottom) + 14.5rem + var(--step-3));
+      --info-bottom: calc(var(--legend-bottom) + 12.5rem + var(--legend-more) + var(--step-3));
     }
 
     .controls {

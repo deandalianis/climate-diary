@@ -171,6 +171,201 @@
       "sources": [
         "sample"
       ]
+    },
+    {
+      "bytes": 1041,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "station-counts/precipitation.total.json",
+      "restricted": [],
+      "sha256": "5cec287f75856c15d002701377a993d8827a25673b1ce26d6c3e242bf7cab968",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 955,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "station-counts/temperature.mean.json",
+      "restricted": [],
+      "sha256": "376d8c15d07979ad0dd3d438701bef6f8ec186e11e055d1418f08de7cd389e24",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 2332,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "stations/ATA.json",
+      "restricted": [],
+      "sha256": "9c9b501bb292c3626a90984da6a1b9db700578f0dceff7e50fc17c85d8a2efbb",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 2410,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "stations/GRC.json",
+      "restricted": [],
+      "sha256": "a467e176c069ce2da28ad0aef3a92bc96253d14574fafc63bc07eff99646a587",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 11042,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "stations/GRC/precipitation.total/1950.json",
+      "restricted": [],
+      "sha256": "a84446598e976c27cc0fce5eb3be202f4de733d39f7683a6f436c72e4b6555dd",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 6261,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "stations/GRC/temperature.mean/1950.json",
+      "restricted": [],
+      "sha256": "37a2e386f6706793e228885e77eb6a8d2fd01ae4bb3643b7526fc8cddcb611cd",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 1655,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "stations/ISL.json",
+      "restricted": [],
+      "sha256": "66de04394b9bb42d9e34f64573da57a860e9268483e6229c55e85b1453f62f8f",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 8098,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "stations/ISL/precipitation.total/1950.json",
+      "restricted": [],
+      "sha256": "1774a8da1025c42316686fbe1363cd8a428518a272d3322bf4673e8107adb7ea",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 3266,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "stations/ISL/temperature.mean/1950.json",
+      "restricted": [],
+      "sha256": "349b3083749fec59b8bde3a6350e97105446d75ba453a0be7ca4dd0e3cb1437e",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 1199,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "stations/KEN.json",
+      "restricted": [],
+      "sha256": "51c7c74b5df12ff5cca1651b1e28327c2ee87aac7e2254dfbbae97dbbbdd0f85",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 5040,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "stations/KEN/precipitation.total/1950.json",
+      "restricted": [],
+      "sha256": "6786d5debeb29b19c6db827608c9315b3cd39b5023b3b47a3084edee7abb57fc",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 2713,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "stations/KEN/temperature.mean/1950.json",
+      "restricted": [],
+      "sha256": "ee58fffd372593f1680ebb66e5d11c0d1e52c6f77c96c8233474b207567b8484",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 553,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "stations/TCD.json",
+      "restricted": [],
+      "sha256": "3d23f4b014c3b992153512ac890ce08ebfa29851c423356096304a2f40147d55",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 1622,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "stations/TCD/precipitation.total/1950.json",
+      "restricted": [],
+      "sha256": "70fbbe2faf491fa58a602b354c7e25629a59f4b65ce7f88511e2e28cc8039a8d",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 1022,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "stations/TCD/temperature.mean/1950.json",
+      "restricted": [],
+      "sha256": "58cd19c4b0889254097334f318e5abdee02534bfd039588a3900b82aef18add9",
+      "sources": [
+        "sample"
+      ]
     }
   ],
   "generated_at": "2000-01-01T00:00:00Z",

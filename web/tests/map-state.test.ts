@@ -16,6 +16,13 @@ const options: MapStateOptions = {
 };
 
 describe("readMapState", () => {
+  it("keeps the station layer in the address, off unless asked for", () => {
+    const on = readMapState("?stations=1", options);
+    expect(on.stations).toBe(true);
+    expect(writeMapState(on, options)).toBe("?stations=1");
+    expect(readMapState("?stations=yes", options)).not.toHaveProperty("stations");
+  });
+
   it("gives the default view for an empty query", () => {
     expect(readMapState("", options)).toEqual({
       measurement: "temperature.mean",

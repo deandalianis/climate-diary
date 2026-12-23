@@ -146,6 +146,9 @@ export const MAP_COLOURS = {
   },
 } as const;
 
+/** The weather stations over the night map: near white and near black, on no ramp. */
+export const STATION_COLOURS = { reported: "#f4f7fb", none: "#131c27", edge: "#aab6c4" } as const;
+
 /** The map's hatch: a square tile in pixels, crossed by one diagonal line of this width. */
 export const HATCH_TILE = { size: 6, line: 1.5 } as const;
 

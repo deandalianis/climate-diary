@@ -200,10 +200,12 @@ CLIMATEDIARY-52). The code is `publish/restricted.py`.
   not split: a series file that shows a restricted series, a comparison line of one or
   the shown years of a missing primary series, the facts of a station series ERA5 stands in
   for (`station_series`), a map with a country whose series is
-  restricted, `comparison-era5.json` where a row compares a restricted station series,
+  restricted, a file of station values with a restricted value in it (which also names the
+  stations it is of; [stations](stations.md), "Restricted values"),
+  `comparison-era5.json` where a row compares a restricted station series,
   and `countries.json` (statuses and shown years) when any series it
-  describes is restricted, list the sources in `restricted`. `measurements.json` holds
-  no values and is never restricted. The site can tell these files apart by `restricted`
+  describes is restricted, list the sources in `restricted`. `measurements.json` and the
+  station lists and counts hold no values and are never restricted. The site can tell these files apart by `restricted`
   or by their licences; it shows them as before. The release packs them apart: the
   restricted JSON files in `site-data-restricted.zip`, with `LICENCES.md` giving their
   terms ("The release"), the others in `site-data.zip`.
@@ -227,6 +229,8 @@ The sources of a file:
 | `map/<measurement>.json` | The source of every country on it (for an empty map, of the measurement's station series), and `naturalearth` |
 | `countries.json` | The sources of the series the site shows, the station sources (station counts), `cckp_era5` where a country has `trends_differ`, and `naturalearth` |
 | `comparison-era5.json` | The station source of each row, `cckp_era5` and `naturalearth` |
+| `stations/<CODE>.json`, `station-counts/<measurement>.json` | The station sources whose stations they list or count, and `naturalearth` |
+| `stations/<CODE>/<measurement>/<first year>.json` | The station source of its values, and `naturalearth` |
 | `measurements.json` | Every source with a country series |
 | `tables/station-years.parquet` and `-restricted` | The station sources |
 | `tables/stations.parquet`, `country-decadal.parquet`, `country-trends.parquet`, `country-smoothed.parquet`, and the last three's `-restricted` | The station sources and `naturalearth` |
@@ -252,6 +256,9 @@ data/publish/2026.11.28/
   series/<CODE>.json        one per country or region with a series
   map/<measurement>.json    one per measurement with country values
   comparison-era5.json      only when a reference country has both series
+  stations/<CODE>.json      one per country with stations (stations.md)
+  stations/<CODE>/<measurement>/<first year>.json   their values, for a run of years
+  station-counts/<measurement>.json   stations with a value, per country and year
   tables/stations.parquet
   tables/station-years.parquet
   tables/station-years-restricted.parquet
@@ -621,3 +628,6 @@ valid ([data downloads](data-downloads.md), "URLs").
   source file, with a numbered suffix for a rerun without new source data; values are
   rounded by unit in the JSON and the Parquet files alike; a release holds the manifest,
   each Parquet table, and the site's JSON files in one zip.
+- 2026-12-23, CLIMATEDIARY-35: the set holds station files for the site, cut by country,
+  measurement and years ([stations](stations.md)). They are optional, so `schema_version`
+  stays 1.

@@ -1,6 +1,6 @@
 // The map's view in the query string (docs/design/site-shell.md, "Map state in the URL"):
 // `m` (measurement), `view`, `year`, `from`/`to` (the time slider's range), `country`,
-// `proj` (the flat map instead of the globe) and `ref` (the reference period,
+// `proj` (the flat map instead of the globe), `stations` (the station layer) and `ref` (the reference period,
 // docs/design/reference-period.md). Pure functions,
 // so the map item (CLIMATEDIARY-20) wires them to its controls and tests cover them here.
 import { codeFromSlug, countrySlug } from "./paths";
@@ -40,6 +40,8 @@ export interface MapState {
   country?: string;
   /** Set when the visitor chose the flat map; without it, the globe. */
   projection?: "flat";
+  /** Set when the weather stations are shown (docs/design/stations.md). */
+  stations?: true;
   /** Set when the visitor chose a reference period other than 1991–2020. */
   reference?: Period;
 }
@@ -83,6 +85,7 @@ export function readMapState(search: string | URLSearchParams, options: MapState
   const country = codeFromSlug(params.get("country") ?? "");
   const view = params.get("view") === "value" ? "value" : undefined;
   const projection = params.get("proj") === "flat" ? "flat" : undefined;
+  const stations = params.get("stations") === "1";
   const askedPeriod = parsePeriod(params.get(REFERENCE_PARAM), latestYear(options));
   const reference = askedPeriod && !isDefaultPeriod(askedPeriod) ? askedPeriod : undefined;
   return {
@@ -93,6 +96,7 @@ export function readMapState(search: string | URLSearchParams, options: MapState
     ...(view && { view }),
     ...(country && { country }),
     ...(projection && { projection }),
+    ...(stations && { stations }),
     ...(reference && { reference }),
   };
 }
@@ -112,6 +116,7 @@ export function writeMapState(state: MapState, options: MapStateOptions): string
   if (state.to !== span.last) params.set("to", String(state.to));
   if (state.country) params.set("country", countrySlug(state.country));
   if (state.projection) params.set("proj", state.projection);
+  if (state.stations) params.set("stations", "1");
   if (state.reference && !isDefaultPeriod(state.reference)) {
     params.set(REFERENCE_PARAM, writePeriod(state.reference));
   }

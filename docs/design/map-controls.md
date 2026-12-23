@@ -11,8 +11,8 @@ Since CLIMATEDIARY-89 the controls float over the full-page map
 ([visual design](visual-design.md), "Home: the map is the page"); what they do is unchanged.
 
 - **From 1024 px**: the panel at the top left (the picker, the view switch, the
-  reference period's "Compared with" ([reference period](reference-period.md)), the year's
-  sentence; since CLIMATEDIARY-102 nothing else: the hint to the Countries page and
+  reference period's "Compared with" ([reference period](reference-period.md)), the
+  "Weather stations" checkbox ([stations](stations.md)), the year's sentence; since CLIMATEDIARY-102 nothing else: the hint to the Countries page and
   "Measurements without a map" were dropped, and the data version, Sources and licences,
   Privacy and Cookie settings moved behind the map's "i" ([visual design](visual-design.md),
   "Home's i")); zoom and the
@@ -84,7 +84,8 @@ with every stop of the ramp and the labels of its ends and middle, and the hatch
 "No records for this year". Zero is a value: it has a
 colour of the scale, never the hatch (F5, tested against MapLibre's expression engine).
 Where the map holds an ERA5 country, a dotted swatch explains its dots
-([world map](world-map.md), "Drawing").
+([world map](world-map.md), "Drawing"). While the weather stations are on, three more rows
+explain their points ([stations](stations.md)); a phone shows these too.
 
 ## Year range
 

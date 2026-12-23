@@ -337,6 +337,103 @@ function shownYears(entry) {
   };
 }
 
+/** Where each country's made-up stations lie: a spiral around a place well inside it. */
+const STATION_PLACES = {
+  GRC: { lat: 39.3, lng: 22.3, spread: 1.6 },
+  ISL: { lat: 64.9, lng: -18.5, spread: 1.2 },
+  KEN: { lat: 0.5, lng: 37.9, spread: 2.5 },
+  TCD: { lat: 15.4, lng: 18.7, spread: 3 },
+  ATA: { lat: -80, lng: 20, spread: 6 },
+};
+
+/**
+ * The station files (docs/design/stations.md): every station measures precipitation and
+ * every second one the temperature too, some from a later year or only up to an earlier
+ * one. Antarctica's have no values.
+ */
+function stationFiles(countries) {
+  /** @type {Record<string, any>} */
+  const files = {};
+  const counts = { "precipitation.total": {}, "temperature.mean": {} };
+  for (const [code, place] of Object.entries(STATION_PLACES)) {
+    const { name, stations: n, temperature, precipitation, reanalysis } = countries[code];
+    const all = Array.from({ length: n }, (_, i) => i);
+    const measured = code === "ATA" ? [] : Object.keys(counts);
+    const from = all.map((i) => FIRST + ((i * 7) % 30));
+    const to = all.map((i) => (i % 4 === 3 ? 2000 + (i % 9) : LAST));
+    const measurements = measured.map((id, bit) => {
+      const own = all.filter((i) => bit === 0 || i % 2 === 0);
+      const m = MEASUREMENTS[id];
+      const base = bit === 0 ? (precipitation ?? 300) : (temperature ?? reanalysis);
+      const first = Math.min(...own.map((i) => from[i]));
+      const last = Math.max(...own.map((i) => to[i]));
+      const values = own.map((i) =>
+        years
+          .slice(from[i] - FIRST, to[i] - FIRST + 1)
+          .map((y) => (i % 5 === 4 && y === 1990 ? null : madeUpValue(m, base, y, i))),
+      );
+      files[`stations/${code}/${id}/${first}.json`] = {
+        schema_version: 1,
+        code,
+        measurement: id,
+        unit: m.unit,
+        source: SAMPLE_SOURCE,
+        first_year: first,
+        last_year: last,
+        stations: own,
+        first_years: own.map((i) => from[i]),
+        values,
+        restricted: [],
+      };
+      counts[id][code] = {
+        stations: own.length,
+        reported: years.map(
+          (y) => own.filter((i, row) => (values[row][y - from[i]] ?? null) !== null).length,
+        ),
+      };
+      return { id, source: SAMPLE_SOURCE, files: [[first, last]] };
+    });
+    const none = code === "ATA";
+    files[`stations/${code}.json`] = {
+      schema_version: 1,
+      code,
+      measurements,
+      stations: {
+        id: all.map((i) => `${code}${String(i + 1).padStart(8, "0")}`),
+        name: all.map((i) => `${name.toUpperCase()} SAMPLE ${i + 1}`),
+        latitude: all.map((i) =>
+          round(place.lat + (place.spread * Math.sqrt(i / n) * Math.sin(i * 2.4)) / 1.5, 3),
+        ),
+        longitude: all.map((i) =>
+          round(place.lng + place.spread * Math.sqrt(i / n) * Math.cos(i * 2.4), 3),
+        ),
+        elevation: all.map((i) => (i % 6 === 5 ? null : (i * 137) % 1900)),
+        first_year: all.map((i) => (none ? null : from[i])),
+        last_year: all.map((i) => (none ? null : to[i])),
+        years: all.map((i) => (none ? 0 : to[i] - from[i] + 1 - (i % 5 === 4 ? 1 : 0))),
+        measured: all.map((i) => (none ? 0 : i % 2 === 0 ? 3 : 1)),
+      },
+    };
+  }
+  for (const [id, own] of Object.entries(counts))
+    files[`station-counts/${id}.json`] = {
+      schema_version: 1,
+      measurement: id,
+      first_year: FIRST,
+      last_year: LAST,
+      countries: own,
+    };
+  return files;
+}
+
+const madeUpValue = (m, base, year, i) =>
+  round(
+    m.kind === "ratio"
+      ? base * (1 + 0.1 * wave(year, i)) + i
+      : base + 0.02 * (year - 1990) + wave(year, i) - i / 10,
+    m.decimals,
+  );
+
 /**
  * Every file of the sample set except the manifest, keyed by path.
  * @returns {Record<string, any>}
@@ -473,6 +570,7 @@ export function sampleFiles() {
       countries: mapCountries,
     };
   }
+  Object.assign(files, stationFiles(COUNTRIES));
   files["countries.json"] = countries;
   files["measurements.json"] = Object.fromEntries(
     Object.entries(MEASUREMENTS).map(([id, m]) => [id, { ...m, sources: [SAMPLE_SOURCE] }]),

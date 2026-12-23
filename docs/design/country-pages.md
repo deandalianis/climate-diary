@@ -86,7 +86,7 @@ or ERA5 stands in, and the station years behind an ERA5 headline (below).
 ### Section bar
 
 A sticky glass bar under the header lists the page's sections in order (Warming stripes,
-Latest values, each chart group, Projections, Not shown, Sources), each only where the
+Latest values, each chart group, Projections, Not shown, Weather stations, Sources), each only where the
 page has it. They are plain links; a small script marks the one in view with
 `aria-current="location"` and scrolls the bar sideways on a phone to keep it in sight.
 Sections land under the bar (`scroll-padding-top`).
@@ -126,7 +126,9 @@ In this order:
 6. **Not shown:** the measurements without a series, each with its status, and either its
    number of shown years or, where the series has no 1991–2020 baseline (which leaves every
    year unshown), that; in two columns from 1024 px.
-7. **Sources:** the sources of the series shown, and the CSV of the page's series with its
+7. **Weather stations:** the count and, when asked for, the list
+   ([stations](stations.md), "On the country page").
+8. **Sources:** the sources of the series shown, and the CSV of the page's series with its
    terms.
 
 ### Restricted values
@@ -191,8 +193,6 @@ shown measurement whose map does), within the map's years.
   touching the pages' structure.
 - **Day-count thresholds in both units** (methodology): the measurement names hold only
   one; the other would have to come from the pipeline.
-- **Station lists** for countries without enough data (methodology, "When a country-year is
-  shown"): the set's JSON has only the count; the list is in `stations.parquet`.
 
 ## Tests
 

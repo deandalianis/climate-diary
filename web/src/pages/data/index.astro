@@ -63,6 +63,17 @@ const JSON_FILES = [
   ["countries.json", "countries.schema.json", "every country and region with its series"],
   ["series/<CODE>.json", "series.schema.json", "the series a country page shows"],
   ["map/<measurement>.json", "map.schema.json", "every country's anomalies of a measurement"],
+  ["stations/<CODE>.json", "stations.schema.json", "a country's weather stations"],
+  [
+    "stations/<CODE>/<measurement>/<first year>.json",
+    "station-values.schema.json",
+    "their values of a measurement, for a run of years",
+  ],
+  [
+    "station-counts/<measurement>.json",
+    "station-counts.schema.json",
+    "how many stations of each country have a value in each year",
+  ],
 ] as const;
 
 function size(bytes: number): string {

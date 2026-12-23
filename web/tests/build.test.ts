@@ -201,6 +201,7 @@ describe("the built site", () => {
       "charts-temperature",
       "charts-precipitation",
       "projections",
+      "stations",
       "sources",
     ]);
     for (const id of ["stripes", "latest", "charts-temperature", "projections", "sources"]) {

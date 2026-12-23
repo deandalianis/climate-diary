@@ -13,6 +13,7 @@ import mapSchema from "../../../../pipeline/schema/map.schema.json";
 import measurementsSchema from "../../../../pipeline/schema/measurements.schema.json";
 import projectionsSchema from "../../../../pipeline/schema/projections.schema.json";
 import seriesSchema from "../../../../pipeline/schema/series.schema.json";
+import stationsSchema from "../../../../pipeline/schema/stations.schema.json";
 import type {
   Comparison,
   Countries,
@@ -21,6 +22,7 @@ import type {
   Measurements,
   Projections,
   Series,
+  Stations,
 } from "./schema";
 
 /** Schema versions this build of the site can read. */
@@ -44,6 +46,7 @@ const validators = {
   map: ajv.compile<MapFile>(mapSchema as Schema),
   comparison: ajv.compile<Comparison>(comparisonSchema as Schema),
   projections: ajv.compile<Projections>(projectionsSchema as Schema),
+  stations: ajv.compile<Stations>(stationsSchema as Schema),
 };
 
 function sha256(bytes: Buffer): string {
@@ -71,6 +74,10 @@ export interface DataSet {
   comparison(): Comparison | null;
   /** The projections file of a code, or `null` when the set has none for it. */
   projections(code: string): Projections | null;
+  /** The stations of a country, or `null` when the set has none for it. */
+  stations(code: string): Stations | null;
+  /** The set's station files (docs/design/stations.md), which the site serves as they are. */
+  stationFiles(): string[];
 }
 
 /**
@@ -148,6 +155,8 @@ export function openDataSet(dir: string): DataSet {
     map: (measurement) => read(`map/${measurement}.json`, validators.map),
     comparison: () => read("comparison-era5.json", validators.comparison),
     projections: (code) => read(`projections/${code}.json`, validators.projections),
+    stations: (code) => read(`stations/${code}.json`, validators.stations),
+    stationFiles: () => [...listed.keys()].filter((p) => /^station(s|-counts)\//.test(p)),
   };
 }
 

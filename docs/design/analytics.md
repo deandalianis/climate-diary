@@ -47,6 +47,8 @@ stateDiagram-v2
 - On Reject after Accept, Google's `ga-disable-<ID>` flag stops the loaded tag and the
   `_ga` and `_ga_*` cookies are deleted. The cleanup runs again on every later page view
   while the choice is `denied`, and an answer given in another tab applies here too.
+- While the banner is up, a control the keyboard reaches scrolls clear of it
+  (`--consent-room`). The home page does not scroll; its controls are CLIMATEDIARY-108.
 - Without scripts there is no banner, no button and no analytics.
 
 Code: `web/src/lib/analytics.ts` (the tag), `web/src/lib/consent.ts` (the choice),

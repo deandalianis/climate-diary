@@ -61,9 +61,10 @@ test("no page scrolls sideways, from 320 px up", async ({ page, isMobile }) => {
 });
 
 /** Presses Tab through the page; returns the stops with no focus ring or out of sight. */
-async function badStops(page: Page): Promise<{ count: number; bad: string[] }> {
+async function badStops(page: Page): Promise<{ count: number; last: string; bad: string[] }> {
   const bad: string[] = [];
   let count = 0;
+  let last = "";
   for (; count < 150; count++) {
     await page.keyboard.press("Tab");
     // One frame, for scripts that scroll what was focused into view.
@@ -85,19 +86,21 @@ async function badStops(page: Page): Promise<{ count: number; bad: string[] }> {
       return { ringed, seen, name: `${element.tagName} ${name.trim().slice(0, 40)}` };
     });
     if (!stop) break;
+    last = stop.name;
     if (!stop.ringed) bad.push(`${stop.name}: no focus ring`);
     if (!stop.seen) bad.push(`${stop.name}: out of sight`);
   }
-  return { count, bad };
+  return { count, last, bad };
 }
 
 for (const path of ["/", "/country/grc/", "/data/"]) {
   test(`every Tab stop on ${path} is in sight with a focus ring`, async ({ page }) => {
     await open(page, path);
-    const { count, bad } = await badStops(page);
+    const { count, last, bad } = await badStops(page);
     expect(bad).toEqual([]);
     expect(count).toBeGreaterThan(8);
-    expect(count, "the walk came to the page's end").toBeLessThan(150);
+    // The footer's last link: no stop before it held the keyboard. The home has no footer.
+    if (path !== "/") expect(last).toBe("A Code on GitHub");
   });
 }
 
@@ -113,6 +116,16 @@ test("a table is a Tab stop only while it scrolls", async ({ page, isMobile }) =
   await table.focus();
   await page.keyboard.press("ArrowRight");
   await expect.poll(() => table.evaluate((e) => e.scrollLeft)).toBeGreaterThan(0);
+});
+
+test("the embed snippet is selected when the keyboard reaches it", async ({ page }) => {
+  await page.goto("/country/grc/");
+  await page.getByText("Embed on your site").press("Enter");
+  await page.keyboard.press("Tab");
+  const snippet = page.getByRole("group", { name: "HTML to embed" });
+  await expect(snippet).toBeFocused();
+  const selected = await page.evaluate(() => getSelection()?.toString().trim());
+  expect(selected).toBe((await snippet.textContent())?.trim());
 });
 
 test("playing steps through the years without animation under reduced motion", async ({ page }) => {

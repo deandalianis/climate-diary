@@ -87,7 +87,10 @@ const { measurementId } = Astro.props;
     // While the banner is up, what the keyboard reaches scrolls clear of it.
     new ResizeObserver(() => {
       const height = banner.offsetHeight;
-      document.documentElement.style.scrollPaddingBottom = height ? `${height + 32}px` : "";
+      document.documentElement.style.setProperty(
+        "--consent-room",
+        height ? `${height + 32}px` : "0px",
+      );
     }).observe(banner);
     consent.start();
   }
@@ -111,6 +114,12 @@ const { measurementId } = Astro.props;
     gap: 1rem 1.5rem;
     box-shadow: 0 8px 30px rgb(0 0 0 / 25%);
     font-size: 0.95rem;
+  }
+
+  /* A margin on the page's controls, not padding on the page, which would also scroll it
+     for the banner's own buttons. */
+  :global(:is(main, footer) :is(a, button, input, select, summary, [tabindex])) {
+    scroll-margin-bottom: var(--consent-room, 0px);
   }
 
   .consent[hidden] {

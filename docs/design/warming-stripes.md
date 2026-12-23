@@ -68,7 +68,7 @@ no year; a note on commercial use in it is the one of the day it was copied.
 Below the mean temperature headline: the picture; beneath it the years, the baseline, the
 source and the gaps with their reason; a colour key; the two downloads; and a snippet of
 HTML to embed the PNG, linking back to the country page and crediting the data source,
-Climate Diary and Ed Hawkins. The snippet needs no script (one click selects it). Where a
+Climate Diary and Ed Hawkins. The snippet needs no script (a click or the Tab key selects it). Where a
 licence of the series' source forbids commercial use
 ([published outputs](published-outputs.md), "Licences"), the page, the file metadata and
 the snippet say so and link the data page.

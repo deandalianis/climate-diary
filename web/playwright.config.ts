@@ -27,7 +27,7 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 15_000 },
   // Stops a hung run (docs/design/end-to-end-tests.md, "Time limits").
-  globalTimeout: 480_000,
+  globalTimeout: 720_000,
   use: {
     baseURL: url,
     trace: "retain-on-failure",

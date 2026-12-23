@@ -23,6 +23,12 @@ and back; a country with no data, on the map and on its page; the 404 page; Find
 in the header, with the keyboard, by a press, on a phone and without scripts. A test also
 fails on any script or console error in the browser.
 
+`accessibility.spec.ts` checks every kind of page (CLIMATEDIARY-26): axe finds no serious or
+critical issue on the home, a country, the About and the Data page, in both themes; no page
+scrolls sideways at 320, 390, 768 or 1440 px; and every Tab stop shows its focus and is not
+covered. Axe cannot judge text over the map, stripes or gradients; that contrast was measured
+from screenshots for the item and is not checked here.
+
 ## Writing them
 
 - Elements are found by role and name, or by the `data-map-*` attributes and form field
@@ -40,7 +46,7 @@ fails on any script or console error in the browser.
 | Limit            | Value      | Where                                 |
 | ---------------- | ---------- | ------------------------------------- |
 | One test         | 60 s       | `timeout` in `playwright.config.ts`   |
-| The whole run    | 8 minutes  | `globalTimeout`, same file            |
+| The whole run    | 12 minutes | `globalTimeout`, same file            |
 | The whole CI job | 20 minutes | `timeout-minutes` of `ci` in `ci.yml` |
 
 The map is drawn in software, which takes every processor it is given, so the number of
@@ -57,9 +63,9 @@ Measured on a CI runner (28 tests, CLIMATEDIARY-99, 2026-12-04), two runs each:
 
 (How long a run with failures takes depends on what failed.) Two at once take about as long
 as one after the other and leave the longest test almost no room under its limit. With one,
-the longest uses under half of it. With the tests CLIMATEDIARY-98 adds, the run is expected
-to take about five minutes (estimated from their local times), which leaves about three for
-new ones. When the suite nears the limit, split it over two runners (Playwright's `--shard`)
+the longest uses under half of it. The 48 tests of December 2026
+took 4.0 to 6.8 minutes on CI; the accessibility tests (CLIMATEDIARY-26) add an estimated
+two (from their local times), so the limit went from 8 to 12 minutes. When the suite nears the limit, split it over two runners (Playwright's `--shard`)
 rather than add workers. The job's limit covers a full run, the other steps (about two
 minutes) and a slow installation of the browser, which once took seven.
 

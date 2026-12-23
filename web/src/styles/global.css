@@ -15,6 +15,8 @@
   --glass: light-dark(rgb(251 249 244 / 0.92), rgb(12 18 25 / 0.85));
   --line: light-dark(#dcd7cb, rgb(255 255 255 / 0.12));
   --border: var(--line);
+  /* The edge of a field, a select or a chosen option: at least 3:1 on every surface. */
+  --control: light-dark(#7c7669, #6f7d8c);
   --text: light-dark(#1b2129, #eef2f6);
   --muted: light-dark(#5a6470, #93a1b0);
   --accent: light-dark(#b3401d, #ff8a5c);
@@ -139,6 +141,8 @@
 }
 
 html {
+  /* Links to a part of the page, and controls focus scrolls to, clear the sticky header. */
+  scroll-padding-top: calc(var(--header) + var(--step-4));
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }

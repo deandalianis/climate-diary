@@ -46,6 +46,15 @@ export function initSectionBar(): void {
     queued = true;
     requestAnimationFrame(update);
   };
+  // A link the bar cuts off is shown whole when the keyboard reaches it; browsers leave a
+  // link that is partly in view where it is.
+  bar.addEventListener("focusin", (event) => {
+    const link = event.target as HTMLElement;
+    const box = bar.getBoundingClientRect();
+    const { left, right } = link.getBoundingClientRect();
+    if (left < box.left) bar.scrollBy({ left: left - box.left });
+    else if (right > box.right) bar.scrollBy({ left: right - box.right });
+  });
   addEventListener("scroll", queue, { passive: true });
   addEventListener("resize", queue);
   update();

@@ -297,9 +297,9 @@ const sections = [
 </script>
 
 <style>
-  /* Sections, the components' too, land under the sticky header and section bar. */
-  :global(main section[id]) {
-    scroll-margin-top: calc(var(--header) + 4rem);
+  /* Sections, and controls focus scrolls to, land under the sticky header and section bar. */
+  :global(html:has([data-section-bar])) {
+    scroll-padding-top: calc(var(--header) + 4rem);
   }
 
   .glance {

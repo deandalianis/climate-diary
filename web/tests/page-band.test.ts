@@ -93,3 +93,20 @@ describe("the country hero", () => {
     });
   }
 });
+
+describe("the edges of controls", () => {
+  /** A token's day and night colours. */
+  const pair = (name: string): [Rgb, Rgb] => {
+    const found = new RegExp(`${name}: light-dark\\((#\\w+), (#\\w+)\\)`).exec(css);
+    if (!found) throw new Error(`No pair for ${name}`);
+    return [parse(found[1]!), parse(found[2]!)];
+  };
+
+  for (const surface of ["--bg", "--surface", "--surface-2"]) {
+    it(`keep --control at 3:1 on ${surface} in both themes`, () => {
+      const [edge, behind] = [pair("--control"), pair(surface)];
+      expect(contrast(edge[0], behind[0])).toBeGreaterThanOrEqual(3);
+      expect(contrast(edge[1], behind[1])).toBeGreaterThanOrEqual(3);
+    });
+  }
+});

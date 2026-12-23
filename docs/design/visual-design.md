@@ -210,6 +210,7 @@ the home page applies to the map scene whatever the theme.
 | `--text` | `#1b2129` | `#eef2f6` | text, the logo's ink |
 | `--muted` | `#5a6470` | `#93a1b0` | secondary text |
 | `--accent` | `#b3401d` | `#ff8a5c` | warm figures (+1.2 °C), the current page, the play button's focus |
+| `--control` | `#7c7669` | `#6f7d8c` | edges of fields, selects and a chosen option, 3:1 on every surface |
 | `--link` / `--focus` | `#1f5c99` | `#8cc4ff` | links, the 3 px focus outline |
 | `--sea` | | `#0b141e` | the ocean on the globe |
 | `--graticule` | | `rgb(140 170 200 / 0.08)` | 10° graticule on the globe |
@@ -411,14 +412,21 @@ layout as they land.
 
 ## Accessibility
 
-CLIMATEDIARY-26 checks the whole site afterwards; this design keeps it possible:
+Checked over the whole site in CLIMATEDIARY-26:
 
 - Every control on the map is a real button, select or slider with a name; the map stays
   one tab stop with its keyboard rules; the big year and the stripes track are hidden
   from screen readers, the slider and its `aria-valuetext` are not.
 - Contrast: text on glass is checked against the brightest map colour (see "Tokens");
   hero text sits on the faded part of the stripes.
-- Focus: a 3 px outline in `--focus` on every control, visible on glass and on the map.
+- Focus: a 3 px outline in `--focus` on every control, visible on glass and on the map. On
+  the small round and stacked buttons that float over the night it lies inside the button,
+  as the day theme's blue is too faint outside it. Nothing focused is left under the sticky
+  header or a country page's section bar (`scroll-padding-top`).
+- Tables wider than their place scroll sideways, and are a named Tab stop only while they
+  do (`web/src/islands/scroll-tables.ts`).
+- `web/tests/e2e/accessibility.spec.ts` checks this with axe and the keyboard
+  ([end-to-end tests](end-to-end-tests.md)).
 - Reduced motion and reduced transparency as above.
 - The Countries page and Find a country remain the list alternative to the map.
 

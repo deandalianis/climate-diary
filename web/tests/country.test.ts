@@ -50,6 +50,18 @@ describe("a page's restricted values", () => {
     expect(restriction?.measurements.sort()).toEqual(["precipitation.total", "temperature.mean"]);
     expect(countryPage(data, "GRC").restriction).toBeNull();
   });
+
+  it("marks the chart, not the latest value, where only a comparison line is restricted", () => {
+    const data = open();
+    const manifest = structuredClone(data.manifest);
+    manifest.sources.find((s) => s.id === "cckp_era5")!.restricted_licences = [
+      "sample-noncommercial",
+    ];
+    manifest.files.find((f) => f.path === "series/GRC.json")!.restricted = ["cckp_era5"];
+    const { restriction } = countryPage({ ...data, manifest }, "GRC");
+    expect(restriction?.measurements).toEqual([]);
+    expect(restriction?.charts).toEqual(["temperature.mean"]);
+  });
 });
 
 describe("trendText", () => {

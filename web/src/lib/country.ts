@@ -423,6 +423,8 @@ export interface Restriction {
   licences: Licence[];
   /** The shown measurements whose series come from a restricted source. */
   measurements: string[];
+  /** Those, and the ones whose chart also draws a comparison line from such a source. */
+  charts: string[];
 }
 
 function restrictionOf(data: DataSet, code: string): Restriction | null {
@@ -430,11 +432,15 @@ function restrictionOf(data: DataSet, code: string): Restriction | null {
   const licences = restrictedLicences(data.manifest, path);
   if (licences.length === 0) return null;
   const sources = data.manifest.files.find((f) => f.path === path)!.restricted;
-  const series = Object.entries(data.series(code)?.measurements ?? {});
+  const shown = Object.entries(data.series(code)?.measurements ?? {}).filter(
+    ([, e]) => e.status === "shown",
+  );
+  const restricted = (line: { source: string }) => sources.includes(line.source);
   return {
     licences,
-    measurements: series
-      .filter(([, e]) => e.status === "shown" && sources.includes(e.source))
+    measurements: shown.filter(([, e]) => restricted(e)).map(([id]) => id),
+    charts: shown
+      .filter(([, e]) => restricted(e) || (e.comparison ?? []).some(restricted))
       .map(([id]) => id),
   };
 }

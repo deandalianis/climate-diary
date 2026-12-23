@@ -34,6 +34,7 @@ const { code } = Astro.props;
 const page = countryPage(dataSet(), code);
 const { name, stations, temperature, latest, notShown, restriction } = page;
 const restricted = new Set(restriction?.measurements);
+const restrictedCharts = new Set(restriction?.charts);
 const stripes = stripesPage(dataSet(), code);
 const shownStripes = stripes && "stripes" in stripes ? stripes.stripes : null;
 const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
@@ -81,8 +82,8 @@ const sections = [
       {restriction && (
         <div class="restricted" id="terms">
           <p>
-            <strong class="flag">Not for commercial use.</strong> The weather station series of{" "}
-            {name} include restricted values, which may not be used commercially. They are under{" "}
+            <strong class="flag">Not for commercial use.</strong> The data file behind the series of{" "}
+            {name} includes restricted values, which may not be used commercially. They are under{" "}
             {restriction.licences.map((licence, i) => (
               <>
                 {i > 0 && (i === restriction.licences.length - 1 ? " and " : ", ")}
@@ -255,14 +256,14 @@ const sections = [
         {chartGroups.map((g) => (
           <section id={`charts-${g.id}`} aria-labelledby={`charts-${g.id}-heading`}>
             <h3 id={`charts-${g.id}-heading`}>{g.name}</h3>
-            {g.charts.some((model) => restricted.has(model.id)) && (
+            {g.charts.some((model) => restrictedCharts.has(model.id)) && (
               <p class="restricted-line">
                 <a class="flag" href="#terms">
                   Not for commercial use
                 </a>
                 :{" "}
                 {g.charts
-                  .filter((model) => restricted.has(model.id))
+                  .filter((model) => restrictedCharts.has(model.id))
                   .map((model) => latest.find((row) => row.id === model.id)?.name ?? model.id)
                   .join("; ")}
                 .

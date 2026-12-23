@@ -140,14 +140,15 @@ citation among them).
 - Under the fact tiles, a notice: the values may not be used commercially, the licences by
   name with a link to their terms, what each asks (in a disclosure) and a link to the Data
   page's licences.
-- In the latest values, "Not for commercial use" under the name of each restricted
-  measurement, and above the charts of a group that has one, a line naming them; both lead to
-  the notice.
+- In the latest values, "Not for commercial use" under the name of each measurement whose
+  series is restricted, and above the charts of a group, a line naming those that draw a
+  restricted series or comparison line; both lead to the notice.
 
 The warming stripes, the projections and the CSV keep notices of their own. The manifest
 marks files, not series, so every shown series of a restricted source in the file counts.
-A page whose file holds restricted values only in the station records behind an ERA5
-headline shows the notice under the tiles.
+The pipeline also marks a file for values no line shows (a series that is not shown, or
+the facts behind `primary_missing` and `station_series`). The page then has the notice and
+no marked row or chart, so the notice speaks of the data file.
 
 Under the latest values, a note says how degree days are summed (heating and cooling years,
 named by the year they end in) and that day counts use United States thresholds.

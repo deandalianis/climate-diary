@@ -215,3 +215,32 @@ test("the credits and the small print open from the map's i, and close again", a
   await page.mouse.click(4, 200);
   await expect(sources).toBeHidden();
 });
+
+test("the map says when the measurement shown may not be used commercially", async ({ page }) => {
+  await openMap(page);
+  const notice = page.locator("[data-legend]").getByText("Not for commercial use.");
+  await expect(notice).toBeHidden();
+
+  // In the sample only precipitation's map is restricted.
+  await openControls(page);
+  await page.locator("[data-map-controls] [name=m]").selectOption("precipitation.total");
+  await expect(notice).toBeVisible();
+  // The phone's open sheet lies over the legend.
+  const handle = page.locator("[data-sheet-handle]");
+  if (await handle.isVisible()) await handle.click();
+  // The "i" stays above the taller legend.
+  const info = (await page.locator("[data-site-info] summary").boundingBox())!;
+  const legend = (await page.locator("[data-legend]").boundingBox())!;
+  expect(info.y + info.height).toBeLessThan(legend.y);
+
+  await page.locator("[data-legend]").getByRole("button", { name: "Licences" }).click();
+  const terms = page.locator("[id='terms-precipitation.total']");
+  await expect(terms).toContainText("may not be used commercially");
+  await expect(terms.getByRole("link", { name: "Data page" })).toBeVisible();
+  await terms.getByRole("button", { name: "Close" }).click();
+  await expect(terms).toBeHidden();
+
+  await openControls(page);
+  await page.locator("[data-map-controls] [name=m]").selectOption("temperature.mean");
+  await expect(notice).toBeHidden();
+});

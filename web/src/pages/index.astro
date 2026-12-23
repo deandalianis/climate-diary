@@ -2175,6 +2175,11 @@ const credits = mapCredits(data.manifest.sources, sample);
       --info-bottom: calc(var(--legend-bottom) + 12.5rem + var(--step-3));
     }
 
+    /* A restricted map's legend has one line more. */
+    .legend:has(.restricted:not([hidden])) ~ .site-info {
+      --info-bottom: calc(var(--legend-bottom) + 14.5rem + var(--step-3));
+    }
+
     .controls {
       display: contents;
     }

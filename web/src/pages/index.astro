@@ -2411,6 +2411,12 @@ const credits = mapCredits(data.manifest.sources, sample);
       padding: var(--step-2) var(--step-4);
     }
 
+    /* The stations' key, which only explains the dots, waits too: with it the legend runs
+       under the header. */
+    :global(body:has([data-analytics-consent]:not([hidden]))) .station-key {
+      display: none;
+    }
+
     :global(body:has([data-analytics-consent]:not([hidden]))) .state {
       font-size: 1.125rem;
     }

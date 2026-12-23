@@ -163,6 +163,17 @@ for (const { width, height, phone } of SIZES) {
       await expect.poll(async () => height - (await play.boundingBox())!.y).toBeLessThan(130);
       expect((await play.boundingBox())!.x).toBeLessThan(60);
     });
+
+    test("keeps the legend under the header with the stations on", async ({ page }) => {
+      test.skip(!phone, "the desktop's legend has a column of its own");
+      // The tallest legend: the station key and a restricted map's note.
+      await page.goto("/?stations=1&m=precipitation.total");
+      await mapReady(page);
+      await expect(page.locator("[data-restricted]:not([hidden])")).toBeVisible();
+      const header = (await page.locator(".site-header").boundingBox())!;
+      const legend = (await page.locator("[data-legend]").boundingBox())!;
+      expect(legend.y).toBeGreaterThanOrEqual(header.y + header.height);
+    });
   });
 }
 

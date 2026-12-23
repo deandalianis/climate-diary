@@ -69,6 +69,16 @@ test("the map fills the window, and the Globe/Flat switch is kept in the address
   const under = page.locator(hasTouch ? "[data-sheet-handle]" : "[data-track]").locator("..");
   const legend = (await page.locator("[data-legend]").boundingBox())!;
   expect((await under.boundingBox())!.y - (legend.y + legend.height)).toBeGreaterThan(6);
+  // So do the desktop's large year and its year menu.
+  if (!hasTouch) {
+    const timeline = (await under.boundingBox())!;
+    const year = (await page.locator(".big-year").boundingBox())!;
+    expect(year.y + year.height).toBeLessThanOrEqual(timeline.y);
+    await openYearMenu(page);
+    const menu = (await page.locator("#year-menu").boundingBox())!;
+    expect(menu.y + menu.height).toBeLessThanOrEqual(timeline.y);
+    await page.keyboard.press("Escape");
+  }
   expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(size.height);
   const box = await page.locator("[data-map-canvas]").boundingBox();
   expect(box).toMatchObject({ x: 0, y: 0, width: size.width, height: size.height });
@@ -190,14 +200,22 @@ test.describe("an address with no page", () => {
   });
 });
 
-test("the credits and the small print open from the map's i, and close again", async ({ page }) => {
+test("the credits and the small print open from the map's i, and close again", async ({
+  page,
+  hasTouch,
+}) => {
   await openMap(page);
   const sources = page.getByRole("link", { name: "Sources and licences" });
   await expect(sources).toBeHidden();
-  // The "i" sits above the legend, clear of it.
-  const info = (await page.locator("[data-site-info] summary").boundingBox())!;
-  const legend = (await page.locator("[data-legend]").boundingBox())!;
-  expect(info.y + info.height).toBeLessThan(legend.y);
+  // The "i" sits above the legend, clear of it: on a phone's widths and a tablet's too.
+  const size = page.viewportSize()!;
+  for (const width of hasTouch ? [320, 390, 768] : [size.width]) {
+    await page.setViewportSize({ width, height: size.height });
+    const info = (await page.locator("[data-site-info] summary").boundingBox())!;
+    const legend = (await page.locator("[data-legend]").boundingBox())!;
+    expect(info.y + info.height, `${width} px`).toBeLessThan(legend.y);
+  }
+  await page.setViewportSize(size);
   await page.locator("[data-site-info] summary").focus();
   await page.keyboard.press("Enter");
   await expect(sources).toBeVisible();

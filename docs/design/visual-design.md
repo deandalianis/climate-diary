@@ -87,7 +87,8 @@ map"), and the intro sentence moves into the panel's sentence and the About page
   screen readers, which read the slider instead.
 - **Legend**, bottom right, 300 px: what is coloured with its unit, the colour bar with
   its ends and middle, and the "no records" swatch, as [map controls](map-controls.md)
-  says. The ERA5 swatch joins it as before.
+  says. The ERA5 swatch joins it as before. The legend, the large year and the year's menu
+  start 8 px above the timeline.
 - **Zoom**, top right: +, − and a Globe/Flat switch.
 - **Timeline**, along the bottom edge, 24 px from it and from the sides: the play
   button, then the track with decade ticks, and a white marker with the year above it.

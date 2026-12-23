@@ -1232,7 +1232,7 @@ const credits = mapCredits(data.manifest.sources, sample);
     }
 
     :global(body.home:has([data-analytics-consent]:not([hidden]))) .site-info.site-info.site-info {
-      --info-bottom: var(--legend-bottom);
+      --info-bottom: var(--above-timeline);
     }
 
     :global(body:has([data-analytics-consent]:not([hidden]))) .legend {
@@ -2431,15 +2431,18 @@ const credits = mapCredits(data.manifest.sources, sample);
   /* Desktop: the panel top left, zoom top right, the year bottom left, the legend bottom
      right, and the timeline along the bottom edge. */
   @media (min-width: 64rem) {
-    /* The legend sits above the timeline, which is its padding, the 4.225rem track and its
-       borders; the "i" above the legend's tallest content, with a gap. */
+    /* The year, its menu and the legend sit above the timeline, which is its padding, the
+       4.225rem track and its borders; the "i" above the legend's tallest content, with a
+       gap. */
+    .big-year,
+    .year-menu,
     .legend,
     .site-info {
-      --legend-bottom: calc(var(--edge) + 2 * var(--step-3) + 4.225rem + 2px + var(--step-2));
+      --above-timeline: calc(var(--edge) + 2 * var(--step-3) + 4.225rem + 2px + var(--step-2));
     }
 
     .site-info {
-      --info-bottom: calc(var(--legend-bottom) + 12.5rem + var(--legend-more) + var(--step-3));
+      --info-bottom: calc(var(--above-timeline) + 12.5rem + var(--legend-more) + var(--step-3));
     }
 
     .controls {
@@ -2471,17 +2474,17 @@ const credits = mapCredits(data.manifest.sources, sample);
 
     .big-year {
       left: var(--edge);
-      bottom: calc(var(--edge) + 5.75rem);
+      bottom: var(--above-timeline);
     }
 
     .legend {
       right: var(--edge);
-      bottom: var(--legend-bottom);
+      bottom: var(--above-timeline);
       width: 18.75rem;
     }
 
     .year-menu {
-      --menu-bottom: calc(var(--edge) + 5.75rem);
+      --menu-bottom: var(--above-timeline);
       z-index: 4;
     }
   }

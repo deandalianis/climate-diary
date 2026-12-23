@@ -208,4 +208,16 @@ test.describe("with motion", () => {
     const zoomed = await placed(page);
     expect(Math.abs(zoomed.x - waiting.x)).toBeLessThan(20);
   });
+
+  test("finding a country stops the globe's first turn", async ({ page, hasTouch }) => {
+    test.skip(hasTouch, "one screen size is enough");
+    // Loads turning, as on a first visit, and on the real clock.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await openMap(page);
+    await find(page, "icel", hasTouch);
+    await expect.poll(() => offCentre(page), { timeout: 10_000 }).toBeLessThan(2);
+    // A globe still turning would have carried it off again.
+    await page.waitForTimeout(1_500);
+    expect(await offCentre(page)).toBeLessThan(2);
+  });
 });

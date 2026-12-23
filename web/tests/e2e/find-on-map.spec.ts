@@ -172,12 +172,24 @@ test.describe("with motion", () => {
     hasTouch,
   }) => {
     test.skip(hasTouch, "the card has its own place on a phone");
+    // The test holds the page's clock, so that a slow machine cannot let the flight land
+    // before the test has looked.
+    await page.clock.install();
     await openMap(page);
+    const before = await offCentre(page);
+    await page.clock.pauseAt(Date.now() + 60_000);
     await find(page, "icel", hasTouch);
     await expect(button(page)).toBeFocused();
     const waiting = await placed(page);
-    // The flight takes time: Iceland is not there yet.
-    expect(await offCentre(page)).toBeGreaterThan(20);
+    // The flight takes time: Iceland is not there yet, nor after a quarter of a second.
+    expect(await offCentre(page)).toBeGreaterThan(before - 1);
+    await page.clock.runFor(250);
+    const flying = await offCentre(page);
+    expect(flying).toBeGreaterThan(20);
+    expect(flying).toBeLessThan(before - 1);
+    // Past the flight's end in one step, then the clock runs on its own again.
+    await page.clock.fastForward(2_000);
+    await page.clock.resume();
     await expect.poll(() => offCentre(page), { timeout: 10_000 }).toBeLessThan(2);
     await page.waitForTimeout(300);
     // Landed, the card is where it waited, on the same side of the country.

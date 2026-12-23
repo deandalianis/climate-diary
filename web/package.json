@@ -53,5 +53,14 @@
   "dependencies": {
     "@fontsource/inter": "5.3.2",
     "maplibre-gl": "6.23.0"
+  },
+  "overrides": {
+    "linkedom": {
+      "htmlparser2": "11.0.0"
+    },
+    "svgo": {
+      "css-select": "7.0.0",
+      "css-what": "8.1.0"
+    }
   }
 }

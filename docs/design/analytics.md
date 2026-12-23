@@ -125,7 +125,7 @@ features [G5] [G6]:
 Steps only the owner can do, in this order:
 
 1. Create a Google Analytics 4 property and a web data stream for
-   `https://climate-diary.pages.dev`, with the property settings above.
+   `https://climatediary.org`, with the property settings above.
 2. Set the repository variable `PUBLIC_GA_MEASUREMENT_ID` (GitHub, Settings > Secrets and
    variables > Actions > Variables) and rebuild `main`.
 3. Add the URL-prefix property in Google Search Console, choose the HTML tag method, set
@@ -146,7 +146,7 @@ retention, how to change the choice and whom to contact.
 
 ## Search consoles
 
-Google Search Console verifies the `https://climate-diary.pages.dev/` URL-prefix property
+Google Search Console verifies the `https://climatediary.org/` URL-prefix property
 by the meta tag above (its Analytics method would need the tag before consent) [G1]. Bing
 Webmaster Tools can import the verified property from Search Console, or use its own meta
 tag. The sitemap is described in [page metadata](seo.md).

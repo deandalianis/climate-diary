@@ -1,7 +1,8 @@
 # Hosting and domain
 
 Status: **accepted** by Dean on 2026-12-03 (CLIMATEDIARY-4): Cloudflare Pages at its
-free `pages.dev` address. Facts were read from the providers' pages on 2026-12-03.
+free `pages.dev` address. Since 2026-12-23 the site has its own domain, `climatediary.org`
+(CLIMATEDIARY-124). Facts were read from the providers' pages on 2026-12-03.
 
 The site is static files built by Astro, deployed from GitHub Actions
 ([architecture](architecture.md), decisions 6 and 7). It must run on a free plan.
@@ -90,12 +91,10 @@ flowchart LR
 ```
 
 - **Host:** Cloudflare Pages, deployed by direct upload from GitHub Actions.
-- **Domain:** none is bought. The site uses the project's default `pages.dev` address
-  until a domain is bought.
+- **Domain:** `climatediary.org`, bought at Cloudflare Registrar and renewed every year,
+  so that links and citations point to an address the project owns. The default
+  `pages.dev` address and `www` redirect to it ([deploy](deploy.md), "Domain").
 - **Fallback:** GitHub Pages, accepting that it cannot send the security headers.
-- **If a domain is wanted later:** a `.org` (about 11 to 12 USD a year) bought at
-  Cloudflare Registrar, so that the bare domain works without extra steps. Buying one
-  is a new decision recorded below.
 
 ## Steps only Dean can do
 
@@ -111,9 +110,9 @@ Later:
 
 4. For analytics and the search consoles: the steps in
    [analytics](analytics.md), "Switching it on".
-5. Only if a domain is bought: add it under the project's custom domains before
-   creating any DNS record [CF3], and redirect `www` and `pages.dev` to it (Bulk
-   Redirects; `_redirects` cannot match domains [CF12]).
+5. For another domain: add it under the project's custom domains before creating any DNS
+   record [CF3], deploy the site with the new address, and only then redirect the old ones
+   to it (Bulk Redirects; `_redirects` cannot match domains [CF12]).
 
 ## Monitoring and alerts
 
@@ -126,7 +125,7 @@ monitoring service, would need one.
 
 ```mermaid
 flowchart LR
-  monitor["monitor.yml<br/>daily"] -->|home page, data file| pages["climate-diary.pages.dev"]
+  monitor["monitor.yml<br/>daily"] -->|home page, data file| pages["climatediary.org"]
   monitor -->|manifest of the<br/>shown version| releases["GitHub release"]
   monitor -->|Last-Modified| sources["NOAA and NSIDC"]
   monitor -->|a check fails| mail["GitHub email to Dean"]
@@ -176,6 +175,9 @@ flowchart LR
 
 - 2026-12-03, CLIMATEDIARY-46: monitoring is a scheduled GitHub Actions job, with alerts by
   GitHub's failure email; no outside monitoring service.
+
+- 2026-12-23, CLIMATEDIARY-124: Dean bought `climatediary.org` and it became the site's
+  address. The `pages.dev` address stays as a permanent redirect.
 
 Later changes are added here with their date and work item.
 

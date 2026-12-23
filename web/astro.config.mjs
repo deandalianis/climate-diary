@@ -9,7 +9,7 @@ const { gaMeasurementId, verification, web3formsKey } = siteSettings(process.env
 
 export default defineConfig({
   // The address canonical URLs and the sitemap use (docs/design/seo.md, "Site address").
-  site: process.env.SITE_URL || "https://climate-diary.pages.dev",
+  site: process.env.SITE_URL || "https://climatediary.org",
   // URLs are lower case and end in a slash, one index.html per folder
   // (docs/design/site-shell.md, "URLs").
   trailingSlash: "always",

@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { appendFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const SITE = "https://climate-diary.pages.dev";
+const SITE = "https://climatediary.org";
 const RELEASE_MANIFEST =
   /^https:\/\/github\.com\/deandalianis\/climate-diary\/releases\/download\/data-(\d{4}\.\d{2}\.\d{2}(?:\.\d+)?)\/manifest\.json$/;
 const DATA_FILE = "map/temperature.mean.json";

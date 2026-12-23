@@ -14,7 +14,7 @@ import {
 } from "../src/lib/jsonld";
 
 const sample = openDataSet(SAMPLE_DIR);
-const site = new URL("https://climate-diary.pages.dev");
+const site = new URL("https://climatediary.org");
 const release = "https://github.com/deandalianis/climate-diary/releases/download/data-2000.01.01/";
 
 /** The sample set under a manifest as a real one would be: other sources, and tables. */
@@ -64,7 +64,7 @@ describe("a country's dataset", () => {
     const object = greece(sample);
     expect(object).toMatchObject({
       "@type": "Dataset",
-      url: "https://climate-diary.pages.dev/country/grc/",
+      url: "https://climatediary.org/country/grc/",
       name: "Greece: yearly climate records 1959–2025",
       temporalCoverage: "1959/2025",
       spatialCoverage: { "@type": "Place", name: "Greece" },
@@ -133,7 +133,7 @@ describe("the data version's dataset", () => {
     const object = dataVersionLd(released(true), site, "/data/");
     expect(object).toMatchObject({
       "@type": "Dataset",
-      url: "https://climate-diary.pages.dev/data/",
+      url: "https://climatediary.org/data/",
       temporalCoverage: "1950/2025",
       spatialCoverage: { name: "World" },
     });
@@ -155,20 +155,20 @@ describe("the other objects", () => {
     expect(websiteLd(sample, site)).toMatchObject({
       "@type": "WebSite",
       name: "Climate Diary",
-      url: "https://climate-diary.pages.dev/",
+      url: "https://climatediary.org/",
     });
     expect(breadcrumbLd(site, { code: "GRC", name: "Greece" })["itemListElement"]).toEqual([
       {
         "@type": "ListItem",
         position: 1,
         name: "Countries",
-        item: "https://climate-diary.pages.dev/countries/",
+        item: "https://climatediary.org/countries/",
       },
       {
         "@type": "ListItem",
         position: 2,
         name: "Greece",
-        item: "https://climate-diary.pages.dev/country/grc/",
+        item: "https://climatediary.org/country/grc/",
       },
     ]);
   });

@@ -270,7 +270,8 @@ older commits still hold it.
   for two additions that are part of it: the free-tier constraint and data-source
   adapters (decision 8).
 - 2026-12-03, CLIMATEDIARY-4: decision 6 settled. The host is Cloudflare Pages at its
-  free `pages.dev` address ([hosting](hosting.md)).
+  free `pages.dev` address, since CLIMATEDIARY-124 at `climatediary.org`
+  ([hosting](hosting.md)).
 - 2026-12-03, CLIMATEDIARY-6: decision 4 settled. Boundaries are Natural Earth 1:10m
   (ISO view), not 1:50m, and stations are assigned by coordinates
   ([boundaries](../research/boundaries.md)).

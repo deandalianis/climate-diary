@@ -7,7 +7,7 @@ structured data are in [structured data and preview images](structured-data.md).
 ## Site address
 
 Canonical URLs, `og:url`, the sitemap and `robots.txt` use `site` in
-`web/astro.config.mjs`: `https://climate-diary.pages.dev` ([hosting](hosting.md)), unless
+`web/astro.config.mjs`: `https://climatediary.org` ([hosting](hosting.md)), unless
 the build is given `SITE_URL`. The site is served from the root of that address.
 
 ## What each page says

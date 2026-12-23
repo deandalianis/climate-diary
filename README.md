@@ -13,7 +13,7 @@ for anyone to read and check. A Python pipeline makes versioned data files; a st
 site shows what is in them and works out no climate number itself.
 
 **Being rebuilt.** The 2023 site is offline. The new one is deployed from `main` to
-<https://climate-diary.pages.dev>, built from a published
+<https://climatediary.org>, built from a published
 [data release](https://github.com/deandalianis/climate-diary/releases)
 ([how](docs/design/deploy.md)). With a Google Analytics ID set for the deploy, it counts
 visits only for visitors who accept; a fork or a local build has no analytics
@@ -104,8 +104,8 @@ the site shows the newest. They are refreshed twice a week by a
 [scheduled workflow](docs/design/refresh.md), and a
 [daily check](docs/design/hosting.md#monitoring-and-alerts) fails, and so sends an email,
 when the live site does not answer or its data falls behind the sources.
-The site's [Data page](https://climate-diary.pages.dev/data/) lists every file, Parquet, CSV
-and JSON, with its terms and columns; `https://climate-diary.pages.dev/data/latest/<asset>`
+The site's [Data page](https://climatediary.org/data/) lists every file, Parquet, CSV
+and JSON, with its terms and columns; `https://climatediary.org/data/latest/<asset>`
 always leads to that release asset of the version the site shows
 ([how](docs/design/data-downloads.md)).
 

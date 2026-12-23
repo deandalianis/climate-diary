@@ -84,12 +84,12 @@ Titles, descriptions, canonical URLs, the sitemap, `robots.txt` and the icons ar
 described in [../docs/design/seo.md](../docs/design/seo.md), the schema.org structured
 data and the social preview images, drawn at build time, in
 [../docs/design/structured-data.md](../docs/design/structured-data.md). The site's address is
-`https://climate-diary.pages.dev`; set `SITE_URL` to build for another.
+`https://climatediary.org`; set `SITE_URL` to build for another.
 
 ## Deploy
 
 CI builds the site from the newest data release and deploys every
-push to `main`, and every new release of the [data refresh](../docs/design/refresh.md), to <https://climate-diary.pages.dev> (Cloudflare Pages) and every pull
+push to `main`, and every new release of the [data refresh](../docs/design/refresh.md), to <https://climatediary.org> (Cloudflare Pages) and every pull
 request from this repository to a preview. The response headers (HSTS,
 caching and the rest) are in `deploy/_headers`; the CSP is built by
 `contentSecurityPolicy()` in `scripts/security-headers.mjs`. The build writes both to

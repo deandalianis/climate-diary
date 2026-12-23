@@ -11,7 +11,7 @@ flowchart LR
   rel["GitHub release<br/>data-&lt;version&gt;"] --> ci
   push["Push to main,<br/>pull request or<br/>data refresh"] --> ci["CI job<br/>lint, tests,<br/>build, check"]
   ci -->|artifact web/dist| deploy["Deploy job<br/>wrangler pages deploy"]
-  deploy -->|main| prod["climate-diary.pages.dev"]
+  deploy -->|main| prod["climatediary.org"]
   deploy -->|pull request| preview["&lt;branch&gt;.climate-diary.pages.dev<br/>noindex"]
 ```
 
@@ -123,11 +123,15 @@ there ([analytics](analytics.md)), and one with the contact form adds its servic
 
 ## Domain
 
-The site stays on `https://climate-diary.pages.dev` ([hosting](hosting.md), decision of
-CLIMATEDIARY-4). Pages serves it over HTTPS only and redirects HTTP; it has no `www`
-variant. Every deploy also gets its own `<hash>.climate-diary.pages.dev` address, which
-Cloudflare marks noindex. If a domain is bought later, the redirects from `pages.dev` and
-`www` are Bulk Redirects in Dean's account (`_redirects` cannot match hosts).
+The site's one address is `https://climatediary.org` ([hosting](hosting.md), decision of
+CLIMATEDIARY-124), a custom domain of the Pages project. HTTP redirects to HTTPS.
+
+`climate-diary.pages.dev`, the address until 2026-12-23, and `www.climatediary.org`
+redirect (301) to the same path and query on `climatediary.org`. These are Bulk Redirects
+in Dean's Cloudflare account, since `_redirects` cannot match hosts. They stay for good:
+the old address is in links and embeds outside the project. They match those two hosts
+only, so branch previews and the `<hash>.climate-diary.pages.dev` address every deploy
+gets, which Cloudflare marks noindex, still open.
 
 ## Checking
 

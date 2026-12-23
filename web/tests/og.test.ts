@@ -25,7 +25,7 @@ import { colourStops, MAP_COLOURS, scaleFor, stripeColour } from "../src/lib/map
 import { svgToPng, textWidth } from "../src/lib/png";
 
 const data = openDataSet(SAMPLE_DIR);
-const site = new URL("https://climate-diary.pages.dev");
+const site = new URL("https://climatediary.org");
 const greece = countryCard(data, "GRC");
 
 describe("a country's card", () => {
@@ -107,7 +107,7 @@ describe("a country's card", () => {
   it("says on the picture where the values may not be used commercially", () => {
     expect(greece.commercialUse).toBe(true);
     expect(cardSvg(greece, site, "x")).not.toContain("commercial");
-    expect(cardSvg(greece, site, "x")).toContain("Data terms: climate-diary.pages.dev/data/");
+    expect(cardSvg(greece, site, "x")).toContain("Data terms: climatediary.org/data/");
     const manifest = structuredClone(data.manifest);
     manifest.licences.push({
       id: "nc",

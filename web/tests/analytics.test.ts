@@ -34,8 +34,8 @@ function browser({ cookies = {}, choice = null as string | null, storage = true 
   const analytics = createAnalytics(ID, {
     scope,
     cookies: cookieJar,
-    hostname: "climate-diary.pages.dev",
-    href: "https://climate-diary.pages.dev/?country=grc&year=2022#top",
+    hostname: "climatediary.org",
+    href: "https://climatediary.org/?country=grc&year=2022#top",
     referrer: "https://www.example.org/search?q=greece",
     loadScript: (src) => requests.push(src),
   });
@@ -156,7 +156,7 @@ describe("after consent", () => {
     expect(page.sent()[1]).toEqual([
       "set",
       {
-        page_location: "https://climate-diary.pages.dev/",
+        page_location: "https://climatediary.org/",
         page_referrer: "https://www.example.org",
       },
     ]);
@@ -207,9 +207,10 @@ describe("what Google may know of an address", () => {
   });
 
   it("names every domain a cookie could sit on", () => {
-    expect(cookieDomains("climate-diary.pages.dev")).toEqual([
-      "climate-diary.pages.dev",
-      "pages.dev",
+    expect(cookieDomains("climatediary.org")).toEqual(["climatediary.org"]);
+    expect(cookieDomains("www.climatediary.org")).toEqual([
+      "www.climatediary.org",
+      "climatediary.org",
     ]);
     expect(cookieDomains("localhost")).toEqual([]);
     expect(cookieDomains("127.0.0.1")).toEqual([]);

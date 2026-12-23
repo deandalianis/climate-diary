@@ -288,7 +288,7 @@ describe("the built site", () => {
     expect(markup).toMatch(/href="\/stripes\/grc\.svg"[^>]*download=/);
     // The snippet is text to copy, pointing at the site's own address.
     expect(markup).toContain("&lt;img src=");
-    expect(markup).toContain("https://climate-diary.pages.dev/stripes/grc.png");
+    expect(markup).toContain("https://climatediary.org/stripes/grc.png");
     expect(readdirSync(join(out, "stripes")).sort()).toEqual([
       "grc.png",
       "grc.svg",
@@ -700,7 +700,7 @@ describe("a build with the contact form", () => {
       "message",
     ]);
     expect(form).toContain('value="test-access-key-0000"');
-    expect(form).toContain('value="https://climate-diary.pages.dev/contact/sent/"');
+    expect(form).toContain('value="https://climatediary.org/contact/sent/"');
     expect(existsSync(join(measuredOut, "contact", "sent", "index.html"))).toBe(true);
   });
 
@@ -713,7 +713,7 @@ describe("a build with the contact form", () => {
   });
 });
 
-const SITE = "https://climate-diary.pages.dev";
+const SITE = "https://climatediary.org";
 
 /** Every page written, as its address: `/`, `/country/grc/`. The 404 page has none. */
 function addresses(dir = out): string[] {

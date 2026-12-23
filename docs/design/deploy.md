@@ -87,7 +87,8 @@ All headers but the CSP, and the cache rules, are in
 and their sources. After every build that file's Astro integration writes `dist/_headers`
 with the CSP, including the SHA-256 hashes of the pages' inline scripts, in place of the
 template's placeholder. A build with a measurement ID adds Google's analytics sources
-there ([analytics](analytics.md)); the table shows the policy without them.
+there ([analytics](analytics.md)), and one with the contact form adds its service to
+`form-action` ([contact](contact.md)); the table shows the policy without them.
 
 | Header                        | Value                                                                                                                                                                                                                                                                                                                   | Why                                                                                                                                                                                                                                                                                                |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

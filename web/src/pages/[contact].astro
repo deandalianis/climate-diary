@@ -32,7 +32,17 @@ const redirect = new URL(CONTACT_SENT_PATH, siteUrl(Astro.site)).href;
       <input id="contact-email" type="email" name="email" autocomplete="email" required />
 
       <label for="contact-message">Message</label>
-      <textarea id="contact-message" name="message" rows="8" maxlength="5000" required></textarea>
+      <p id="contact-limit" class="muted small">
+        Up to 5,000 characters.
+      </p>
+      <textarea
+        id="contact-message"
+        name="message"
+        rows="8"
+        maxlength="5000"
+        aria-describedby="contact-limit"
+        required
+      ></textarea>
 
       <p class="muted">
         Web3Forms passes your address and message to us by email.{" "}
@@ -53,6 +63,10 @@ const redirect = new URL(CONTACT_SENT_PATH, siteUrl(Astro.site)).href;
 
   .trap {
     display: none;
+  }
+
+  #contact-limit {
+    margin: 0;
   }
 
   label {
@@ -77,7 +91,8 @@ const redirect = new URL(CONTACT_SENT_PATH, siteUrl(Astro.site)).href;
 
   button {
     padding: var(--step-2) var(--step-5);
-    border: 0;
+    /* Kept transparent, so forced colours still draw an edge. */
+    border: 1px solid transparent;
     border-radius: 999px;
     background: var(--accent);
     color: var(--accent-text);

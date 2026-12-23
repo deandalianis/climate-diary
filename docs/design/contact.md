@@ -3,7 +3,8 @@
 Design for CLIMATEDIARY-73: a contact form that reaches the project's mailbox, so privacy
 requests no longer need a public GitHub issue. Dean chose on 2026-12-23: Web3Forms, spam
 protection without a captcha, a new mailbox that the site does not show, and Web3Forms'
-default retention. Facts about Web3Forms were read from its documentation [W1] on that day.
+default retention. Until the new mailbox exists, the key is for a Gmail mailbox Dean already
+has. Facts about Web3Forms were read from its documentation [W1] on that day.
 
 ## Build setting
 
@@ -51,12 +52,13 @@ changes.
 ## Privacy page
 
 In builds with the form it names the contact page for requests and says what is sent, that
-Web3Forms (Web3Creative, India; servers in the United States) passes it to the mailbox at
-Gmail, and how long it is kept:
+Web3Forms (Web3Creative, India; servers in the United States and elsewhere) passes it to
+the mailbox at Gmail, where the transfer clauses are [W2], and how long it is kept:
 
 - at Web3Forms, three years (1,095 days), 30 days for what it marks as spam: its defaults
   [W1]. Changing the form's retention there means changing the page;
-- in the mailbox, at most 12 months after the last reply. Dean keeps to this by hand.
+- in the mailbox, at most 12 months after the last message of the exchange, answered or
+  not. Dean keeps to this by hand.
 
 A fork that switches the form on must first make the privacy page its own.
 
@@ -84,3 +86,5 @@ A delivery cannot be tested without the real key; it is checked by hand on the l
 
 - [W1] <https://docs.web3forms.com/getting-started/faq.md> and the pages on installation,
   spam protection, redirection and domain restriction beside it
+- [W2] <https://web3forms.com/dpa> (linked from [W1]; it refuses automated readers, so its
+  text has not been checked)

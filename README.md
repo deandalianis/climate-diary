@@ -17,7 +17,8 @@ site shows what is in them and works out no climate number itself.
 [data release](https://github.com/deandalianis/climate-diary/releases)
 ([how](docs/design/deploy.md)). With a Google Analytics ID set for the deploy, it counts
 visits only for visitors who accept; a fork or a local build has no analytics
-([how](docs/design/analytics.md)).
+([how](docs/design/analytics.md)). A contact form is there in the same way, only in a deploy
+that has its key ([how](docs/design/contact.md)).
 
 ![The new site, built from the made-up sample data](docs/images/site.png)
 

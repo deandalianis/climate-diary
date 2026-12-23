@@ -14,7 +14,11 @@ export const SAMPLE_LICENCE = "mit";
 // Terms that forbid commercial use, standing in for ECA&D's: the sample's precipitation in
 // Iceland counts as restricted, so its series file and the precipitation map are marked.
 export const SAMPLE_RESTRICTED_LICENCE = "sample-noncommercial";
-const RESTRICTED_FILES = ["map/precipitation.total.json", "series/ISL.json"];
+const RESTRICTED_FILES = [
+  "map/precipitation.total.json",
+  "series/ISL.json",
+  "stations/ISL/precipitation.total/1950.json",
+];
 // A second made-up source under ERA5's ID, since the site treats that source in its own
 // way: a comparison line, and the headline of a country whose stations make no series.
 const SAMPLE_ERA5 = "cckp_era5";
@@ -383,7 +387,8 @@ function stationFiles(countries) {
         stations: own,
         first_years: own.map((i) => from[i]),
         values,
-        restricted: [],
+        // Iceland's first station, as RESTRICTED_FILES says.
+        restricted: code === "ISL" && bit === 0 ? [0] : [],
       };
       counts[id][code] = {
         stations: own.length,

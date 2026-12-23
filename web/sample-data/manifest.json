@@ -264,14 +264,17 @@
       ]
     },
     {
-      "bytes": 8098,
-      "commercial_use": true,
+      "bytes": 8099,
+      "commercial_use": false,
       "licences": [
-        "mit"
+        "mit",
+        "sample-noncommercial"
       ],
       "path": "stations/ISL/precipitation.total/1950.json",
-      "restricted": [],
-      "sha256": "1774a8da1025c42316686fbe1363cd8a428518a272d3322bf4673e8107adb7ea",
+      "restricted": [
+        "sample"
+      ],
+      "sha256": "dc95c38a42854c60b6478d19cd68ea44326009c2730cf3bb70c091302ab3e6e8",
       "sources": [
         "sample"
       ]

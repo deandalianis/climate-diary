@@ -1208,12 +1208,17 @@ const credits = mapCredits(data.manifest.sources, sample);
     padding: 0;
   }
 
+  /* The home page does not scroll for the banner's sake as other pages do (Analytics.astro). */
+  :global(body.home main :is(a, button, input, select, summary, [tabindex])) {
+    scroll-margin-bottom: 0;
+  }
+
   /* In a large window the consent banner floats over the map (the end of these styles). In
      any other, while it is up, the home window ends above it (docs/design/analytics.md,
      "The banner on the home page"). */
   @media (max-width: 79.999rem), (max-height: 44.999rem) {
-    /* main is that window, and what is fixed inside it is placed within it. Where the banner leaves less than the controls need, the page scrolls.
-       --consent-room, set by the banner, is its height and the margins around it, and
+    /* main is that window, and what is fixed inside it is placed within it. Where the
+       banner leaves less than the controls need, the page scrolls. --consent-room, set by the banner, is its height and the margins around it, and
        --window-floor the least the controls need. */
     :global(body.home:has([data-analytics-consent]:not([hidden]))) {
       --banner-room: max(0px, var(--consent-room, 0px) - 1rem);
@@ -1251,10 +1256,6 @@ const credits = mapCredits(data.manifest.sources, sample);
     /* What the keyboard reaches scrolls clear of the banner and the header. */
     :global(html:has(body.home [data-analytics-consent]:not([hidden]))) {
       scroll-padding: var(--header) 0 var(--consent-room, 0px);
-    }
-
-    :global(body.home main :is(a, button, input, select, summary, [tabindex])) {
-      scroll-margin-bottom: 0;
     }
 
     /* The opened "i" reaches the sample data's note on a short window, and the note, outside

@@ -39,6 +39,6 @@ export function tooltipPosition(
   const y = below + tooltip.height > frame.height ? point.y - GAP - tooltip.height : below;
   return {
     x: Math.max(0, Math.min(beside, frame.width - tooltip.width)),
-    y: Math.max(0, y),
+    y: Math.max(0, Math.min(y, frame.height - tooltip.height)),
   };
 }

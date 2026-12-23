@@ -4,13 +4,14 @@
 import { test as anyError, type BrowserContext, type Page } from "@playwright/test";
 import { expect, mapReady, position, test } from "./site";
 
-/** Small phones, upright and sideways, a common one, and two desktops. */
+/** Small phones, upright and sideways, a common one, and three desktops. */
 const SIZES = [
   { width: 320, height: 480, phone: true },
   { width: 320, height: 568, phone: true },
   { width: 390, height: 844, phone: true },
   { width: 667, height: 375, phone: true },
   { width: 1024, height: 500, phone: false },
+  { width: 1366, height: 650, phone: false },
   { width: 1440, height: 900, phone: false },
 ];
 
@@ -307,17 +308,25 @@ for (const [width, height] of [
 
 // Shown only once the page's scripts have run, the banner would push the page's controls up
 // (layout shift, docs/design/performance.md).
-anyError("the banner has its place before the scripts run", async ({ context, baseURL, page }) => {
-  await page.setViewportSize({ width: 1366, height: 650 });
-  const outside = await stayHome(context, baseURL!);
-  await page.route("**/_astro/*.js", (route) => route.abort());
-  await page.goto("/");
-  await expect(banner(page)).toBeVisible();
-  const main = (await page.locator("main").boundingBox())!;
-  const asked = (await banner(page).boundingBox())!;
-  expect(main.y + main.height).toBeLessThanOrEqual(asked.y);
-  expect(outside).toEqual([]);
-});
+for (const [width, height, floats] of [
+  [1366, 650, false],
+  [1920, 1080, true],
+] as const) {
+  anyError(
+    `the banner has its place before the scripts run at ${width} px`,
+    async ({ context, baseURL, page }) => {
+      await page.setViewportSize({ width, height });
+      const outside = await stayHome(context, baseURL!);
+      await page.route("**/_astro/*.js", (route) => route.abort());
+      await page.goto("/");
+      await expect(banner(page)).toBeVisible();
+      const main = (await page.locator("main").boundingBox())!;
+      const asked = (await banner(page).boundingBox())!;
+      expect(main.y + main.height > asked.y).toBe(floats);
+      expect(outside).toEqual([]);
+    },
+  );
+}
 
 /** Large windows, where the banner floats over the map and moves nothing. */
 const LARGE = [
@@ -397,6 +406,13 @@ test("the floating banner moves nothing and lies over no control in large window
           (label) => (label.textContent = "Sea ice extent in the highest month of the year"),
         );
       const up = await places(page);
+      // Nor does the keyboard scroll the panel any further for the banner's sake.
+      expect(
+        await page
+          .locator("[data-map-controls] [name=m]")
+          .evaluate((select) => getComputedStyle(select).scrollMarginBottom),
+        state,
+      ).toBe("0px");
       const floor = (await page.locator(".timeline").boundingBox())!.y;
       const asked = (await banner(page).boundingBox())!;
       expect(asked.y + asked.height, state).toBeLessThanOrEqual(floor);

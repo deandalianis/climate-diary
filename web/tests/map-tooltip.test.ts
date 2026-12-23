@@ -30,6 +30,10 @@ describe("tooltipPosition", () => {
     expect(tooltipPosition({ x: 180, y: 40 }, tip, frame, "left").x).toBe(0);
   });
 
+  it("never reaches below the frame, from a point under it", () => {
+    expect(tooltipPosition({ x: 50, y: 300 }, tip, frame).y).toBe(180);
+  });
+
   it("never starts above the frame", () => {
     expect(tooltipPosition({ x: 50, y: 40 }, { width: 200, height: 230 }, frame).y).toBe(0);
   });

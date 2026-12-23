@@ -1201,6 +1201,81 @@ const credits = mapCredits(data.manifest.sources, sample);
     padding: 0;
   }
 
+  /* While the consent banner is up, the home window ends above it (docs/design/analytics.md,
+     "The banner on the home page"): main is that window, and what is fixed inside it is
+     placed within it. Where the banner leaves less than the controls need, the page scrolls.
+     --consent-room, set by the banner, is its height and the margins around it. */
+  :global(body.home:has([data-analytics-consent]:not([hidden]))) {
+    --banner-room: max(0px, var(--consent-room, 0px) - 1rem);
+    --window: max(20rem, 100dvh - var(--banner-room));
+    background: #070b10;
+    height: auto;
+    overflow: hidden auto;
+    padding-bottom: var(--banner-room);
+  }
+
+  :global(body.home:has([data-analytics-consent]:not([hidden])) main) {
+    position: relative;
+    flex: none;
+    height: var(--window);
+    contain: layout;
+  }
+
+  /* The desktop's column of the zoom buttons and the legend is taller, and the "i" leaves
+     it for a place beside the legend. */
+  @media (min-width: 64rem) {
+    :global(body.home:has([data-analytics-consent]:not([hidden]))) {
+      --window: max(35rem, 100dvh - var(--banner-room));
+    }
+
+    :global(body.home:has([data-analytics-consent]:not([hidden]))) .site-info.site-info.site-info {
+      --info-bottom: var(--legend-bottom);
+    }
+
+    :global(body:has([data-analytics-consent]:not([hidden]))) .legend {
+      right: calc(var(--edge) + 2rem + var(--step-2));
+    }
+  }
+
+  /* What the keyboard reaches scrolls clear of the banner and the header. */
+  :global(html:has(body.home [data-analytics-consent]:not([hidden]))) {
+    scroll-padding: var(--header) 0 var(--consent-room, 0px);
+  }
+
+  :global(body.home main :is(a, button, input, select, summary, [tabindex])) {
+    scroll-margin-bottom: 0;
+  }
+
+  /* The opened "i" reaches the sample data's note on a short window, and the note, outside
+     main, lies over all of it: it steps aside. */
+  :global(
+    body.home:has([data-analytics-consent]:not([hidden])):has([data-site-info][open]) .sample-banner
+  ) {
+    visibility: hidden;
+  }
+
+  /* The banner lies at the foot of the window, lower and in smaller type than elsewhere. */
+  :global(body.home .consent.card) {
+    inset: auto 0 var(--step-2);
+    width: calc(100% - 2 * var(--step-2));
+    max-width: 70rem;
+    max-height: calc(100dvh - var(--header) - var(--step-4));
+    margin-block: 0;
+    padding: var(--step-3);
+    gap: var(--step-2) var(--step-4);
+    font-size: 0.8125rem;
+  }
+
+  /* Narrow enough that neither answer is pushed out of a narrow banner. */
+  :global(body.home .consent-actions) {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+
+  :global(body.home .consent-button) {
+    padding: var(--step-2);
+  }
+
   .scene {
     position: fixed;
     inset: 0;
@@ -1308,7 +1383,9 @@ const credits = mapCredits(data.manifest.sources, sample);
     gap: var(--step-2);
     width: min(22rem, calc(100vw - 2 * var(--edge)));
     /* On a short window it scrolls rather than run under the header. */
-    max-height: calc(100dvh - var(--info-bottom) - var(--header) - 2.5rem - var(--step-2));
+    max-height: calc(
+      var(--window, 100dvh) - var(--info-bottom) - var(--header) - 2.5rem - var(--step-2)
+    );
     overflow-y: auto;
     padding: var(--step-3) var(--step-4);
     border: 1px solid var(--line);
@@ -2083,7 +2160,9 @@ const credits = mapCredits(data.manifest.sources, sample);
 
   .year-menu {
     position: fixed;
-    inset: auto var(--edge) var(--menu-bottom) auto;
+    inset: auto var(--edge) calc(var(--menu-bottom) + var(--banner-room, 0px)) auto;
+    max-height: calc(var(--window, 100dvh) - var(--menu-bottom) - var(--header));
+    overflow: auto;
     margin: 0;
     padding: var(--step-4);
     width: min(18rem, calc(100vw - 2 * var(--edge)));
@@ -2212,7 +2291,7 @@ const credits = mapCredits(data.manifest.sources, sample);
       z-index: 3;
       display: flex;
       flex-direction: column;
-      max-height: calc(100dvh - var(--header) - var(--step-6));
+      max-height: calc(var(--window, 100dvh) - var(--header) - var(--step-6));
       padding: 0 var(--edge) var(--edge);
       border-top: 1px solid var(--line);
       border-radius: var(--radius-panel) var(--radius-panel) 0 0;
@@ -2288,6 +2367,39 @@ const credits = mapCredits(data.manifest.sources, sample);
       --menu-bottom: calc(6.75rem + var(--step-2));
       z-index: 4;
     }
+
+    /* The card and the sheet can meet on a short window: the one with the keyboard is on
+       top. */
+    .card:focus-within,
+    .controls:focus-within {
+      z-index: 4;
+    }
+
+    /* With the banner up the window is short: the "i" moves beside the legend, as above it
+       it would meet the zoom buttons. */
+    :global(body.home:has([data-analytics-consent]:not([hidden]))) .site-info.site-info.site-info {
+      --info-bottom: calc(6.75rem + var(--step-2));
+    }
+
+    :global(body:has([data-analytics-consent]:not([hidden]))) .legend {
+      right: calc(var(--edge) + 2rem + var(--step-2));
+    }
+
+    /* A message of the map takes the room between the header and the sheet, without the
+       legend and the year, which say nothing while there is no map. */
+    :global(body:has([data-analytics-consent]:not([hidden]))) :is(.map-placeholder, .map-error) {
+      top: var(--header);
+      bottom: 6.75rem;
+      align-content: safe center;
+      overflow: auto;
+      padding: var(--step-2) var(--step-4);
+    }
+
+    :global(body:has([data-analytics-consent]:not([hidden])))
+      .scene:is(:not([data-ready]), :has(.map-error:not([hidden])))
+      ~ :is(.legend, .big-year) {
+      visibility: hidden;
+    }
   }
 
   /* Desktop: the panel top left, zoom top right, the year bottom left, the legend bottom
@@ -2314,7 +2426,7 @@ const credits = mapCredits(data.manifest.sources, sample);
       top: calc(var(--header) + var(--step-2));
       left: var(--edge);
       width: 21.25rem;
-      max-height: calc(100dvh - var(--header) - 18rem);
+      max-height: calc(var(--window, 100dvh) - var(--header) - 18rem);
       overflow: auto;
     }
 

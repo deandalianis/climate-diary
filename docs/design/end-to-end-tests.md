@@ -12,9 +12,13 @@ address and the country pages working together (CLIMATEDIARY-34).
 The configuration (`web/playwright.config.ts`) builds the site from the committed sample
 set (`web/sample-data/`) whatever the developer's `DATA_DIR` or `.data/` names, into
 `node_modules/.cache/e2e-site`, so `dist/` is left alone, and serves it with
-`astro preview`. Nothing goes online and no data release is needed.
+`astro preview`. Nothing goes online and no data release is needed. A second build with a
+made-up measurement ID, served on a port of its own, is for `consent.spec.ts` alone
+([analytics](analytics.md), "The banner on the home page"): it stops every request outside
+the test server and never accepts.
 
-Every test runs twice in Chromium: on a desktop and on a phone-sized viewport with touch.
+Every test but the banner's, which sets its own window sizes, runs twice in Chromium: on a
+desktop and on a phone-sized viewport with touch.
 The map's WebGL is drawn in software (SwiftShader), the same everywhere.
 
 The journeys: the home page's coloured map; changing the measurement and the year and the

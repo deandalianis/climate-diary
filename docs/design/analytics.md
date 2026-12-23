@@ -48,12 +48,34 @@ stateDiagram-v2
   `_ga` and `_ga_*` cookies are deleted. The cleanup runs again on every later page view
   while the choice is `denied`, and an answer given in another tab applies here too.
 - While the banner is up, a control the keyboard reaches scrolls clear of it
-  (`--consent-room`). The home page does not scroll; its controls are CLIMATEDIARY-108.
+  (`--consent-room`, the banner's height and margin). The home page does not scroll; see
+  below.
 - Without scripts there is no banner, no button and no analytics.
 
 Code: `web/src/lib/analytics.ts` (the tag), `web/src/lib/consent.ts` (the choice),
 `web/src/components/Analytics.astro` (banner and wiring). The approach follows the
 author's earlier site.
+
+### The banner on the home page
+
+The home page is one window that does not scroll, with its controls floating over the map.
+While the banner is up, that window **ends above the banner** (CLIMATEDIARY-108): the map,
+the sheet, the timeline, the card and the map's messages are all laid out in what is left,
+so none of them can lie under it. After an answer the window is whole again.
+
+- The banner lies at the foot of the window, lower and in smaller type than on other pages.
+- Where it leaves less than the controls need (20rem on a phone, 35rem on a desktop, as on
+  a phone held sideways), the window keeps that height and the page scrolls; what the
+  keyboard reaches scrolls clear of the banner and the header.
+- The "i" moves beside the legend, as above it the window is too short for it.
+- On a phone, a message of the map takes the room between the header and the sheet, and the
+  legend and the year give way to it. The card and the sheet can meet: whichever has the
+  keyboard is on top.
+- The year menu, which lies over everything, opens above the banner.
+- With the sample data's note on screen and the "i" open, the note steps aside.
+
+The styles are in `web/src/pages/index.astro`: `main` is the window (`contain: layout`
+places what is fixed inside it within it).
 
 ## What is measured
 
@@ -130,6 +152,10 @@ tag. The sitemap is described in [page metadata](seo.md).
 - `web/tests/security-headers.test.ts`: the CSP with and without analytics.
 - `web/tests/build.test.ts`: a build without the settings has no banner, no Google source
   and no tag; a build with them has the banner, the sources and no Google script in any page.
+- `web/tests/e2e/consent.spec.ts`: in a browser, on a build with a measurement ID, no control
+  of the home page that Tab reaches is wholly covered (the country card, the year menu, the
+  "i" and the opened sheet included), at six window sizes from 320 to 1440 px, and the
+  map's Retry button stays clear; nobody accepts, and no request leaves the test server.
 
 ## Sources
 

@@ -1,0 +1,185 @@
+// The consent banner and the home page's controls (docs/design/analytics.md, "The banner on
+// the home page"), in a build with a measurement ID. Nobody accepts, and every request
+// outside the test server is stopped and reported, so Google is never contacted.
+import { test as anyError, type BrowserContext, type Page } from "@playwright/test";
+import { expect, mapReady, test } from "./site";
+
+/** Small phones, upright and sideways, a common one, and two desktops. */
+const SIZES = [
+  { width: 320, height: 480, phone: true },
+  { width: 320, height: 568, phone: true },
+  { width: 390, height: 844, phone: true },
+  { width: 667, height: 375, phone: true },
+  { width: 1024, height: 500, phone: false },
+  { width: 1440, height: 900, phone: false },
+];
+
+/** The focused control, if no point of it can be seen. */
+async function hiddenFocus(page: Page): Promise<{ name: string; hidden: boolean } | null> {
+  return page.evaluate(async () => {
+    // Two frames, for scripts that scroll or move what was focused.
+    for (let i = 0; i < 2; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+    const element = document.activeElement;
+    if (!element || element === document.body || element.hasAttribute("data-seen")) return null;
+    element.setAttribute("data-seen", "");
+    const { left, top, width, height } = element.getBoundingClientRect();
+    // A point every few pixels: one that hits the control means some of it is in sight.
+    let hidden = true;
+    for (let x = left + 2; x < left + width && hidden; x += 4) {
+      for (let y = top + 2; y < top + height && hidden; y += 4) {
+        const hit = document.elementFromPoint(x, y);
+        hidden = !(hit && element.contains(hit));
+      }
+    }
+    const name = element.getAttribute("aria-label") ?? element.textContent ?? "";
+    return { name: `${element.tagName} ${name.trim().slice(0, 40)}`, hidden };
+  });
+}
+
+/** Presses Tab until the stops repeat or end; returns the names of all and of the hidden. */
+async function tabThrough(page: Page): Promise<{ stops: string[]; hidden: string[] }> {
+  const stops: string[] = [];
+  const hidden: string[] = [];
+  while (stops.length < 100) {
+    await page.keyboard.press("Tab");
+    const stop = await hiddenFocus(page);
+    if (!stop) break;
+    stops.push(stop.name);
+    if (stop.hidden) hidden.push(stop.name);
+  }
+  return { stops, hidden };
+}
+
+const unmark = (page: Page) =>
+  page.evaluate(() => {
+    for (const element of document.querySelectorAll("[data-seen]"))
+      element.removeAttribute("data-seen");
+  });
+
+/** Stops and lists every request that would leave the test server. */
+async function stayHome(context: BrowserContext, baseURL: string): Promise<string[]> {
+  const outside: string[] = [];
+  await context.route(
+    (url) => url.origin !== new URL(baseURL).origin,
+    (route) => {
+      outside.push(route.request().url());
+      return route.abort();
+    },
+  );
+  return outside;
+}
+
+/** Whether something lies over an element's middle. */
+const covered = (element: Element) => {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+  return !(hit && element.contains(hit));
+};
+
+const banner = (page: Page) => page.locator("[data-analytics-consent]");
+
+for (const { width, height, phone } of SIZES) {
+  test.describe(`the banner at ${width} by ${height} px`, () => {
+    test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone });
+
+    let outside: string[];
+    test.beforeEach(async ({ context, baseURL, page }) => {
+      outside = await stayHome(context, baseURL!);
+      await page.goto("/");
+      await mapReady(page);
+      await expect(banner(page)).toBeVisible();
+    });
+    test.afterEach(() => {
+      expect(outside).toEqual([]);
+    });
+
+    test("leaves every control the keyboard reaches in sight", async ({ page }) => {
+      const { stops, hidden } = await tabThrough(page);
+      expect(hidden).toEqual([]);
+      expect(stops).toContain("BUTTON Play");
+      expect(stops).toContain("BUTTON Reject");
+
+      // The year menu leaves its button in sight.
+      const years = page.getByRole("button", { name: "Years: step and range" });
+      await years.press("Enter");
+      await expect(page.locator("#year-menu")).toBeVisible();
+      await unmark(page);
+      expect(await hiddenFocus(page)).toMatchObject({ hidden: false });
+      await page.keyboard.press("Escape");
+
+      // Behind the "i".
+      await unmark(page);
+      await page.locator("[data-site-info] summary").press("Enter");
+      const info = await tabThrough(page);
+      expect(info.hidden).toEqual([]);
+      expect(info.stops).toContain("BUTTON Cookie settings");
+      await page.keyboard.press("Escape");
+
+      // Both answers lie whole within the banner.
+      const clipped = await banner(page).evaluate((box) => {
+        const edge = box.getBoundingClientRect();
+        return [...box.querySelectorAll("button")]
+          .filter((button) => {
+            const { left, right } = button.getBoundingClientRect();
+            return left < edge.left || right > edge.right;
+          })
+          .map((button) => button.textContent!.trim());
+      });
+      expect(clipped).toEqual([]);
+
+      // The card of a country found with the keyboard, which takes the focus to its link.
+      await unmark(page);
+      await page.keyboard.press("/");
+      await page.keyboard.type("Greece");
+      await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+      await expect(page.locator("[data-card-open]")).toBeFocused();
+      expect(await hiddenFocus(page)).toMatchObject({ hidden: false });
+      await page.keyboard.press("Escape");
+
+      // In the phone's opened sheet: from the handle, through it to the banner.
+      if (phone) {
+        await unmark(page);
+        const handle = page.locator("[data-sheet-handle]");
+        await handle.press("Enter");
+        await expect(handle).toHaveAttribute("aria-expanded", "true");
+        const sheet = await tabThrough(page);
+        expect(sheet.hidden).toEqual([]);
+        expect(sheet.stops).toContain("BUTTON Accept");
+        await handle.press("Enter");
+      }
+
+      // An answer gives the controls their place back, at the foot of the window.
+      await page.getByRole("button", { name: "Reject" }).press("Enter");
+      await expect(banner(page)).toBeHidden();
+      const play = page.getByRole("button", { name: "Play", exact: true });
+      await expect.poll(async () => height - (await play.boundingBox())!.y).toBeLessThan(130);
+      expect((await play.boundingBox())!.x).toBeLessThan(60);
+    });
+  });
+}
+
+// The plain test: the aborted requests are errors in the browser, as they are meant to be.
+for (const [width, height] of [
+  [320, 568],
+  [1366, 650],
+] as const) {
+  anyError(`the map's errors are in sight at ${width} px`, async ({ context, baseURL, page }) => {
+    await page.setViewportSize({ width, height });
+    const outside = await stayHome(context, baseURL!);
+    // The map does not start.
+    await page.route("**/boundaries/**", (route) => route.abort());
+    await page.goto("/");
+    const retry = page.locator("[data-map-retry]");
+    await expect(retry).toBeVisible({ timeout: 30_000 });
+    await expect(banner(page)).toBeVisible();
+    await retry.focus();
+    await unmark(page);
+    expect(await hiddenFocus(page)).toMatchObject({ hidden: false });
+    // Focus leaves the rest of the page as it was.
+    await expect(banner(page)).toBeInViewport();
+    expect(await retry.evaluate(covered)).toBe(false);
+    expect(await page.getByRole("button", { name: "Accept" }).evaluate(covered)).toBe(false);
+    expect(outside).toEqual([]);
+  });
+}

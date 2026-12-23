@@ -12,6 +12,7 @@ from publish_fixtures import write_stage_outputs
 from climate_diary.__main__ import main
 from climate_diary.publish.inputs import PublishError
 from climate_diary.publish.release import (
+    NOTES_FILE,
     RESTRICTED_NOTE,
     RESTRICTED_ZIP,
     SITE_ZIP,
@@ -116,7 +117,10 @@ def test_creates_the_release_with_manifest_zip_and_tables(published: Path, tmp_p
     assert command[command.index("--title") + 1] == "Data 2026.11.28"
     assert command[command.index("--repo") + 1] == "owner/repo"
     assert command[command.index("--target") + 1] == "a" * 40
-    notes = Path(command[command.index("--notes-file") + 1]).read_text("utf-8")
+    notes_file = Path(command[command.index("--notes-file") + 1])
+    assert notes_file.parent == tmp_path and "--notes" not in command
+    notes = notes_file.read_text("utf-8")
+    assert notes == done.notes
     assert "Global Summary of the Year" in notes and "files of 2026-11-28" in notes
 
 
@@ -356,6 +360,8 @@ def test_dry_run_creates_nothing(published: Path, tmp_path: Path) -> None:
     gh = FakeGh()
     done = release(published, dry_run=True, runner=gh, work_dir=tmp_path)
     assert done.status == "dry run" and gh.created() is None
+    assert done.command[done.command.index("--notes-file") + 1] == str(tmp_path / NOTES_FILE)
+    assert (tmp_path / NOTES_FILE).read_text("utf-8") == done.notes
 
 
 def test_an_existing_release_with_the_same_data_is_left_alone(

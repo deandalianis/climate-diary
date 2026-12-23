@@ -177,6 +177,105 @@ for (const { width, height, phone } of SIZES) {
   });
 }
 
+/** Short windows: a small laptop, a smaller one, a phone on its side and a small phone. */
+const SHORT = [
+  [1366, 650],
+  [1024, 500],
+  [667, 375],
+  [320, 480],
+] as const;
+
+/**
+ * The pairs of the page's floating parts that lie over each other, and the parts that are
+ * not whole within the window's sides and under the header or cannot be clicked.
+ */
+function clashes(page: Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    // Two frames, for the banner's height to reach the layout.
+    for (let i = 0; i < 2; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+    const phone = innerWidth < 1024;
+    const parts = Object.entries({
+      "zoom switch": ".zoom",
+      legend: "[data-legend]",
+      "the i": "[data-site-info] summary",
+      "large year": ".big-year",
+      header: ".site-header",
+      foot: phone ? ".controls" : ".timeline",
+      ...(phone ? {} : { panel: ".panel" }),
+    }).map(([name, selector]) => {
+      const element = document.querySelector(selector)!;
+      return { name, element, box: element.getBoundingClientRect() };
+    });
+    const found = parts.flatMap((a, i) =>
+      parts
+        .slice(i + 1)
+        .filter(
+          (b) =>
+            a.box.left < b.box.right &&
+            b.box.left < a.box.right &&
+            a.box.top < b.box.bottom &&
+            b.box.top < a.box.bottom,
+        )
+        .map((b) => `${a.name} over ${b.name}`),
+    );
+    for (const control of document.querySelectorAll(
+      ".zoom button, [data-site-info] summary, [data-restricted]:not([hidden]) button",
+    )) {
+      const { left, right, top, width, height } = control.getBoundingClientRect();
+      // The desktop's zoom buttons are not shown on a phone.
+      if (!width) continue;
+      const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+      if (left < 0 || right > innerWidth || !hit || !control.contains(hit))
+        found.push(`${control.getAttribute("aria-label") ?? control.textContent!.trim()} unusable`);
+    }
+    return found;
+  });
+}
+
+// One page, resized and switched from state to state, so the map loads once.
+test("nothing on the home page's map lies over anything else in a short window", async ({
+  context,
+  baseURL,
+  page,
+}) => {
+  const outside = await stayHome(context, baseURL!);
+  await page.goto("/");
+  await mapReady(page);
+  const found: string[] = [];
+  for (const answered of [false, true]) {
+    if (answered) await page.getByRole("button", { name: "Reject" }).click();
+    for (const restricted of [false, true]) {
+      // In the sample only precipitation's map is restricted.
+      await page.locator("[data-map-controls] [name=m]").evaluate(
+        (select, value) => {
+          (select as HTMLSelectElement).value = value;
+          select.dispatchEvent(new Event("change", { bubbles: true }));
+        },
+        restricted ? "precipitation.total" : "temperature.mean",
+      );
+      await expect(page.locator("[data-restricted]:not([hidden])")).toHaveCount(restricted ? 1 : 0);
+      for (const stations of [false, true]) {
+        // The phone's sheet, which holds the switch, is closed.
+        const box = page.locator("[data-map-controls] [name=stations]");
+        if ((await box.isChecked()) !== stations)
+          await box.evaluate((input) => (input as HTMLInputElement).click());
+        await expect(page.locator("[data-legend-stations]:not([hidden])")).toHaveCount(
+          stations ? 1 : 0,
+        );
+        for (const [width, height] of SHORT) {
+          await page.setViewportSize({ width, height });
+          const state = `${width}x${height}, banner ${answered ? "answered" : "up"}${
+            restricted ? ", restricted" : ""
+          }${stations ? ", stations" : ""}`;
+          found.push(...(await clashes(page)).map((clash) => `${state}: ${clash}`));
+        }
+      }
+    }
+  }
+  expect(found).toEqual([]);
+  expect(outside).toEqual([]);
+});
+
 // The plain test: the aborted requests are errors in the browser, as they are meant to be.
 for (const [width, height] of [
   [320, 568],

@@ -1204,10 +1204,12 @@ const credits = mapCredits(data.manifest.sources, sample);
   /* While the consent banner is up, the home window ends above it (docs/design/analytics.md,
      "The banner on the home page"): main is that window, and what is fixed inside it is
      placed within it. Where the banner leaves less than the controls need, the page scrolls.
-     --consent-room, set by the banner, is its height and the margins around it. */
+     --consent-room, set by the banner, is its height and the margins around it, and
+     --window-floor the least the controls need. */
   :global(body.home:has([data-analytics-consent]:not([hidden]))) {
     --banner-room: max(0px, var(--consent-room, 0px) - 1rem);
-    --window: max(20rem, 100dvh - var(--banner-room));
+    --window-floor: 20rem;
+    --window: max(var(--window-floor), 100dvh - var(--banner-room));
     background: #070b10;
     height: auto;
     min-height: 100dvh;
@@ -1216,7 +1218,7 @@ const credits = mapCredits(data.manifest.sources, sample);
 
   :global(body.home:has([data-analytics-consent]:not([hidden])) main) {
     position: relative;
-    flex: 1 0 20rem;
+    flex: 1 0 var(--window-floor);
     contain: layout;
   }
 
@@ -1224,11 +1226,7 @@ const credits = mapCredits(data.manifest.sources, sample);
      it for a place beside the legend. */
   @media (min-width: 64rem) {
     :global(body.home:has([data-analytics-consent]:not([hidden]))) {
-      --window: max(35rem, 100dvh - var(--banner-room));
-    }
-
-    :global(body.home:has([data-analytics-consent]:not([hidden])) main) {
-      flex-basis: 35rem;
+      --window-floor: 35rem;
     }
 
     :global(body.home:has([data-analytics-consent]:not([hidden]))) .site-info.site-info.site-info {
@@ -1236,7 +1234,7 @@ const credits = mapCredits(data.manifest.sources, sample);
     }
 
     :global(body:has([data-analytics-consent]:not([hidden]))) .legend {
-      right: calc(var(--edge) + 2rem + var(--step-2));
+      right: var(--beside-zoom);
     }
   }
 
@@ -2421,10 +2419,29 @@ const credits = mapCredits(data.manifest.sources, sample);
       font-size: 1.125rem;
     }
 
+    /* A restricted map's line makes the legend taller: on a window the banner leaves
+       little of, the page scrolls a little further rather than the legend meet the year
+       and the zoom switch. */
+    :global(body.home:has([data-analytics-consent]:not([hidden])):has(.restricted:not([hidden]))) {
+      --window-floor: 22rem;
+    }
+
     :global(body:has([data-analytics-consent]:not([hidden])))
       .scene:is(:not([data-ready]), :has(.map-error:not([hidden])))
       ~ :is(.legend, .big-year) {
       visibility: hidden;
+    }
+  }
+
+  /* A short phone window, such as a phone on its side: above the legend the "i" would
+     meet the zoom switch, so it moves beside it, and the legend ends left of the switch. */
+  @media (max-width: 63.999rem) and (max-height: 29rem) {
+    .site-info {
+      --info-bottom: calc(6.75rem + var(--step-2));
+    }
+
+    .legend {
+      right: calc(var(--edge) + 4.5rem);
     }
   }
 
@@ -2439,6 +2456,11 @@ const credits = mapCredits(data.manifest.sources, sample);
     .legend,
     .site-info {
       --above-timeline: calc(var(--edge) + 2 * var(--step-3) + 4.225rem + 2px + var(--step-2));
+    }
+
+    /* The legend's place where it stands left of the zoom column, about 3.8rem wide. */
+    .legend {
+      --beside-zoom: calc(var(--edge) + 4.5rem);
     }
 
     .site-info {
@@ -2486,6 +2508,19 @@ const credits = mapCredits(data.manifest.sources, sample);
     .year-menu {
       --menu-bottom: var(--above-timeline);
       z-index: 4;
+    }
+  }
+
+  /* A short desktop window, such as a small laptop's: the zoom column reaches down to
+     where the "i" and the legend stand, so the legend moves left of it and the "i" under
+     it, beside the legend. */
+  @media (min-width: 64rem) and (max-height: 44.999rem) {
+    .site-info {
+      --info-bottom: var(--above-timeline);
+    }
+
+    .legend {
+      right: var(--beside-zoom);
     }
   }
 </style>

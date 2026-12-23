@@ -69,7 +69,8 @@ so none of them can lie under it. After an answer the window is whole again.
   has not answered. Shown later, it would move the page, which the
   [performance budget](performance.md) counts as layout shift.
 - Where it leaves less than the controls need (20rem on a phone, 35rem on a desktop, as on
-  a phone held sideways), the window keeps that height and the page scrolls; what the
+  a phone held sideways), the window keeps that height and the page scrolls (22rem on a
+  phone while the legend carries a restricted map's note, which makes it taller); what the
   keyboard reaches scrolls clear of the banner and the header.
 - The "i" moves beside the legend, as above it the window is too short for it.
 - On a phone, a message of the map takes the room between the header and the sheet, and the

@@ -1210,14 +1210,13 @@ const credits = mapCredits(data.manifest.sources, sample);
     --window: max(20rem, 100dvh - var(--banner-room));
     background: #070b10;
     height: auto;
+    min-height: 100dvh;
     overflow: hidden auto;
-    padding-bottom: var(--banner-room);
   }
 
   :global(body.home:has([data-analytics-consent]:not([hidden])) main) {
     position: relative;
-    flex: none;
-    height: var(--window);
+    flex: 1 0 20rem;
     contain: layout;
   }
 
@@ -1226,6 +1225,10 @@ const credits = mapCredits(data.manifest.sources, sample);
   @media (min-width: 64rem) {
     :global(body.home:has([data-analytics-consent]:not([hidden]))) {
       --window: max(35rem, 100dvh - var(--banner-room));
+    }
+
+    :global(body.home:has([data-analytics-consent]:not([hidden])) main) {
+      flex-basis: 35rem;
     }
 
     :global(body.home:has([data-analytics-consent]:not([hidden]))) .site-info.site-info.site-info {
@@ -1256,11 +1259,13 @@ const credits = mapCredits(data.manifest.sources, sample);
 
   /* The banner lies at the foot of the window, lower and in smaller type than elsewhere. */
   :global(body.home .consent.card) {
-    inset: auto 0 var(--step-2);
+    position: relative;
+    inset: auto;
+    flex: none;
     width: calc(100% - 2 * var(--step-2));
     max-width: 70rem;
     max-height: calc(100dvh - var(--header) - var(--step-4));
-    margin-block: 0;
+    margin-block: var(--step-2);
     padding: var(--step-3);
     gap: var(--step-2) var(--step-4);
     font-size: 0.8125rem;
@@ -2161,7 +2166,11 @@ const credits = mapCredits(data.manifest.sources, sample);
   .year-menu {
     position: fixed;
     inset: auto var(--edge) calc(var(--menu-bottom) + var(--banner-room, 0px)) auto;
-    max-height: calc(var(--window, 100dvh) - var(--menu-bottom) - var(--header));
+    /* Room for the step buttons at least, on a window the banner leaves little of. */
+    max-height: max(
+      5rem,
+      calc(100dvh - var(--banner-room, 0px) - var(--menu-bottom) - var(--header))
+    );
     overflow: auto;
     margin: 0;
     padding: var(--step-4);
@@ -2368,9 +2377,9 @@ const credits = mapCredits(data.manifest.sources, sample);
       z-index: 4;
     }
 
-    /* The card and the sheet can meet on a short window: the one with the keyboard is on
-       top. */
-    .card:focus-within,
+    /* The card and the sheet can meet on a short window: a card that stays put (a tap or
+       the keyboard) is on top, and the sheet while the keyboard is in it. */
+    .card[data-pinned],
     .controls:focus-within {
       z-index: 4;
     }
@@ -2393,6 +2402,10 @@ const credits = mapCredits(data.manifest.sources, sample);
       align-content: safe center;
       overflow: auto;
       padding: var(--step-2) var(--step-4);
+    }
+
+    :global(body:has([data-analytics-consent]:not([hidden]))) .state {
+      font-size: 1.125rem;
     }
 
     :global(body:has([data-analytics-consent]:not([hidden])))

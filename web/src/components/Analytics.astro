@@ -2,6 +2,7 @@
 // The consent banner and the wiring of analytics (docs/design/analytics.md). Rendered
 // only in builds with a measurement ID; the footer's "Cookie settings" button is in
 // Base.astro.
+import { CONSENT_KEY } from "../lib/consent";
 import { PRIVACY_PATH } from "../lib/paths";
 
 interface Props {
@@ -16,6 +17,7 @@ const { measurementId } = Astro.props;
   aria-labelledby="consent-heading"
   data-analytics-consent
   data-measurement-id={measurementId}
+  data-consent-key={CONSENT_KEY}
   hidden
 >
   <div class="consent-text">
@@ -37,6 +39,24 @@ const { measurementId } = Astro.props;
     </button>
   </div>
 </section>
+
+{/* On the home page the banner takes a part of the window, so a visitor who has not
+    answered gets it before the first paint: shown later, by the script below, it would
+    move the page. */}
+<script is:inline>
+  (() => {
+    const banner = document.currentScript.previousElementSibling;
+    if (!document.body.classList.contains("home")) return;
+    try {
+      const choice = localStorage.getItem(banner.dataset.consentKey);
+      if (choice === "granted" || choice === "denied") return;
+    } catch {
+      // Storage off: ask.
+    }
+    banner.hidden = false;
+    document.documentElement.style.setProperty("--consent-room", `${banner.offsetHeight + 32}px`);
+  })();
+</script>
 
 <script>
   import { createAnalytics } from "../lib/analytics";

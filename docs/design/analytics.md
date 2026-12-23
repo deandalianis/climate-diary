@@ -64,6 +64,10 @@ the sheet, the timeline, the card and the map's messages are all laid out in wha
 so none of them can lie under it. After an answer the window is whole again.
 
 - The banner lies at the foot of the window, lower and in smaller type than on other pages.
+  It is in the page's flow there, and `main` takes what it leaves.
+- A small inline script after the banner shows it before the first paint to a visitor who
+  has not answered. Shown later, it would move the page, which the
+  [performance budget](performance.md) counts as layout shift.
 - Where it leaves less than the controls need (20rem on a phone, 35rem on a desktop, as on
   a phone held sideways), the window keeps that height and the page scrolls; what the
   keyboard reaches scrolls clear of the banner and the header.
@@ -155,7 +159,8 @@ tag. The sitemap is described in [page metadata](seo.md).
 - `web/tests/e2e/consent.spec.ts`: in a browser, on a build with a measurement ID, no control
   of the home page that Tab reaches is wholly covered (the country card, the year menu, the
   "i" and the opened sheet included), at six window sizes from 320 to 1440 px, and the
-  map's Retry button stays clear; nobody accepts, and no request leaves the test server.
+  map's Retry button stays clear; the banner has its place before the
+  page's scripts run; nobody accepts, and no request leaves the test server.
 
 ## Sources
 

@@ -183,3 +183,16 @@ for (const [width, height] of [
     expect(outside).toEqual([]);
   });
 }
+
+// Shown only once the page's scripts have run, the banner would push the page's controls up
+// (layout shift, docs/design/performance.md).
+anyError("the banner has its place before the scripts run", async ({ context, baseURL, page }) => {
+  const outside = await stayHome(context, baseURL!);
+  await page.route("**/_astro/*.js", (route) => route.abort());
+  await page.goto("/");
+  await expect(banner(page)).toBeVisible();
+  const main = (await page.locator("main").boundingBox())!;
+  const asked = (await banner(page).boundingBox())!;
+  expect(main.y + main.height).toBeLessThanOrEqual(asked.y);
+  expect(outside).toEqual([]);
+});

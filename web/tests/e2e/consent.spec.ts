@@ -471,7 +471,8 @@ test("the floating banner and the country card keep clear of each other", async 
   const link = page.locator("[data-card-open]");
   await expect(link).toBeFocused();
   await expect(page.locator("[data-map-tooltip]")).toHaveCSS("z-index", "21");
-  await page.reload();
+  // A fresh first view: the search has put the country in the address.
+  await page.goto("/");
   await mapReady(page);
   // A full card in the middle of the window fits neither below its country nor above it
   // clear of the header.
@@ -481,6 +482,9 @@ test("the floating banner and the country card keep clear of each other", async 
   await expect(page.locator("[data-card-name]")).toHaveText("Greece");
   const tall = (await page.locator("[data-map-tooltip]").boundingBox())!;
   const floor = (await banner(page).boundingBox())!.y;
+  // Or the two checks after these would hold without the card having been moved.
+  expect(greece.y + 12 + tall.height).toBeGreaterThan(floor);
+  expect(greece.y - 12 - tall.height).toBeLessThan(header.y + header.height);
   expect(tall.y).toBeGreaterThanOrEqual(header.y + header.height);
   expect(tall.y + tall.height).toBeLessThanOrEqual(floor);
   // Mali lies just above the banner on the globe, where its card would reach down over it.

@@ -18,6 +18,10 @@ export const LIMITS = {
 /** The page whose map is drawn, and the same page without its map. */
 export const MAP_PAGE = "/?map";
 const HOME = "/";
+/** The pages a budget run must have measured. */
+export const PAGES = [HOME, MAP_PAGE, "/country/deu/", "/data/"];
+// MapLibre asks for its worker only once the map is being built.
+const MAP_WORKER = /\/maplibre-gl-worker[^/]*\.mjs$/;
 
 /** The largest gzipped size of each kind of data file; a data file of no kind fails. */
 export const DATA_LIMITS = [
@@ -28,7 +32,7 @@ export const DATA_LIMITS = [
   [/^data\/latest\/.+\.csv$/, 60_000],
 ];
 
-const DATA_FILE = /\.(json|geojson|csv)$/;
+const DATA_FILE = /\.(json|geojson|topojson|ndjson|csv|tsv|parquet|pbf|pmtiles|zip|gz)$/;
 const gzipSize = (path) => gzipSync(readFileSync(path)).length;
 
 /** The paths under `dist`, with forward slashes. */
@@ -61,14 +65,29 @@ export function dataProblems(files) {
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 const kb = (bytes) => `${(bytes / 1000).toFixed(1)} KB`;
 
+const requests = (report) => report.audits["network-requests"].details.items;
+
+/** The paths of the site's own scripts that one run requested. */
+function scriptPaths(report) {
+  const { host } = new URL(report.requestedUrl);
+  const paths = requests(report)
+    .map((item) => new URL(item.url))
+    .filter((url) => url.host === host && /\.m?js$/.test(url.pathname))
+    .map((url) => url.pathname);
+  return [...new Set(paths)];
+}
+
+/** Scripts from another host, which cannot be weighed and so are not allowed. */
+export function foreignScripts(report) {
+  const { host } = new URL(report.requestedUrl);
+  return requests(report)
+    .filter((item) => item.resourceType === "Script" && new URL(item.url).host !== host)
+    .map((item) => item.url);
+}
+
 /** The gzipped size of the scripts of `dist` that one run requested. */
 export function scriptBytes(report, dist) {
-  const paths = report.audits["network-requests"].details.items.map(
-    (item) => new URL(item.url).pathname,
-  );
-  return [...new Set(paths)]
-    .filter((path) => /\.m?js$/.test(path))
-    .reduce((sum, path) => sum + gzipSize(join(dist, path)), 0);
+  return scriptPaths(report).reduce((sum, path) => sum + gzipSize(join(dist, path)), 0);
 }
 
 /** One page's numbers: the median of its runs. */
@@ -79,12 +98,17 @@ export function pageNumbers(reports, dist) {
     lcpMs: of((r) => r.audits["largest-contentful-paint"].numericValue),
     cls: of((r) => r.audits["cumulative-layout-shift"].numericValue),
     jsBytes: of((r) => scriptBytes(r, dist)),
+    mapWorker: reports.every((r) => scriptPaths(r).some((path) => MAP_WORKER.test(path))),
+    foreign: [...new Set(reports.flatMap(foreignScripts))],
   };
 }
 
 /** What a page's numbers break. */
-export function pageProblems(page, { score, lcpMs, cls, jsBytes }) {
-  const problems = [];
+export function pageProblems(
+  page,
+  { score, lcpMs, cls, jsBytes, foreign = /** @type {string[]} */ ([]) },
+) {
+  const problems = foreign.map((url) => `script from another host: ${url}`);
   if (!(score >= LIMITS.score)) problems.push(`score ${score}, under ${LIMITS.score}`);
   if (!(lcpMs <= LIMITS.lcpMs)) {
     problems.push(`LCP ${(lcpMs / 1000).toFixed(2)} s, over ${LIMITS.lcpMs / 1000} s`);
@@ -102,8 +126,8 @@ export function pageProblems(page, { score, lcpMs, cls, jsBytes }) {
  */
 export function mapProblems(withMap, without) {
   if (!withMap || !without) return ["the home page was not measured with and without its map"];
+  if (!withMap.mapWorker) return ["the map was not drawn when the home page was measured with it"];
   const bytes = withMap.jsBytes - without.jsBytes;
-  if (!(bytes > 0)) return ["the map was not loaded when the home page was measured with it"];
   if (bytes > LIMITS.mapJsBytes) {
     return [`the map's JavaScript is ${kb(bytes)} gzipped, over ${kb(LIMITS.mapJsBytes)}`];
   }
@@ -126,7 +150,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const web = fileURLToPath(new URL("..", import.meta.url));
   const dist = resolve(process.argv[2] ?? join(web, "dist"));
   const pages = reportsByPage(resolve(process.argv[3] ?? join(web, ".lighthouseci")));
-  const problems = pages.size === 0 ? ["there are no Lighthouse runs to judge"] : [];
+  const problems = PAGES.filter((page) => !pages.has(page)).map(
+    (page) => `${page} was not measured`,
+  );
 
   const measured = new Map();
   for (const [page, reports] of [...pages].sort()) {

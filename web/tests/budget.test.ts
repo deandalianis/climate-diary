@@ -24,6 +24,8 @@ put("dist/_astro/page.js", "let a = 1;");
 put("dist/_astro/worker.mjs", "let b = 2;");
 put("dist/files/2026.01.01/map/temperature.json", "[1]");
 
+const item = (url: string, resourceType?: string) => ({ url, resourceType });
+
 const report = (score: number, lcp: number) => ({
   requestedUrl: "http://localhost:1234/data/",
   categories: { performance: { score } },
@@ -33,10 +35,10 @@ const report = (score: number, lcp: number) => ({
     "network-requests": {
       details: {
         items: [
-          { url: "http://localhost:1234/data/" },
-          { url: "http://localhost:1234/_astro/page.js" },
-          { url: "http://localhost:1234/_astro/page.js" },
-          { url: "http://localhost:1234/_astro/worker.mjs" },
+          item("http://localhost:1234/data/"),
+          item("http://localhost:1234/_astro/page.js"),
+          item("http://localhost:1234/_astro/page.js"),
+          item("http://localhost:1234/_astro/worker.mjs"),
         ],
       },
     },
@@ -69,14 +71,37 @@ describe("performance budget", () => {
   });
 
   it("caps the scripts that only the drawn map loads", () => {
-    const page = (jsBytes: number) => ({ score: 100, lcpMs: 1, cls: 0, jsBytes });
+    const page = (jsBytes: number) => ({
+      score: 100,
+      lcpMs: 1,
+      cls: 0,
+      jsBytes,
+      mapWorker: true,
+    });
 
     expect(mapProblems(page(460_000), page(10_000))).toEqual([]);
     expect(mapProblems(page(460_001), page(10_000))).toEqual([
       "the map's JavaScript is 450.0 KB gzipped, over 450.0 KB",
     ]);
-    expect(mapProblems(page(10_000), page(10_000))).toHaveLength(1);
+    expect(mapProblems({ ...page(300_000), mapWorker: false }, page(10_000))).toHaveLength(1);
     expect(mapProblems(undefined, page(10_000))).toHaveLength(1);
+  });
+
+  it("sees whether the map's worker ran, and refuses a script from elsewhere", () => {
+    const run = report(1, 1);
+    expect(pageNumbers([run], dist)).toMatchObject({ mapWorker: false, foreign: [] });
+
+    put("dist/_astro/maplibre-gl-worker.abc.mjs", "let c = 3;");
+    run.audits["network-requests"].details.items.push(
+      item("http://localhost:1234/_astro/maplibre-gl-worker.abc.mjs"),
+      item("https://elsewhere.example/tag.js", "Script"),
+    );
+    const numbers = pageNumbers([run], dist);
+
+    expect(numbers.mapWorker).toBe(true);
+    expect(pageProblems("/", { ...numbers, score: 100 })).toEqual([
+      "/: script from another host: https://elsewhere.example/tag.js",
+    ]);
   });
 
   it("groups the reports by the page asked for", () => {

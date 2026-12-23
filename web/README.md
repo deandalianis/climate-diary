@@ -17,6 +17,7 @@ npm run format    # format web/ and pipeline/ with Prettier
 npm run format:check  # fail on unformatted files, as CI does
 npm run lint      # lint with ESLint
 npm run build     # type check (astro check), then build to dist/
+npm run budget    # after a build of real data: Lighthouse and size limits (docs/design/performance.md)
 npm run types     # regenerate src/lib/data/schema.ts after a change in ../pipeline/schema/
 npm run sample    # regenerate the made-up sample set in sample-data/
 npm run data      # download the newest data release (or DATA_VERSION) into .data/release/

@@ -17,7 +17,8 @@ the data release, on pull requests and on `main`, so a site over budget is not d
 - `web/lighthouserc.map.cjs` measures the home page once more with the map drawn, in
   software, for the size of the map's scripts.
 - `web/scripts/check-budget.mjs` judges those runs and the data files, prints every number
-  and names what is over. A failed run keeps the reports as the CI artifact `lighthouse`.
+  and names what is over. It also fails when one of those pages was not measured, or one
+  requested a script from another host, which it cannot weigh. A failed run keeps the reports as the CI artifact `lighthouse`.
 
 ## Limits
 
@@ -42,8 +43,9 @@ Data files, gzipped, each one:
 | `data/latest/**/*.csv`             | 60 KB  |
 
 The map's limit is the pipeline's own ([published outputs](published-outputs.md)); the
-others leave room above the sizes of December 2026. A new kind of data file fails the
-budget until it is given a limit here and in the script.
+others leave room above the sizes of December 2026. A JSON, CSV, map-tile,
+Parquet or archive file that none of these lines covers fails the budget until it is
+given a limit here and in the script.
 
 ### The home page's map
 
@@ -52,8 +54,9 @@ worker, loaded after the first paint ([world map](world-map.md), "Loading"), wer
 when the budget was set, and drawing the map without a graphics card, as on a CI runner,
 brought the page's score to 68. So the map has a cap of its own: the scripts that the home
 page requests only when the map is drawn are at most **450 KB**. Its score is printed, not
-judged. The budget also fails when the run with the map loaded none of them, so the cap
-cannot pass unmeasured.
+judged. The budget also fails when the run with the map did not load MapLibre's worker,
+which is asked for only once the map is being built, so a map that never started cannot
+pass the cap.
 
 ## Measuring by hand
 

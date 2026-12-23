@@ -296,7 +296,7 @@
         {
           "name": "mean_year",
           "type": "number",
-          "unit": null,
+          "unit": "year",
           "description": "Mean year of the shown years the trend is fitted to: with mean_anomaly, the point the trend line passes through."
         },
         {

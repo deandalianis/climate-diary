@@ -18,7 +18,8 @@ It must cost nothing to run. Every service below is chosen from free tiers that 
 public open-source repository gets: GitHub Actions on standard GitHub-hosted runners
 (free for public repositories; larger runners are paid and not used), GitHub releases
 for data files, and a static host's free plan. A choice that needs a paid plan is a
-new decision.
+new decision. The one cost accepted so far is the yearly fee of the domain
+([hosting](hosting.md)).
 
 So the whole system is a batch job that turns the GSOY archive into files, and a site
 built from those files. There is no database, no API server and no process that has

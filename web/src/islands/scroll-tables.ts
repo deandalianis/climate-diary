@@ -2,15 +2,16 @@
 // also down. While one has something to scroll it is a stop for the Tab key with a name, so
 // the arrow keys move it (docs/design/visual-design.md, "Accessibility"); one that fits is not.
 
-/** What a scrolling table is called: its caption, else the heading of its section. */
+/** What a scrolling table is called: its caption, else the heading or summary before it. */
 export function tableName(wrap: Element): string {
   const words = (element: Element | null | undefined) =>
     element?.textContent?.replace(/\s+/g, " ").trim() ?? "";
-  return (
-    words(wrap.querySelector("caption")) ||
-    words(wrap.closest("section")?.querySelector("h2, h3")) ||
-    "Table"
-  );
+  const caption = words(wrap.querySelector("caption"));
+  if (caption) return caption;
+  for (let around: Element | null = wrap; around; around = around.parentElement)
+    for (let e = around.previousElementSibling; e; e = e.previousElementSibling)
+      if (e.matches("h2, h3, h4, summary")) return words(e);
+  return "Table";
 }
 
 export function initScrollTables(): void {

@@ -84,6 +84,11 @@ const { measurementId } = Astro.props;
     window.addEventListener("pageshow", (event) => {
       if (event.persisted) consent.restored();
     });
+    // While the banner is up, what the keyboard reaches scrolls clear of it.
+    new ResizeObserver(() => {
+      const height = banner.offsetHeight;
+      document.documentElement.style.scrollPaddingBottom = height ? `${height + 32}px` : "";
+    }).observe(banner);
     consent.start();
   }
 </script>

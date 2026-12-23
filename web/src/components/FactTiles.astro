@@ -57,9 +57,14 @@ const { tiles } = Astro.props;
     white-space: nowrap;
   }
 
-  /* Two years and a dash are wider than one number: smaller where tiles are narrow. */
-  .tile-years .figure {
-    font-size: min(var(--type-figure), 6.5vw);
+  /* Smaller where two tiles share a phone's width, down to 320 px; two years and a dash
+     are wider than one number. */
+  .tile:not(.tile-trend) .figure {
+    font-size: min(var(--type-figure), 7.2vw);
+  }
+
+  .tile.tile-years .figure {
+    font-size: min(var(--type-figure), 5.6vw);
   }
 
   .unit {

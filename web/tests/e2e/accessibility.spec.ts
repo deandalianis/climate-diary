@@ -34,6 +34,10 @@ for (const path of SCANNED) {
   test(`axe finds no serious issue on ${path}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await open(page, path);
+    // What is folded away counts too: tables, terms, the embed snippet.
+    await page.evaluate(() => {
+      for (const details of document.querySelectorAll("details")) details.open = true;
+    });
     expect(await issues(page), "day theme").toEqual([]);
     await page.emulateMedia({ colorScheme: "dark" });
     // The themes differ in colour alone.
@@ -91,6 +95,7 @@ for (const path of ["/", "/country/grc/", "/data/"]) {
     const { count, bad } = await badStops(page);
     expect(bad).toEqual([]);
     expect(count).toBeGreaterThan(8);
+    expect(count, "the walk came to the page's end").toBeLessThan(150);
   });
 }
 

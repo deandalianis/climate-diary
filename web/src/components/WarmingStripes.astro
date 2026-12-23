@@ -94,8 +94,13 @@ const file = (format: "svg" | "png") =>
         )}
         <details>
           <summary>Embed on your site</summary>
-          <p>Copy this HTML (one click selects it). It links back to this page.</p>
-          <pre><code>{embedSnippet(stripes, Astro.site!)}</code></pre>
+          <p>Copy this HTML (a click or the Tab key selects it). It links back to this page.</p>
+          <pre
+            tabindex="0"
+            role="group"
+            aria-label="HTML to embed"
+            data-embed
+          ><code>{embedSnippet(stripes, Astro.site!)}</code></pre>
         </details>
         <p class="muted credit">
           Warming stripes are an idea of {CONCEPT_AUTHOR},{" "}
@@ -115,6 +120,12 @@ const file = (format: "svg" | "png") =>
     </div>
   )}
 </section>
+
+<script>
+  // Reached with the keyboard, the snippet is selected whole, ready to copy, as by a click.
+  for (const snippet of document.querySelectorAll<HTMLElement>("[data-embed]"))
+    snippet.addEventListener("focus", () => getSelection()?.selectAllChildren(snippet));
+</script>
 
 <style>
   figure {

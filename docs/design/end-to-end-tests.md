@@ -25,8 +25,8 @@ fails on any script or console error in the browser.
 
 `accessibility.spec.ts` checks every kind of page (CLIMATEDIARY-26): axe finds no serious or
 critical issue on the home, a country, the About and the Data page, in both themes; no page
-scrolls sideways at 320, 390, 768 or 1440 px; and every Tab stop shows its focus and is not
-covered. Axe cannot judge text over the map, stripes or gradients; that contrast was measured
+scrolls sideways at 320, 390, 768 or 1440 px; and every Tab stop of the home, a country
+and the Data page shows its focus and is not covered. Axe cannot judge text over the map, stripes or gradients; that contrast was measured
 from screenshots for the item and is not checked here.
 
 ## Writing them

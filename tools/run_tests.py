@@ -15,9 +15,14 @@ Suites are found on their own:
     with `npm run test:e2e`; it also needs Playwright's browser (run
     `npx playwright install --only-shell chromium` there once).
 
-Usage: python tools/run_tests.py [--list]
+Usage: python tools/run_tests.py [--list] [--no-e2e | --e2e-shard N/M]
+
+CI splits a run over runners (docs/design/end-to-end-tests.md, "Time limits"):
+`--no-e2e` leaves the end-to-end suites out, and `--e2e-shard 1/2` runs only those,
+and only that part of them.
 """
 
+import argparse
 import json
 import os
 import shutil
@@ -67,7 +72,7 @@ def run_python(folder):
     return {0: PASSED, 1: FAILED, 5: NONE_RAN}.get(code, BROKEN)
 
 
-def run_node(folder, script="test"):
+def run_node(folder, script="test", extra=()):
     npm = shutil.which("npm")
     if not npm:
         print(f"{folder.name}: npm not found")
@@ -77,7 +82,7 @@ def run_node(folder, script="test"):
         return BROKEN
     env = dict(os.environ, CI="1")
     try:
-        code = subprocess.call([npm, "run", script], cwd=folder, env=env)
+        code = subprocess.call([npm, "run", script, *extra], cwd=folder, env=env)
     except OSError as error:
         print(f"{folder.name}: {error}")
         return BROKEN
@@ -85,8 +90,19 @@ def run_node(folder, script="test"):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Run every test suite in the repository.")
+    parser.add_argument("--list", action="store_true", help="name the suites and stop")
+    part = parser.add_mutually_exclusive_group()
+    part.add_argument("--no-e2e", action="store_true", help="leave the end-to-end suites out")
+    part.add_argument("--e2e-shard", metavar="N/M", help="run only part N of M of the end-to-end")
+    args = parser.parse_args()
+
     suites = find_suites()
-    if "--list" in sys.argv:
+    if args.no_e2e:
+        suites = [(kind, folder) for kind, folder in suites if kind != "e2e"]
+    if args.e2e_shard:
+        suites = [(kind, folder) for kind, folder in suites if kind == "e2e"]
+    if args.list:
         for kind, folder in suites:
             print(f"{kind}: {folder.name}")
         return 0
@@ -102,7 +118,8 @@ def main():
         elif kind == "node":
             results.append((folder.name, run_node(folder)))
         else:
-            results.append((f"{folder.name} end-to-end", run_node(folder, "test:e2e")))
+            extra = ["--", f"--shard={args.e2e_shard}"] if args.e2e_shard else []
+            results.append((f"{folder.name} end-to-end", run_node(folder, "test:e2e", extra)))
 
     print("\n=== Summary")
     for name, result in results:

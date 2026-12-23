@@ -10,13 +10,16 @@ with CORS `*` and no security headers (review F14, F27).
 flowchart LR
   rel["GitHub release<br/>data-&lt;version&gt;"] --> ci
   push["Push to main,<br/>pull request or<br/>data refresh"] --> ci["CI job<br/>lint, tests,<br/>build, check"]
+  push --> e2e["Browser test jobs<br/>two parts"]
   ci -->|artifact web/dist| deploy["Deploy job<br/>wrangler pages deploy"]
+  e2e -->|both pass| deploy
   deploy -->|main| prod["climatediary.org"]
   deploy -->|pull request| preview["&lt;branch&gt;.climate-diary.pages.dev<br/>noindex"]
 ```
 
-- **One workflow.** The deploy is a second job of `.github/workflows/ci.yml` that needs
-  the CI job, so only a commit that passed lint, tests and the build is deployed. The CI
+- **One workflow.** The deploy is a job of `.github/workflows/ci.yml` that needs the CI
+  job and every part of the [browser tests](end-to-end-tests.md), so only a commit that
+  passed lint, tests and the build is deployed. The CI
   job uploads `web/dist/` as an artifact kept for a day; the deploy job downloads it and
   uploads it with `wrangler pages deploy` (Direct Upload project `climate-diary`). It
   checks out only `web/.nvmrc`, for the same Node as the build, and only its last step

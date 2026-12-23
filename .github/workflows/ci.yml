@@ -24,7 +24,6 @@ jobs:
   ci:
     name: Test, lint and build
     runs-on: ubuntu-latest
-    # The browser tests may take eight (docs/design/end-to-end-tests.md, "Time limits").
     timeout-minutes: 20
     env:
       ASTRO_TELEMETRY_DISABLED: "1"
@@ -76,22 +75,9 @@ jobs:
         run: npm run lint
         working-directory: web
 
-      # For the end-to-end tests (docs/design/end-to-end-tests.md).
-      - name: Install the browser
-        run: npx playwright install --with-deps --only-shell chromium
-        working-directory: web
-
+      # The browser tests run in the e2e job.
       - name: Run tests
-        run: python tools/run_tests.py
-
-      - name: Keep the traces of failed browser tests
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: e2e-traces
-          path: web/test-results/
-          retention-days: 7
-          if-no-files-found: ignore
+        run: python tools/run_tests.py --no-e2e
 
       # The site is built from the newest data release, never from the sample
       # (docs/design/deploy.md, "Data").
@@ -144,9 +130,54 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
 
+  # The end-to-end tests, split over runners of their own: each map is drawn in software on
+  # every processor, so one runner cannot run two at once (docs/design/end-to-end-tests.md).
+  e2e:
+    name: Browser tests (part ${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    # Above the run's own limit, with room for a slow installation of the browser.
+    timeout-minutes: 20
+    strategy:
+      # A failure in one part must not hide what the other finds.
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install web dependencies
+        run: npm ci
+        working-directory: web
+
+      - name: Install the browser
+        run: npx playwright install --with-deps --only-shell chromium
+        working-directory: web
+
+      - name: Run the browser tests
+        run: python tools/run_tests.py --e2e-shard ${{ matrix.shard }}/${{ strategy.job-total }}
+
+      - name: Keep the traces of failed browser tests
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-traces-${{ matrix.shard }}
+          path: web/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
+
   deploy:
     name: Deploy to Cloudflare Pages
-    needs: ci
+    needs: [ci, e2e]
     # docs/design/deploy.md. Pushes to main go to production; pull requests from branches
     # of this repository get a preview. Forks and Dependabot get no secrets, so no preview.
     # A branch named main or www would take the production or www address.

@@ -7,7 +7,8 @@ address and the country pages working together (CLIMATEDIARY-34).
 
 [Playwright](https://playwright.dev), in `web/tests/e2e/`, run by `npm run test:e2e` in
 `web/`. `tools/run_tests.py` lists it as a suite of its own for every folder whose
-`package.json` has a `test:e2e` script, so CI runs it with the other tests.
+`package.json` has a `test:e2e` script. CI runs these suites in a job of their own, `e2e` in
+`ci.yml`, split into two parts on two runners ("Time limits"); the deploy needs both.
 
 The configuration (`web/playwright.config.ts`) builds the site from the committed sample
 set (`web/sample-data/`) whatever the developer's `DATA_DIR` or `.data/` names, into
@@ -49,11 +50,11 @@ from screenshots for the item and is not checked here.
 
 ## Time limits
 
-| Limit            | Value      | Where                                 |
-| ---------------- | ---------- | ------------------------------------- |
-| One test         | 60 s       | `timeout` in `playwright.config.ts`   |
-| The whole run    | 12 minutes | `globalTimeout`, same file            |
-| The whole CI job | 20 minutes | `timeout-minutes` of `ci` in `ci.yml` |
+| Limit    | Value      | Where                                           |
+| -------- | ---------- | ----------------------------------------------- |
+| One test | 60 s       | `timeout` in `playwright.config.ts`             |
+| One run  | 12 minutes | `globalTimeout`, same file; in CI, one part     |
+| A CI job | 20 minutes | `timeout-minutes` of `ci` and `e2e` in `ci.yml` |
 
 The map is drawn in software, which takes every processor it is given, so the number of
 tests running at once follows the machine: one below eight logical processors, as on
@@ -71,9 +72,15 @@ Measured on a CI runner (28 tests, CLIMATEDIARY-99, 2026-12-04), two runs each:
 as one after the other and leave the longest test almost no room under its limit. With one,
 the longest uses under half of it. The 48 tests of December 2026
 took 4.0 to 6.8 minutes on CI; the accessibility tests (CLIMATEDIARY-26) add an estimated
-two (from their local times), so the limit went from 8 to 12 minutes. When the suite nears the limit, split it over two runners (Playwright's `--shard`)
-rather than add workers. The job's limit covers a full run, the other steps (about two
-minutes) and a slow installation of the browser, which once took seven.
+two (from their local times), so the limit went from 8 to 12 minutes.
+
+By 23 December the 99 tests took up to 10.8 minutes on one CI runner, so CI now splits them
+over two (CLIMATEDIARY-126): Playwright's `--shard`, which halves the tests by number, not by
+time (@MEASURED@). The run's limit applies to each part. A run on a developer's machine is
+whole, and `python tools/run_tests.py` still runs every suite; CI passes `--no-e2e` in the
+`ci` job and `--e2e-shard` in the `e2e` job. When a part nears the limit, add a number to the
+job's `matrix.shard` rather than add workers. The job's limit covers a full part, the few
+other steps and a slow installation of the browser, which once took seven minutes.
 
 ## Setup
 
@@ -84,4 +91,4 @@ npx playwright install --only-shell chromium
 ```
 
 CI installs it with `--with-deps`. A failed test leaves its trace in `web/test-results/`;
-CI keeps that folder for a week as the artifact `e2e-traces`.
+CI keeps that folder for a week as the artifact `e2e-traces-1` or `-2`, for its part.

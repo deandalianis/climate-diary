@@ -50,6 +50,13 @@ test("the layer is off until asked for, and loads countries one by one", async (
   await box.check();
   await expect(page).toHaveURL(/[?&]stations=1/);
   await expect(page.locator("[data-legend-stations]")).toBeVisible();
+  // The "i" stays above the legend with the key in it, also where that takes three lines.
+  const size = page.viewportSize()!;
+  if (isMobile) await page.setViewportSize({ width: 320, height: size.height });
+  const info = (await page.locator("[data-site-info] summary").boundingBox())!;
+  const legend = (await page.locator("[data-legend]").boundingBox())!;
+  expect(info.y + info.height).toBeLessThanOrEqual(legend.y);
+  await page.setViewportSize(size);
   await expect.poll(() => requested).toEqual(["/station-counts/temperature.mean.json"]);
 
   if (isMobile) return;

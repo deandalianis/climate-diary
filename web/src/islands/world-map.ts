@@ -828,9 +828,13 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   const followStation = (next: StationHit) => {
     if (card.box.hidden) return;
     const pinned = card.box.hasAttribute("data-pinned");
+    // A group across countries has no link: the focus on it goes back to the map.
+    if (card.box.contains(document.activeElement) && !(next.code && hasPage(next.code)))
+      canvas.focus({ preventScroll: true });
     setStation(next);
     showCard(next, cardPoint, pinned);
-    if (pinned) live.textContent = stationWordsOf(next);
+    const words = stationWordsOf(next);
+    if (pinned && live.textContent !== words) live.textContent = words;
   };
   const stationsSettled = () => {
     if (!stations) return;
@@ -856,9 +860,14 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     if (next) followStation(next);
     void map.once("idle", stationsSettled);
   };
+  // The points of a new zoom are on screen only after its move has ended.
+  map.on("moveend", () => {
+    if (stations && document.activeElement === canvas) void map.once("idle", stationsSettled);
+  });
   let stationsWanted = false;
   const showStations = async (next: MapState) => {
     stationsWanted = next.stations === true;
+    const ticket = request;
     if (!stationsWanted) {
       if (!stations) return;
       if (station) hideCard();
@@ -898,7 +907,8 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       if (state) await stations.show(state.measurement, state.year);
     } catch (error) {
       console.error(error);
-      if (stationsWanted) options.onStationsFailed?.();
+      // A later choice loads its own files and speaks for itself.
+      if (stationsWanted && ticket === request) options.onStationsFailed?.();
     }
   };
 

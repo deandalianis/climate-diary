@@ -8,6 +8,8 @@ bundled a 753 KB GeoJSON into its main script and loaded several Grafana apps pe
 
 `npm run budget` in `web/` judges the built site in `dist/`. CI runs it after the build of
 the data release, on pull requests and on `main`, so a site over budget is not deployed.
+Only builds of `main` carry the analytics settings, so only they are measured with the
+consent banner.
 
 - [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) (`web/lighthouserc.cjs`)
   serves `dist/` itself, compressed, and measures the home page, a country page (Germany)

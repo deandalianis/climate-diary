@@ -28,6 +28,9 @@ export const DATA_LIMITS = [
   [/^files\/[^/]+\/map\/[^/]+\.json$/, 300_000],
   [/^files\/[^/]+\/page\/[^/]+\.json$/, 60_000],
   [/^files\/[^/]+\/support\/[^/]+\.json$/, 60_000],
+  [/^files\/[^/]+\/station-counts\/[^/]+\.json$/, 30_000],
+  [/^files\/[^/]+\/stations\/[^/]+\.json$/, 1_200_000],
+  [/^files\/[^/]+\/stations\/[^/]+\/[^/]+\/[^/]+\.json$/, 300_000],
   [/^boundaries\/[^/]+\.geojson$/, 100_000],
   [/^data\/latest\/.+\.csv$/, 60_000],
 ];

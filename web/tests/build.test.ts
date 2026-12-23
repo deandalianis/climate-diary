@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { dataFiles, dataProblems } from "../scripts/check-budget.mjs";
 import { releaseBuildProblems } from "../scripts/check-release-build.mjs";
 import { mapCredits } from "../src/lib/credits";
 import { SAMPLE_DIR, sampleFiles, setBytes, writeSet } from "../scripts/sample-set.mjs";
@@ -114,6 +115,12 @@ afterAll(() => {
 });
 
 describe("the built site", () => {
+  it("has no data file without a size limit (docs/design/performance.md)", () => {
+    const files = dataFiles(out);
+    expect(files.map(({ path }) => path).join("\n")).toContain("/stations/KEN/");
+    expect(dataProblems(files)).toEqual([]);
+  });
+
   it("shows the station and ERA5 comparison only where the set holds one", () => {
     expect(html("methodology")).not.toContain('id="comparison"');
     const page = html("methodology", releasedOut);

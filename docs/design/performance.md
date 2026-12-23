@@ -36,16 +36,22 @@ HTML are not counted. A KB is 1000 bytes.
 
 Data files, gzipped, each one:
 
-| Files                              | Limit  |
-| ---------------------------------- | ------ |
-| `files/<version>/map/*.json`       | 300 KB |
-| `files/<version>/page/*.json`      | 60 KB  |
-| `files/<version>/support/*.json`   | 60 KB  |
-| `boundaries/*.geojson`             | 100 KB |
-| `data/latest/**/*.csv`             | 60 KB  |
+| Files                                                  | Limit   |
+| ------------------------------------------------------ | ------- |
+| `files/<version>/map/*.json`                           | 300 KB  |
+| `files/<version>/page/*.json`                          | 60 KB   |
+| `files/<version>/support/*.json`                       | 60 KB   |
+| `files/<version>/station-counts/*.json`                | 30 KB   |
+| `files/<version>/stations/<CODE>.json`                 | 1200 KB |
+| `files/<version>/stations/<CODE>/<measurement>/*.json` | 300 KB  |
+| `boundaries/*.geojson`                                 | 100 KB  |
+| `data/latest/**/*.csv`                                 | 60 KB   |
 
 The map's limit is the pipeline's own ([published outputs](published-outputs.md)); the
-others leave room above the sizes of December 2026. A JSON, CSV, map-tile,
+others leave room above the sizes of December 2026. The station files
+([stations](stations.md)) load only when a visitor asks for stations; the list of the United
+States, 37,000 stations and about 800 KB, is far above the next largest (Australia, about
+310 KB). A JSON, CSV, map-tile,
 Parquet or archive file that none of these lines covers fails the budget until it is
 given a limit here and in the script.
 

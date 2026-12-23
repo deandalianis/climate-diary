@@ -1089,12 +1089,18 @@ const credits = mapCredits(data.manifest.sources, sample);
         measurements: mapData.measurements,
         countryNames: mapData.countryNames,
         card,
-        // The card stays clear of the consent banner where that floats over the map.
-        cardFloor: () => {
+        // Where the consent banner floats over the map, the card stays clear of it and of
+        // the header.
+        cardRoom: () => {
           const banner = document.querySelector("[data-analytics-consent]:not([hidden])");
-          return banner && getComputedStyle(banner).position === "fixed"
-            ? banner.getBoundingClientRect().top - container.getBoundingClientRect().top
-            : container.clientHeight;
+          const header = document.querySelector(".site-header");
+          if (!banner || !header || getComputedStyle(banner).position !== "fixed")
+            return { top: 0, bottom: container.clientHeight };
+          const { top } = container.getBoundingClientRect();
+          return {
+            top: header.getBoundingClientRect().bottom - top,
+            bottom: banner.getBoundingClientRect().top - top,
+          };
         },
         live,
         projection: projectionOf(state),
@@ -1218,8 +1224,9 @@ const credits = mapCredits(data.manifest.sources, sample);
      "The banner on the home page"). */
   @media (max-width: 79.999rem), (max-height: 44.999rem) {
     /* main is that window, and what is fixed inside it is placed within it. Where the
-       banner leaves less than the controls need, the page scrolls. --consent-room, set by the banner, is its height and the margins around it, and
-       --window-floor the least the controls need. */
+       banner leaves less than the controls need, the page scrolls. --consent-room, set by
+       the banner, is its height and the margins around it, and --window-floor the least the
+       controls need. */
     :global(body.home:has([data-analytics-consent]:not([hidden]))) {
       --banner-room: max(0px, var(--consent-room, 0px) - 1rem);
       --window-floor: 20rem;

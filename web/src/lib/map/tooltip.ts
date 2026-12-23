@@ -25,20 +25,26 @@ export function tooltipSide(x: number, width: number, kept?: Side): Side {
 
 /**
  * The tooltip's top left corner in its frame: below the point and on the side of it that
- * faces the middle, moved as far as it must to stay in the frame, which clips it. A phone's
+ * faces the middle, moved as far as it must to stay in the frame, which clips it, and below
+ * the frame's `top`, where something lies over it. A phone's
  * frame is little wider than a long tooltip.
  */
 export function tooltipPosition(
   point: { x: number; y: number },
   tooltip: Size,
-  frame: Size,
+  frame: Size & { top?: number },
   side: Side = tooltipSide(point.x, frame.width),
 ): { x: number; y: number } {
   const beside = side === "left" ? point.x - GAP - tooltip.width : point.x + GAP;
   const below = point.y + GAP;
-  const y = below + tooltip.height > frame.height ? point.y - GAP - tooltip.height : below;
+  const above = point.y - GAP - tooltip.height;
+  const top = frame.top ?? 0;
+  // Below the point, else above it; where it fits neither way, on the frame's bottom edge,
+  // beside the point.
+  const bottom = frame.height - tooltip.height;
+  const y = below <= bottom ? below : above >= top ? above : bottom;
   return {
     x: Math.max(0, Math.min(beside, frame.width - tooltip.width)),
-    y: Math.max(0, Math.min(y, frame.height - tooltip.height)),
+    y: Math.max(top, Math.min(y, bottom)),
   };
 }

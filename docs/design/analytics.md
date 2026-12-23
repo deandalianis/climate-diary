@@ -70,7 +70,8 @@ nothing else.
   centred. It keeps 23rem and the page's edge from each side of the window, the room of the
   opened "i" (22rem, the widest thing on the right), so it lies over no control, with the
   "i" or the year menu open too. In the middle of the window it covers only the map.
-- The country card stays above it. A card left open while the banner is reopened can lie
+- The country card stays between the header and it, resting on it where it fits neither
+  below its country nor above. A card left open while the banner is reopened can lie
   under it, and comes on top while the keyboard is in it.
 - The map's messages and Retry button are in the middle of the window, above it.
 
@@ -181,7 +182,7 @@ tag. The sitemap is described in [page metadata](seo.md).
   and no tag; a build with them has the banner, the sources and no Google script in any page.
 - `web/tests/e2e/consent.spec.ts`: in a browser, on a build with a measurement ID, no control
   of the home page that Tab reaches is wholly covered (the country card, the year menu, the
-  "i" and the opened sheet included), at six window sizes from 320 to 1440 px, and the
+  "i" and the opened sheet included), at eight window sizes from 320 to 1440 px, and the
   map's Retry button stays clear. At 1280×720, 1440×900 and 1920×1080 the floating banner
   moves nothing and lies over no control, the country card stays above it, and one pixel
   short of 1280×720 it ends the window instead. The banner has its place before the

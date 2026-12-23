@@ -4,7 +4,7 @@
 import { test as anyError, type BrowserContext, type Page } from "@playwright/test";
 import { expect, mapReady, position, test } from "./site";
 
-/** Small phones, upright and sideways, a common one, and three desktops. */
+/** Small phones, upright and sideways, a common one, and four desktops. */
 const SIZES = [
   { width: 320, height: 480, phone: true },
   { width: 320, height: 568, phone: true },
@@ -12,6 +12,7 @@ const SIZES = [
   { width: 667, height: 375, phone: true },
   { width: 1024, height: 500, phone: false },
   { width: 1366, height: 650, phone: false },
+  { width: 1280, height: 720, phone: false },
   { width: 1440, height: 900, phone: false },
 ];
 
@@ -462,6 +463,26 @@ test("the floating banner and the country card keep clear of each other", async 
   const outside = await stayHome(context, baseURL!);
   await page.goto("/");
   await mapReady(page);
+  // A card left open comes over the banner while it has the keyboard.
+  await page.keyboard.press("/");
+  await page.keyboard.type("Greece");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  const link = page.locator("[data-card-open]");
+  await expect(link).toBeFocused();
+  await expect(page.locator("[data-map-tooltip]")).toHaveCSS("z-index", "21");
+  await page.reload();
+  await mapReady(page);
+  // A full card in the middle of the window fits neither below its country nor above it
+  // clear of the header.
+  const header = (await page.locator(".site-header").boundingBox())!;
+  const greece = await position(page, { lon: 22, lat: 39 });
+  await page.locator("[data-map-frame]").hover({ position: greece });
+  await expect(page.locator("[data-card-name]")).toHaveText("Greece");
+  const tall = (await page.locator("[data-map-tooltip]").boundingBox())!;
+  const floor = (await banner(page).boundingBox())!.y;
+  expect(tall.y).toBeGreaterThanOrEqual(header.y + header.height);
+  expect(tall.y + tall.height).toBeLessThanOrEqual(floor);
   // Mali lies just above the banner on the globe, where its card would reach down over it.
   const at = await position(page, { lon: -2, lat: 17 });
   const asked = (await banner(page).boundingBox())!;

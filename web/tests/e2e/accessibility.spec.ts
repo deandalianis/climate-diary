@@ -35,8 +35,10 @@ for (const path of SCANNED) {
     await page.emulateMedia({ colorScheme: "light" });
     await open(page, path);
     // What is folded away counts too: tables, terms, the embed snippet.
-    await page.evaluate(() => {
+    await page.evaluate(async () => {
       for (const details of document.querySelectorAll("details")) details.open = true;
+      // The page marks the tables that scroll once they have a size, two frames on.
+      for (let i = 0; i < 4; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
     });
     expect(await issues(page), "day theme").toEqual([]);
     await page.emulateMedia({ colorScheme: "dark" });

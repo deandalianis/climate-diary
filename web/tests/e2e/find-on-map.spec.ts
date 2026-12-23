@@ -176,8 +176,8 @@ test.describe("with motion", () => {
     // before the test has looked.
     await page.clock.install();
     await openMap(page);
-    const before = await offCentre(page);
     await page.clock.pauseAt(Date.now() + 60_000);
+    const before = await offCentre(page);
     await find(page, "icel", hasTouch);
     await expect(button(page)).toBeFocused();
     const waiting = await placed(page);

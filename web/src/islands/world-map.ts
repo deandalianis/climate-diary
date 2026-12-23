@@ -515,7 +515,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   };
   const fillStationCard = (hit: StationHit) => {
     card.name.textContent = hit.title;
-    card.caption.textContent = `${info()?.name ?? ""} · ${hit.year}`;
+    card.caption.textContent = `${hit.measurement} · ${hit.year}`;
     card.figure.textContent = hit.figure;
     card.figure.hidden = hit.figure === "";
     card.text.textContent = hit.text;
@@ -646,6 +646,10 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     if (!held()) return hideCard();
     map.getCanvas().style.cursor = "";
   });
+  // From a station the mouse may leave the map without crossing a country's edge.
+  map.on("mouseout", () => {
+    if (!touching && station && !card.box.hasAttribute("data-pinned")) hideCard();
+  });
   const sameStation = (a: StationHit | null, b: StationHit) =>
     a !== null && !b.group && a.code === b.code && a.index === b.index;
   // A station opens its country's list, on a touch screen at the second tap; a group zooms in.
@@ -720,7 +724,11 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   const labelCanvas = () =>
     canvas.setAttribute(
       "aria-label",
-      `World map. Arrow keys ${projection === "globe" ? "turn the globe" : "move the map"}, plus and minus zoom. The country at the centre is selected; Enter opens its page.`,
+      `World map. Arrow keys ${projection === "globe" ? "turn the globe" : "move the map"}, plus and minus zoom. ${
+        stations
+          ? "The station or group at the centre is selected, or else the country; Enter opens its page or zooms in on the group."
+          : "The country at the centre is selected; Enter opens its page."
+      }`,
     );
   labelCanvas();
   const centrePoint = () => map.project(map.getCenter());
@@ -816,22 +824,37 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   // The weather stations (docs/design/stations.md), whose code loads when they are first on.
   const stationWordsOf = (hit: StationHit) =>
     `${hit.title}, ${hit.year}: ${hit.figure ? `${hit.figure}. ` : ""}${hit.text}`;
-  // The keyboard's place is asked again once the points are on screen: a group has new sums
-  // then, and a map that got the focus before that has its first station.
-  const selectDrawn = () => {
-    const focused = document.activeElement === canvas && canvas.matches(":focus-visible");
-    if (stations && focused && !tapped && !(station && !station.group)) select();
+  /** The card goes on with what now stands where its station or group was. */
+  const followStation = (next: StationHit) => {
+    if (card.box.hidden) return;
+    const pinned = card.box.hasAttribute("data-pinned");
+    setStation(next);
+    showCard(next, cardPoint, pinned);
+    if (pinned) live.textContent = stationWordsOf(next);
+  };
+  const stationsSettled = () => {
+    if (!stations) return;
+    if (station && !stations.again(station)) {
+      // A group has new sums, or new parts, once the points are on screen.
+      const pinned = card.box.hasAttribute("data-pinned");
+      const next = pinned
+        ? stations.at(map.project([station.lng, station.lat]), KEYBOARD_REACH / 2)
+        : stations.at(cardPoint);
+      if (next) followStation(next);
+      else {
+        const focused = card.box.contains(document.activeElement);
+        hideCard();
+        if (focused) canvas.focus({ preventScroll: true });
+      }
+    }
+    // The keyboard's place too: a map that got the focus before the points has none yet.
+    const waiting = document.activeElement === canvas && canvas.matches(":focus-visible");
+    if (waiting && !tapped && (!station || station.group)) select();
   };
   const stationsDrawn = () => {
-    void map.once("idle", selectDrawn);
-    if (!station) return;
-    const pinned = card.box.hasAttribute("data-pinned");
-    const next = stations?.again(station) ?? null;
-    if (next && !card.box.hidden) {
-      setStation(next);
-      showCard(next, cardPoint, pinned);
-      if (pinned) live.textContent = stationWordsOf(next);
-    } else if (!held() && document.activeElement !== canvas) hideCard();
+    const next = station && stations?.again(station);
+    if (next) followStation(next);
+    void map.once("idle", stationsSettled);
   };
   let stationsWanted = false;
   const showStations = async (next: MapState) => {
@@ -841,6 +864,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       if (station) hideCard();
       stations.remove();
       stations = null;
+      labelCanvas();
       map.setMaxZoom(MAX_ZOOM);
       return;
     }
@@ -867,6 +891,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
           still: () => stillness.matches,
           onDraw: stationsDrawn,
         });
+        labelCanvas();
         map.setMaxZoom(STATIONS_MAX_ZOOM);
       }
       // The year may have moved on while the code was loading.

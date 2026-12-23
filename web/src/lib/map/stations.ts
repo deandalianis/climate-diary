@@ -14,6 +14,8 @@ export interface StationPoint {
   c: string;
   /** The station's index in its country's list; not there on a country's point. */
   i?: number;
+  /** 1 while the values of the year are still loading, so that `r` is of the year before. */
+  s?: 1;
 }
 
 /** A country whose stations are drawn one by one: its list, and the values of the year. */
@@ -40,12 +42,13 @@ export function stationPoints(
   for (const [code, country] of Object.entries(counts.countries)) {
     const detail = details.get(code);
     if (detail) {
+      const stale = detail.year === year ? {} : { s: 1 as const };
       const { latitude, longitude } = detail.stations.stations;
       for (const i of measuring(detail.stations, counts.measurement)) {
         const [lng, lat] = [longitude[i], latitude[i]];
         if (lng == null || lat == null) continue;
         const r = stationValue(detail.values, i, detail.year) === null ? 0 : 1;
-        features.push(point(lng, lat, { n: 1, r, c: code, i }));
+        features.push(point(lng, lat, { n: 1, r, c: code, i, ...stale }));
       }
       continue;
     }
@@ -59,6 +62,8 @@ export function stationPoints(
 
 const stationsOf = (n: number) => `${n.toLocaleString("en")} ${n === 1 ? "station" : "stations"}`;
 
-/** `214 stations, 130 with a value in 2025`. */
-export const groupWords = (n: number, r: number, year: number): string =>
-  `${stationsOf(n)}, ${r === 0 ? "none" : r.toLocaleString("en")} with a value in ${year}`;
+/** `214 stations, 130 with a value in 2025`; `r` is `null` while that year's values load. */
+export const groupWords = (n: number, r: number | null, year: number): string =>
+  r === null
+    ? `${stationsOf(n)}; the values of ${year} are loading`
+    : `${stationsOf(n)}, ${r === 0 ? "none" : r.toLocaleString("en")} with a value in ${year}`;

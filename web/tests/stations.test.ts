@@ -161,9 +161,16 @@ describe("the points of the map", () => {
     ]);
   });
 
+  it("marks the stations whose values are still those of the year before", () => {
+    const details = new Map([["GRC", { stations, values, year: 1995 }]]);
+    const { features } = stationPoints(counts, 1996, details, middle);
+    expect(features.map((f) => f.properties)).toMatchObject([{ s: 1 }, { s: 1 }]);
+  });
+
   it("counts a group in words", () => {
     expect(groupWords(1234, 0, 1995)).toBe("1,234 stations, none with a value in 1995");
     expect(groupWords(1, 1, 1995)).toBe("1 station, 1 with a value in 1995");
+    expect(groupWords(5, null, 1995)).toBe("5 stations; the values of 1995 are loading");
   });
 });
 

@@ -46,6 +46,8 @@ export interface StationHit {
   cluster: number | null;
   lng: number;
   lat: number;
+  /** The name of the measurement its words are of. */
+  measurement: string;
   /** The year its words are of: the one before while a new year's values load. */
   year: number;
   title: string;
@@ -89,7 +91,11 @@ export function addStationLayer(map: MapLibreMap, options: StationLayerOptions):
     clusterRadius: GROUP_PIXELS,
     // At the map's last zoom every station is a point of its own.
     clusterMaxZoom: 8,
-    clusterProperties: { n: ["+", ["get", "n"]], r: ["+", ["get", "r"]] },
+    clusterProperties: {
+      n: ["+", ["get", "n"]],
+      r: ["+", ["get", "r"]],
+      s: ["max", ["coalesce", ["get", "s"], 0]],
+    },
   });
   map.addSource(FOCUS, { type: "geojson", data: empty });
   const share = ["/", ["get", "r"], ["max", 1, ["get", "n"]]] as const;
@@ -215,15 +221,22 @@ export function addStationLayer(map: MapLibreMap, options: StationLayerOptions):
     refresh();
   };
 
-  const refresh = () => {
-    if (!shown || removed) return;
-    const view = new Set(
+  /** The countries in view that have stations, once the map is near enough to split them. */
+  const toSplit = (): Set<string> => {
+    const countries = shown?.counts.countries ?? {};
+    return new Set(
       map.getZoom() >= DETAIL_ZOOM
-        ? options.inView().filter((code) => Object.hasOwn(shown!.counts.countries, code))
+        ? options.inView().filter((code) => Object.hasOwn(countries, code))
         : [],
     );
+  };
+  const refresh = () => {
+    if (!shown || removed) return;
+    const view = toSplit();
+    // Those split before stay so while the map is near; from afar each is one point again.
+    const split = map.getZoom() >= DETAIL_ZOOM ? details.keys() : [];
     const next = new Map<string, CountryDetail>();
-    for (const code of new Set([...details.keys(), ...view])) {
+    for (const code of new Set([...split, ...view])) {
       const detail = detailOf(code);
       if (detail) next.set(code, detail);
       else if (view.has(code)) {
@@ -237,9 +250,12 @@ export function addStationLayer(map: MapLibreMap, options: StationLayerOptions):
     draw();
   };
   const moved = () => {
-    // Only a view with a country not yet split needs anything new.
-    if (map.getZoom() >= DETAIL_ZOOM && options.inView().some((code) => !details.has(code)))
-      refresh();
+    // Only a country in view not yet split, or split ones seen from afar, need new points.
+    const outdated =
+      map.getZoom() >= DETAIL_ZOOM
+        ? [...toSplit()].some((code) => !details.has(code))
+        : details.size > 0;
+    if (outdated) refresh();
   };
   map.on("moveend", moved);
 
@@ -257,6 +273,7 @@ export function addStationLayer(map: MapLibreMap, options: StationLayerOptions):
       cluster: null,
       lng,
       lat,
+      measurement: m.name,
       year: detail.year,
       title: words.name,
       figure: valueWords(value, m),
@@ -267,15 +284,25 @@ export function addStationLayer(map: MapLibreMap, options: StationLayerOptions):
   return {
     async show(measurement, year) {
       const ticket = ++request;
-      const counts = await loadStationCounts(options.dataVersion, measurement);
-      if (ticket !== request || removed) return;
       if (shown?.measurement !== measurement) {
+        // The points of another measurement never stand under this one's name.
+        shown = null;
+        source.setData(empty);
         details = new Map();
         lists = new Map();
         runs = new Map();
         loading = new Set();
         failed.clear();
       }
+      let counts: StationCounts;
+      try {
+        counts = await loadStationCounts(options.dataVersion, measurement);
+      } catch (error) {
+        // A choice the visitor has left may fail unnoticed.
+        if (ticket !== request || removed) return;
+        throw error;
+      }
+      if (ticket !== request || removed) return;
       shown = { measurement, year, counts };
       refresh();
     },
@@ -299,19 +326,20 @@ export function addStationLayer(map: MapLibreMap, options: StationLayerOptions):
           r,
           c,
           i,
+          s: stale,
           cluster_id: cluster,
         } = feature.properties as Partial<StationPoint> & {
           n: number;
           r: number;
           cluster_id?: number;
         };
-        const { year } = shown;
+        const { year, measurement } = shown;
         best = {
           distance,
           hit: () => {
             if (c !== undefined && i !== undefined) return stationHit(c, i, lng, lat);
             const code = c ?? null;
-            const words = `${groupWords(n, r, year)}.`;
+            const words = `${groupWords(n, stale ? null : r, year)}.`;
             const missing = code !== null && failed.has(code);
             return {
               code,
@@ -320,6 +348,7 @@ export function addStationLayer(map: MapLibreMap, options: StationLayerOptions):
               cluster: cluster ?? null,
               lng,
               lat,
+              measurement: options.measurements[measurement]?.name ?? "",
               year,
               title: code ? options.nameOf(code) : "Weather stations",
               figure: "",
@@ -348,10 +377,13 @@ export function addStationLayer(map: MapLibreMap, options: StationLayerOptions):
       );
     },
     async open(hit) {
+      const nearer = Math.max(DETAIL_ZOOM + 0.5, map.getZoom() + 1);
       const zoom =
-        hit.cluster !== null
-          ? await source.getClusterExpansionZoom(hit.cluster)
-          : Math.max(DETAIL_ZOOM + 0.5, map.getZoom() + 1);
+        hit.cluster === null
+          ? nearer
+          : // The group may have gone with a redraw just before the click.
+            await source.getClusterExpansionZoom(hit.cluster).catch(() => nearer);
+      if (removed) return;
       const camera = { center: { lng: hit.lng, lat: hit.lat }, zoom };
       if (options.still()) map.jumpTo(camera);
       else map.easeTo(camera);

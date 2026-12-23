@@ -66,7 +66,8 @@ when the switch is first turned on.
 - **Groups.** Points near each other are drawn as one circle with their number, darker the
   fewer of them have a value that year. Below zoom 4 each country is one point that already
   stands for all its stations, from the counts file. From zoom 4 the countries in view are
-  loaded and split into their stations; until a country's files are there it stays one point.
+  loaded and split into their stations; until a country's files are there it stays one point,
+  and back below zoom 4 it is one again.
   MapLibre does the grouping, on the sums of both kinds.
 - **Zoom.** With the layer on the map zooms two steps further (to 9), to part near stations.
 - **Mouse.** Hovering a station shows the card: its name, the measurement and year, the
@@ -78,7 +79,11 @@ when the switch is first turned on.
   country. The card and the live region say the same words; Enter zooms in on a group and
   opens the page for a station. The list on the country page is the full keyboard way in.
 - **Playing.** The next year is drawn from the loaded files. When a new run of years is
-  needed, the points keep the year before until it arrives.
+  needed, the points keep the year before until it arrives, and a card says so: a station's
+  names the year its value is of, a group's that the values are loading.
+- **Another measurement.** The points go until its counts are there, so no value stands under
+  another measurement's name. The country page's list likewise keeps the heading of the
+  values it shows until the new ones arrive.
 - **Failure.** A country whose files do not load stays one point, whose card says so; the
   next move of the map tries again. If the layer itself does not load the switch goes back
   to off and the panel says so.

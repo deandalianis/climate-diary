@@ -63,6 +63,9 @@ const JSON_FILES = [
   ["countries.json", "countries.schema.json", "every country and region with its series"],
   ["series/<CODE>.json", "series.schema.json", "the series a country page shows"],
   ["map/<measurement>.json", "map.schema.json", "every country's anomalies of a measurement"],
+] as const;
+/** Sets from before CLIMATEDIARY-35 have none (docs/design/stations.md). */
+const STATION_FILES = [
   ["stations/<CODE>.json", "stations.schema.json", "a country's weather stations"],
   [
     "stations/<CODE>/<measurement>/<first year>.json",
@@ -409,11 +412,13 @@ const citation = `Climate Diary (${year}). Climate Diary data, version ${version
     explains every field.
   </p>
   <ul class="json">
-    {JSON_FILES.map(([file, schema, holds]) => (
-      <li>
-        <code>{file}</code>: {holds}. Schema: <a href={schemaUrl(schema)}>{schema}</a>
-      </li>
-    ))}
+    {[...JSON_FILES, ...(data.stationFiles().length > 0 ? STATION_FILES : [])].map(
+      ([file, schema, holds]) => (
+        <li>
+          <code>{file}</code>: {holds}. Schema: <a href={schemaUrl(schema)}>{schema}</a>
+        </li>
+      ),
+    )}
   </ul>
 
   <h2 id="sources">Sources</h2>

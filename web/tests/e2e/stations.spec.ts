@@ -30,7 +30,7 @@ async function toKenya(page: Page): Promise<void> {
     const at = await position(page, KENYA);
     // The mouse is on the place each time, so the wheel keeps it there.
     await page.mouse.move(at.x, at.y);
-    await page.mouse.wheel(0, -400);
+    await page.mouse.wheel(0, -1000);
     await expect(cardName(page)).toHaveText("KENYA SAMPLE 1", { timeout: 1000 });
   }).toPass({ timeout: 40_000 });
 }
@@ -69,6 +69,10 @@ test("the layer is off until asked for, and loads countries one by one", async (
   expect(requested).toContain("/stations/KEN.json");
   expect(requested).toContain("/stations/KEN/temperature.mean/1950.json");
   expect(requested.filter((path) => path.includes("ISL"))).toEqual([]);
+
+  // Leaving the map for a panel over it takes the card along.
+  await box.hover();
+  await expect(tooltip(page)).toBeHidden();
 
   // Off again: the country under the mouse is named as before.
   await box.uncheck();
@@ -179,4 +183,58 @@ test("a list that fails to load can be tried again", async ({ page, context }) =
   broken = false;
   await section.getByRole("button", { name: "Try again" }).click();
   await expect(section.locator("tbody tr").first()).toBeVisible();
+});
+
+test("a list still loading keeps the values under their own measurement", async ({
+  page,
+  context,
+}) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await context.route("**/stations/GRC/precipitation.total/*.json", async (route) => {
+    await held;
+    const response = await route.fetch();
+    // One value whose supplier forbids commercial use; the sample set has none.
+    const values = (await response.json()) as { stations: number[]; restricted: number[] };
+    values.restricted = values.stations.slice(0, 1);
+    await route.fulfill({ response, json: values });
+  });
+  await page.goto("/country/grc/#stations");
+  const section = page.locator("#stations");
+  const column = section.locator("[data-stations-column]");
+  await expect(column).toHaveText("Mean temperature, 2025");
+
+  await section.getByLabel("Measurement").selectOption("precipitation.total");
+  await section.getByLabel("Station name").fill("sample 1");
+  await expect(column).toHaveText("Mean temperature, 2025");
+  await expect(section.locator("tbody tr").first()).toContainText("°C");
+  await expect(section.getByRole("status")).toHaveText("Loading the stations…");
+
+  release();
+  await expect(column).toHaveText("Total precipitation, 2025");
+  await expect(section.locator("tbody tr").first()).toContainText("mm †");
+  await expect(section.locator("[data-stations-terms]")).toBeVisible();
+});
+
+test("the layer follows the choice, whatever becomes of the one before", async ({
+  page,
+  context,
+}) => {
+  let fail = () => {};
+  const held = new Promise<void>((resolve) => (fail = resolve));
+  await context.route("**/station-counts/precipitation.total.json", async (route) => {
+    await held;
+    await route.fulfill({ status: 200, body: "" });
+  });
+  await openMap(page, "/?stations=1");
+  await openControls(page);
+  const measurement = page.getByLabel("Measurement").first();
+  const waiting = page.waitForRequest("**/station-counts/precipitation.total.json");
+  await measurement.selectOption("precipitation.total");
+  await waiting;
+  await measurement.selectOption("temperature.mean");
+  await expect(page).not.toHaveURL(/precipitation/);
+  fail();
+  await page.waitForTimeout(500);
+  await expect(page.getByLabel("Weather stations")).toBeChecked();
 });

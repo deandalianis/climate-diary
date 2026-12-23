@@ -42,7 +42,14 @@ export function initStationList(): void {
   const terms = part("terms");
   const more = part<HTMLButtonElement>("more");
 
-  let shown: { stations: Stations; values: StationValues | null } | null = null;
+  // With the choice the values are of: the controls are ahead of it while a file loads.
+  let shown: {
+    stations: Stations;
+    values: StationValues | null;
+    measurement: Choice;
+    year: number;
+  } | null = null;
+  let loading = false;
   let limit = PAGE;
 
   const measurement = (): Choice => choices.find((m) => m.id === select.value) ?? choices[0]!;
@@ -68,9 +75,9 @@ export function initStationList(): void {
 
   const draw = () => {
     if (!shown) return;
-    const m = measurement();
-    const list = listStations(shown.stations, shown.values, m, Number(year.value), filter.value);
-    column.textContent = `${m.name}, ${year.value}`;
+    const { stations, values, measurement: m, year: of } = shown;
+    const list = listStations(stations, values, m, of, filter.value);
+    column.textContent = `${m.name}, ${of}`;
     tableRows.replaceChildren(
       ...list.rows.slice(0, limit).map((row) => {
         const line = document.createElement("tr");
@@ -95,12 +102,13 @@ export function initStationList(): void {
     );
     terms.hidden = !list.rows.slice(0, limit).some((row) => row.restricted);
     more.hidden = list.rows.length <= limit;
-    status.textContent = list.summary;
+    if (!loading) status.textContent = list.summary;
   };
 
   let retry: (() => void) | null = null;
   const view: LoadingView = {
     loading() {
+      loading = true;
       status.textContent = "Loading the stations…";
       retry = null;
     },
@@ -116,25 +124,31 @@ export function initStationList(): void {
       open.textContent = "Try again";
       open.hidden = false;
       retry = again;
-      // The list no longer fits what is chosen above it.
-      body.hidden = true;
+      // The rows no longer fit what is chosen above them; the choices stay, to pick another.
+      loading = false;
+      shown = null;
+      tableRows.replaceChildren();
+      more.hidden = terms.hidden = true;
     },
   };
   const run = attempts(view);
-  const load = () =>
-    run(
+  const load = () => {
+    const m = measurement();
+    const of = Number(year.value);
+    return run(
       async () => {
         const stations = await loadStations(version, code);
-        const { id } = measurement();
-        const first = runOf(stations, id, Number(year.value));
-        const values = first === null ? null : await loadStationValues(version, code, id, first);
-        return { stations, values };
+        const first = runOf(stations, m.id, of);
+        const values = first === null ? null : await loadStationValues(version, code, m.id, first);
+        return { stations, values, measurement: m, year: of };
       },
       (loaded) => {
+        loading = false;
         shown = loaded;
         draw();
       },
     );
+  };
 
   offerYears();
   open.addEventListener("click", () => {

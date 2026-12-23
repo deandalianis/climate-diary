@@ -1,0 +1,22 @@
+---
+// Where the form service returns after a message (docs/design/contact.md).
+import "../../styles/content.css";
+import PageBand from "../../components/PageBand.astro";
+import Base from "../../layouts/Base.astro";
+import { WEB3FORMS_ACCESS_KEY } from "../../lib/settings";
+
+export function getStaticPaths() {
+  return WEB3FORMS_ACCESS_KEY ? [{ params: { contact: "contact" } }] : [];
+}
+---
+
+<Base title="Message sent" description="Your message to Climate Diary has been sent.">
+  <PageBand slot="top" title="Message sent">
+    <p class="lead">Thank you. The answer will come to the address you gave.</p>
+  </PageBand>
+  <div class="prose">
+    <p>
+      <a href="/">Back to the map</a>
+    </p>
+  </div>
+</Base>

@@ -1,6 +1,8 @@
 // The build settings of analytics and search-console verification
-// (docs/design/analytics.md, "Build settings"). Read from the environment by
-// astro.config.mjs only; none has a default, so a build without them measures nothing.
+// (docs/design/analytics.md, "Build settings") and of the contact form
+// (docs/design/contact.md). Read from the environment by
+// astro.config.mjs only; none has a default, so a build without them measures nothing and
+// has no contact form.
 
 /**
  * @param {Record<string, string | undefined>} env
@@ -26,5 +28,6 @@ export function siteSettings(env) {
   return {
     gaMeasurementId: read(env, "PUBLIC_GA_MEASUREMENT_ID", /^G-[A-Z0-9]+$/),
     verification,
+    web3formsKey: read(env, "PUBLIC_WEB3FORMS_ACCESS_KEY", /^[A-Za-z0-9-]{16,64}$/),
   };
 }

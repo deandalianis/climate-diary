@@ -3,8 +3,9 @@ import { defineConfig } from "astro/config";
 import securityHeaders from "./scripts/security-headers.mjs";
 import { siteSettings } from "./scripts/site-settings.mjs";
 
-// Analytics and verification tags, off unless the build sets them (docs/design/analytics.md).
-const { gaMeasurementId, verification } = siteSettings(process.env);
+// Analytics, verification tags and the contact form, off unless the build sets them
+// (docs/design/analytics.md, docs/design/contact.md).
+const { gaMeasurementId, verification, web3formsKey } = siteSettings(process.env);
 
 export default defineConfig({
   // The address canonical URLs and the sitemap use (docs/design/seo.md, "Site address").
@@ -15,7 +16,9 @@ export default defineConfig({
   // Every stylesheet and script in a file of its own, so the CSP needs no 'unsafe-inline';
   // dist/_headers is written after the build (docs/design/deploy.md).
   build: { format: "directory", inlineStylesheets: "never" },
-  integrations: [securityHeaders({ analytics: gaMeasurementId !== "" })],
+  integrations: [
+    securityHeaders({ analytics: gaMeasurementId !== "", contactForm: web3formsKey !== "" }),
+  ],
   vite: {
     // The data loader finds .data/ and sample-data/ from here, whatever the working
     // folder of the command that runs Astro.
@@ -23,6 +26,7 @@ export default defineConfig({
       __WEB_ROOT__: JSON.stringify(fileURLToPath(new URL(".", import.meta.url))),
       __GA_MEASUREMENT_ID__: JSON.stringify(gaMeasurementId),
       __SITE_VERIFICATION__: JSON.stringify(verification),
+      __WEB3FORMS_ACCESS_KEY__: JSON.stringify(web3formsKey),
     },
     build: {
       assetsInlineLimit: 0,

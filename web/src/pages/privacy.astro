@@ -3,15 +3,15 @@
 // about analytics appears only in builds that have it.
 import "../styles/content.css";
 import Base from "../layouts/Base.astro";
-import { REPOSITORY } from "../lib/paths";
+import { CONTACT_PATH, REPOSITORY } from "../lib/paths";
 import { CONSENT_KEY } from "../lib/consent";
-import { GA_MEASUREMENT_ID } from "../lib/settings";
+import { GA_MEASUREMENT_ID, WEB3FORMS_ACCESS_KEY } from "../lib/settings";
 import { THEME_KEY } from "../lib/theme";
 import PageBand from "../components/PageBand.astro";
 
 const measurementId = GA_MEASUREMENT_ID;
 const streamCookie = `_ga_${measurementId.replace(/^G-/, "")}`;
-const CONTACT = `${REPOSITORY}/issues`;
+const contactForm = WEB3FORMS_ACCESS_KEY !== "";
 ---
 
 <Base
@@ -21,15 +21,26 @@ const CONTACT = `${REPOSITORY}/issues`;
   <PageBand slot="top" title="Privacy and cookies">
     <p class="lead">
       {measurementId
-        ? "Visits are counted only if you allow it. There are no accounts, contact forms or advertising."
-        : "This site does not measure visits. It has no accounts, forms or advertising."}
+        ? "Visits are counted only if you allow it."
+        : "This site does not measure visits."}{" "}
+      {contactForm
+        ? "It has no accounts or advertising."
+        : "It has no accounts, contact forms or advertising."}
     </p>
   </PageBand>
   <div class="prose">
     <p>
-      Climate Diary is run by Dean Dalianis, who is responsible for the data described here. For
-      questions and requests, <a href={CONTACT}>open an issue on GitHub</a>. Issues are public, so
-      leave personal details out of the first message.
+      Climate Diary is run by Dean Dalianis, who is responsible for the data described here.{" "}
+      {contactForm ? (
+        <Fragment>
+          For questions and requests, use the <a href={CONTACT_PATH}>contact form</a>.
+        </Fragment>
+      ) : (
+        <Fragment>
+          For questions and requests, <a href={`${REPOSITORY}/issues`}>open an issue on GitHub</a>.
+          Issues are public, so leave personal details out of the first message.
+        </Fragment>
+      )}
     </p>
 
     <h2>Hosting</h2>
@@ -69,6 +80,31 @@ const CONTACT = `${REPOSITORY}/issues`;
       <p>Your browser may remove the cookies sooner.</p>
     ) : (
       <p>No cookies are set.</p>
+    )}
+
+    {contactForm && (
+      <section>
+        <h2 id="contact-form">Contact form</h2>
+        <p>
+          When you send the <a href={CONTACT_PATH}>contact form</a>, your browser sends your email
+          address and your message to Web3Forms, a form service of Web3Creative, a company in India,
+          which emails them to the project's mailbox at Gmail (Google). Web3Forms may also keep your
+          IP address, browser details, the time of sending and the site you sent from. It stores its
+          copy on servers in the United States. See the privacy policies of{" "}
+          <a href="https://web3forms.com/privacy">Web3Forms</a> and{" "}
+          <a href="https://policies.google.com/privacy">Google</a>.
+        </p>
+        <p>
+          They are used only to answer you and to keep spam out, which is the site owner's
+          legitimate interest. Web3Forms keeps a message for three years (1,095 days), or 30 days if
+          it marks it as spam. In the mailbox it is deleted within 12 months of the last reply.
+        </p>
+        <p>
+          Under European data protection law you may ask to see, correct or delete your message and
+          what came with it, at any time, to limit or object to its use, and to receive a copy, and
+          you may complain to your data protection authority.
+        </p>
+      </section>
     )}
 
     {measurementId && (

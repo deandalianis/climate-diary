@@ -218,7 +218,7 @@ describe("what Google may know of an address", () => {
 
 describe("the build settings", () => {
   it("are empty unless set", () => {
-    expect(siteSettings({})).toEqual({ gaMeasurementId: "", verification: [] });
+    expect(siteSettings({})).toEqual({ gaMeasurementId: "", verification: [], web3formsKey: "" });
     expect(siteSettings({ PUBLIC_GA_MEASUREMENT_ID: "  " }).gaMeasurementId).toBe("");
   });
 
@@ -228,6 +228,7 @@ describe("the build settings", () => {
         PUBLIC_GA_MEASUREMENT_ID: ` ${ID}\n`,
         PUBLIC_GOOGLE_SITE_VERIFICATION: "ab_C-1",
         PUBLIC_BING_SITE_VERIFICATION: "0F1E",
+        PUBLIC_WEB3FORMS_ACCESS_KEY: " 00000000-0000-4000-8000-000000000000\n",
       }),
     ).toEqual({
       gaMeasurementId: ID,
@@ -235,6 +236,7 @@ describe("the build settings", () => {
         { name: "google-site-verification", content: "ab_C-1" },
         { name: "msvalidate.01", content: "0F1E" },
       ],
+      web3formsKey: "00000000-0000-4000-8000-000000000000",
     });
   });
 
@@ -247,5 +249,8 @@ describe("the build settings", () => {
     expect(() =>
       siteSettings({ PUBLIC_GOOGLE_SITE_VERIFICATION: '<meta name="x" content="y">' }),
     ).toThrow(/PUBLIC_GOOGLE_SITE_VERIFICATION/);
+    expect(() => siteSettings({ PUBLIC_WEB3FORMS_ACCESS_KEY: "me@example.org" })).toThrow(
+      /PUBLIC_WEB3FORMS_ACCESS_KEY/,
+    );
   });
 });

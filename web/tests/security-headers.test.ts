@@ -107,6 +107,16 @@ describe("the headers file", () => {
     expect(renderHeaders(template, [])).not.toContain("google");
   });
 
+  it("lets forms go to the contact form's service only with the form on", () => {
+    const off = contentSecurityPolicy();
+    const on = contentSecurityPolicy({ contactForm: true });
+    expect(off).not.toContain("web3forms");
+    expect(on).toBe(
+      off.replace("form-action 'self'", "form-action 'self' https://api.web3forms.com"),
+    );
+    expect(renderHeaders(template, [], { contactForm: true })).toContain("web3forms");
+  });
+
   it("leaves no space before the semicolon when there are no inline scripts", () => {
     expect(rule(renderHeaders(template, []), "/*").get("Content-Security-Policy")).toContain(
       "script-src 'self';",

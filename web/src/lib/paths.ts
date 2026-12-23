@@ -48,6 +48,10 @@ export const COUNTRIES_PATH = "/countries/";
 /** The privacy and cookies page, linked from the footer and the About page. */
 export const PRIVACY_PATH = "/privacy/";
 
+/** The contact form and the page it returns to, in builds that have it (contact.md). */
+export const CONTACT_PATH = "/contact/";
+export const CONTACT_SENT_PATH = `${CONTACT_PATH}sent/`;
+
 /** The map file of a measurement in a data version, as the map fetches it. */
 export function mapFilePath(dataVersion: string, measurement: string): string {
   return `/files/${dataVersion}/map/${measurement}.json`;

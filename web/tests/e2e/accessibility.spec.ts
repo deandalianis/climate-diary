@@ -4,7 +4,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 import { expect, mapReady, test } from "./site";
 
-const SCANNED = ["/", "/country/grc/", "/about/", "/data/"];
+const SCANNED = ["/", "/country/grc/", "/about/", "/data/", "/contact/"];
 const EVERY = [
   ...SCANNED,
   "/countries/",
@@ -12,6 +12,7 @@ const EVERY = [
   "/country/ata/",
   "/methodology/",
   "/privacy/",
+  "/contact/sent/",
   "/404.html",
 ];
 const WIDTHS = [320, 390, 768, 1440];
@@ -93,7 +94,7 @@ async function badStops(page: Page): Promise<{ count: number; last: string; bad:
   return { count, last, bad };
 }
 
-for (const path of ["/", "/country/grc/", "/data/"]) {
+for (const path of ["/", "/country/grc/", "/data/", "/contact/"]) {
   test(`every Tab stop on ${path} is in sight with a focus ring`, async ({ page }) => {
     await open(page, path);
     const { count, last, bad } = await badStops(page);

@@ -14,6 +14,7 @@ import type { JsonLd } from "../lib/jsonld";
 import { markSvg } from "../lib/logo";
 import { siteImage, type PreviewImage } from "../lib/og";
 import {
+  CONTACT_PATH,
   DATA_PATH,
   NAVIGATION,
   PRIVACY_PATH,
@@ -22,7 +23,7 @@ import {
   releaseUrl,
 } from "../lib/paths";
 import { SITE_NAME, type PageText } from "../lib/seo";
-import { GA_MEASUREMENT_ID, SITE_VERIFICATION } from "../lib/settings";
+import { GA_MEASUREMENT_ID, SITE_VERIFICATION, WEB3FORMS_ACCESS_KEY } from "../lib/settings";
 import { utcDay } from "../lib/years";
 
 type Props = PageText & {
@@ -191,6 +192,11 @@ const credits = mapCredits(manifest.sources, sample);
             <li>
               <a href={PRIVACY_PATH}>Privacy</a>
             </li>
+            {WEB3FORMS_ACCESS_KEY && (
+              <li>
+                <a href={CONTACT_PATH}>Contact</a>
+              </li>
+            )}
             {GA_MEASUREMENT_ID && (
               <li class="needs-js">
                 <button type="button" class="link-button" data-consent-settings>

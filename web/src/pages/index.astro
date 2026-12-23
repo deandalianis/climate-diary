@@ -15,8 +15,8 @@ import { legendFor } from "../lib/map/legend";
 import { pickerGroups } from "../lib/map/picker";
 import { yearCounts, yearSentence, type YearCounts } from "../lib/map/sentence";
 import type { TrackSeries } from "../lib/map/timeline";
-import { DATA_PATH, PRIVACY_PATH, releaseUrl } from "../lib/paths";
-import { GA_MEASUREMENT_ID } from "../lib/settings";
+import { CONTACT_PATH, DATA_PATH, PRIVACY_PATH, releaseUrl } from "../lib/paths";
+import { GA_MEASUREMENT_ID, WEB3FORMS_ACCESS_KEY } from "../lib/settings";
 import { latestYear, rangeChoices } from "../lib/map-state";
 import ReferencePeriod from "../components/ReferencePeriod.astro";
 import { homeMeta, siteUrl } from "../lib/seo";
@@ -215,6 +215,11 @@ const credits = mapCredits(data.manifest.sources, sample);
         <li>
           <a href={PRIVACY_PATH}>Privacy</a>
         </li>
+        {WEB3FORMS_ACCESS_KEY && (
+          <li>
+            <a href={CONTACT_PATH}>Contact</a>
+          </li>
+        )}
         {GA_MEASUREMENT_ID && (
           <li class="needs-js">
             <button type="button" class="link-button" data-consent-settings>

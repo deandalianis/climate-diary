@@ -3,7 +3,7 @@
 import type { CountryPage } from "./country";
 import type { DataSet } from "./data/load";
 import { mapStateOptions, sortedCountries } from "./data/site";
-import { NAVIGATION, PRIVACY_PATH, countryPath } from "./paths";
+import { CONTACT_PATH, NAVIGATION, PRIVACY_PATH, countryPath } from "./paths";
 
 export const SITE_NAME = "Climate Diary";
 
@@ -84,11 +84,15 @@ export function countryMeta(page: CountryPage): PageText {
   };
 }
 
-/** The address of every page of the site, as a path. */
-export function pagePaths(data: DataSet): string[] {
+/**
+ * The address of every page of the site, as a path. The contact page is there only with its
+ * form; the page that says a message was sent is no page to find.
+ */
+export function pagePaths(data: DataSet, { contactForm = false } = {}): string[] {
   return [
     ...NAVIGATION.map((n) => n.href),
     PRIVACY_PATH,
+    ...(contactForm ? [CONTACT_PATH] : []),
     ...Object.keys(data.countries()).map(countryPath),
   ];
 }

@@ -83,6 +83,7 @@ async function build(outDir: string, settings: Record<string, string>): Promise<
     PUBLIC_GA_MEASUREMENT_ID: "",
     PUBLIC_GOOGLE_SITE_VERIFICATION: "",
     PUBLIC_BING_SITE_VERIFICATION: "",
+    PUBLIC_WEB3FORMS_ACCESS_KEY: "",
     SITE_URL: "",
     ...settings,
   };
@@ -100,6 +101,7 @@ beforeAll(async () => {
   await build(measuredOut, {
     PUBLIC_GA_MEASUREMENT_ID: "G-TEST123",
     PUBLIC_GOOGLE_SITE_VERIFICATION: "test-token",
+    PUBLIC_WEB3FORMS_ACCESS_KEY: "test-access-key-0000",
   });
   await writeReleasedSet(releasedSet);
   await build(releasedOut, { DATA_DIR: releasedSet });
@@ -625,6 +627,55 @@ describe("a build with a measurement ID", () => {
     expect(page).toContain("_ga_TEST123");
     expect(page).toContain("climate-diary.analytics-consent");
     expect(page).toContain("14 months");
+  });
+});
+
+describe("a build without the contact form", () => {
+  it("has no contact page, no link to one and no other site to send forms to", () => {
+    expect(existsSync(join(out, "contact"))).toBe(false);
+    for (const page of pages(out)) expect(page).not.toMatch(/href="\/contact\/|web3forms/);
+    expect(readFileSync(join(out, "_headers"), "utf8")).toContain("form-action 'self';");
+    expect(text("privacy")).toContain("open an issue on GitHub");
+  });
+});
+
+describe("a build with the contact form", () => {
+  it("links the page from the footer, the map and the privacy page", () => {
+    for (const path of ["about", "", "privacy"]) {
+      expect(html(path, measuredOut), path).toContain('href="/contact/"');
+    }
+    const privacy = html("privacy", measuredOut);
+    expect(privacy).toContain("Web3Forms");
+    expect(privacy).toContain("1,095 days");
+    expect(privacy).not.toContain("open an issue on GitHub");
+  });
+
+  it("asks for an address and a message, with a hidden trap for spam", () => {
+    const page = html("contact", measuredOut);
+    const form = /<form[^>]*action="https:[^>]*>[\s\S]*?<\/form>/.exec(page)![0];
+    expect(form).toContain('action="https://api.web3forms.com/submit"');
+    expect(form).toContain('method="post"');
+    const names = [...form.matchAll(/<(?:input|textarea)[^>]*\sname="([^"]+)"/g)].map((m) => m[1]);
+    expect(names).toEqual([
+      "access_key",
+      "subject",
+      "from_name",
+      "redirect",
+      "botcheck",
+      "email",
+      "message",
+    ]);
+    expect(form).toContain('value="test-access-key-0000"');
+    expect(form).toContain('value="https://climate-diary.pages.dev/contact/sent/"');
+    expect(existsSync(join(measuredOut, "contact", "sent", "index.html"))).toBe(true);
+  });
+
+  it("allows the form service in the CSP and lists the page in the sitemap", () => {
+    const headers = readFileSync(join(measuredOut, "_headers"), "utf8");
+    expect(headers).toContain("form-action 'self' https://api.web3forms.com;");
+    const sitemap = readFileSync(join(measuredOut, "sitemap.xml"), "utf8");
+    expect(sitemap).toContain("/contact/</loc>");
+    expect(sitemap).not.toContain("/contact/sent/");
   });
 });
 

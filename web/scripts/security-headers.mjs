@@ -18,14 +18,22 @@ export const PLACEHOLDER = "{{content-security-policy}}";
 const GOOGLE_TAG = "https://*.googletagmanager.com";
 const GOOGLE_ANALYTICS = ["https://*.google-analytics.com", "https://*.analytics.google.com"];
 
+// Where the contact form is posted (docs/design/contact.md).
+export const FORM_SERVICE = "https://api.web3forms.com";
+
 /**
  * The site's Content-Security-Policy: its own origin only. There are no basemap tiles,
  * third-party fonts (Inter is bundled under /_astro/) or third-party scripts; MapLibre
  * loads its worker from its own file and its controls use data: icons (docs/design/deploy.md, "Headers"). With analytics on, and
- * only then, Google's GA4 sources are added (docs/design/analytics.md).
- * @param {{ scriptHashes?: string[], analytics?: boolean }} [options]
+ * only then, Google's GA4 sources are added (docs/design/analytics.md). With the contact
+ * form on, forms may also be sent to its service (docs/design/contact.md).
+ * @param {{ scriptHashes?: string[], analytics?: boolean, contactForm?: boolean }} [options]
  */
-export function contentSecurityPolicy({ scriptHashes = [], analytics = false } = {}) {
+export function contentSecurityPolicy({
+  scriptHashes = [],
+  analytics = false,
+  contactForm = false,
+} = {}) {
   const tag = analytics ? [GOOGLE_TAG] : [];
   const collect = analytics ? [GOOGLE_TAG, ...GOOGLE_ANALYTICS] : [];
   /** @type {Array<[string, string[]]>} */
@@ -39,7 +47,7 @@ export function contentSecurityPolicy({ scriptHashes = [], analytics = false } =
     ["worker-src", ["'self'"]],
     ["manifest-src", ["'self'"]],
     ["base-uri", ["'none'"]],
-    ["form-action", ["'self'"]],
+    ["form-action", ["'self'", ...(contactForm ? [FORM_SERVICE] : [])]],
     ["frame-ancestors", ["'none'"]],
     ["upgrade-insecure-requests", []],
   ];
@@ -87,10 +95,10 @@ export function cspProblems(html) {
 }
 
 /** The headers file with the CSP filled in; throws if a line gets too long. */
-export function renderHeaders(template, hashes, { analytics = false } = {}) {
+export function renderHeaders(template, hashes, { analytics = false, contactForm = false } = {}) {
   if (template.split(PLACEHOLDER).length !== 2)
     throw new Error(`deploy/_headers must hold "${PLACEHOLDER}" once`);
-  const policy = contentSecurityPolicy({ scriptHashes: hashes, analytics });
+  const policy = contentSecurityPolicy({ scriptHashes: hashes, analytics, contactForm });
   const text = template.replace(PLACEHOLDER, () => policy);
   for (const line of text.split("\n")) {
     if (line.length > MAX_LINE) {
@@ -144,7 +152,7 @@ export async function writeHeaders(dist, options = {}) {
 }
 
 /**
- * @param {{ analytics?: boolean }} [options]
+ * @param {{ analytics?: boolean, contactForm?: boolean }} [options]
  * @returns {import("astro").AstroIntegration}
  */
 export default function securityHeaders(options = {}) {

@@ -46,7 +46,8 @@ export default defineConfig({
     // A developer's own `npm run preview` holds Astro's preview lock; this one need not wait.
     reuseExistingServer: false,
     timeout: 90_000,
-    // The sample set whatever the developer's DATA_DIR or .data/ names, and no analytics.
+    // The sample set whatever the developer's DATA_DIR or .data/ names, no analytics, and
+    // the contact form with a made-up key, which nothing is sent with.
     env: {
       ASTRO_TELEMETRY_DISABLED: "1",
       DATA_DIR: "sample-data",
@@ -54,6 +55,7 @@ export default defineConfig({
       PUBLIC_GA_MEASUREMENT_ID: "",
       PUBLIC_GOOGLE_SITE_VERIFICATION: "",
       PUBLIC_BING_SITE_VERIFICATION: "",
+      PUBLIC_WEB3FORMS_ACCESS_KEY: "test-access-key-0000",
       SITE_URL: "",
     },
   },

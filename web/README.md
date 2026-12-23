@@ -109,6 +109,13 @@ before anything is loaded from Google. It and the search-console verification ta
 described in [../docs/design/analytics.md](../docs/design/analytics.md); in the deploy
 they are repository variables used for `main` only.
 
+## Contact form
+
+Off unless the build sets `PUBLIC_WEB3FORMS_ACCESS_KEY`; then `/contact/` posts to
+Web3Forms, which emails the message to the project's mailbox
+([../docs/design/contact.md](../docs/design/contact.md)); in the deploy it is a repository
+variable used for `main` only.
+
 ## Charts
 
 The country charts are drawn to SVG at build time with Observable Plot, so no chart

@@ -13,7 +13,7 @@ the build is given `SITE_URL`. The site is served from the root of that address.
 ## What each page says
 
 `src/components/PageMeta.astro`, in the shell's `<head>`: title (with " · Climate
-Diary"), description, canonical URL, Open Graph (`type`, `site_name`, `locale`, `title`,
+Diary" where both fit in 60 characters, about what search results show), description, canonical URL, Open Graph (`type`, `site_name`, `locale`, `title`,
 `description`, `url`, `image`) and a `summary_large_image` Twitter card. Every page passes
 its own title and description; those that depend on the data are put together in
 `src/lib/seo.ts`.
@@ -21,15 +21,16 @@ its own title and description; those that depend on the data are put together in
 | Page | Title | Description |
 |---|---|---|
 | `/` | World climate map and the years of the default map | Those years and how many measurements the map has |
-| `/countries/` | Countries and regions | How many of each |
-| Country with mean temperature | "Greece: mean temperature 1959–2025, +0.35 °C per decade since 1971"; from the reanalysis "…: ERA5 reanalysis mean temperature …" | The page's trend sentence, with its interval and source; "ERA5 reanalysis" also before the sentence ([methodology](methodology.md): every number from it says so) |
+| `/countries/` | Climate records by country and region | How many of each |
+| Country with mean temperature | "Greece temperature by year, 1959–2025"; without the years where a long name would take it past 60 characters | The page's trend sentence, with its interval and source; "ERA5 reanalysis" also before the sentence ([methodology](methodology.md): every number from it says so) |
 | Country without it | "…: climate records 1959–2025" | The measurements it shows |
 | Country without any series | "…: no climate series yet" | The same in a sentence |
-| `/data/` | The data version | The version and the number of sources |
+| `/data/` | "Climate data by country: CSV downloads" | The version and the number of sources |
 | `/about/`, `/methodology/`, `/privacy/` | Fixed | Fixed |
 
-Numbers are the pipeline's. A title names a rate only when its 95 % interval leaves out
-zero, else "no clear trend"; the trend since 1971 comes first, else the whole record's.
+Numbers are the pipeline's. A country's title has the words people search for and no
+climate number, so the source and the trend are the description's to give
+(CLIMATEDIARY-129; before that, titles held both and were cut in search results).
 
 The 404 page is the answer to any unknown address, so it has no canonical URL or
 `og:url` and is always `noindex`.

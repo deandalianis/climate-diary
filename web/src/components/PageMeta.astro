@@ -3,7 +3,7 @@
 import icons from "../assets/logo/icon-addresses.json";
 import { jsonLdText, type JsonLd } from "../lib/jsonld";
 import { OG_HEIGHT, OG_WIDTH, type PreviewImage } from "../lib/og";
-import { SITE_NAME, siteUrl, type PageText } from "../lib/seo";
+import { SITE_NAME, documentTitle, siteUrl, type PageText } from "../lib/seo";
 
 interface Props extends PageText {
   /** The page of addresses that do not exist: no address of its own, never indexed. */
@@ -20,7 +20,7 @@ const url = notFound ? null : new URL(Astro.url.pathname, siteUrl(Astro.site)).h
 const imageUrl = new URL(image.path, siteUrl(Astro.site)).href;
 ---
 
-<title>{title} · {SITE_NAME}</title>
+<title>{documentTitle(title)}</title>
 <meta name="description" content={description} />
 {(sample || notFound) && <meta name="robots" content="noindex" />}
 {url && <link rel="canonical" href={url} />}

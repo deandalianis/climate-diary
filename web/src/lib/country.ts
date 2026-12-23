@@ -75,7 +75,7 @@ export function trendDigits(
 }
 
 /**
- * The headline trend in a few words, for a page title: the one since 1971, else the whole
+ * The headline trend in a few words, for a preview image: the one since 1971, else the whole
  * record's. A rate is named only when its 95 % interval leaves out zero. `null` when the
  * series has no trend.
  */

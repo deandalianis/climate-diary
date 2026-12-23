@@ -319,7 +319,7 @@ describe("countryPage", () => {
     expect(page.temperature?.source).toBe("ERA5 reanalysis (Copernicus, via the World Bank)");
     expect(page.temperature?.note).toMatch(/station records here do not make a country series/);
     expect(page.latest[0]).toMatchObject({ stations: null, anomaly: null });
-    expect(countryMeta(page).title).toContain("ERA5 reanalysis");
+    expect(countryMeta(page).description).toContain("ERA5 reanalysis");
   });
 
   it("says what the world's ERA5 series is, not why it stands in for stations", () => {

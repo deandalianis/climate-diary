@@ -30,7 +30,7 @@ const files = import.meta.glob<string>("../../public/boundaries/*.geojson", {
 let features: Country[] | null = null;
 
 /** The countries of the map's boundary file. */
-function boundaries(): Country[] {
+export function boundaries(): Country[] {
   if (features) return features;
   const name = BOUNDARIES_URL.split("/").at(-1)!;
   const raw = Object.entries(files).find(([path]) => path.endsWith(`/${name}`))?.[1];
@@ -64,6 +64,11 @@ function ringArea(ring: readonly Position[]): number {
   return Math.abs(sum / 2);
 }
 
+/** The outer ring of the largest of a country's polygons. */
+export function largestRing(polygons: readonly Position[][][]): Position[] {
+  return polygons.map((p) => p[0]!).reduce((a, b) => (ringArea(b) > ringArea(a) ? b : a));
+}
+
 /**
  * Where the globe looks: the middle of the country's largest polygon, as the mean of its
  * outline's points on the sphere, and how wide that polygon is in degrees.
@@ -73,7 +78,7 @@ export function locatorCentre(feature: Country): { lon: number; lat: number; spa
     feature.geometry.type === "Polygon"
       ? [feature.geometry.coordinates]
       : feature.geometry.coordinates;
-  const ring = polygons.map((p) => p[0]!).reduce((a, b) => (ringArea(b) > ringArea(a) ? b : a));
+  const ring = largestRing(polygons);
   let [x, y, z] = [0, 0, 0];
   for (const [lon, lat] of ring) {
     const l = (lon! * Math.PI) / 180;

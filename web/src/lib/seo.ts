@@ -8,9 +8,18 @@ import { CONTACT_PATH, NAVIGATION, PRIVACY_PATH, countryPath } from "./paths";
 export const SITE_NAME = "Climate Diary";
 
 export interface PageText {
-  /** The page's own title; the site name is added after it. */
+  /** The page's own title; `documentTitle` adds the site name where it fits. */
   title: string;
   description: string;
+}
+
+/** Search results cut a longer title. */
+export const TITLE_LENGTH = 60;
+
+/** A page's `<title>`: its own title, and the site name where both fit a search result. */
+export function documentTitle(title: string): string {
+  const full = `${title} · ${SITE_NAME}`;
+  return full.length <= TITLE_LENGTH ? full : title;
 }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -33,7 +42,7 @@ export function countriesMeta(data: DataSet): PageText {
   const all = sortedCountries(data.countries());
   const countries = all.filter((c) => c.kind === "country").length;
   return {
-    title: "Countries and regions",
+    title: "Climate records by country and region",
     description:
       `Pages for ${count(countries, "country", "countries")} and ` +
       `${count(all.length - countries, "region", "regions")}, with yearly climate records ` +
@@ -44,7 +53,7 @@ export function countriesMeta(data: DataSet): PageText {
 export function dataMeta(data: DataSet): PageText {
   const { data_version: version, sources } = data.manifest;
   return {
-    title: `Data version ${version}: sources and downloads`,
+    title: "Climate data by country: CSV downloads",
     description:
       `What Climate Diary is built from: data version ${version}, ` +
       `${count(sources.length, "source and its", "sources and their")} licences, ` +
@@ -58,12 +67,11 @@ export function countryMeta(page: CountryPage): PageText {
     const span = temperature.years ? `${temperature.years.first}–${temperature.years.last}` : null;
     // The methodology has every number from the reanalysis say so ("ERA5 reanalysis").
     const model = temperature.reanalysis ? "ERA5 reanalysis" : null;
-    const subject = [model, temperature.name.toLowerCase(), span].filter(Boolean).join(" ");
-    // A trend over the whole series would name the title's years a second time.
-    const { first, last } = temperature.years ?? {};
-    const summary = temperature.summary?.replace(` from ${first} to ${last}`, "");
+    // The words people search for; a very long name leaves no room for the years.
+    const subject = `${name} temperature by year`;
+    const full = span ? `${subject}, ${span}` : subject;
     return {
-      title: `${name}: ${[subject, summary].filter(Boolean).join(", ")}`,
+      title: full.length <= TITLE_LENGTH ? full : subject,
       description:
         `${[name, model, span].filter(Boolean).join(", ")}: ${temperature.sentence} ` +
         `Source: ${temperature.source}.`,

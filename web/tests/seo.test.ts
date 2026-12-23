@@ -8,6 +8,7 @@ import {
   countryMeta,
   dataChangedOn,
   dataMeta,
+  documentTitle,
   homeMeta,
   robotsTxt,
   sitemapXml,
@@ -66,9 +67,7 @@ describe("trendSummary", () => {
 describe("page metadata", () => {
   it("writes a country's title and description from its data", () => {
     const meta = countryMeta(countryPage(data, "GRC"));
-    expect(meta.title).toMatch(
-      /^Greece: mean temperature \d{4}–2025, \+\d\.\d\d °C per decade since 1971$/,
-    );
+    expect(meta.title).toMatch(/^Greece temperature by year, \d{4}–2025$/);
     expect(meta.description).toMatch(/^Greece, \d{4}–2025: Mean temperature warmed by about/);
   });
 
@@ -76,22 +75,29 @@ describe("page metadata", () => {
     const page = countryPage(data, "GRC");
     const temperature = { ...page.temperature!, reanalysis: true };
     const meta = countryMeta({ ...page, temperature });
-    expect(meta.title).toMatch(/^Greece: ERA5 reanalysis mean temperature \d{4}–2025, \+/);
     // Early enough that a cut-off snippet keeps it.
     expect(meta.description).toMatch(/^Greece, ERA5 reanalysis, \d{4}–2025: Mean temperature/);
-    expect(countryMeta(page).title).not.toContain("ERA5");
+    expect(countryMeta(page).description).not.toContain("ERA5");
   });
 
-  it("does not say the same years twice", () => {
+  it("leaves the years out of a title they would make too long", () => {
     const page = countryPage(data, "GRC");
-    const temperature = {
-      ...page.temperature!,
-      years: { first: 1945, last: 2011 },
-      summary: "no clear trend from 1945 to 2011",
-    };
-    expect(countryMeta({ ...page, temperature }).title).toBe(
-      "Greece: mean temperature 1945–2011, no clear trend",
+    const temperature = { ...page.temperature!, years: { first: 1950, last: 2025 } };
+    const title = (name: string) => countryMeta({ ...page, name, temperature }).title;
+    expect(title("Central African Republic")).toBe(
+      "Central African Republic temperature by year, 1950–2025",
     );
+    expect(title("Democratic Republic of the Congo")).toBe(
+      "Democratic Republic of the Congo temperature by year",
+    );
+  });
+
+  it("adds the site name where the title stays within 60 characters", () => {
+    expect(documentTitle("Greece temperature by year, 1951–2025")).toBe(
+      "Greece temperature by year, 1951–2025 · Climate Diary",
+    );
+    expect(documentTitle("x".repeat(44))).toHaveLength(60);
+    expect(documentTitle("x".repeat(45))).toBe("x".repeat(45));
   });
 
   it("says when a country has no series", () => {
@@ -104,7 +110,8 @@ describe("page metadata", () => {
     expect(homeMeta(data).title).toMatch(/^World climate map \d{4}–2025$/);
     expect(homeMeta(data).description).toContain("mean temperature and 1 more measurement");
     expect(countriesMeta(data).description).toContain("Pages for 5 countries and 1 region");
-    expect(dataMeta(data).title).toBe("Data version 2000.01.01: sources and downloads");
+    expect(dataMeta(data).title).toBe("Climate data by country: CSV downloads");
+    expect(dataMeta(data).description).toContain("data version 2000.01.01");
     expect(dataMeta(data).description).toContain("3 sources and their licences");
   });
 });

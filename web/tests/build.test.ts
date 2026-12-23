@@ -210,6 +210,15 @@ describe("the built site", () => {
       "projections",
       "stations",
       "sources",
+      "nearby",
+    ]);
+    const nearby = /<section id="nearby"[\s\S]*?<\/section>/.exec(markup)![0];
+    // Every other country of the sample, nearest first.
+    expect([...nearby.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1])).toEqual([
+      "/country/tcd/",
+      "/country/isl/",
+      "/country/ken/",
+      "/country/ata/",
     ]);
     for (const id of ["stripes", "latest", "charts-temperature", "projections", "sources"]) {
       expect(markup).toContain(`id="${id}"`);
@@ -219,6 +228,7 @@ describe("the built site", () => {
     const world = html("country/wld");
     expect(world).not.toContain("has-stripes");
     expect(world).not.toContain('class="locator"');
+    expect(world).not.toContain('id="nearby"');
     expect(readdirSync(join(out, "locator")).sort()).toEqual([
       "ata.svg",
       "grc.svg",

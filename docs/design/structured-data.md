@@ -66,7 +66,8 @@ shown. The line under the figures names the band's years, which can reach past t
 shown year. The band fades into the page colour, and the
 name sits on the part where that colour covers at least 85 % of the stripes, in the type of
 a country page's hero. Below come the years and the source ("ERA5 reanalysis" where it is
-that) and the headline trend as the page title words it, in the accent where it is a rise.
+that) and the headline trend in a few words ("+0.35 °C per decade since 1971", or "no clear
+trend" where its 95 % interval includes zero), in the accent where it is a rise.
 A series without anomalies (ERA5 in releases made before CLIMATEDIARY-61) is drawn as a
 line of its yearly values instead. Where the page names no rate, the image carries the
 page's sentence saying why. Without a mean temperature series the image holds the name,

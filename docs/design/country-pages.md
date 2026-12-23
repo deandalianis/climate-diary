@@ -40,7 +40,8 @@ flowchart TB
   Projections["Projections"]
   NotShown["Not shown"]
   Sources["Sources and the CSV"]
-  Hero --> Tiles --> Bar --> Stripes --> Latest --> Charts --> Projections --> NotShown --> Sources
+  Nearby["Nearby countries"]
+  Hero --> Tiles --> Bar --> Stripes --> Latest --> Charts --> Projections --> NotShown --> Sources --> Nearby
 ```
 
 ### The top
@@ -86,7 +87,7 @@ or ERA5 stands in, and the station years behind an ERA5 headline (below).
 ### Section bar
 
 A sticky glass bar under the header lists the page's sections in order (Warming stripes,
-Latest values, each chart group, Projections, Not shown, Weather stations, Sources), each only where the
+Latest values, each chart group, Projections, Not shown, Weather stations, Sources, Nearby countries), each only where the
 page has it. They are plain links; a small script marks the one in view with
 `aria-current="location"` and scrolls the bar sideways on a phone to keep it in sight.
 Sections land under the bar (`scroll-padding-top`).
@@ -130,6 +131,13 @@ In this order:
    ([stations](stations.md), "On the country page").
 8. **Sources:** the sources of the series shown, and the CSV of the page's series with its
    terms.
+9. **Nearby countries:** links to the pages of every country that touches this one, and of
+   the nearest others up to six in all, nearest first. Nearness is the shortest distance
+   between points of the two outlines in the map's boundary file, worked out at build time
+   (`src/lib/nearby.ts`), so the list is geography, not a statement about borders. Parts of
+   a country more than 5,000 km from its largest one do not count: the file draws French
+   Guiana as part of France too, which would put Brazil near France. Regions, which the
+   file does not draw, have none.
 
 ### Restricted values
 
@@ -217,3 +225,6 @@ files.
   fact tiles, section bar, two columns of charts with "How this is made"). The hero's
   heights and the four tiles are this item's own defaults. Greece on the live data went
   from 14,243 to about 6,550 px at 1440 px.
+- 2026-12-23, CLIMATEDIARY-129: nearby countries, so that readers and search engines get
+  from one country's page to the next. Six links at least and their order are this item's
+  own defaults.

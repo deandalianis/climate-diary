@@ -17,8 +17,9 @@ import { dataSet } from "../../lib/data/load";
 import { countryDownload } from "../../lib/downloads";
 import { STATUS_LABELS } from "../../lib/data/site";
 import { countryLd } from "../../lib/jsonld";
+import { nearbyCountries } from "../../lib/nearby";
 import { countryImage } from "../../lib/og";
-import { DATA_PATH, countrySlug } from "../../lib/paths";
+import { DATA_PATH, countryPath, countrySlug } from "../../lib/paths";
 import { projectionsModel } from "../../lib/projections";
 import { countryMeta, siteUrl } from "../../lib/seo";
 import { stripesPage } from "../../lib/stripes/model";
@@ -55,6 +56,12 @@ const referenceData = page.hasData ? pageData(dataSet(), code) : null;
 const trendInTiles = page.facts.some((f) => f.id === "trend");
 // Every source of the series shown, once.
 const sources = [...new Set(latest.map((row) => row.source))];
+// The pages of the countries around this one, for readers and search engines.
+const countries = dataSet().countries();
+const nearby = nearbyCountries(code, Object.keys(countries)).map((other) => ({
+  name: countries[other]!.name,
+  href: countryPath(other),
+}));
 // The bar lists the sections in page order.
 const sections = [
   stripes && { id: "stripes", label: "Warming stripes" },
@@ -64,6 +71,7 @@ const sections = [
   notShown.length > 0 && { id: "not-shown", label: "Not shown" },
   stationList && { id: "stations", label: "Weather stations" },
   (csv || sources.length > 0) && { id: "sources", label: "Sources" },
+  nearby.length > 0 && { id: "nearby", label: "Nearby countries" },
 ].filter((s): s is { id: string; label: string } => Boolean(s));
 ---
 
@@ -342,6 +350,19 @@ const sections = [
       )}
     </section>
   )}
+
+  {nearby.length > 0 && (
+    <section id="nearby" aria-labelledby="nearby-heading">
+      <h2 id="nearby-heading">Nearby countries</h2>
+      <ul class="nearby">
+        {nearby.map((country) => (
+          <li>
+            <a href={country.href}>{country.name}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
 </Base>
 
 <script>
@@ -500,6 +521,20 @@ const sections = [
     margin-left: 0.5rem;
     font-weight: 400;
     font-size: 0.9rem;
+  }
+
+  .nearby {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--step-5);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .nearby a {
+    display: inline-block;
+    padding: var(--step-2) 0;
   }
 
   .flag {

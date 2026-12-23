@@ -83,6 +83,19 @@ takes mostly from the European Climate Assessment & Dataset (ECA&D). It is not u
 MIT licence: it may be used for non-commercial research and education only, with the
 citations its [README](pipeline/tests/fixtures/reference/README.md) gives.
 
+CO2 emissions per country are the Global Carbon Project's national fossil CO2 emissions,
+under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Emissions per person are
+calculated by Climate Diary from the emissions and the population of the data set; the
+authors do not endorse Climate Diary. The data page names the edition in use. Cite:
+
+> Andrew, R. M. & Peters, G. P. (2026). The Global Carbon Project's fossil CO2 emissions
+> dataset [Data set]. Zenodo.
+> [doi:10.5281/zenodo.5569234](https://doi.org/10.5281/zenodo.5569234)
+
+The test files in `pipeline/tests/fixtures/gcb_fossil_co2/` are a few countries of its
+2026v11 edition, under the same licence; their
+[README](pipeline/tests/fixtures/gcb_fossil_co2/README.md) says what was changed.
+
 Atmospheric CO2 comes from the NOAA Global Monitoring Laboratory, Boulder, Colorado,
 USA; the Mauna Loa record is shared with the Scripps Institution of Oceanography. The
 data are in the [public domain](https://gml.noaa.gov/about/disclaimer.html), with

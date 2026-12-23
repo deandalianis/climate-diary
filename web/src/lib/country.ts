@@ -7,6 +7,7 @@ import { DEFAULT_MEASUREMENT, mapStateOptions } from "./data/site";
 import { restrictedLicences, type Licence } from "./data/licences";
 import type { DataSet } from "./data/load";
 import type { Countries, Manifest, Measurements, Series } from "./data/schema";
+import { isEmissions } from "./emissions";
 import { ERA5 } from "./era5";
 import { DEFAULT_PERIOD, periodLabel, type Period } from "./reference";
 import { countrySlug } from "./paths";
@@ -20,6 +21,7 @@ const SOURCE_LABELS: Readonly<Record<string, string>> = {
   gsoy: "Weather stations (NOAA GSOY)",
   ghcnm: "Weather stations (NOAA GHCN-Monthly)",
   [ERA5]: "ERA5 reanalysis (Copernicus, via the World Bank)",
+  gcb_fossil_co2: "Global Carbon Project",
 };
 
 /** How a page names a source: the station sources and ERA5 as the methodology does. */
@@ -398,9 +400,12 @@ export interface CountryPage {
   kind: "country" | "region";
   /** Weather stations in the country; `null` for a region. */
   stations: number | null;
-  /** First and last year with a shown value, over every shown series. */
+  /** First and last year with a shown value, over every shown climate series. */
   years: { first: number; last: number } | null;
+  /** Whether a climate series is shown. Emissions are none (lib/emissions.ts). */
   hasData: boolean;
+  /** Whether any series is shown, CO2 emissions included: `latest` is not empty. */
+  hasSeries: boolean;
   /** The mean temperature headline; `null` when the set has no shown series of it. */
   temperature: Temperature | null;
   /** Why there is no mean temperature series, when the set lists one that is not shown. */
@@ -488,10 +493,11 @@ export function countryPage(data: DataSet, code: string): CountryPage {
       if (!measurement) throw new Error(`${code} has an unknown measurement, ${id}`);
       return { id, index, measurement };
     })
-    // Mean temperature first, then by name.
+    // Mean temperature first, then by name, the emissions after every climate series.
     .sort(
       (a, b) =>
         Number(b.id === DEFAULT_MEASUREMENT) - Number(a.id === DEFAULT_MEASUREMENT) ||
+        Number(isEmissions(a.id)) - Number(isEmissions(b.id)) ||
         a.measurement.name.localeCompare(b.measurement.name, "en"),
     );
 
@@ -518,8 +524,10 @@ export function countryPage(data: DataSet, code: string): CountryPage {
     if (!entry) throw new Error(`${code} shows ${id} but series/${code}.json lacks it`);
     const last = lastValue(entry);
     if (!last) continue;
-    if (index.first_year !== null) firsts.push(index.first_year);
-    if (index.last_year !== null) lasts.push(index.last_year);
+    if (!isEmissions(id)) {
+      if (index.first_year !== null) firsts.push(index.first_year);
+      if (index.last_year !== null) lasts.push(index.last_year);
+    }
     const source = seriesSourceLabel(entry, sources);
     if (id === DEFAULT_MEASUREMENT) {
       temperature = {
@@ -597,7 +605,8 @@ export function countryPage(data: DataSet, code: string): CountryPage {
     kind: country.kind,
     stations,
     years: covered,
-    hasData: latest.length > 0,
+    hasData: latest.some((r) => !isEmissions(r.id)),
+    hasSeries: latest.length > 0,
     temperature,
     temperatureMissing,
     latest,

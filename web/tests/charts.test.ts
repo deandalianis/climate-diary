@@ -58,6 +58,8 @@ describe("chart groups", () => {
       "days.thunder": "other",
       "evaporation.total": "other",
       "co2.concentration.mauna_loa": "other",
+      "co2.emissions.fossil": "emissions",
+      "co2.emissions.fossil_per_person": "emissions",
     };
     for (const [id, group] of Object.entries(cases)) expect([id, groupOf(id)]).toEqual([id, group]);
     expect(CHART_GROUPS.map((g) => g.name)).toEqual([
@@ -65,6 +67,7 @@ describe("chart groups", () => {
       "Precipitation",
       "Snow",
       "Other",
+      "CO2 emissions",
     ]);
   });
 
@@ -94,11 +97,48 @@ describe("chart groups", () => {
   });
 
   it("leaves out groups without a shown series", () => {
-    expect(countryCharts(data, "GRC").map((g) => g.id)).toEqual(["temperature", "precipitation"]);
+    expect(countryCharts(data, "GRC").map((g) => g.id)).toEqual([
+      "temperature",
+      "precipitation",
+      "emissions",
+    ]);
+    expect(countryCharts(data, "NIU").map((g) => g.id)).toEqual(["emissions"]);
     expect(countryCharts(data, "KEN").map((g) => [g.id, g.charts.length])).toEqual([
       ["temperature", 1],
     ]);
     expect(countryCharts(data, "WLD").map((g) => g.id)).toEqual(["other"]);
+  });
+});
+
+describe("a chart of CO2 emissions", () => {
+  it("draws the values alone, with no normal, trend, decade or station", () => {
+    const [group] = countryCharts(data, "GRC").filter((g) => g.id === "emissions");
+    expect(group!.charts.map((c) => c.id)).toEqual([
+      "co2.emissions.fossil",
+      "co2.emissions.fossil_per_person",
+    ]);
+    const m = group!.charts[0]!;
+    expect(m).toMatchObject({
+      palette: "emissions",
+      axis: "million tonnes",
+      baseline: null,
+      signed: false,
+      hasBand: false,
+      trend: null,
+      smooth: null,
+      decades: [],
+      decadeRows: [],
+    });
+    expect(m.table.columns).toEqual({
+      value: "Value",
+      anomaly: null,
+      band: false,
+      stations: false,
+    });
+    expect(m.finding).toMatch(
+      /^Highest: 110\.000 million tonnes in 2005\. Latest: \d+\.\d{3} million tonnes in 2025\.$/,
+    );
+    expect(m.summary.join(" ")).not.toMatch(/1991|trend|warmed|normal/i);
   });
 });
 

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "map.schema.json",
   "title": "Map values of one measurement",
-  "description": "map/<measurement>.json: every country whose shown series has anomalies, one array entry per year from first_year to last_year",
+  "description": "map/<measurement>.json: every country with a shown series that has anomalies, or, for a measurement without them, values; one array entry per year from first_year to last_year",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -65,7 +65,7 @@
             "items": {
               "type": ["number", "null"]
             },
-            "description": "Anomaly in anomaly_unit; null where not shown"
+            "description": "Anomaly in anomaly_unit; null where not shown, and in every year where anomaly_unit is null"
           },
           "value": {
             "type": "array",

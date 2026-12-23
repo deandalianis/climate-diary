@@ -41,6 +41,11 @@
     "unit": "ppm"
   },
   "co2.concentration.mauna_loa": { "name": "Atmospheric CO2 at Mauna Loa", "unit": "ppm" },
+  "co2.emissions.fossil": { "name": "Fossil CO2 emissions", "unit": "million tonnes" },
+  "co2.emissions.fossil_per_person": {
+    "name": "Fossil CO2 emissions per person",
+    "unit": "tonnes per person"
+  },
   "sea_ice.extent.mean": { "name": "Sea ice extent, mean of the year", "unit": "million km²" },
   "sea_ice.extent.lowest_month": {
     "name": "Sea ice extent in the lowest month of the year",

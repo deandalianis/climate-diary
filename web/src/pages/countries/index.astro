@@ -3,6 +3,7 @@ import "../../styles/content.css";
 import Base from "../../layouts/Base.astro";
 import { dataSet } from "../../lib/data/load";
 import { sortedCountries } from "../../lib/data/site";
+import { isEmissions } from "../../lib/emissions";
 import { countryPath, countrySlug, stripesPath } from "../../lib/paths";
 import { countriesMeta } from "../../lib/seo";
 import { stripesPaths } from "../../lib/stripes/paths";
@@ -12,8 +13,14 @@ import PageBand from "../../components/PageBand.astro";
 const all = sortedCountries(dataSet().countries());
 const regions = all.filter((c) => c.kind === "region");
 const countries = all.filter((c) => c.kind === "country");
-const hasData = (entry: CountryEntry) =>
-  Object.values(entry.measurements).some((m) => m.status === "shown" && m.shown_years > 0);
+/** What a country without a climate series is marked with; null for one that has some. */
+const missing = (entry: CountryEntry): string | null => {
+  const shown = Object.entries(entry.measurements).filter(
+    ([, m]) => m.status === "shown" && m.shown_years > 0,
+  );
+  if (shown.some(([id]) => !isEmissions(id))) return null;
+  return shown.length > 0 ? "CO2 emissions only" : "no data yet";
+};
 
 // The countries and regions whose warming stripes are published as files.
 const striped = new Set(stripesPaths().map(({ params }) => params.slug));
@@ -70,7 +77,7 @@ for (const country of countries) {
           <li data-name={c.name} data-code={c.code}>
             <span class="name">
               <a href={countryPath(c.code)}>{c.name}</a>
-              {!hasData(c) && <small class="muted"> no data yet</small>}
+              {missing(c) && <small class="muted"> {missing(c)}</small>}
             </span>
             {thumbnail(c.code) && (
               <img src={thumbnail(c.code)} width="64" height="24" alt="" loading="lazy" />

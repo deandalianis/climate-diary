@@ -24,6 +24,8 @@ const RESTRICTED_FILES = [
 const SAMPLE_ERA5 = "cckp_era5";
 // And one under the projections' ID, for the files of CMIP6 projections.
 const SAMPLE_CMIP6 = "cckp_cmip6";
+// And one for the CO2 emissions, so no station terms seem to cover them.
+const SAMPLE_EMISSIONS = "gcb_fossil_co2";
 const VERSION = "2000.01.01";
 const FIRST = 1950;
 const LAST = 2025;
@@ -80,6 +82,37 @@ const MEASUREMENTS = {
     kind: "series",
     map: false,
   },
+  // A country series without stations, anomalies or a normal (docs/design/co2-emissions.md).
+  "co2.emissions.fossil": {
+    name: "Fossil CO2 emissions",
+    unit: "million tonnes",
+    anomaly_unit: null,
+    decimals: 3,
+    anomaly_decimals: null,
+    trend_decimals: 4,
+    kind: "series",
+    map: true,
+  },
+  "co2.emissions.fossil_per_person": {
+    name: "Fossil CO2 emissions per person",
+    unit: "tonnes per person",
+    anomaly_unit: null,
+    decimals: 3,
+    anomaly_decimals: null,
+    trend_decimals: 4,
+    kind: "series",
+    map: true,
+  },
+};
+const EMISSION_IDS = Object.keys(MEASUREMENTS).filter((id) => id.startsWith("co2.emissions."));
+
+// Made-up emissions: the largest yearly total, and the people it is shared by, in millions.
+// Kenya and Antarctica have none; Niue has a total only, and no climate series.
+const EMISSIONS = {
+  GRC: { most: 110, people: 10 },
+  ISL: { most: 4, people: 0.4 },
+  TCD: { most: 2, people: 15 },
+  NIU: { most: 0.01, people: null },
 };
 
 // Made-up places: real codes so the map and pages can be tried, values from a formula.
@@ -105,6 +138,8 @@ const COUNTRIES = {
     reanalysis: 28,
   },
   ATA: { name: "Antarctica", stations: 31, temperature: null, precipitation: null, from: null },
+  // Niue has emissions and nothing else.
+  NIU: { name: "Niue", stations: 0, temperature: null, precipitation: null, from: null },
 };
 
 const wave = (year, phase) => Math.sin(year * 0.9 + phase) * 0.6 + Math.sin(year * 0.37) * 0.3;
@@ -344,6 +379,39 @@ function notEnoughData(measurement) {
   };
 }
 
+/** The emissions of a country: values that rise and then fall, and nothing beside them. */
+function emissionSeries(code) {
+  const given = EMISSIONS[code];
+  if (!given) return {};
+  const empty = years.map(() => null);
+  const total = years.map((y) => given.most * (1 - ((y - 2005) / 60) ** 2));
+  const series = (id, values) => ({
+    source: SAMPLE_EMISSIONS,
+    status: "shown",
+    unit: MEASUREMENTS[id].unit,
+    anomaly_unit: null,
+    normal: null,
+    first_year: FIRST,
+    value: values.map((v) => round(v, MEASUREMENTS[id].decimals)),
+    anomaly: empty,
+    anomaly_low: empty,
+    anomaly_high: empty,
+    uncertainty: empty,
+    decades: [],
+    normals: [],
+    trends: [],
+  });
+  return {
+    "co2.emissions.fossil": series("co2.emissions.fossil", total),
+    ...(given.people !== null && {
+      "co2.emissions.fossil_per_person": series(
+        "co2.emissions.fossil_per_person",
+        total.map((v) => v / given.people),
+      ),
+    }),
+  };
+}
+
 function shownYears(entry) {
   const shown = years.filter((_, i) => entry.value[i] !== null);
   return {
@@ -461,7 +529,12 @@ export function sampleFiles() {
   /** @type {Record<string, any>} */
   const files = {};
   const countries = {};
-  const maps = { "temperature.mean": {}, "precipitation.total": {} };
+  const maps = {
+    "temperature.mean": {},
+    "precipitation.total": {},
+    "co2.emissions.fossil": {},
+    "co2.emissions.fossil_per_person": {},
+  };
 
   for (const [code, c] of Object.entries(COUNTRIES)) {
     const measurements = {};
@@ -493,6 +566,7 @@ export function sampleFiles() {
     if (c.reanalysis) {
       measurements["temperature.mean"] = reanalysisSeries(c.reanalysis, code.charCodeAt(0));
     }
+    Object.assign(measurements, emissionSeries(code));
     countries[code] = {
       name: c.name,
       kind: "country",
@@ -592,7 +666,10 @@ export function sampleFiles() {
   Object.assign(files, stationFiles(COUNTRIES));
   files["countries.json"] = countries;
   files["measurements.json"] = Object.fromEntries(
-    Object.entries(MEASUREMENTS).map(([id, m]) => [id, { ...m, sources: [SAMPLE_SOURCE] }]),
+    Object.entries(MEASUREMENTS).map(([id, m]) => [
+      id,
+      { ...m, sources: [EMISSION_IDS.includes(id) ? SAMPLE_EMISSIONS : SAMPLE_SOURCE] },
+    ]),
   );
   return files;
 }
@@ -659,6 +736,18 @@ export function manifestOf(bytes, schemaVersion = 1) {
         date: null,
         files: [],
       },
+      {
+        id: SAMPLE_EMISSIONS,
+        name: "Sample CO2 emissions, made up for development and tests",
+        licence: "MIT, as the rest of the repository",
+        licences: [SAMPLE_LICENCE],
+        restricted_licences: [],
+        suppliers: [],
+        credit: "Sample data made up by a formula; these are not climate records",
+        citation: null,
+        date: null,
+        files: [],
+      },
     ],
     measurements: Object.entries(MEASUREMENTS).map(([id, m]) => ({
       id,
@@ -674,10 +763,10 @@ export function manifestOf(bytes, schemaVersion = 1) {
         path,
         bytes: b.length,
         sha256: createHash("sha256").update(b).digest("hex"),
-        // A file with ERA5 or CMIP6 in it holds that source's values too.
+        // A file with one of the other sources in it holds that source's values too.
         sources: [
           SAMPLE_SOURCE,
-          ...[SAMPLE_ERA5, SAMPLE_CMIP6].filter((id) =>
+          ...[SAMPLE_ERA5, SAMPLE_CMIP6, SAMPLE_EMISSIONS].filter((id) =>
             b.toString("utf8").includes(`"source":"${id}"`),
           ),
         ],

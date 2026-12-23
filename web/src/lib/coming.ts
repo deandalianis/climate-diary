@@ -1,6 +1,7 @@
 // What the Methodology page names as computed by the pipeline but absent from the set the
 // site is built from ("Not on the site yet"). A set from an older release lacks more.
 import type { DataSet } from "./data/load";
+import { isEmissions } from "./emissions";
 import { ERA5 } from "./era5";
 
 export interface Coming {
@@ -12,6 +13,8 @@ export interface Coming {
   smooth: boolean;
   /** The set has no temperature projections. */
   projections: boolean;
+  /** The set has no CO2 emissions of countries. */
+  emissions: boolean;
 }
 
 export function notYetPublished(data: DataSet): Coming {
@@ -31,6 +34,7 @@ export function notYetPublished(data: DataSet): Coming {
     era5Lines: lines.length === 0,
     smooth: !hasSmooth,
     projections: !data.manifest.files.some((file) => file.path.startsWith("projections/")),
+    emissions: !data.manifest.measurements.some((m) => isEmissions(m.id)),
   };
 }
 
@@ -51,6 +55,7 @@ export function comingText(coming: Coming): string | null {
             "future emissions)",
         ]
       : []),
+    ...(coming.emissions ? ["each country's fossil CO2 emissions"] : []),
   ];
   const undrawn = [
     ...(coming.smooth ? ["no smoothed line"] : []),

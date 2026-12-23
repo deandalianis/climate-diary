@@ -143,6 +143,7 @@ def measurement_info(series: pl.DataFrame) -> dict[str, MeasurementInfo]:
             anomaly_units=pl.col("anomaly_unit").drop_nulls().unique().sort(),
             sources=pl.col("source").unique().sort(),
             stations=pl.col("stations").is_not_null().any(),
+            countries=(~pl.col("country").is_in(list(REGION_NAMES))).any(),
         )
         .sort("measurement")
         .iter_rows(named=True)
@@ -162,7 +163,8 @@ def measurement_info(series: pl.DataFrame) -> dict[str, MeasurementInfo]:
             trend_decimals=precision.decimals(anomaly_unit or row["unit"]) + precision.trend_extra,
             sources=tuple(row["sources"]),
             kind=kinds.get(row["measurement"], "series") if derived else "series",
-            map=derived,
+            # An own series of the world or a polar region only (CO2 in the air) has no map
+            map=derived or bool(row["countries"]),
         )
     return info
 
@@ -504,10 +506,11 @@ def map_documents(
     countries_doc: dict[str, dict],
     data_version: str,
 ) -> dict[str, dict[str, object]]:
-    """One document per measurement with station-derived country series: the series the
-    site shows, a station series or ERA5, for every country whose status is `shown` and
-    whose series has anomalies. Of ERA5 only the anomalies: its absolute values, means over
-    a country's whole area, are not mixed with the stations' (methodology)."""
+    """One document per measurement with country series: the series the site shows, for
+    every country whose status is `shown`. A measurement with anomalies has the station
+    series and ERA5 that have them, and of ERA5 only the anomalies: its absolute values, means
+    over a country's whole area, are not mixed with the stations' (methodology). One without
+    (CO2 emissions) has its values alone."""
     documents = {}
     for measurement, m in info.items():
         if not m.map:
@@ -521,7 +524,7 @@ def map_documents(
         rows = series.filter(
             (pl.col("measurement") == measurement)
             & pl.col("shown")
-            & pl.col("anomaly_unit").is_not_null()
+            & (pl.col("anomaly_unit").is_not_null() | pl.lit(m.anomaly_unit is None))
             & pl.col("country").is_in(codes)
         )
         document: dict[str, object] = {
@@ -540,7 +543,8 @@ def map_documents(
             document["first_year"], document["last_year"] = first, last
             for (code,), country_rows in rows.group_by("country", maintain_order=True):
                 by_year = {row["year"]: row for row in country_rows.iter_rows(named=True)}
-                decimals = m.decimals if _derived(country_rows) else None  # None: no values
+                valued = _derived(country_rows) or m.anomaly_unit is None
+                decimals = m.decimals if valued else None  # None: no values
                 document["countries"][code] = {
                     "source": country_rows["source"][0],
                     "anomaly": _column(by_year, years, "anomaly", m.anomaly_decimals),

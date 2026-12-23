@@ -6,9 +6,15 @@ const all = Object.entries(pipelineMeasurements).map(([id, m]) => ({ id, name: m
 
 // Review F9: only 5 of 14 measurements could be picked.
 describe("pickerGroups", () => {
-  it("lists every measurement once, in the four groups", () => {
+  it("lists every measurement once, in the five groups", () => {
     const groups = pickerGroups(all, new Set(["temperature.mean"]));
-    expect(groups.map((g) => g.name)).toEqual(["Temperature", "Precipitation", "Snow", "Other"]);
+    expect(groups.map((g) => g.name)).toEqual([
+      "Temperature",
+      "Precipitation",
+      "Snow",
+      "Other",
+      "CO2 emissions",
+    ]);
     const listed = groups.flatMap((g) => g.options.map((o) => o.id));
     expect(listed.sort()).toEqual(all.map((m) => m.id).sort());
     const mapped = groups.flatMap((g) => g.options).filter((o) => o.mapped);

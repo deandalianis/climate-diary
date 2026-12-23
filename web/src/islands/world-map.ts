@@ -18,6 +18,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { Feature, FeatureCollection, Position } from "geojson";
 import type { MapState, Projection } from "../lib/map-state";
 import { HATCH_TILE, MAP_COLOURS, scaleFor, type ColourScale } from "../lib/map/colour";
+import { formatNumber } from "../lib/format";
 import { describeValue, formatAnomaly, type MeasurementInfo } from "../lib/map/describe";
 import {
   loadMeasurementFiles,
@@ -499,6 +500,10 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       files && first != null && state
         ? valueIn(files.map.countries[code]?.anomaly ?? [], first, state.year)
         : null;
+    const value =
+      files && first != null && state && measurement?.anomaly_unit === null
+        ? valueIn(files.map.countries[code]?.value ?? [], first, state.year)
+        : null;
     card.name.textContent = nameOf(code);
     card.caption.textContent = measurement && state ? `${measurement.name} · ${state.year}` : "";
     card.figure.textContent =
@@ -508,9 +513,12 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
             measurement.anomaly_unit,
             measurement.anomaly_decimals ?? measurement.decimals,
           )
-        : "";
+        : value !== null && measurement
+          ? formatNumber(value, measurement.decimals)
+          : "";
     card.figure.hidden = card.figure.textContent === "";
-    card.text.textContent = describe(code);
+    // A value is all there is to say of a measurement without anomalies: only its unit is left.
+    card.text.textContent = value !== null && measurement ? measurement.unit : describe(code);
     card.open.hidden = !hasPage(code);
     card.open.href = hasPage(code) ? pageOf(code) : "";
     card.open.textContent = `Open ${nameOf(code)}'s diary`;

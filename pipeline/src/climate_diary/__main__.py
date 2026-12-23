@@ -159,6 +159,36 @@ def _nsidc_sea_ice(args: argparse.Namespace) -> int:
     return 0
 
 
+def _gcb_fossil_co2(args: argparse.Namespace) -> int:
+    from climate_diary.sources.download import DownloadError
+    from climate_diary.sources.gcb_fossil_co2.run import RunFailed, run
+
+    try:
+        report = run(
+            data_dir=args.data_dir,
+            files_dir=args.files,
+            cache_dir=args.cache_dir,
+            offline=args.offline,
+        )
+    except DownloadError as error:
+        print(f"FAILED: download: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    except (RunFailed, OSError) as error:
+        print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
+        return EXIT_FAILED
+
+    years = report["years"]
+    print(
+        f"Global Carbon Budget {report['edition']['version']}: {report['countries']} countries, "
+        f"{years['first']} to {years['last']}, {report['rows']} rows. Written to {args.data_dir}."
+    )
+    unmatched = ", ".join(entry["name"] for entry in report["not_in_boundaries"])
+    print(f"  not in the boundaries, left out: {unmatched or 'none'}")
+    without = ", ".join(entry["name"] for entry in report["without_emissions"])
+    print(f"  countries without emissions: {without or 'none'}")
+    return 0
+
+
 def _cckp_era5(args: argparse.Namespace) -> int:
     from climate_diary.sources.cckp_era5.run import RunFailed, run
     from climate_diary.sources.download import DownloadError
@@ -602,6 +632,34 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--offline", action="store_true", help="use the cached files without asking NSIDC"
     )
     ice.set_defaults(handler=_nsidc_sea_ice)
+
+    gcb = commands.add_parser(
+        "gcb-fossil-co2",
+        help="download the Global Carbon Budget's fossil CO2 emissions per country",
+        description="Download the newest edition of the Global Carbon Project's national "
+        "fossil CO2 emissions and population from Zenodo if it changed, and write the yearly "
+        "totals and values per person of the countries of the last `assign` run as a "
+        "country-series table with a run report, which lists the countries without a match.",
+    )
+    gcb.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("data/out"),
+        help="folder with the assign outputs, written to as well (default: data/out)",
+    )
+    gcb.add_argument(
+        "--cache-dir",
+        type=Path,
+        default=Path("data/cache"),
+        help="download cache (default: data/cache)",
+    )
+    gcb.add_argument(
+        "--files", type=Path, help="read record.json and the two CSV files from this folder"
+    )
+    gcb.add_argument(
+        "--offline", action="store_true", help="use the cached files without asking Zenodo"
+    )
+    gcb.set_defaults(handler=_gcb_fossil_co2)
 
     era5 = commands.add_parser(
         "cckp-era5",

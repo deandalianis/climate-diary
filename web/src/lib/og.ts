@@ -8,7 +8,14 @@ import { mapStateOptions } from "./data/site";
 import { ERA5 } from "./era5";
 import { inSentence } from "./format";
 import { MARK_INSET, markSvg, WORDMARK } from "./logo";
-import { colourStops, MAP_COLOURS, middleColour, scaleFor, stripeColour } from "./map/colour";
+import {
+  colourStops,
+  MAP_COLOURS,
+  middleColour,
+  scaleFor,
+  scalePosition,
+  stripeColour,
+} from "./map/colour";
 import { legendFor, type Legend } from "./map/legend";
 import { globeSvg, type GlobeFill } from "./og-globe";
 import { countryImagePath, SITE_IMAGE_PATH } from "./paths";
@@ -164,7 +171,7 @@ export function countryCard(data: DataSet, code: string): Card {
   };
   // Mean temperature where the page has it, else the first series it shows.
   const row = latest[0];
-  if (!row) return { ...blank, headline: "No climate series yet" };
+  if (!row || !page.hasData) return { ...blank, headline: "No climate series yet" };
   const entry = data.series(code)!.measurements[row.id]!;
   const index = data.countries()[code]!.measurements[row.id]!;
   const shown =
@@ -245,7 +252,10 @@ export function siteCard(data: DataSet): Card {
   for (const [code, entry] of Object.entries(file.countries)) {
     const value = valueIn(entry[scale.field], file.first_year!, year);
     const reanalysis = entry.source === ERA5;
-    fills[code] = { colour: value === null ? null : colourAt(stops, value), reanalysis };
+    fills[code] = {
+      colour: value === null ? null : colourAt(stops, scalePosition(scale, value)),
+      reanalysis,
+    };
     if (value !== null) sources.add(entry.source);
   }
   const drawn = [...sources].sort();
@@ -272,7 +282,7 @@ export function siteCard(data: DataSet): Card {
   };
 }
 
-/** The colour of a value on a scale's stops, blended as the map blends them. */
+/** The colour of a position on a scale's stops (`scalePosition`), blended as the map blends them. */
 export function colourAt(stops: readonly [number, string][], value: number): string {
   const next = stops.findIndex(([at]) => at >= value);
   if (next === 0) return stops[0]![1];

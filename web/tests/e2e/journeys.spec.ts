@@ -109,6 +109,39 @@ test("changing the measurement and the year changes the address", async ({ page 
   await expect.poll(() => params(page.url())).toEqual({ m: "precipitation.total", year: "2000" });
 });
 
+test("CO2 emissions hide the controls of what they do not have", async ({ page, hasTouch }) => {
+  await openMap(page, "/?view=value&stations=1&ref=1961-1990");
+  const form = page.locator("[data-map-controls]");
+  const against = form.locator("[data-against]");
+  await openControls(page);
+  await expect(against).toHaveCount(3);
+  for (const control of await against.all()) await expect(control).toBeVisible();
+
+  await form.locator("[name=m]").selectOption("co2.emissions.fossil");
+  for (const control of await against.all()) await expect(control).toBeHidden();
+  await expect(page.locator("[data-legend-title]")).toHaveText(
+    "Fossil CO2 emissions (million tonnes, logarithmic scale)",
+  );
+  await expect(page.locator("[data-legend-stations]")).toBeHidden();
+  await expect(page.locator("[data-sentence]")).toBeHidden();
+  await expect.poll(() => chroma(page, ICELAND)).toBeGreaterThan(COLOURED);
+
+  // What the visitor chose comes back with a measurement that has it.
+  await form.locator("[name=m]").selectOption("temperature.mean");
+  for (const control of await against.all()) await expect(control).toBeVisible();
+  await expect(form.locator("[name=view][value=value]")).toBeChecked();
+  await expect(form.locator("[name=stations]")).toBeChecked();
+  await expect
+    .poll(() => params(page.url()))
+    .toEqual({ view: "value", stations: "1", ref: "1961-1990" });
+
+  await openMap(page, "/?m=co2.emissions.fossil");
+  await pointAt(page, ICELAND, hasTouch);
+  await expect(tooltip(page)).toBeVisible();
+  await expect(tooltip(page).locator("[data-card-figure]")).toHaveText(/^\d\.\d{3}$/);
+  await expect(tooltipText(page)).toContainText("million tonnes");
+});
+
 test("a shared address opens the same view", async ({ page, context, hasTouch }) => {
   await openMap(page);
   const form = page.locator("[data-map-controls]");

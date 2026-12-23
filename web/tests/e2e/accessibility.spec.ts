@@ -11,6 +11,7 @@ const EVERY = [
   "/countries/",
   "/country/wld/",
   "/country/ata/",
+  "/country/niu/",
   "/methodology/",
   "/privacy/",
   "/contact/sent/",

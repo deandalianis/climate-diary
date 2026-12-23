@@ -73,11 +73,12 @@ def write_stage_outputs(
     gsoy_last_modified: str | None = GSOY_LAST_MODIFIED,
     since_given: bool = False,
     restricted_big: bool = False,
+    emissions: bool = False,
 ) -> Path:
     """gsoy, ghcnm, quality, assign, aggregate, trends and other source outputs with their
     reports; the ERA5 trends and the comparison by the real stages. `since_given` gives the
     station series a trend since 1971 too, `restricted_big` makes BIG's GHCN-Monthly
-    series restricted."""
+    series restricted; `emissions` adds CO2 emissions of BIG and NON."""
     out.mkdir(parents=True, exist_ok=True)
     rows, monthly = [], []
     for year in YEARS:
@@ -258,6 +259,8 @@ def write_stage_outputs(
             ],
         },
     )
+    if emissions:
+        write_emissions(out)
     era5 = pl.DataFrame(
         [
             ("cckp_era5", code, year, "temperature.mean", base + 0.03 * (year - 1950), None, "°C")
@@ -288,6 +291,46 @@ def write_stage_outputs(
     )
     write_era5_stages(out)
     return out
+
+
+def write_emissions(out: Path) -> None:
+    """CO2 emissions as the gcb-fossil-co2 command writes them: BIG's totals from 1900 with a
+    gap in 1903, NON's from 1950, and values per person from 1950."""
+    total, per_person = "co2.emissions.fossil", "co2.emissions.fossil_per_person"
+    rows = [
+        ("gcb_fossil_co2", code, year, total, 0.12345 + year - first, None, "million tonnes")
+        for code, first in (("BIG", 1900), ("NON", 1950))
+        for year in range(first, 2026)
+        if (code, year) != ("BIG", 1903)
+    ]
+    rows += [
+        ("gcb_fossil_co2", code, year, per_person, 1.98765, None, "tonnes per person")
+        for code in ("BIG", "NON")
+        for year in range(1950, 2026)
+    ]
+    write_country_series(
+        out,
+        "gcb_fossil_co2",
+        pl.DataFrame(rows, schema=SERIES_SCHEMA, orient="row"),
+        {
+            "source": "gcb_fossil_co2",
+            "status": "complete",
+            "licence": "CC BY 4.0",
+            "credit": "Global Carbon Project",
+            "citation": "Andrew & Peters (2026)",
+            "files": [
+                {
+                    "file": "GCB2026v11_MtCO2_flat.csv",
+                    "url": "https://zenodo.org/records/1/files/GCB2026v11_MtCO2_flat.csv",
+                    "etag": None,
+                    "last_modified": "Mon, 26 Oct 2026 14:12:43 GMT",
+                    "size": 7,
+                    "sha256": "7" * 64,
+                }
+            ],
+            "not_in_boundaries": [{"name": "Global", "code": "WLD", "years": None}],
+        },
+    )
 
 
 # CCKP anomaly of each percentile at the first period, SSP1-1.9; each later period and

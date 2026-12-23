@@ -6,7 +6,9 @@
     "% of normal": 1,
     "°C days": 0,
     "ppm": 2,
-    "million km²": 3
+    "million km²": 3,
+    "million tonnes": 3,
+    "tonnes per person": 3
   },
   "columns": { "coverage": 3, "r1": 3, "n_eff": 1, "mean_year": 2 },
   "trend_extra": 1

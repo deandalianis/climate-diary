@@ -3,6 +3,7 @@
 import type { CountryPage } from "./country";
 import { isSample, type DataSet } from "./data/load";
 import type { Manifest } from "./data/schema";
+import { isEmissions } from "./emissions";
 import { inSentence } from "./format";
 import { COUNTRIES_PATH, countryPath } from "./paths";
 import { releaseAssets, assetNameOf, type ReleaseAsset } from "./release";
@@ -134,16 +135,23 @@ export function websiteLd(data: DataSet, site: URL): JsonLd {
 export function dataVersionLd(data: DataSet, site: URL, path: string): JsonLd {
   const { manifest } = data;
   const countries = Object.values(data.countries());
-  const years = countries.flatMap((c) => Object.values(c.measurements));
+  // The emissions reach back to 1750; the climate records do not.
+  const years = countries.flatMap((c) =>
+    Object.entries(c.measurements).flatMap(([id, m]) => (isEmissions(id) ? [] : [m])),
+  );
   const firsts = years.flatMap((m) => (m.first_year === null ? [] : [m.first_year]));
   const lasts = years.flatMap((m) => (m.last_year === null ? [] : [m.last_year]));
   const span = firsts.length ? { first: Math.min(...firsts), last: Math.max(...lasts) } : null;
-  const names = manifest.measurements.map((m) => inSentence(m.name));
+  const names = manifest.measurements
+    .filter((m) => !isEmissions(m.id))
+    .map((m) => inSentence(m.name));
+  const emissions = manifest.measurements.some((m) => isEmissions(m.id));
   return dataset(data, site, path, {
     name: `${SITE_NAME} data version ${manifest.data_version}`,
     description: [
       `Yearly climate records by country and region${span ? `, shown from ${span.first} to ${span.last}` : ""}:`,
       `${names.join(", ")}.`,
+      ...(emissions ? ["Also yearly fossil CO2 emissions by country."] : []),
       `Data version ${manifest.data_version}, made from ${manifest.sources.length} sources.`,
       ...warnings(manifest, manifest.files),
     ].join(" "),
@@ -169,7 +177,10 @@ export function countryDatasetLd(data: DataSet, site: URL, page: CountryPage): J
   const file = manifest.files.find((f) => f.path === `series/${code}.json`);
   if (!page.hasData || !file) return null;
   const span = years ? `${years.first}–${years.last}` : null;
-  const measured = latest.map((row) => inSentence(row.name)).join(", ");
+  const measured = latest
+    .filter((row) => !isEmissions(row.id))
+    .map((row) => inSentence(row.name))
+    .join(", ");
   const headline = temperature && [
     // Every number from the reanalysis says so (docs/design/methodology.md).
     temperature.reanalysis && temperature.summary ? "From the ERA5 reanalysis:" : null,
@@ -187,6 +198,7 @@ export function countryDatasetLd(data: DataSet, site: URL, page: CountryPage): J
     description: [
       `Yearly climate records for ${[name, span].filter(Boolean).join(", ")}: ${measured}.`,
       ...(headline || []),
+      latest.some((row) => isEmissions(row.id)) && "Also its yearly fossil CO2 emissions.",
       ...warnings(manifest, [file]),
     ]
       .filter(Boolean)

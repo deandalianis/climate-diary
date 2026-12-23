@@ -93,6 +93,9 @@ describe("the colours of the stripes", () => {
       expect(scaleColour(anomalyScale, v), String(v)).toBe(mapColour(anomalyScale, { v }));
     for (const v of [-20, 0, 12.3, 30, 41])
       expect(scaleColour(valueScale, v), String(v)).toBe(mapColour(valueScale, { v }));
+    const total = scaleFor("co2.emissions.fossil", null, "value");
+    for (const v of [0, 0.3, 1, 7.5, 100, 2345.678, 10_000, 12_417])
+      expect(scaleColour(total, v), String(v)).toBe(mapColour(total, { v }));
   });
 
   it("put the normal on the night ramp's middle", () => {

@@ -2,6 +2,7 @@
 // counts are put together here; every climate number is the pipeline's.
 import type { CountryPage } from "./country";
 import type { DataSet } from "./data/load";
+import { isEmissions } from "./emissions";
 import { mapStateOptions, sortedCountries } from "./data/site";
 import { CONTACT_PATH, NAVIGATION, PRIVACY_PATH, countryPath } from "./paths";
 
@@ -28,7 +29,7 @@ export function homeMeta(data: DataSet): PageText {
   const { spans, defaultMeasurement } = mapStateOptions(data);
   const span = spans[defaultMeasurement]!;
   const name = data.measurements()[defaultMeasurement]!.name.toLowerCase();
-  const more = Object.keys(spans).length - 1;
+  const more = Object.keys(spans).filter((id) => !isEmissions(id)).length - 1;
   const others = more > 0 ? ` and ${count(more, "more measurement", "more measurements")}` : "";
   return {
     title: `World climate map ${span.first}–${span.last}`,
@@ -77,6 +78,14 @@ export function countryMeta(page: CountryPage): PageText {
         `Source: ${temperature.source}.`,
     };
   }
+  if (!page.hasData && page.hasSeries) {
+    return {
+      title: `${name}: CO2 emissions by year`,
+      description:
+        `Yearly fossil CO2 emissions of ${name}. Climate Diary has no climate series for it in ` +
+        "this data version.",
+    };
+  }
   if (!page.hasData) {
     return {
       title: `${name}: no climate series yet`,
@@ -88,7 +97,10 @@ export function countryMeta(page: CountryPage): PageText {
     title: [`${name}: climate records`, span].filter(Boolean).join(" "),
     description:
       `Yearly climate records for ${[name, span].filter(Boolean).join(", ")}: ` +
-      `${page.latest.map((row) => row.name).join(", ")}.`,
+      `${page.latest
+        .filter((row) => !isEmissions(row.id))
+        .map((row) => row.name)
+        .join(", ")}.`,
   };
 }
 

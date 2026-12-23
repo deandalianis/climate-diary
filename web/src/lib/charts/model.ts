@@ -1,5 +1,6 @@
 // What one chart of a country page draws and says (docs/design/country-charts.md). Every
 // number is the pipeline's, picked from a series entry and formatted.
+import { isEmissions } from "../emissions";
 import { ERA5 } from "../era5";
 import {
   landShareNote,
@@ -11,7 +12,7 @@ import {
 import type { Manifest, Measurements } from "../data/schema";
 import { formatAnomaly, formatNumber, formatSigned, formatValue } from "../format";
 import { yearAt } from "../years";
-import { paletteFor, type PaletteName } from "../map/colour";
+import { paletteFor, valuePaletteFor, type PaletteName } from "../map/colour";
 import { groupOf, isTemperature, type ChartGroupId } from "./groups";
 import { DEFAULT_PERIOD, periodLabel, type Period } from "../reference";
 
@@ -91,7 +92,7 @@ export interface ChartModel {
   group: ChartGroupId;
   /**
    * The map palette whose "more" end colours the series, so a chart and the map agree:
-   * the measurement's palette, or the sequential one for a series without anomalies.
+   * the measurement's palette, or that of its values for a series without anomalies.
    */
   palette: PaletteName;
   /** The chart's title: the measurement, and the source where ERA5 is the headline. */
@@ -355,7 +356,14 @@ export function chartModel(
     (best, p) => (best === null || p.y < best.y ? p : best),
     null,
   );
-  if (highest && lowest && shown.length > 1) {
+  const latest = shown.at(-1);
+  if (isEmissions(id) && highest && latest) {
+    // The lowest year is only the first one of the record; where it stands now says more.
+    summary.push(
+      `Highest: ${shownY(highest.y)} in ${highest.year}. Latest: ${shownY(latest.y)} in ` +
+        `${latest.year}.`,
+    );
+  } else if (highest && lowest && shown.length > 1) {
     summary.push(
       `Highest: ${shownY(highest.y)} in ${highest.year}. Lowest: ${shownY(lowest.y)} in ` +
         `${lowest.year}.`,
@@ -397,7 +405,7 @@ export function chartModel(
   return {
     id,
     group: groupOf(id),
-    palette: hasAnomaly ? paletteFor(id) : "sequential",
+    palette: hasAnomaly ? paletteFor(id) : valuePaletteFor(id),
     title: era5 ? `${measurement.name}, ERA5 reanalysis` : measurement.name,
     source,
     axis: hasAnomaly

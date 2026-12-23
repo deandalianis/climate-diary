@@ -113,9 +113,15 @@ describe("notYetPublished", () => {
 
 describe("comingText", () => {
   it("names everything a set from an older release lacks", () => {
-    const text = comingText({ era5Trends: true, era5Lines: true, smooth: true, projections: true });
+    const text = comingText({
+      era5Trends: true,
+      era5Lines: true,
+      smooth: true,
+      projections: true,
+      emissions: true,
+    });
     expect(text).toMatch(
-      /^The pipeline already works out the trends of the ERA5 series, an ERA5 comparison line beside each station series, the smoothed line and temperature projections/,
+      /^The pipeline already works out the trends of the ERA5 series, an ERA5 comparison line beside each station series, the smoothed line, temperature projections .* and each country's fossil CO2 emissions, but/,
     );
     expect(text).toContain("carry them yet");
     expect(text).toContain("no smoothed line and no ERA5 line beside the station series.");
@@ -127,6 +133,7 @@ describe("comingText", () => {
       era5Lines: false,
       smooth: true,
       projections: false,
+      emissions: false,
     });
     expect(text).toMatch(
       /^The pipeline already works out the smoothed line, but .* does not carry it yet\./,
@@ -141,6 +148,7 @@ describe("comingText", () => {
       era5Lines: true,
       smooth: false,
       projections: true,
+      emissions: false,
     })!;
     expect(text).not.toContain("smoothed");
     expect(text).toMatch(
@@ -154,6 +162,7 @@ describe("comingText", () => {
       era5Lines: false,
       smooth: false,
       projections: true,
+      emissions: false,
     })!;
     expect(text).toMatch(
       /^The pipeline already works out temperature projections .* carry it yet\. Projections are/,
@@ -163,7 +172,13 @@ describe("comingText", () => {
 
   it("is null where the set lacks nothing", () => {
     expect(
-      comingText({ era5Trends: false, era5Lines: false, smooth: false, projections: false }),
+      comingText({
+        era5Trends: false,
+        era5Lines: false,
+        smooth: false,
+        projections: false,
+        emissions: false,
+      }),
     ).toBeNull();
   });
 });

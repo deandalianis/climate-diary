@@ -16,6 +16,9 @@ The revamp: a static site fed by a reproducible data pipeline replaces the 2023 
 
 ### Added
 
+- [CO2 emissions](docs/design/co2-emissions.md) of each country from the Global Carbon
+  Project, in total and per person: `climate-diary gcb-fossil-co2` reads them, and the map
+  and the country pages show them once a data release holds them.
 - [Temperature projections](docs/design/country-projections.md) on the country pages:
   the CMIP6 range and median under three emission scenarios in four 20-year periods,
   after the observed years, where the data release holds them.

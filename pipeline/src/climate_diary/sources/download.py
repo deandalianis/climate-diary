@@ -127,13 +127,15 @@ def fetch_file(
     allowed_schemes: tuple[str, ...] = ("https",),
     allow_chunked: bool = False,
     user_agent: str | None = None,
+    conditional: bool = True,
 ) -> CachedFile:
     """Make sure the cache holds the current file at `url`, saved as `name`, and return it.
 
     Sends `If-None-Match`/`If-Modified-Since` from the cached copy; on `304` the cached
     copy is returned (`changed=False`) after checking its SHA-256. `allow_chunked` accepts
     an answer sent in chunks without a length, as APIs send them. `user_agent` names the
-    client to a publisher that refuses Python's default name.
+    client to a publisher that refuses Python's default name. `conditional=False` always
+    downloads, for a URL whose `ETag` does not tell two versions apart.
     """
     _check_scheme(url, allowed_schemes)
     temp_prefix = temp_prefix or f".{name}-"
@@ -155,7 +157,7 @@ def fetch_file(
     request = urllib.request.Request(url, headers={"Accept-Encoding": "identity"})
     if user_agent is not None:
         request.add_header("User-Agent", user_agent)
-    if cached is not None:
+    if cached is not None and conditional:
         if cached.etag:
             request.add_header("If-None-Match", cached.etag)
         if cached.last_modified:

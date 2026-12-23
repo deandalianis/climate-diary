@@ -141,6 +141,7 @@ describe("the built site", () => {
       "grc",
       "isl",
       "ken",
+      "niu",
       "tcd",
       "wld",
     ]);
@@ -159,23 +160,38 @@ describe("the built site", () => {
     expect(html("country/grc")).toContain('id="charts"');
   });
 
+  it("sets a country's emissions apart from its climate", () => {
+    const greece = text("country/grc");
+    expect(greece).toContain("Fossil CO2 emissions per person");
+    expect(greece).toContain("do not set its own temperature");
+    expect(greece).toContain("Years covered 1959–2025");
+    const niue = text("country/niu");
+    expect(niue).toContain("No climate series yet");
+    expect(niue).toContain("This data version has no climate series for Niue.");
+    expect(niue).toMatch(/Fossil CO2 emissions 2025 \d\.\d{3} million tonnes – –/);
+    expect(niue).not.toContain("Climate records");
+    expect(niue).not.toContain("Compared with");
+    expect(text("countries")).toMatch(/Niue CO2 emissions only/);
+    expect(text("countries")).toMatch(/Antarctica no data yet/);
+  });
+
   it("draws the charts of a country in groups, each with a summary and a table", () => {
     const page = text("country/grc");
     const markup = html("country/grc");
     expect(page).toMatch(/Charts Temperature Mean temperature/);
     const charts = /<section id="charts"[\s\S]*?(?=<section id="projections")/.exec(markup)![0];
-    expect(charts.match(/<figure class="chart chart--/g)).toHaveLength(2);
-    expect(charts.match(/<svg[^>]*class="chart-svg chart-wide"/g)).toHaveLength(2);
-    expect(charts.match(/<svg[^>]*class="chart-svg chart-narrow"/g)).toHaveLength(2);
+    expect(charts.match(/<figure class="chart chart--/g)).toHaveLength(4);
+    expect(charts.match(/<svg[^>]*class="chart-svg chart-wide"/g)).toHaveLength(4);
+    expect(charts.match(/<svg[^>]*class="chart-svg chart-narrow"/g)).toHaveLength(4);
     expect(page).toContain("Yearly anomalies against the 1991–2020 mean, in °C, from 1959 to 2025");
     expect(page).toMatch(/1984 Not shown: too few stations/);
-    expect(page.match(/Show as table/g)).toHaveLength(2);
+    expect(page.match(/Show as table/g)).toHaveLength(4);
     // Each chart, and the projections, keep their longer text in a disclosure.
-    expect(markup.match(/<summary[^>]*>How this is made<\/summary>/g)).toHaveLength(3);
+    expect(markup.match(/<summary[^>]*>How this is made<\/summary>/g)).toHaveLength(5);
     expect(charts.match(/<p class="chart-finding">Mean temperature warmed by about/g)).toHaveLength(
       1,
     );
-    expect(charts.match(/<div class="chart-grid"/g)).toHaveLength(2);
+    expect(charts.match(/<div class="chart-grid"/g)).toHaveLength(3);
     // The CSP allows no inline styles (docs/design/deploy.md).
     expect(markup).not.toMatch(/\sstyle="/);
     expect(markup).not.toMatch(/<svg[^>]*>[^]*?<style/);
@@ -207,6 +223,7 @@ describe("the built site", () => {
       "latest",
       "charts-temperature",
       "charts-precipitation",
+      "charts-emissions",
       "projections",
       "stations",
       "sources",
@@ -219,6 +236,7 @@ describe("the built site", () => {
       "/country/isl/",
       "/country/ken/",
       "/country/ata/",
+      "/country/niu/",
     ]);
     for (const id of ["stripes", "latest", "charts-temperature", "projections", "sources"]) {
       expect(markup).toContain(`id="${id}"`);
@@ -234,6 +252,7 @@ describe("the built site", () => {
       "grc.svg",
       "isl.svg",
       "ken.svg",
+      "niu.svg",
       "tcd.svg",
     ]);
     expect(readFileSync(join(out, "locator", "grc.svg"), "utf8")).toMatch(/^<svg xmlns=/);
@@ -902,6 +921,8 @@ describe("structured data", () => {
       "/country/wld/": ["Dataset", "BreadcrumbList"],
       // No series, so no data to describe.
       "/country/ata/": ["BreadcrumbList"],
+      // Its emissions are no climate records.
+      "/country/niu/": ["BreadcrumbList"],
     };
     for (const path of addresses()) {
       const objects = structured(path);

@@ -30,10 +30,15 @@ export const VALUE_OPACITY: ExpressionSpecification = [
 export const REANALYSIS_OPACITY: ExpressionSpecification = ["case", isReanalysis, 1, 0];
 
 export function fillColour(scale: ColourScale, dark: boolean): ExpressionSpecification {
+  const value: ExpressionSpecification = ["to-number", ["coalesce", shownValue, scale.centre]];
+  // The same number as `scalePosition`, worked out by MapLibre.
+  const position: ExpressionSpecification = scale.log
+    ? ["log10", ["max", value, scale.low]]
+    : value;
   const scaled = [
     "interpolate",
     ["linear"],
-    ["to-number", ["coalesce", shownValue, scale.centre]],
+    position,
     ...colourStops(scale, dark).flat(),
   ] as ExpressionSpecification;
   // ERA5 without a value (the value view) takes a plain tone that is in no scale.

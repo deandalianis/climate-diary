@@ -231,7 +231,12 @@ describe("countryPage", () => {
     expect(page.years).toEqual({ first: 1950 + 9, last: 2025 });
     expect(page.hasData).toBe(true);
     expect(page.temperature?.sentence).toMatch(/per decade since 1971/);
-    expect(page.latest.map((row) => row.id)).toEqual(["temperature.mean", "precipitation.total"]);
+    expect(page.latest.map((row) => row.id)).toEqual([
+      "temperature.mean",
+      "precipitation.total",
+      "co2.emissions.fossil",
+      "co2.emissions.fossil_per_person",
+    ]);
     const first = page.latest[0]!;
     expect(first.year).toBe(2025);
     expect(first.value).toBe(`${greece.value.at(-1)!.toFixed(2)} °C`);
@@ -292,6 +297,37 @@ describe("countryPage", () => {
       stations: 31,
     });
     expect(page.mapHref).toBe("/?country=ata");
+  });
+
+  it("does not count CO2 emissions as a climate series", () => {
+    const page = countryPage(open(), "NIU");
+    expect(page).toMatchObject({
+      hasData: false,
+      hasSeries: true,
+      years: null,
+      temperature: null,
+      stations: 0,
+    });
+    expect(page.facts.map((f) => f.id)).toEqual(["stations"]);
+    expect(page.latest).toMatchObject([
+      { id: "co2.emissions.fossil", year: 2025, anomaly: null, stations: null },
+    ]);
+    expect(page.mapHref).toBe("/?m=co2.emissions.fossil&country=niu");
+    // Nor in the years a country's records cover, however far back they reach.
+    const files = sampleFiles();
+    files["countries.json"]["GRC"].measurements["co2.emissions.fossil"].first_year = 1830;
+    expect(countryPage(open(files), "GRC").years).toEqual({ first: 1959, last: 2025 });
+  });
+
+  it("puts the emissions after every climate series, whatever their names", () => {
+    const files = sampleFiles();
+    files["measurements.json"]["precipitation.total"].name = "Total rain";
+    expect(countryPage(open(files), "ISL").latest.map((row) => row.id)).toEqual([
+      "temperature.mean",
+      "precipitation.total",
+      "co2.emissions.fossil",
+      "co2.emissions.fossil_per_person",
+    ]);
   });
 
   it("gives a region no map link and no station count", () => {

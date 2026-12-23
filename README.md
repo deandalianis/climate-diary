@@ -88,6 +88,7 @@ too few for any country series to be shown; a full run on the real archives is i
 | Homogenised mean temperature | NOAA NCEI, [GHCN-Monthly v4](https://doi.org/10.7289/V5XW4GTH) |
 | Gridded mean temperature | ERA5 (Copernicus), through the [World Bank Climate Change Knowledge Portal](https://climateknowledgeportal.worldbank.org) |
 | Temperature projections | CMIP6 models, through the same portal: per scenario, and at +1.5 to +4 °C of [global warming](docs/design/warming-levels.md) |
+| CO2 emissions per country | Global Carbon Project, [national fossil CO2 emissions](https://doi.org/10.5281/zenodo.5569234), CC BY 4.0 |
 | Atmospheric CO2 | [NOAA Global Monitoring Laboratory](https://gml.noaa.gov/ccgg/trends/) |
 | Sea ice extent | [NSIDC Sea Ice Index](https://nsidc.org/data/g02135/versions/4) |
 | Country boundaries | [Natural Earth](https://www.naturalearthdata.com/) |

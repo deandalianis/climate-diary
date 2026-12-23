@@ -17,7 +17,7 @@ flowchart TD
   cache[("Actions cache<br/>pipeline/data/cache")] --> src
   src["Download the sources<br/>gsoy, ghcnm, noaa-gml, nsidc-sea-ice"] --> changed{"check-sources:<br/>a file changed?"}
   changed -->|no| stop["End: nothing published"]
-  changed -->|yes| run["The rest of the pipeline<br/>quality … compare-era5,<br/>projections if live"]
+  changed -->|yes| run["The rest of the pipeline<br/>quality … compare-era5,<br/>gcb-fossil-co2, projections if live"]
   run --> publish["publish"] --> drop{"check-drop:<br/>a drop over 5 %?"}
   drop -->|yes| fail["Fail: nothing published"]
   drop -->|no| build{"Build the site from the set<br/>and check it"}
@@ -35,7 +35,7 @@ flowchart TD
    reports with the files of the same source in the live manifest. When all are equal the
    run ends there, green, with nothing published. ERA5 is not checked: it changes once a
    year and needs `assign` first, and it is read whenever the rest runs, which GHCN-Monthly's
-   near-daily updates make most weeks. **Run workflow** with *force* runs on anyway, and
+   near-daily updates make most weeks. The [CO2 emissions](co2-emissions.md) are the same. **Run workflow** with *force* runs on anyway, and
    *version* gives a rerun without new source data its version (`2026.12.03.1`;
    [published outputs](published-outputs.md), "Data version").
 4. **Pipeline.** The other stages in the order of a full run, then `publish`. A station

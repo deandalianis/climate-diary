@@ -42,7 +42,7 @@ flowchart LR
 
 | Part | Drawn as | From |
 |---|---|---|
-| Yearly series | Line with a dot per year, in the colour of its map palette | `anomaly`, or `value` for a series without anomalies (CO2, sea ice) |
+| Yearly series | Line with a dot per year, in the colour of its map palette | `anomaly`, or `value` for a series without anomalies (CO2, CO2 emissions, sea ice) |
 | Years not shown | A gap: the line stops and starts again | `value` is null; the table gives `reason` |
 | 95 % range of a year | Light band in the series' colour | `anomaly_low`, `anomaly_high` |
 | Baseline | Thin rule at 0, or at 100 for a share of the normal | `anomaly_unit` |
@@ -66,7 +66,7 @@ from the shown years of the window; this goes once the released set has it.
 
 ## Groups
 
-Charts are grouped Temperature, Precipitation, Snow and Other, by measurement ID
+Charts are grouped Temperature, Precipitation, Snow, Other and CO2 emissions, by measurement ID
 (`lib/charts/groups.ts`):
 
 | Group | Measurements |
@@ -74,7 +74,8 @@ Charts are grouped Temperature, Precipitation, Snow and Other, by measurement ID
 | Temperature | `temperature.*` (mean, maximum, minimum first), `days.max_*`, `days.min_*`, `degree_days.*` |
 | Precipitation | `precipitation.*`, `days.precipitation_*` |
 | Snow | `snowfall.*`, `snow_depth.*`, `days.snow*` |
-| Other | everything else: fog, thunder and evaporation once published, CO2, sea ice |
+| Other | everything else: fog, thunder and evaporation once published, CO2 in the air, sea ice |
+| CO2 emissions | `co2.emissions.*`, with a note on what they count ([CO2 emissions](co2-emissions.md)) |
 
 A group appears only when the country has a shown series in it (Dean, 2026-12-03). Today's
 sets hold no snow series (the methodology keeps snowfall to station pages) and no fog,

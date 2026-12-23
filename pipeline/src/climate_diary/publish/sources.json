@@ -36,6 +36,10 @@
     "name": "Sea Ice Index (G02135, Version 4), National Snow and Ice Data Center",
     "licences": ["nsidc"]
   },
+  "gcb_fossil_co2": {
+    "name": "Global Carbon Budget, national fossil CO2 emissions, Global Carbon Project",
+    "licences": ["cc-by-4.0"]
+  },
   "cckp_era5": {
     "name": "ERA5 mean temperature (Copernicus Climate Change Service), World Bank Climate Change Knowledge Portal",
     "licences": ["cc-by-4.0"]

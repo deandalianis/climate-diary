@@ -11,6 +11,7 @@ import "../styles/content.css";
 import { comingText, notYetPublished } from "../lib/coming";
 import { comparisonTable } from "../lib/comparison";
 import { dataSet } from "../lib/data/load";
+import { EMISSIONS_NOTE } from "../lib/emissions";
 import { STRIPE_SPREAD } from "../lib/map/colour";
 import { REPOSITORY } from "../lib/paths";
 import { CONCEPT_AUTHOR, CONCEPT_URL } from "../lib/stripes/model";
@@ -65,6 +66,10 @@ const comingParagraph = comingText(coming);
         <strong>Atmospheric carbon dioxide</strong> from the NOAA Global Monitoring Laboratory and{" "}
         <strong>sea ice extent</strong> from the National Snow and Ice Data Center. These are global
         or polar series, not country values.
+      </li>
+      <li>
+        <strong>Fossil CO2 emissions</strong> of each country from the Global Carbon Project. They
+        come from fuel statistics, not from weather records.
       </li>
       <li>
         <strong>Country shapes</strong> from Natural Earth. A station belongs to the country whose
@@ -336,6 +341,14 @@ const comingParagraph = comingText(coming);
           <tr>
             <td>Snowfall</td>
             <td>Kept per station, not combined into countries: too few stations record it.</td>
+          </tr>
+          <tr>
+            <td>Fossil CO2 emissions, in total and per person</td>
+            <td>
+              Values, not anomalies. {EMISSIONS_NOTE} Per person is the total divided by the
+              population the same data set gives, from 1950 on. Kosovo's emissions are counted apart
+              from Serbia's from 1994 on and are not shown, since the map draws one shape.
+            </td>
           </tr>
         </tbody>
       </table>

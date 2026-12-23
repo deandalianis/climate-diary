@@ -2,17 +2,46 @@
   "data_version": "2000.01.01",
   "files": [
     {
-      "bytes": 1346,
+      "bytes": 2288,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "countries.json",
       "restricted": [],
-      "sha256": "6f252501f1063b218ed614f7a09b0773033dc877f9a757137ac5fde1d0f51c2e",
+      "sha256": "075640a746c8bfde8e1bfcef9ac9f4ab4316584620ff77c3a8a9dc798e15f9b3",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gcb_fossil_co2"
+      ]
+    },
+    {
+      "bytes": 3756,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "map/co2.emissions.fossil.json",
+      "restricted": [],
+      "sha256": "e3465e0536997241ca0f297e1a7b1d414652a55fc20f18ea98c3aaeb1c8533af",
+      "sources": [
+        "sample",
+        "gcb_fossil_co2"
+      ]
+    },
+    {
+      "bytes": 2844,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "map/co2.emissions.fossil_per_person.json",
+      "restricted": [],
+      "sha256": "75e290af6e3a58d46f659a59a3454e24ec9f3a1e88d7431da2149f5441d75b6f",
+      "sources": [
+        "sample",
+        "gcb_fossil_co2"
       ]
     },
     {
@@ -46,14 +75,14 @@
       ]
     },
     {
-      "bytes": 582,
+      "bytes": 1029,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "measurements.json",
       "restricted": [],
-      "sha256": "f310209ba6f8c6baeeb75fc60d951bb253ff71b083c07a5f962bf0b45ac72d76",
+      "sha256": "0a02b86427f592260eb1684c83e3a99ca6a184b390af7d29c0811d4bead03268",
       "sources": [
         "sample"
       ]
@@ -103,21 +132,22 @@
       ]
     },
     {
-      "bytes": 10748,
+      "bytes": 15318,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/GRC.json",
       "restricted": [],
-      "sha256": "640ff089755fc8559a16d6171e77133d984ef6af7fd1299856ff5044449907c9",
+      "sha256": "c4b5b7100c1c3325349e53f934abb400517b9ee70a313375407fb672ca668bce",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gcb_fossil_co2"
       ]
     },
     {
-      "bytes": 8757,
+      "bytes": 13171,
       "commercial_use": false,
       "licences": [
         "mit",
@@ -127,9 +157,10 @@
       "restricted": [
         "sample"
       ],
-      "sha256": "a4c801306e23a77d5b8772e34e7f1e44dc9ce4c0bef8b9fdeb6bdaa35e23e9e0",
+      "sha256": "f23b69201631f4a05b3a06ac09d8c28483b75c503ff26281deb752cf189ea39f",
       "sources": [
-        "sample"
+        "sample",
+        "gcb_fossil_co2"
       ]
     },
     {
@@ -146,17 +177,32 @@
       ]
     },
     {
-      "bytes": 5485,
+      "bytes": 2311,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "series/NIU.json",
+      "restricted": [],
+      "sha256": "bf53403c26122a28dc4bdfdb5d5f898bf4b4093eb08916f125f54bfe84f77aa9",
+      "sources": [
+        "sample",
+        "gcb_fossil_co2"
+      ]
+    },
+    {
+      "bytes": 9930,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/TCD.json",
       "restricted": [],
-      "sha256": "494fb04dc9497427f2563c4fcd7164550440e5b8b507345c3b315432d7d73fd3",
+      "sha256": "6cc070e99d65e6ab161489f3cb965c426fe6a3937d86454e23c935cae7974487",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gcb_fossil_co2"
       ]
     },
     {
@@ -415,6 +461,24 @@
       "name": "Atmospheric CO2 (sample)",
       "trend_decimals": 3,
       "unit": "ppm"
+    },
+    {
+      "anomaly_decimals": null,
+      "anomaly_unit": null,
+      "decimals": 3,
+      "id": "co2.emissions.fossil",
+      "name": "Fossil CO2 emissions",
+      "trend_decimals": 4,
+      "unit": "million tonnes"
+    },
+    {
+      "anomaly_decimals": null,
+      "anomaly_unit": null,
+      "decimals": 3,
+      "id": "co2.emissions.fossil_per_person",
+      "name": "Fossil CO2 emissions per person",
+      "trend_decimals": 4,
+      "unit": "tonnes per person"
     }
   ],
   "pipeline": {
@@ -465,6 +529,20 @@
         "mit"
       ],
       "name": "Sample projections standing in for CMIP6, made up for development and tests",
+      "restricted_licences": [],
+      "suppliers": []
+    },
+    {
+      "citation": null,
+      "credit": "Sample data made up by a formula; these are not climate records",
+      "date": null,
+      "files": [],
+      "id": "gcb_fossil_co2",
+      "licence": "MIT, as the rest of the repository",
+      "licences": [
+        "mit"
+      ],
+      "name": "Sample CO2 emissions, made up for development and tests",
       "restricted_licences": [],
       "suppliers": []
     }

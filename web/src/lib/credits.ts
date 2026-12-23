@@ -103,6 +103,21 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
     ],
   },
   {
+    id: "gcb_fossil_co2",
+    name: "Global Carbon Budget, national fossil CO2 emissions",
+    use: "Each country's yearly fossil CO2 emissions, in total and per person.",
+    credit:
+      "Global Carbon Project; R. M. Andrew and G. P. Peters. Emissions per person are calculated by Climate Diary from the emissions and the population of the data set; the authors do not endorse this site.",
+    terms: "CC BY 4.0. The data page gives the edition this site was built from.",
+    citation:
+      "Andrew, R. M. & Peters, G. P. The Global Carbon Project's fossil CO2 emissions dataset [Data set]. Zenodo.",
+    links: [
+      CC_BY_4,
+      { label: "doi:10.5281/zenodo.5569234", href: "https://doi.org/10.5281/zenodo.5569234" },
+      { label: "Global Carbon Budget", href: "https://globalcarbonbudget.org/" },
+    ],
+  },
+  {
     id: "noaa_gml",
     name: "Atmospheric carbon dioxide",
     use: "Yearly CO2 in the air, as a global marine-surface mean and at Mauna Loa.",
@@ -144,8 +159,9 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
 
 /**
  * The short names of the sources in the home map's credits line, in the order shown.
- * Every licence lets the line point to the Data page for the full notices: ERA5 and the
- * World Bank portal are CC BY 4.0, whose section 3(a)(2) allows a link to them; NOAA
+ * Every licence lets the line point to the Data page for the full notices: ERA5, the
+ * World Bank portal and the Global Carbon Project are CC BY 4.0, whose section 3(a)(2) allows
+ * a link to them; NOAA
  * and NSIDC data are public domain with a credit asked; Natural Earth asks for none.
  * The Copernicus notice keeps its own words (docs/design/visual-design.md, "Home's i").
  */
@@ -153,6 +169,7 @@ const SHORT_NAMES: readonly (readonly [id: string, name: string])[] = [
   ["gsoy", "NOAA NCEI"],
   ["ghcnm", "NOAA NCEI"],
   ["cckp_era5", "ERA5 through the World Bank"],
+  ["gcb_fossil_co2", "Global Carbon Project"],
   ["noaa_gml", "NOAA GML and Scripps"],
   ["nsidc_sea_ice", "NSIDC"],
   ["naturalearth", "Made with Natural Earth"],

@@ -1,18 +1,19 @@
 // Which group of a country page's charts a measurement belongs to
 // (docs/design/country-charts.md, "Groups"). Picked by measurement ID only.
 
-export type ChartGroupId = "temperature" | "precipitation" | "snow" | "other";
+export type ChartGroupId = "temperature" | "precipitation" | "snow" | "other" | "emissions";
 
 export const CHART_GROUPS: readonly { id: ChartGroupId; name: string }[] = [
   { id: "temperature", name: "Temperature" },
   { id: "precipitation", name: "Precipitation" },
   { id: "snow", name: "Snow" },
   { id: "other", name: "Other" },
+  { id: "emissions", name: "CO2 emissions" },
 ];
 
 // In page order: within a group, charts follow the order of the first rule they match,
 // then their name. A measurement no rule matches is in Other (fog, thunder, evaporation,
-// CO2, sea ice).
+// CO2 in the air, sea ice).
 const RULES: readonly (readonly [prefix: string, group: ChartGroupId])[] = [
   ["temperature.mean", "temperature"],
   ["temperature.max", "temperature"],
@@ -26,6 +27,7 @@ const RULES: readonly (readonly [prefix: string, group: ChartGroupId])[] = [
   ["snowfall.", "snow"],
   ["snow_depth.", "snow"],
   ["days.snow", "snow"],
+  ["co2.emissions.fossil", "emissions"],
 ];
 
 function rule(id: string): number {

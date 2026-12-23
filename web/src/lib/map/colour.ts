@@ -2,6 +2,7 @@
 // palettes, each measurement's fixed domain, and which numbers of a map file colour the
 // map. Scales are display settings and never follow the data; the values they colour are
 // only read from the map file. The country charts take their colours from here too.
+import { isEmissions } from "../emissions";
 
 /** The anomaly unit whose normal is 100 rather than 0. */
 export const PERCENT_OF_NORMAL = "% of normal";
@@ -9,7 +10,7 @@ export const PERCENT_OF_NORMAL = "% of normal";
 /** What the map colours by: the difference from the 1991–2020 normal, or the value. */
 export type View = "anomaly" | "value";
 
-export type PaletteName = "warmer" | "colder" | "wetter" | "sequential";
+export type PaletteName = "warmer" | "colder" | "wetter" | "sequential" | "emissions";
 
 /**
  * Colours from the low end to the high, evenly spaced over a scale: an odd number of them,
@@ -98,7 +99,20 @@ export const PALETTES: Readonly<Record<PaletteName, Palette>> = {
     light: ["#fbe3cf", "#f4b98f", "#e98c4f", "#bb5c28", "#8c2d04"],
     dark: ["#4a3426", "#874e30", "#c7693a", "#ea8d57", "#ffb27a"],
   },
+  // CO2 emissions: gold, which no climate measurement uses (docs/design/co2-emissions.md).
+  emissions: {
+    light: ["#f7eec9", "#e3cb78", "#bf9b33", "#8a6a16", "#574005"],
+    dark: ["#3a3620", "#6b6029", "#9f8c30", "#d1b544", "#ffe27a"],
+  },
 };
+
+/** The palettes of values rather than anomalies: five colours, the last one "most". */
+export type ValuePalette = "sequential" | "emissions";
+
+/** The palette of a measurement's values. */
+export function valuePaletteFor(measurement: string): ValuePalette {
+  return isEmissions(measurement) ? "emissions" : "sequential";
+}
 
 /** The middle colour of a ramp: on the anomaly scale, the colour of a normal year. */
 export function middleColour(ramp: Ramp): string {
@@ -107,8 +121,8 @@ export function middleColour(ramp: Ramp): string {
 
 /**
  * The colour of a palette's "more" for a line or bar on a page of the theme: the end of the
- * value ramp, and one step in from the end of an anomaly ramp, whose last colour is too
- * deep by day and too pale by night to stand for the series.
+ * value ramp, and one step in from the end of an anomaly ramp or of the emissions' gold,
+ * whose last colour is too deep by day and too pale by night to stand for the series.
  */
 export function seriesColour(palette: PaletteName, theme: keyof Palette): string {
   return PALETTES[palette][theme].at(palette === "sequential" ? -1 : -2)!;
@@ -153,7 +167,7 @@ export const STATION_COLOURS = { reported: "#f4f7fb", none: "#131c27", edge: "#a
 export const HATCH_TILE = { size: 6, line: 1.5 } as const;
 
 /** The palette of a measurement with anomalies, by what "more" means for it. */
-export function paletteFor(measurement: string): Exclude<PaletteName, "sequential"> {
+export function paletteFor(measurement: string): Exclude<PaletteName, ValuePalette> {
   if (measurement.startsWith("precipitation.") || measurement.startsWith("days.precipitation"))
     return "wetter";
   if (measurement === "degree_days.heating" || /^days\.(max|min)_at_most_/.test(measurement))
@@ -189,6 +203,23 @@ export const SCALE_DOMAINS: Readonly<Record<string, Domain>> = {
   "days.precipitation_at_least_2.5mm": { spread: 30, value: [0, 200] },
   "degree_days.heating": { spread: 750, value: [0, 8000] },
   "degree_days.cooling": { spread: 300, value: [0, 4000] },
+};
+
+/** The value scale of a mapped measurement without anomalies. */
+export interface SeriesDomain {
+  value: readonly [low: number, high: number];
+  /** Spaced by powers of ten, for values that differ a thousandfold between countries. */
+  log?: true;
+}
+
+/**
+ * The fixed domain of every mapped measurement that has no anomalies. The totals run over
+ * four powers of ten: on an even scale the two or three largest countries would take all
+ * the colour (docs/design/co2-emissions.md, "On the map").
+ */
+export const SERIES_DOMAINS: Readonly<Record<string, SeriesDomain>> = {
+  "co2.emissions.fossil": { value: [1, 10_000], log: true },
+  "co2.emissions.fossil_per_person": { value: [0, 20] },
 };
 
 /**
@@ -227,6 +258,13 @@ export interface ColourScale {
   low: number;
   centre: number;
   high: number;
+  /** Spaced by powers of ten. Stops and values then meet at `scalePosition`. */
+  log?: true;
+}
+
+/** Where a number lies along a scale: itself, or its power of ten on a logarithmic one. */
+export function scalePosition(scale: ColourScale, x: number): number {
+  return scale.log ? Math.log10(Math.max(x, scale.low)) : x;
 }
 
 /**
@@ -235,6 +273,20 @@ export interface ColourScale {
  * only.
  */
 export function scaleFor(measurement: string, anomalyUnit: string | null, view: View): ColourScale {
+  const series = Object.hasOwn(SERIES_DOMAINS, measurement)
+    ? SERIES_DOMAINS[measurement]
+    : undefined;
+  if (series) {
+    const [low, high] = series.value;
+    return {
+      field: "value",
+      palette: valuePaletteFor(measurement),
+      low,
+      centre: series.log ? Math.sqrt(low * high) : (low + high) / 2,
+      high,
+      ...(series.log && { log: series.log }),
+    };
+  }
   const domain = Object.hasOwn(SCALE_DOMAINS, measurement) ? SCALE_DOMAINS[measurement] : undefined;
   if (!domain) throw new Error(`No colour scale for ${measurement} (lib/map/colour.ts)`);
   if (view === "anomaly" && anomalyUnit !== null) {
@@ -251,11 +303,17 @@ export function scaleFor(measurement: string, anomalyUnit: string | null, view: 
   return { field: "value", palette: "sequential", low, centre: (low + high) / 2, high };
 }
 
-/** The scale's stops as `[number, colour]` pairs, ascending, for a light or dark page. */
+/**
+ * The scale's stops as `[position, colour]` pairs, ascending, for a light or dark page. A
+ * position is the number itself, or `scalePosition` of it on a logarithmic scale.
+ */
 export function colourStops(scale: ColourScale, dark: boolean): [number, string][] {
   const ramp = PALETTES[scale.palette][dark ? "dark" : "light"];
-  const step = (scale.high - scale.low) / (ramp.length - 1);
+  const [low, centre, high] = [scale.low, scale.centre, scale.high].map((x) =>
+    scalePosition(scale, x),
+  ) as [number, number, number];
+  const step = (high - low) / (ramp.length - 1);
   const middle = (ramp.length - 1) / 2;
   // Counted from the centre, which is then exact: it is the normal itself.
-  return ramp.map((colour, i) => [scale.centre + (i - middle) * step, colour]);
+  return ramp.map((colour, i) => [centre + (i - middle) * step, colour]);
 }

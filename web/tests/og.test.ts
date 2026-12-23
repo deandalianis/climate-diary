@@ -153,6 +153,11 @@ describe("a country's card", () => {
       text: null,
       graphic: null,
     });
+    // Emissions are no climate series.
+    expect(countryCard(data, "NIU")).toMatchObject({
+      headline: "No climate series yet",
+      graphic: null,
+    });
   });
 
   it("claims no stripes where it draws none", () => {

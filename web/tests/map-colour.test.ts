@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import method from "../../pipeline/src/climate_diary/aggregate/method.json";
+import measurements from "../../pipeline/src/climate_diary/measurements.json";
 import {
   colourStops,
   HATCH_TILE,
@@ -9,6 +10,8 @@ import {
   paletteFor,
   SCALE_DOMAINS,
   scaleFor,
+  scalePosition,
+  SERIES_DOMAINS,
 } from "../src/lib/map/colour";
 
 describe("paletteFor", () => {
@@ -38,6 +41,35 @@ describe("SCALE_DOMAINS", () => {
       if ((method.measurements as Record<string, string>)[id] === "ratio")
         expect(domain.spread, id).toBeLessThanOrEqual(100);
     }
+  });
+});
+
+describe("SERIES_DOMAINS", () => {
+  it("has an entry for every emissions measurement of the pipeline, and for no other", () => {
+    expect(Object.keys(SERIES_DOMAINS).sort()).toEqual(
+      Object.keys(measurements)
+        .filter((id) => id.startsWith("co2.emissions."))
+        .sort(),
+    );
+  });
+
+  it("spaces the totals by powers of ten, and the values per person evenly", () => {
+    const total = scaleFor("co2.emissions.fossil", null, "anomaly");
+    expect(total).toEqual({
+      field: "value",
+      palette: "emissions",
+      low: 1,
+      centre: 100,
+      high: 10_000,
+      log: true,
+    });
+    expect(colourStops(total, true).map(([at]) => at)).toEqual([0, 1, 2, 3, 4]);
+    expect(scalePosition(total, 1000)).toBeCloseTo(3);
+    // Nothing lies below the lowest colour, a 0 included.
+    expect(scalePosition(total, 0)).toBe(0);
+    const perPerson = scaleFor("co2.emissions.fossil_per_person", null, "value");
+    expect(colourStops(perPerson, true).map(([at]) => at)).toEqual([0, 5, 10, 15, 20]);
+    expect(scalePosition(perPerson, 7)).toBe(7);
   });
 });
 
@@ -91,7 +123,7 @@ describe("PALETTES", () => {
   it("has 11 stops for an anomaly and 5 for a value, by day and by night", () => {
     for (const [name, palette] of Object.entries(PALETTES))
       for (const ramp of [palette.light, palette.dark]) {
-        expect(ramp, name).toHaveLength(name === "sequential" ? 5 : 11);
+        expect(ramp, name).toHaveLength(name === "sequential" || name === "emissions" ? 5 : 11);
         for (const colour of ramp) expect(colour, name).toMatch(/^#[0-9a-f]{6}$/);
         expect(new Set(ramp).size, name).toBe(ramp.length);
       }
@@ -194,7 +226,7 @@ describe("colour-blind safety", () => {
           expect(distance(middle, high)).toBeGreaterThan(20);
           expect(distance(low, high)).toBeGreaterThan(20);
           // A sequential ramp must also read as one order: its lightness only rises or falls.
-          if (name === "sequential") {
+          if (name === "sequential" || name === "emissions") {
             const direction = Math.sign(high[0] - low[0]);
             for (let i = 1; i < ramp.length; i++)
               expect(direction * (ramp[i]![0] - ramp[i - 1]![0])).toBeGreaterThan(0);

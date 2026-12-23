@@ -1,0 +1,56 @@
+{
+  "created": "2026-10-26T14:12:43.082286+00:00",
+  "id": 23667912,
+  "doi": "10.5281/zenodo.23667912",
+  "conceptdoi": "10.5281/zenodo.5569234",
+  "metadata": {
+    "title": "The Global Carbon Project's fossil CO2 emissions dataset",
+    "publication_date": "2026-10-26",
+    "creators": [
+      {
+        "name": "Andrew, Robbie M.",
+        "affiliation": "CICERO Center for International Climate Research",
+        "orcid": "0000-0001-8590-6431"
+      },
+      {
+        "name": "Peters, Glen P.",
+        "affiliation": "CICERO Center for International Climate Research",
+        "orcid": "0000-0001-7889-8568"
+      }
+    ],
+    "version": "2026v11",
+    "license": {
+      "id": "cc-by-4.0"
+    }
+  },
+  "files": [
+    {
+      "key": "GCB2026v11_MtCO2_flat_metadata.json",
+      "checksum": "md5:8897b800209b515d11028394b1937358"
+    },
+    {
+      "key": "GCB2026v11_percapita_flat.csv",
+      "checksum": "md5:b33ce27ed636b5156a6983fe7c901993"
+    },
+    {
+      "key": "GCB2026v11_population_flat.csv",
+      "checksum": "md5:da7e334310b21ec5916a45bc8584c848"
+    },
+    {
+      "key": "GCP fossilCO2 2026v11.pdf",
+      "checksum": "md5:9683fd08c13af93bc01b4f1df75e5a8a"
+    },
+    {
+      "key": "GCB2026v11_percapita_flat_metadata.json",
+      "checksum": "md5:d4b6a07ce663187f4c0c125439021f8d"
+    },
+    {
+      "key": "GCB2026v11_sources_flat.csv",
+      "checksum": "md5:92346aa840df060512157af03d617d25"
+    },
+    {
+      "key": "GCB2026v11_MtCO2_flat.csv",
+      "checksum": "md5:3ca2b96262a7e80d487da0f7c5779d2c"
+    }
+  ]
+}

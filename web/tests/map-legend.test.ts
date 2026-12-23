@@ -3,7 +3,7 @@ import { PALETTES, scaleFor } from "../src/lib/map/colour";
 import type { MeasurementInfo } from "../src/lib/map/describe";
 import { rampGradient, legendFor } from "../src/lib/map/legend";
 
-const info = (name: string, unit: string, anomalyUnit: string): MeasurementInfo => ({
+const info = (name: string, unit: string, anomalyUnit: string | null): MeasurementInfo => ({
   name,
   unit,
   anomaly_unit: anomalyUnit,
@@ -54,6 +54,23 @@ describe("legendFor", () => {
       "10",
       "≥ 30",
     ]);
+  });
+});
+
+describe("the legend of CO2 emissions", () => {
+  it("gives the values and says where the scale is logarithmic", () => {
+    const total = legendFor(
+      scaleFor("co2.emissions.fossil", null, "anomaly"),
+      info("Fossil CO2 emissions", "million tonnes", null),
+    );
+    expect(total.title).toBe("Fossil CO2 emissions (million tonnes, logarithmic scale)");
+    expect(total.ticks).toEqual(["≤ 1", "100", "≥ 10000"]);
+    const perPerson = legendFor(
+      scaleFor("co2.emissions.fossil_per_person", null, "anomaly"),
+      info("Fossil CO2 emissions per person", "tonnes per person", null),
+    );
+    expect(perPerson.title).toBe("Fossil CO2 emissions per person (tonnes per person)");
+    expect(perPerson.ticks).toEqual(["0", "10", "≥ 20"]);
   });
 });
 

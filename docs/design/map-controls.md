@@ -33,8 +33,8 @@ Since CLIMATEDIARY-89 the controls float over the full-page map
 
 - It lists **every measurement the manifest publishes** (F9: 5 of 14 could be picked in
   2023), in the groups of the country charts (`lib/charts/groups.ts`): Temperature,
-  Precipitation, Snow, Other. A group with nothing in it is left out.
-- A measurement without a map (CO2 and sea ice are series of the world and the polar
+  Precipitation, Snow, Other, CO2 emissions. A group with nothing in it is left out.
+- A measurement without a map (CO2 in the air and sea ice are series of the world and the polar
   regions; snow stays on station pages) is listed as "(no map)" and cannot be picked.
   Their pages are found through Countries (the list under the map that linked them went
   with CLIMATEDIARY-102).
@@ -43,7 +43,9 @@ Since CLIMATEDIARY-89 the controls float over the full-page map
 - **View.** A two-part switch of two radio buttons: "Difference from 1991–2020" (the
   default; for precipitation "Share of the 1991–2020 normal") or "Value". Both are offered for every measurement whose map file
   holds anomalies and values, which the [methodology](methodology.md) publishes for every
-  mapped one; one without anomalies has the value view only. The URL keeps `view=value`.
+  mapped one; one without anomalies, as the
+  [CO2 emissions](co2-emissions.md) are, has the value view only, and hides the switch, the
+  reference period and the stations switch. The URL keeps `view=value`.
 
 ## Colour scales
 
@@ -62,6 +64,8 @@ numbers; values beyond an end take the end colour, and the legend marks such an 
   already clearly coloured.
 - **Value view:** one sequential scale in five stops, light to dark by day and dark to
   light by night.
+- **CO2 emissions** have a gold value ramp and, for the totals, a logarithmic scale, in
+  `SERIES_DOMAINS` ([CO2 emissions](co2-emissions.md), "On the map").
 - **Day and night** ([visual design](visual-design.md), "Map colours"): a light page takes
   ColorBrewer's RdBu and BrBG. A dark one takes night ramps that are dark in the middle,
   so a normal year is a dark neutral and warm and cold years glow; the precipitation ramp

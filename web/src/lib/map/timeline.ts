@@ -3,7 +3,7 @@
 // colour of each year, apart from the page so tests can check them. The colours are the
 // map's own: the same scale, the same night ramp and the same tone for ERA5 without a value.
 import { ERA5 } from "../era5";
-import { MAP_COLOURS, colourStops, type ColourScale, type View } from "./colour";
+import { MAP_COLOURS, colourStops, scalePosition, type ColourScale, type View } from "./colour";
 import type { MapEntry } from "./describe";
 import { countryState } from "./paint";
 
@@ -60,7 +60,8 @@ const channels = (colour: string): number[] =>
  * The colour of a number on a scale of the night map, mixed between its stops as MapLibre's
  * `interpolate` mixes them, and the end colour past either end.
  */
-export function scaleColour(scale: ColourScale, x: number): string {
+export function scaleColour(scale: ColourScale, value: number): string {
+  const x = scalePosition(scale, value);
   const stops = colourStops(scale, true);
   const [first, last] = [stops[0]!, stops.at(-1)!];
   if (x <= first[0]) return first[1];

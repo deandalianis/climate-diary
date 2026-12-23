@@ -19,7 +19,8 @@ so. Any other code has no page.
 ## The list
 
 The whole list is in the HTML: regions first, then countries under the first letter of
-their name, sorted by name. Entries without a shown value say "no data yet". The search box
+their name, sorted by name. Entries without a shown value say "no data yet", and those with nothing but emissions
+"CO2 emissions only". The search box
 filters that list in the browser by name or code, ignoring accents and case; without
 JavaScript it is hidden and the letter links remain.
 
@@ -56,7 +57,7 @@ flowchart TB
   section below has it with its description.
 - **Words:** the breadcrumb ("Countries / Greece", by name), the name as the page's `h1`
   and one line: what the stripes show and their years ("from the ERA5 reanalysis" where
-  that is the series), or the years with values, or "No climate series yet"; then the
+  that is the series), or the years with values, or "No climate series yet" ([CO2 emissions](co2-emissions.md) are none); then the
   number of weather stations, and for a region "Region with series of its own".
 - **Locator:** a 150 px night globe turned to the middle of the country's largest
   polygon, with the country in the accent (a ring around one under 6°, too small to see),

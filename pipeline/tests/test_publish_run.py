@@ -284,6 +284,46 @@ def test_map_holds_only_countries_with_a_shown_series(published: Path) -> None:
     assert not (published / "map/co2.concentration.mauna_loa.json").exists()
 
 
+def test_emissions_have_a_map_of_values_and_no_climate_fields(tmp_path: Path) -> None:
+    stages = write_stage_outputs(tmp_path / "out", emissions=True)
+    run(stages, tmp_path / "publish", now=lambda: MOMENT)
+    folder = tmp_path / "publish" / "2026.11.28"
+    total, per_person = "co2.emissions.fossil", "co2.emissions.fossil_per_person"
+    for path in ("measurements.json", "countries.json", "series/BIG.json", f"map/{total}.json"):
+        Draft202012Validator(SCHEMAS[schema_for(path)]).validate(read(folder, path))
+
+    measurements = read(folder, "measurements.json")
+    for measurement in (total, per_person):
+        info = measurements[measurement]
+        assert info["map"] is True and info["kind"] == "series"
+        assert info["anomaly_unit"] is None and info["decimals"] == 3
+    assert measurements["co2.concentration.mauna_loa"]["map"] is False  # the world's only
+
+    on_map = read(folder, f"map/{total}.json")
+    assert set(on_map["countries"]) == {"BIG", "NON"}
+    assert on_map["anomaly_unit"] is None
+    assert (on_map["first_year"], on_map["last_year"]) == (1900, 2025)
+    big = on_map["countries"]["BIG"]
+    assert big["source"] == "gcb_fossil_co2"
+    assert big["value"][:5] == [0.123, 1.123, 2.123, None, 4.123]
+    assert set(big["anomaly"]) == {None} and len(big["anomaly"]) == 126
+    assert read(folder, f"map/{per_person}.json")["first_year"] == 1950
+
+    entry = read(folder, "series/BIG.json")["measurements"][total]
+    assert entry["status"] == "shown" and entry["normal"] is None
+    assert entry["decades"] == entry["normals"] == entry["trends"] == []
+    assert not {"stations", "anomaly_smooth", "station_series"} & entry.keys()
+    assert not (folder / "station-counts" / f"{total}.json").exists()
+
+    manifest = read(folder, "manifest.json")
+    source = next(s for s in manifest["sources"] if s["id"] == "gcb_fossil_co2")
+    assert source["licences"] == ["cc-by-4.0"] and source["date"] == "2026-10-26"
+    assert source["citation"] == "Andrew & Peters (2026)"
+    file = next(f for f in manifest["files"] if f["path"] == f"map/{total}.json")
+    assert file["sources"] == ["gcb_fossil_co2", "naturalearth"]
+    assert file["commercial_use"] is True and file["restricted"] == []
+
+
 def test_parquet_tables_join_station_and_source_series(published: Path) -> None:
     table = pl.read_parquet(published / "tables/country-series.parquet")
     assert set(table["source"]) == {"cckp_era5", "ghcnm", "gsoy", "noaa_gml"}

@@ -111,7 +111,7 @@ describe("a country's dataset", () => {
       "https://example.org/nc",
     ]);
     expect(object["description"]).toContain("may not be used commercially");
-    expect(object["citation"]).toEqual(["Cite station", "Cite cckp_era5"]);
+    expect(object["citation"]).toEqual(["Cite station", "Cite cckp_era5", "Cite gcb_fossil_co2"]);
   });
 
   it("says ERA5 reanalysis where the numbers are its", () => {
@@ -125,6 +125,13 @@ describe("a country's dataset", () => {
     const page = countryPage(sample, "ATA");
     expect(countryDatasetLd(sample, site, page)).toBeNull();
     expect(countryLd(sample, site, page).map((o) => o["@type"])).toEqual(["BreadcrumbList"]);
+  });
+
+  it("names the emissions apart from the climate records", () => {
+    const object = countryDatasetLd(sample, site, countryPage(sample, "GRC"))!;
+    expect(object["description"]).toMatch(/: mean temperature, total precipitation\. /);
+    expect(object["description"]).toContain("Also its yearly fossil CO2 emissions.");
+    expect(countryDatasetLd(sample, site, countryPage(sample, "NIU"))).toBeNull();
   });
 });
 

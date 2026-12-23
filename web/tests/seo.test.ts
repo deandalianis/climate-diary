@@ -106,13 +106,19 @@ describe("page metadata", () => {
     expect(meta.description).toContain("Antarctica");
   });
 
+  it("does not call CO2 emissions climate records", () => {
+    const meta = countryMeta(countryPage(data, "NIU"));
+    expect(meta.title).toBe("Niue: CO2 emissions by year");
+    expect(meta.description).toContain("no climate series for it");
+  });
+
   it("counts what the set holds for the other pages", () => {
     expect(homeMeta(data).title).toMatch(/^World climate map \d{4}–2025$/);
     expect(homeMeta(data).description).toContain("mean temperature and 1 more measurement");
-    expect(countriesMeta(data).description).toContain("Pages for 5 countries and 1 region");
+    expect(countriesMeta(data).description).toContain("Pages for 6 countries and 1 region");
     expect(dataMeta(data).title).toBe("Climate data by country: CSV downloads");
     expect(dataMeta(data).description).toContain("data version 2000.01.01");
-    expect(dataMeta(data).description).toContain("3 sources and their licences");
+    expect(dataMeta(data).description).toContain("4 sources and their licences");
   });
 });
 

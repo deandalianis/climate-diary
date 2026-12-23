@@ -631,7 +631,7 @@ export interface Trend {
 }
 
 /**
- * map/<measurement>.json: every country whose shown series has anomalies, one array entry per year from first_year to last_year
+ * map/<measurement>.json: every country with a shown series that has anomalies, or, for a measurement without them, values; one array entry per year from first_year to last_year
  */
 export interface MapFile {
   /**
@@ -657,7 +657,7 @@ export interface MapFile {
        */
       source: string;
       /**
-       * Anomaly in anomaly_unit; null where not shown
+       * Anomaly in anomaly_unit; null where not shown, and in every year where anomaly_unit is null
        */
       anomaly: (number | null)[];
       /**

@@ -322,7 +322,7 @@ const credits = mapCredits(data.manifest.sources, sample);
           ))}
         </select>
       </label>
-      <fieldset class="view">
+      <fieldset class="view" data-against>
         <legend class="visually-hidden">View</legend>
         <label>
           <input type="radio" name="view" value="anomaly" checked />
@@ -333,9 +333,11 @@ const credits = mapCredits(data.manifest.sources, sample);
           <span>Value</span>
         </label>
       </fieldset>
-      <ReferencePeriod latest={latestYear(options)} id="map-reference" />
+      <div data-against>
+        <ReferencePeriod latest={latestYear(options)} id="map-reference" />
+      </div>
       {mapData.stations && (
-        <div class="stations-switch">
+        <div class="stations-switch" data-against>
           <label>
             <input type="checkbox" name="stations" />
             Weather stations
@@ -554,6 +556,14 @@ const credits = mapCredits(data.manifest.sources, sample);
     const nameOf = (id: string): string => mapData.measurements[id]?.name ?? id;
     // The reference period (reference-period.md): the published 1991–2020, or another.
     const periodOf = (s: MapState): Period => s.reference ?? DEFAULT_PERIOD;
+
+    // The controls of what a measurement without anomalies does not have (CO2 emissions): the
+    // two views, the reference period and the stations. They hide with it, and the visitor's
+    // choices wait for the next measurement (co2-emissions.md, "On the map").
+    const againstControls = form.querySelectorAll<HTMLElement>("[data-against]");
+    const hasAnomaly = (s: MapState): boolean =>
+      mapData.measurements[s.measurement]?.anomaly_unit !== null;
+    const hasStations = (s: MapState): boolean => s.stations === true && hasAnomaly(s);
 
     let state: MapState = readMapState(location.search, options);
     // A set without station files has no layer to turn on.
@@ -779,7 +789,8 @@ const credits = mapCredits(data.manifest.sources, sample);
     const redraw = attempts(drawing);
     const draw = (): void => {
       const mounted = map;
-      const shown = state;
+      const shown = { ...state };
+      if (!hasStations(shown)) delete shown.stations;
       if (mounted)
         void redraw(
           () => mounted.show(shown),
@@ -813,9 +824,8 @@ const credits = mapCredits(data.manifest.sources, sample);
         offer(to, choices.to, state.to);
       }
       if (info && anomalyView && valueView) {
-        const hasAnomaly = info.anomaly_unit !== null;
-        anomalyView.disabled = !hasAnomaly;
-        anomalyView.checked = hasAnomaly && !state.view;
+        for (const control of againstControls) control.hidden = !hasAnomaly(state);
+        anomalyView.checked = !state.view;
         valueView.checked = !anomalyView.checked;
         if (anomalyLabel)
           anomalyLabel.textContent =
@@ -843,7 +853,7 @@ const credits = mapCredits(data.manifest.sources, sample);
           String(button.dataset["projection"] === projectionOf(state)),
         );
       if (stationsBox) stationsBox.checked = state.stations === true;
-      if (legendStations) legendStations.hidden = !state.stations;
+      if (legendStations) legendStations.hidden = !hasStations(state);
       if (summary) summary.textContent = `${nameOf(state.measurement)}, ${state.year}`;
       map?.setProjection(projectionOf(state));
       draw();
@@ -1920,6 +1930,10 @@ const credits = mapCredits(data.manifest.sources, sample);
     border-radius: var(--radius);
   }
 
+  [data-against][hidden] {
+    display: none;
+  }
+
   .view label {
     position: relative;
     display: grid;
@@ -1947,19 +1961,11 @@ const credits = mapCredits(data.manifest.sources, sample);
     outline-offset: 0;
   }
 
-  .view input:disabled {
-    cursor: default;
-  }
-
   .view label:has(input:checked) {
     box-shadow: inset 0 0 0 1px var(--control);
     background: var(--surface-2);
     color: var(--text);
     font-weight: 600;
-  }
-
-  .view label:has(input:disabled) {
-    opacity: 0.45;
   }
 
   .view span {

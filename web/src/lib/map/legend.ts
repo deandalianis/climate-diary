@@ -31,7 +31,7 @@ export function legendFor(
     ? `Share of the ${years} normal (${unit})`
     : anomaly !== null
       ? `Difference from the ${years} normal (${unit})`
-      : `${info.name} (${unit})`;
+      : `${info.name} (${unit}${scale.log ? ", logarithmic scale" : ""})`;
   const label = (x: number): string =>
     anomaly !== null && !percent ? formatSigned(x, digits(x)) : formatNumber(x, digits(x));
   // Values past an end take its colour. Nothing lies below a value of 0 that is a floor.

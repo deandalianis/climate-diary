@@ -62,7 +62,11 @@ const JSON_FILES = [
   ["measurements.json", "measurements.schema.json", "every measurement with its units"],
   ["countries.json", "countries.schema.json", "every country and region with its series"],
   ["series/<CODE>.json", "series.schema.json", "the series a country page shows"],
-  ["map/<measurement>.json", "map.schema.json", "every country's anomalies of a measurement"],
+  [
+    "map/<measurement>.json",
+    "map.schema.json",
+    "every country's anomalies and values of a measurement",
+  ],
 ] as const;
 /** Sets from before CLIMATEDIARY-35 have none (docs/design/stations.md). */
 const STATION_FILES = [

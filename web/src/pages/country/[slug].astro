@@ -15,6 +15,7 @@ import { countryPage } from "../../lib/country";
 import { fileTerms } from "../../lib/data/licences";
 import { dataSet } from "../../lib/data/load";
 import { countryDownload } from "../../lib/downloads";
+import { EMISSIONS_NOTE } from "../../lib/emissions";
 import { STATUS_LABELS } from "../../lib/data/site";
 import { countryLd } from "../../lib/jsonld";
 import { nearbyCountries } from "../../lib/nearby";
@@ -39,7 +40,7 @@ const restricted = new Set(restriction?.measurements);
 const restrictedCharts = new Set(restriction?.charts);
 const stripes = stripesPage(dataSet(), code);
 const shownStripes = stripes && "stripes" in stripes ? stripes.stripes : null;
-const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
+const chartGroups = page.hasSeries ? countryCharts(dataSet(), code) : [];
 // The CSV of the series shown here, under the terms of its series file.
 const download = countryDownload(dataSet(), code);
 const csv = download && {
@@ -65,7 +66,7 @@ const nearby = nearbyCountries(code, Object.keys(countries)).map((other) => ({
 // The bar lists the sections in page order.
 const sections = [
   stripes && { id: "stripes", label: "Warming stripes" },
-  page.hasData && { id: "latest", label: "Latest values" },
+  page.hasSeries && { id: "latest", label: "Latest values" },
   ...chartGroups.map((g) => ({ id: `charts-${g.id}`, label: g.name })),
   projections && { id: "projections", label: "Projections" },
   notShown.length > 0 && { id: "not-shown", label: "Not shown" },
@@ -186,7 +187,7 @@ const sections = [
 
   <SectionBar sections={sections} />
 
-  {!page.hasData ? (
+  {!page.hasData && (
     <section class="card empty" aria-labelledby="no-data">
       <h2 id="no-data">Not enough data</h2>
       <p>
@@ -202,7 +203,9 @@ const sections = [
         )}
       </p>
     </section>
-  ) : (
+  )}
+
+  {page.hasSeries && (
     <>
       {stripes && <WarmingStripes page={stripes} />}
 
@@ -268,6 +271,7 @@ const sections = [
         {chartGroups.map((g) => (
           <section id={`charts-${g.id}`} aria-labelledby={`charts-${g.id}-heading`}>
             <h3 id={`charts-${g.id}-heading`}>{g.name}</h3>
+            {g.id === "emissions" && <p class="muted note">{EMISSIONS_NOTE}</p>}
             {g.charts.some((model) => restrictedCharts.has(model.id)) && (
               <p class="restricted-line">
                 <a class="flag" href="#terms">

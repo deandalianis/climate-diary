@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import {
   dataFiles,
   dataProblems,
+  mapProblems,
   pageNumbers,
   pageProblems,
   reportsByPage,
@@ -65,6 +66,17 @@ describe("performance budget", () => {
   it("fails on a number Lighthouse could not measure", () => {
     const page = { score: NaN, lcpMs: NaN, cls: NaN, jsBytes: NaN };
     expect(pageProblems("/", page)).toHaveLength(4);
+  });
+
+  it("caps the scripts that only the drawn map loads", () => {
+    const page = (jsBytes: number) => ({ score: 100, lcpMs: 1, cls: 0, jsBytes });
+
+    expect(mapProblems(page(460_000), page(10_000))).toEqual([]);
+    expect(mapProblems(page(460_001), page(10_000))).toEqual([
+      "the map's JavaScript is 450.0 KB gzipped, over 450.0 KB",
+    ]);
+    expect(mapProblems(page(10_000), page(10_000))).toHaveLength(1);
+    expect(mapProblems(undefined, page(10_000))).toHaveLength(1);
   });
 
   it("groups the reports by the page asked for", () => {

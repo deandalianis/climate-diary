@@ -1,5 +1,6 @@
 // Lighthouse on the built site, on its default mobile profile (docs/design/performance.md).
-// `npm run budget` collects these runs; scripts/check-budget.mjs judges them.
+// `npm run budget` collects these runs, then those of lighthouserc.map.cjs;
+// scripts/check-budget.mjs judges them.
 module.exports = {
   ci: {
     collect: {
@@ -8,9 +9,9 @@ module.exports = {
       numberOfRuns: 3,
       settings: {
         onlyCategories: ["performance"],
-        // Without software WebGL a headless browser has none, and the home page would be
-        // measured without its map.
-        chromeFlags: "--headless=new --use-angle=swiftshader --enable-unsafe-swiftshader",
+        // No WebGL, so no map: the limits are for the pages themselves, and the map has its
+        // own cap.
+        chromeFlags: "--headless=new --disable-webgl --disable-gpu",
       },
     },
   },

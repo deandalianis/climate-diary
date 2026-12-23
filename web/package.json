@@ -20,7 +20,7 @@
     "lint": "eslint . --max-warnings 0",
     "boundaries": "node scripts/boundaries.mjs",
     "logo": "node scripts/logo.mjs",
-    "budget": "lhci collect && node scripts/check-budget.mjs"
+    "budget": "lhci collect && lhci collect --config=lighthouserc.map.cjs --additive && node scripts/check-budget.mjs"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",

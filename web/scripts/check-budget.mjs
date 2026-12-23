@@ -12,7 +12,12 @@ export const LIMITS = {
   lcpMs: 2500,
   cls: 0.1,
   jsBytes: 150_000,
+  mapJsBytes: 450_000,
 };
+
+/** The page whose map is drawn, and the same page without its map. */
+export const MAP_PAGE = "/?map";
+const HOME = "/";
 
 /** The largest gzipped size of each kind of data file; a data file of no kind fails. */
 export const DATA_LIMITS = [
@@ -91,12 +96,27 @@ export function pageProblems(page, { score, lcpMs, cls, jsBytes }) {
   return problems.map((problem) => `${page}: ${problem}`);
 }
 
-/** The reports in `dir`, by the path of the page they measured. */
+/**
+ * What is wrong with the map: its scripts are those the home page requests only when the
+ * map is drawn.
+ */
+export function mapProblems(withMap, without) {
+  if (!withMap || !without) return ["the home page was not measured with and without its map"];
+  const bytes = withMap.jsBytes - without.jsBytes;
+  if (!(bytes > 0)) return ["the map was not loaded when the home page was measured with it"];
+  if (bytes > LIMITS.mapJsBytes) {
+    return [`the map's JavaScript is ${kb(bytes)} gzipped, over ${kb(LIMITS.mapJsBytes)}`];
+  }
+  return [];
+}
+
+/** The reports in `dir`, by the path and query of the page they measured. */
 export function reportsByPage(dir) {
   const pages = new Map();
   for (const name of readdirSync(dir).filter((n) => /^lhr-.*\.json$/.test(n))) {
     const report = JSON.parse(readFileSync(join(dir, name), "utf8"));
-    const page = new URL(report.requestedUrl).pathname;
+    const { pathname, search } = new URL(report.requestedUrl);
+    const page = pathname + search;
     pages.set(page, [...(pages.get(page) ?? []), report]);
   }
   return pages;
@@ -108,15 +128,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const pages = reportsByPage(resolve(process.argv[3] ?? join(web, ".lighthouseci")));
   const problems = pages.size === 0 ? ["there are no Lighthouse runs to judge"] : [];
 
+  const measured = new Map();
   for (const [page, reports] of [...pages].sort()) {
     const numbers = pageNumbers(reports, dist);
+    measured.set(page, numbers);
     console.log(
       `${page}: score ${numbers.score}, LCP ${(numbers.lcpMs / 1000).toFixed(2)} s, ` +
         `CLS ${numbers.cls.toFixed(3)}, JavaScript ${kb(numbers.jsBytes)} ` +
         `(median of ${reports.length})`,
     );
-    problems.push(...pageProblems(page, numbers));
+    // The page with its map is held to the map's cap only.
+    if (page !== MAP_PAGE) problems.push(...pageProblems(page, numbers));
   }
+  problems.push(...mapProblems(measured.get(MAP_PAGE), measured.get(HOME)));
   const files = dataFiles(dist);
   for (const [pattern, limit] of DATA_LIMITS) {
     const largest = files.filter((f) => pattern.test(f.path)).sort((a, b) => b.bytes - a.bytes)[0];

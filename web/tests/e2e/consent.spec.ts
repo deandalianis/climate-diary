@@ -2,7 +2,7 @@
 // the home page"), in a build with a measurement ID. Nobody accepts, and every request
 // outside the test server is stopped and reported, so Google is never contacted.
 import { test as anyError, type BrowserContext, type Page } from "@playwright/test";
-import { expect, mapReady, test } from "./site";
+import { expect, mapReady, position, test } from "./site";
 
 /** Small phones, upright and sideways, a common one, and two desktops. */
 const SIZES = [
@@ -282,6 +282,8 @@ test("nothing on the home page's map lies over anything else in a short window",
 for (const [width, height] of [
   [320, 568],
   [1366, 650],
+  // The smallest window where the banner floats.
+  [1280, 720],
 ] as const) {
   anyError(`the map's errors are in sight at ${width} px`, async ({ context, baseURL, page }) => {
     await page.setViewportSize({ width, height });
@@ -306,6 +308,7 @@ for (const [width, height] of [
 // Shown only once the page's scripts have run, the banner would push the page's controls up
 // (layout shift, docs/design/performance.md).
 anyError("the banner has its place before the scripts run", async ({ context, baseURL, page }) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
   const outside = await stayHome(context, baseURL!);
   await page.route("**/_astro/*.js", (route) => route.abort());
   await page.goto("/");
@@ -313,5 +316,167 @@ anyError("the banner has its place before the scripts run", async ({ context, ba
   const main = (await page.locator("main").boundingBox())!;
   const asked = (await banner(page).boundingBox())!;
   expect(main.y + main.height).toBeLessThanOrEqual(asked.y);
+  expect(outside).toEqual([]);
+});
+
+/** Large windows, where the banner floats over the map and moves nothing. */
+const LARGE = [
+  [1280, 720],
+  [1440, 900],
+  [1920, 1080],
+] as const;
+
+/** Where the page and its parts are, in whole pixels: what the banner must not move. */
+function places(page: Page): Promise<Record<string, string>> {
+  return page.evaluate(async () => {
+    // Two frames, for the banner's height to reach the layout.
+    for (let i = 0; i < 2; i++) await new Promise((resolve) => requestAnimationFrame(resolve));
+    const parts = [
+      "main",
+      ".panel",
+      ".zoom",
+      "[data-legend]",
+      "[data-site-info] summary",
+      ".big-year",
+      ".timeline",
+      ".years-button",
+    ];
+    return Object.fromEntries(
+      parts.map((selector) => {
+        const { x, y, width, height } = document.querySelector(selector)!.getBoundingClientRect();
+        return [selector, [x, y, width, height].map(Math.round).join(" ")];
+      }),
+    );
+  });
+}
+
+/** The parts the floating banner lies over. */
+function underBanner(page: Page, parts: string[]): Promise<string[]> {
+  return banner(page).evaluate(
+    (box, parts) =>
+      parts.filter((selector) => {
+        const a = box.getBoundingClientRect();
+        const b = document.querySelector(selector)!.getBoundingClientRect();
+        return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      }),
+    parts,
+  );
+}
+
+test("the floating banner moves nothing and lies over no control in large windows", async ({
+  context,
+  baseURL,
+  page,
+}) => {
+  test.slow();
+  const outside = await stayHome(context, baseURL!);
+  await page.goto("/");
+  await mapReady(page);
+  const reject = page.getByRole("button", { name: "Reject" });
+  const info = page.locator("[data-site-info] summary");
+  const found: string[] = [];
+  for (const [restricted, stations] of [
+    [false, false],
+    [true, true],
+  ]) {
+    await page
+      .locator("[data-map-controls] [name=m]")
+      .selectOption(restricted ? "precipitation.total" : "temperature.mean");
+    await page.locator("[data-map-controls] [name=stations]").setChecked(stations!);
+    await expect(page.locator("[data-legend-stations]:not([hidden])")).toHaveCount(
+      stations ? 1 : 0,
+    );
+    for (const [width, height] of LARGE) {
+      await page.setViewportSize({ width, height });
+      const state = `${width}x${height}${restricted ? ", restricted, stations" : ""}`;
+      await expect(banner(page)).toBeVisible();
+      // The longest name a measurement has, over the year.
+      await page
+        .locator("[data-year-name]")
+        .evaluate(
+          (label) => (label.textContent = "Sea ice extent in the highest month of the year"),
+        );
+      const up = await places(page);
+      const floor = (await page.locator(".timeline").boundingBox())!.y;
+      const asked = (await banner(page).boundingBox())!;
+      expect(asked.y + asked.height, state).toBeLessThanOrEqual(floor);
+      found.push(
+        ...(
+          await underBanner(page, [
+            ".panel",
+            ".zoom",
+            "[data-legend]",
+            "[data-site-info] summary",
+            ".big-year",
+            ".timeline",
+            ".years-button",
+          ])
+        ).map((part) => `${state}: ${part}`),
+      );
+      // Behind the "i", and in the year menu.
+      await info.click();
+      found.push(
+        ...(await underBanner(page, [".site-info-body"])).map((part) => `${state}: ${part}`),
+      );
+      await info.click();
+      await page.locator(".years-button").click();
+      found.push(...(await underBanner(page, ["#year-menu"])).map((part) => `${state}: ${part}`));
+      await page.keyboard.press("Escape");
+      await reject.click();
+      await expect(banner(page)).toBeHidden();
+      expect(await places(page), `${state}, answered`).toEqual(up);
+      await info.click();
+      await page.getByRole("button", { name: "Cookie settings" }).click();
+      await expect(banner(page)).toBeVisible();
+      await info.click();
+      expect(await places(page), `${state}, reopened`).toEqual(up);
+    }
+  }
+  expect(found).toEqual([]);
+  expect(outside).toEqual([]);
+});
+
+test("the floating banner and the country card keep clear of each other", async ({
+  context,
+  baseURL,
+  page,
+}) => {
+  test.slow();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const outside = await stayHome(context, baseURL!);
+  await page.goto("/");
+  await mapReady(page);
+  // Mali lies just above the banner on the globe, where its card would reach down over it.
+  const at = await position(page, { lon: -2, lat: 17 });
+  const asked = (await banner(page).boundingBox())!;
+  expect(at.y).toBeLessThan(asked.y);
+  await page.locator("[data-map-frame]").click({ position: at });
+  await expect(page.locator("[data-card-name]")).toHaveText("MLI");
+  const card = (await page.locator("[data-map-tooltip]").boundingBox())!;
+  expect(card.y + card.height).toBeLessThanOrEqual(asked.y);
+  expect(outside).toEqual([]);
+});
+
+test("the banner floats only where the window is large enough", async ({
+  context,
+  baseURL,
+  page,
+}) => {
+  test.slow();
+  const outside = await stayHome(context, baseURL!);
+  await page.goto("/");
+  await mapReady(page);
+  for (const [width, height, floats] of [
+    [1280, 720, true],
+    [1279, 720, false],
+    [1280, 719, false],
+    [1024, 900, false],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await places(page);
+    const main = (await page.locator("main").boundingBox())!;
+    const asked = (await banner(page).boundingBox())!;
+    expect(main.y + main.height > asked.y, `${width}x${height}`).toBe(floats);
+  }
   expect(outside).toEqual([]);
 });

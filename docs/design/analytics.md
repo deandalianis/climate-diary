@@ -59,14 +59,30 @@ author's earlier site.
 ### The banner on the home page
 
 The home page is one window that does not scroll, with its controls floating over the map.
-While the banner is up, that window **ends above the banner** (CLIMATEDIARY-108): the map,
-the sheet, the timeline, the card and the map's messages are all laid out in what is left,
-so none of them can lie under it. After an answer the window is whole again.
+The banner is lower and in smaller type there than on other pages, and shares that window in
+one of two ways.
 
-- The banner lies at the foot of the window, lower and in smaller type than on other pages.
-  It is in the page's flow there, and `main` takes what it leaves.
+**Large windows** (at least 80rem by 45rem, 1280 by 720 px at the default text size): the
+banner floats over the map (CLIMATEDIARY-128). Showing, answering or reopening it moves
+nothing else.
+
+- It lies above the timeline, between the large year and the legend, at most 44rem wide and
+  centred. It keeps 23rem and the page's edge from each side of the window, the room of the
+  opened "i" (22rem, the widest thing on the right), so it lies over no control, with the
+  "i" or the year menu open too. In the middle of the window it covers only the map.
+- The country card stays above it. A card left open while the banner is reopened can lie
+  under it, and comes on top while the keyboard is in it.
+- The map's messages and Retry button are in the middle of the window, above it.
+
+**Every other window**: there is no free room for it, so while the banner is up the window
+**ends above the banner** (CLIMATEDIARY-108): the map, the sheet, the timeline, the card and
+the map's messages are all laid out in what is left, so none of them can lie under it. After
+an answer the window is whole again.
+
+- The banner lies at the foot of the window. It is in the page's flow there, and `main`
+  takes what it leaves.
 - A small inline script after the banner shows it before the first paint to a visitor who
-  has not answered. Shown later, it would move the page, which the
+  has not answered, in large windows too. Shown later, it would move the page, which the
   [performance budget](performance.md) counts as layout shift.
 - Where it leaves less than the controls need (20rem on a phone, 35rem on a desktop, as on
   a phone held sideways), the window keeps that height and the page scrolls (22rem on a
@@ -81,8 +97,8 @@ so none of them can lie under it. After an answer the window is whole again.
 - The year menu, which lies over everything, opens above the banner.
 - With the sample data's note on screen and the "i" open, the note steps aside.
 
-The styles are in `web/src/pages/index.astro`: `main` is the window (`contain: layout`
-places what is fixed inside it within it).
+The styles are in `web/src/pages/index.astro`: where the window ends above the banner, `main`
+is that window (`contain: layout` places what is fixed inside it within it).
 
 ## What is measured
 
@@ -166,7 +182,9 @@ tag. The sitemap is described in [page metadata](seo.md).
 - `web/tests/e2e/consent.spec.ts`: in a browser, on a build with a measurement ID, no control
   of the home page that Tab reaches is wholly covered (the country card, the year menu, the
   "i" and the opened sheet included), at six window sizes from 320 to 1440 px, and the
-  map's Retry button stays clear; the banner has its place before the
+  map's Retry button stays clear. At 1280×720, 1440×900 and 1920×1080 the floating banner
+  moves nothing and lies over no control, the country card stays above it, and one pixel
+  short of 1280×720 it ends the window instead. The banner has its place before the
   page's scripts run; nobody accepts, and no request leaves the test server.
 
 ## Sources

@@ -1089,6 +1089,13 @@ const credits = mapCredits(data.manifest.sources, sample);
         measurements: mapData.measurements,
         countryNames: mapData.countryNames,
         card,
+        // The card stays clear of the consent banner where that floats over the map.
+        cardFloor: () => {
+          const banner = document.querySelector("[data-analytics-consent]:not([hidden])");
+          return banner && getComputedStyle(banner).position === "fixed"
+            ? banner.getBoundingClientRect().top - container.getBoundingClientRect().top
+            : container.clientHeight;
+        },
         live,
         projection: projectionOf(state),
         // On a phone the globe's centre sits above the closed sheet, even while it is open.
@@ -1201,61 +1208,67 @@ const credits = mapCredits(data.manifest.sources, sample);
     padding: 0;
   }
 
-  /* While the consent banner is up, the home window ends above it (docs/design/analytics.md,
-     "The banner on the home page"): main is that window, and what is fixed inside it is
-     placed within it. Where the banner leaves less than the controls need, the page scrolls.
-     --consent-room, set by the banner, is its height and the margins around it, and
-     --window-floor the least the controls need. */
-  :global(body.home:has([data-analytics-consent]:not([hidden]))) {
-    --banner-room: max(0px, var(--consent-room, 0px) - 1rem);
-    --window-floor: 20rem;
-    --window: max(var(--window-floor), 100dvh - var(--banner-room));
-    background: #070b10;
-    height: auto;
-    min-height: 100dvh;
-    overflow: hidden auto;
-  }
-
-  :global(body.home:has([data-analytics-consent]:not([hidden])) main) {
-    position: relative;
-    flex: 1 0 var(--window-floor);
-    contain: layout;
-  }
-
-  /* The desktop's column of the zoom buttons and the legend is taller, and the "i" leaves
-     it for a place beside the legend. */
-  @media (min-width: 64rem) {
+  /* In a large window the consent banner floats over the map (the end of these styles). In
+     any other, while it is up, the home window ends above it (docs/design/analytics.md,
+     "The banner on the home page"). */
+  @media (max-width: 79.999rem), (max-height: 44.999rem) {
+    /* main is that window, and what is fixed inside it is placed within it. Where the banner leaves less than the controls need, the page scrolls.
+       --consent-room, set by the banner, is its height and the margins around it, and
+       --window-floor the least the controls need. */
     :global(body.home:has([data-analytics-consent]:not([hidden]))) {
-      --window-floor: 35rem;
+      --banner-room: max(0px, var(--consent-room, 0px) - 1rem);
+      --window-floor: 20rem;
+      --window: max(var(--window-floor), 100dvh - var(--banner-room));
+      background: #070b10;
+      height: auto;
+      min-height: 100dvh;
+      overflow: hidden auto;
     }
 
-    :global(body.home:has([data-analytics-consent]:not([hidden]))) .site-info.site-info.site-info {
-      --info-bottom: var(--above-timeline);
+    :global(body.home:has([data-analytics-consent]:not([hidden])) main) {
+      position: relative;
+      flex: 1 0 var(--window-floor);
+      contain: layout;
     }
 
-    :global(body:has([data-analytics-consent]:not([hidden]))) .legend {
-      right: var(--beside-zoom);
+    /* The desktop's column of the zoom buttons and the legend is taller, and the "i" leaves
+       it for a place beside the legend. */
+    @media (min-width: 64rem) {
+      :global(body.home:has([data-analytics-consent]:not([hidden]))) {
+        --window-floor: 35rem;
+      }
+
+      :global(body.home:has([data-analytics-consent]:not([hidden])))
+        .site-info.site-info.site-info {
+        --info-bottom: var(--above-timeline);
+      }
+
+      :global(body:has([data-analytics-consent]:not([hidden]))) .legend {
+        right: var(--beside-zoom);
+      }
+    }
+
+    /* What the keyboard reaches scrolls clear of the banner and the header. */
+    :global(html:has(body.home [data-analytics-consent]:not([hidden]))) {
+      scroll-padding: var(--header) 0 var(--consent-room, 0px);
+    }
+
+    :global(body.home main :is(a, button, input, select, summary, [tabindex])) {
+      scroll-margin-bottom: 0;
+    }
+
+    /* The opened "i" reaches the sample data's note on a short window, and the note, outside
+       main, lies over all of it: it steps aside. */
+    :global(
+      body.home:has([data-analytics-consent]:not([hidden])):has([data-site-info][open])
+        .sample-banner
+    ) {
+      visibility: hidden;
     }
   }
 
-  /* What the keyboard reaches scrolls clear of the banner and the header. */
-  :global(html:has(body.home [data-analytics-consent]:not([hidden]))) {
-    scroll-padding: var(--header) 0 var(--consent-room, 0px);
-  }
-
-  :global(body.home main :is(a, button, input, select, summary, [tabindex])) {
-    scroll-margin-bottom: 0;
-  }
-
-  /* The opened "i" reaches the sample data's note on a short window, and the note, outside
-     main, lies over all of it: it steps aside. */
-  :global(
-    body.home:has([data-analytics-consent]:not([hidden])):has([data-site-info][open]) .sample-banner
-  ) {
-    visibility: hidden;
-  }
-
-  /* The banner lies at the foot of the window, lower and in smaller type than elsewhere. */
+  /* The banner is lower and in smaller type than elsewhere. It lies at the foot of the
+     window, or floats over it. */
   :global(body.home .consent.card) {
     position: relative;
     inset: auto;
@@ -2463,7 +2476,8 @@ const credits = mapCredits(data.manifest.sources, sample);
     .big-year,
     .year-menu,
     .legend,
-    .site-info {
+    .site-info,
+    :global(body.home .consent) {
       --above-timeline: calc(var(--edge) + 2 * var(--step-3) + 4.225rem + 2px + var(--step-2));
     }
 
@@ -2517,6 +2531,32 @@ const credits = mapCredits(data.manifest.sources, sample);
     .year-menu {
       --menu-bottom: var(--above-timeline);
       z-index: 4;
+    }
+  }
+
+  /* A large window: the consent banner floats above the timeline, between the large year
+     and the legend, and nothing else moves. Each side leaves room for what reaches furthest
+     in from the right, the open "i", 22rem wide. */
+  @media (min-width: 80rem) and (min-height: 45rem) {
+    :global(body.home .consent.card) {
+      position: fixed;
+      left: calc(var(--edge) + 23rem);
+      right: calc(var(--edge) + 23rem);
+      bottom: var(--above-timeline);
+      width: auto;
+      max-width: 44rem;
+      margin: 0 auto;
+    }
+
+    /* A long measurement's name wraps over the year rather than reach under the banner. */
+    .big-year .label {
+      max-width: 22rem;
+    }
+
+    /* A card left open while the banner is reopened may lie under it: the keyboard
+       brings it up. */
+    .card:focus-within {
+      z-index: 21;
     }
   }
 

@@ -83,6 +83,8 @@ export interface WorldMapOptions {
   measurements: Readonly<Record<string, MeasurementInfo>>;
   /** Name of every code that has a page, from countries.json. */
   countryNames: Readonly<Record<string, string>>;
+  /** How far down the container the card may reach, in pixels. */
+  cardFloor: () => number;
   /** The country card, shown on hover, focus or tap, with the parts below. */
   card: {
     box: HTMLElement;
@@ -545,7 +547,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     const { x, y } = tooltipPosition(
       point,
       { width: card.box.offsetWidth, height: card.box.offsetHeight },
-      { width: container.clientWidth, height: container.clientHeight },
+      { width: container.clientWidth, height: options.cardFloor() },
       side,
     );
     card.box.style.transform = `translate(${x}px, ${y}px)`;

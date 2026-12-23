@@ -34,6 +34,7 @@ What follows from the two formulas:
 | Yearly anomaly, 95 % range, decade mean | − m                           | × 100 / m           |
 | Change against the decade before        | unchanged                     | × 100 / m           |
 | Trend per decade and its interval       | unchanged                     | × 100 / m           |
+| Trend line's position (`mean_anomaly`)  | − m                           | × 100 / m           |
 | Value (°C, mm, days) and normal         | unchanged                     | unchanged           |
 | 30-year normal entries (1961–1990, …)   | anomaly − m, change unchanged | not published       |
 

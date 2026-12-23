@@ -463,6 +463,14 @@
         "rate_high": {
           "type": ["number", "null"]
         },
+        "mean_year": {
+          "type": ["number", "null"],
+          "description": "Mean year of the shown years the trend is fitted to: with mean_anomaly, the point the line and the edges of its interval pass through. Null without a rate"
+        },
+        "mean_anomaly": {
+          "type": ["number", "null"],
+          "description": "Mean anomaly of those years, in anomaly_unit, with the decimals of the rate"
+        },
         "reason": {
           "type": ["string", "null"],
           "description": "Why there is no trend"

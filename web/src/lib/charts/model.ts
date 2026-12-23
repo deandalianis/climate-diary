@@ -1,7 +1,5 @@
 // What one chart of a country page draws and says (docs/design/country-charts.md). Every
-// number is the pipeline's, picked from a series entry and formatted; the one thing
-// worked out here is where the trend line sits (`trendLine`), which is drawn but never
-// shown as a number.
+// number is the pipeline's, picked from a series entry and formatted.
 import { ERA5 } from "../era5";
 import {
   landShareNote,
@@ -143,9 +141,23 @@ function span(values: readonly (number | null)[], first: number): [number, numbe
 }
 
 /**
- * The trend line: the pipeline's rate through the mean year and mean anomaly of the shown
- * years of its window, which is where least squares puts it (Dean, 2026-12-03). The
- * edges of the interval turn about the same point. Drawn only, never shown as a number.
+ * The point the trend line passes through: the mean year and mean anomaly of the fit, as
+ * the pipeline publishes them. A release from before it did has neither, and the point is
+ * then taken from the shown years of the window, where least squares puts it
+ * (Dean, 2026-12-03); that goes once the released set has the two fields.
+ */
+function anchorOf(trend: Trend, shown: readonly { year: number; y: number }[]) {
+  const { mean_year: year, mean_anomaly: y } = trend;
+  if (typeof year === "number" && typeof y === "number") return { year, y };
+  return {
+    year: shown.reduce((s, p) => s + p.year, 0) / shown.length,
+    y: shown.reduce((s, p) => s + p.y, 0) / shown.length,
+  };
+}
+
+/**
+ * The trend line: the pipeline's rate through the pipeline's anchor. The edges of the
+ * interval turn about the same point. Drawn only, never shown as a number.
  */
 export function trendLine(
   trend: Trend,
@@ -163,18 +175,17 @@ export function trendLine(
   const first = shown[0];
   const last = shown.at(-1);
   if (!first || !last) return null;
-  const meanYear = shown.reduce((s, p) => s + p.year, 0) / shown.length;
-  const meanY = shown.reduce((s, p) => s + p.y, 0) / shown.length;
+  const anchor = anchorOf(trend, shown);
   const point = (year: number): TrendPoint => {
-    const d = (year - meanYear) / 10;
+    const d = (year - anchor.year) / 10;
     return {
       year,
-      y: meanY + rate * d,
-      low: meanY + rateLow * d,
-      high: meanY + rateHigh * d,
+      y: anchor.y + rate * d,
+      low: anchor.y + rateLow * d,
+      high: anchor.y + rateHigh * d,
     };
   };
-  return { label, points: [point(first.year), point(meanYear), point(last.year)] };
+  return { label, points: [point(first.year), point(anchor.year), point(last.year)] };
 }
 
 /** The trend the chart draws: since 1971 where given, else the whole record. */

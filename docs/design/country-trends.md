@@ -146,6 +146,11 @@ The trend itself:
    `theil_sen`, a robust check published in the downloads. The report lists the series whose
    Theil–Sen slope falls outside the OLS interval; the methodology calls such a gap a flag
    for review.
+6. **Where the line sits** (CLIMATEDIARY-72): `mean_year` and `mean_anomaly`, the means of
+   the shown years and of their anomalies. Least squares puts the line through that point, so
+   with `rate` it gives the whole line, and the edges of the interval (`rate_low`,
+   `rate_high`) are turned about the same point. The site draws from it and never writes it
+   on a page. Both are empty where the rates are.
 
 There are **no break points**: the methodology rules out automatic break points and
 polynomial degrees, for the reasons in its "Decades and trends" section and in
@@ -207,6 +212,7 @@ there.
 | `anomaly_unit` | string | As in the yearly table; rates are this unit per decade |
 | `rate`, `rate_low`, `rate_high` | float64, null | OLS rate per decade and its 95 % interval |
 | `theil_sen` | float64, null | Theil–Sen rate per decade |
+| `mean_year`, `mean_anomaly` | float64, null | The point the trend line passes through, `mean_anomaly` in `anomaly_unit` |
 | `r1`, `n_eff` | float64, null | Lag-1 autocorrelation of the residuals and the effective sample size |
 | `given` | bool | Whether the trend is given |
 | `reason` | string, null | Why not, as above |

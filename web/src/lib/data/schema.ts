@@ -617,6 +617,14 @@ export interface Trend {
   rate_low: number | null;
   rate_high: number | null;
   /**
+   * Mean year of the shown years the trend is fitted to: with mean_anomaly, the point the line and the edges of its interval pass through. Null without a rate
+   */
+  mean_year?: number | null;
+  /**
+   * Mean anomaly of those years, in anomaly_unit, with the decimals of the rate
+   */
+  mean_anomaly?: number | null;
+  /**
    * Why there is no trend
    */
   reason: string | null;

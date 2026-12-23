@@ -112,6 +112,9 @@ def test_known_slope_after_a_break_point() -> None:
     assert since["rate_low"] < 0.3 < since["rate_high"]
     assert since["rate_high"] - since["rate_low"] < 0.02
     assert since["theil_sen"] == pytest.approx(0.3, abs=0.01)
+    # The line passes through the mean year and mean anomaly of the years fitted.
+    assert since["mean_year"] == pytest.approx(years[years >= 1971].mean())
+    assert since["mean_anomaly"] == pytest.approx((signal + noise)[years >= 1971].mean())
 
     # The whole record bends at 1970; its one straight line is the OLS slope of the
     # hinge, here checked against NumPy's own least squares.

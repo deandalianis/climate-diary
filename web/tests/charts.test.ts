@@ -409,6 +409,12 @@ describe("trendLine", () => {
     expect(line.points[2].high).toBeGreaterThan(line.points[2].low);
   });
 
+  it("puts the line through the anchor the set gives", () => {
+    const line = trendLine({ ...trend(0.5), mean_year: 1976, mean_anomaly: 2 }, points, "x")!;
+    expect(line.points[1]).toEqual({ year: 1976, y: 2, low: 2, high: 2 });
+    expect(line.points[2].y).toBeCloseTo(2 + 0.5 * 0.4, 10);
+  });
+
   it("draws nothing for a trend without a rate", () => {
     expect(trendLine({ ...trend(0), rate: null }, points, "x")).toBeNull();
   });

@@ -149,7 +149,12 @@ function stationSeries(measurement, base, from, phase, gap = null) {
     decades: madeUpDecades(values, anomaly, m),
     normals: measurement === "temperature.mean" ? madeUpNormals(base) : [],
     trends: ["since_1971", "record"].map((period) =>
-      madeUpTrend(period, from, measurement === "temperature.mean" ? 0.1 + (phase % 5) / 20 : null),
+      madeUpTrend(
+        period,
+        from,
+        measurement === "temperature.mean" ? 0.1 + (phase % 5) / 20 : null,
+        anomaly,
+      ),
     ),
   };
 }
@@ -204,11 +209,18 @@ function madeUpDecades(values, anomaly, m) {
   return decades;
 }
 
-/** A trend made up by a formula; `rate` null where the sample gives none. */
-function madeUpTrend(period, from, rate) {
+/**
+ * A trend made up by a formula; `rate` null where the sample gives none. The line sits at
+ * the mean year and mean anomaly of the window's years in `anomaly`, as a fitted one does.
+ */
+function madeUpTrend(period, from, rate, anomaly) {
   const first = period === "since_1971" ? 1971 : from;
   const late = first < from;
   const given = rate !== null && !late;
+  const fitted = years
+    .map((year, i) => ({ year, a: anomaly[i] }))
+    .filter((p) => p.year >= first && p.a !== null);
+  const mean = (values) => values.reduce((s, v) => s + v, 0) / values.length;
   return {
     period,
     first_year: first > LAST ? null : first,
@@ -217,6 +229,8 @@ function madeUpTrend(period, from, rate) {
     rate: given ? round(rate, 3) : null,
     rate_low: given ? round(rate - 0.08, 3) : null,
     rate_high: given ? round(rate + 0.08, 3) : null,
+    mean_year: given ? round(mean(fitted.map((p) => p.year)), 2) : null,
+    mean_anomaly: given ? round(mean(fitted.map((p) => p.a)), 3) : null,
     reason: given
       ? null
       : late
@@ -247,7 +261,7 @@ function comparisonLine(own, base) {
     normal: round(base - 0.8, 2),
     decades: madeUpDecades(values, anomaly, m),
     normals: madeUpNormals(base - 0.8),
-    trends: ["since_1971", "record"].map((period) => madeUpTrend(period, 1960, 0.42)),
+    trends: ["since_1971", "record"].map((period) => madeUpTrend(period, 1960, 0.42, anomaly)),
     trends_differ: true,
   };
 }

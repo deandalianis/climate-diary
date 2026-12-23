@@ -213,6 +213,9 @@ def test_series_holds_yearly_values_decades_and_trends(published: Path) -> None:
     assert record["rate"] == 0.123  # one decimal more than °C
     assert record["rate_low"] == 0  # -0.0001 rounds to 0, not -0.0
     assert since_1971["rate"] is None and since_1971["reason"] == "fewer than 30 shown years"
+    # Where the line sits, with the decimals of the rate.
+    assert (record["mean_year"], record["mean_anomaly"]) == (1990.5, -0.054)
+    assert since_1971["mean_year"] is None and since_1971["mean_anomaly"] is None
     heating = series["measurements"]["degree_days.heating"]
     assert heating["status"] == "not_enough_data"
     assert set(heating["value"]) == {None}  # the downloads keep the numbers

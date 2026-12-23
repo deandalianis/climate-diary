@@ -164,7 +164,7 @@ def trends(paths: list[Path]) -> pl.DataFrame:
     table = _joined(paths)
     extra = load_precision().trend_extra
     table = round_by_unit(
-        table, ["rate", "rate_low", "rate_high", "theil_sen"], "anomaly_unit", extra
+        table, ["rate", "rate_low", "rate_high", "theil_sen", "mean_anomaly"], "anomaly_unit", extra
     )
     return round_fixed(table).sort("country", "measurement", "source", "period")
 

@@ -85,7 +85,8 @@ the run, so a new source must add its unit.
 | ppm | 2 | CO2 concentration |
 | million km² | 3 | sea ice extent |
 
-- Trend rates and their bounds (per decade) have one decimal more than their unit.
+- Trend rates and their bounds (per decade) and `mean_anomaly` have one decimal more than
+  their unit; `mean_year` has 2.
 - `coverage` and `r1` have 3 decimals, `n_eff` 1; station and box counts are whole
   numbers.
 - Station coordinates and elevations in the downloads are kept as the source gives them.
@@ -393,7 +394,7 @@ Each entry:
 | `comparison` | Only beside a shown station series: `[{source, first_year, anomaly}]`, the other station sources whose own series has at least 30 shown years, then ERA5 where it has the code, as anomaly lines, each against its own 1991–2020 mean. The ERA5 line has more, below |
 | `decades` | `[{first_year, last_year, years, value, anomaly, change}]`: the decades (1991–2000 style) with at least 7 shown years; `change` is the anomaly minus the decade before's |
 | `normals` | The same for the normal periods 1961–1990 and 1991–2020 with at least 21 shown years; `change` on 1991–2020 is the change between the two normals |
-| `trends` | `[{period, first_year, last_year, years, rate, rate_low, rate_high, reason}]` for `record` and `since_1971`, per decade in `anomaly_unit`; `rate` and its bounds `null` with a `reason` when the trend is not given |
+| `trends` | `[{period, first_year, last_year, years, rate, rate_low, rate_high, mean_year, mean_anomaly, reason}]` for `record` and `since_1971`, per decade in `anomaly_unit`; `rate` and its bounds `null` with a `reason` when the trend is not given. `mean_year` (2 decimals) and `mean_anomaly` (in `anomaly_unit`, with the decimals of the rate) are the point the trend line passes through, `null` with the rate |
 
 The ERA5 comparison line also has its own `normal`, `decades`, `normals` and `trends`
 (shaped as the entry's), so that no number is taken from a mix of the two series, and
@@ -457,7 +458,7 @@ decadal, trend and smoothed-line tables also have a CSV version of the same rows
 | `station-years.parquet` | One per source, station, year and measurement | The source's value with its attributes and the `quality` status: `used`, or the rule that dropped it ([quality rules](quality-rules.md)) |
 | `country-series.parquet` | One per source, code, measurement and year | `source`, `country`, `measurement`, `year`, `value`, `unit`, `uncertainty`, `anomaly`, `anomaly_unit`, `anomaly_low`, `anomaly_high`, `normal`, `stations`, `boxes`, `boxes_ever`, `coverage`, `shown`, `reason`. Station-derived rows as in [country yearly series](country-yearly-series.md); source series have the station columns empty and `shown` true, except an ERA5 series without a baseline; ERA5's anomalies and normal are those of `cckp_era5-country-yearly.parquet`, the CO2 and sea ice series have none. `WLD`'s station-derived rows are a mean of country series ([world series](world-series.md)): no `value`, `normal` or band, `stations`, `boxes` and `boxes_ever` summed over its countries, `coverage` the share of the world's land they cover |
 | `country-decadal.parquet` | One per station source, code, measurement and period (decade or 30-year normal), given or not | As the trends stage writes it ([decadal values and trends](country-trends.md)): `kind`, `first_year`, `last_year`, `years`, `value`, `anomaly`, `change`, `given`, `reason` |
-| `country-trends.parquet` | One per station source, code, measurement and period (`since_1971`, `record`) | As the trends stage writes it: the OLS `rate` per decade with its 95 % interval, `theil_sen`, `r1`, `n_eff`, `given`, `reason` |
+| `country-trends.parquet` | One per station source, code, measurement and period (`since_1971`, `record`) | As the trends stage writes it: the OLS `rate` per decade with its 95 % interval, `theil_sen`, `mean_year` and `mean_anomaly` (where the line sits), `r1`, `n_eff`, `given`, `reason` |
 | `country-smoothed.parquet` | One per station source, code, measurement and shown year with an anomaly | As the trends stage writes it ([the smoothed line](country-trends.md#the-tables)): `year`, `anomaly_smooth` (rounded as anomalies are), `anomaly_unit`, `line`, both values empty where the year is in no line |
 | `cckp_era5-country-decadal.parquet`, `cckp_era5-country-trends.parquet`, `cckp_era5-country-smoothed.parquet` | As the three above, for ERA5 | The same columns. In tables of their own, so that ERA5's CC BY 4.0, commercial use included, applies to them and not the terms of the station sources |
 

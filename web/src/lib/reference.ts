@@ -216,6 +216,8 @@ function rebaseTrends(trends: readonly Trend[], rebase: Rebase): Trend[] {
     rate: scale(t.rate),
     rate_low: scale(t.rate_low),
     rate_high: scale(t.rate_high),
+    // Where the line sits is an anomaly, so it moves as one; its mean year stays.
+    ...(typeof t.mean_anomaly === "number" && { mean_anomaly: rebase.anomaly(t.mean_anomaly) }),
   }));
 }
 

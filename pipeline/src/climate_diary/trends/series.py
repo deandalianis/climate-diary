@@ -33,6 +33,8 @@ TREND_SCHEMA = pl.Schema(
         "rate_low": pl.Float64,
         "rate_high": pl.Float64,
         "theil_sen": pl.Float64,
+        "mean_year": pl.Float64,
+        "mean_anomaly": pl.Float64,
         "r1": pl.Float64,
         "n_eff": pl.Float64,
         "given": pl.Boolean,
@@ -135,6 +137,9 @@ def _trend(shown: pl.DataFrame, period: str, first: int | None, last: int | None
         rate_low=fit.low * PER_DECADE,
         rate_high=fit.high * PER_DECADE,
         theil_sen=theil_sen(x, y) * PER_DECADE,
+        # Least squares puts the line through this point, and the interval turns about it.
+        mean_year=float(x.mean()),
+        mean_anomaly=float(y.mean()),
         given=True,
     )
     return row

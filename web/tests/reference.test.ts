@@ -132,6 +132,24 @@ describe("re-basing", () => {
     expect(Math.abs(old.anomaly!)).toBeLessThanOrEqual(halfDigit(0.01) + 0.005);
   });
 
+  it("moves the trend's anchor with the anomalies, and its rate only for a share", () => {
+    for (const id of ["temperature.mean", "precipitation.total"]) {
+      const published = file.measurements[id]!;
+      // The fixture's release is from before the anchor was published: add one.
+      const entry = {
+        ...published,
+        trends: published.trends.map((t) => ({ ...t, mean_year: 1998, mean_anomaly: 40 })),
+      };
+      const result = rebaseEntry(entry, OLD);
+      if (!("entry" in result)) throw new Error(result.missing);
+      const rebase = rebaseFor(entry.anomaly, entry.first_year, entry.anomaly_unit!, OLD)!;
+      for (const trend of result.entry.trends) {
+        expect(trend.mean_year, id).toBe(1998);
+        expect(trend.mean_anomaly, id).toBeCloseTo(rebase.anomaly(40), 10);
+      }
+    }
+  });
+
   it("re-bases each comparison line on its own mean", () => {
     const entry = file.measurements["temperature.mean"]!;
     expect(entry.comparison?.length).toBeGreaterThan(0);

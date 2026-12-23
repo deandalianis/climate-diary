@@ -5,8 +5,7 @@ iframes: two to eight whole Grafana apps per tab, fixed at 790 × 400 pixels, so
 the wrong tab (review F19, F23). The [country pages](country-pages.md) now draw every
 shown series themselves, from the country's series file
 ([published outputs](published-outputs.md)). As everywhere on the site, every number is
-the pipeline's; the site picks and formats it. The one exception is where the trend line
-sits ("The trend line" below), and that line is drawn, never shown as a number.
+the pipeline's; the site picks and formats it.
 
 ## How a chart is made
 
@@ -58,11 +57,12 @@ reanalysis".
 
 ### The trend line
 
-The trends give a rate per decade and its interval, but not where the line sits. Least
-squares puts the line through the mean year and the mean anomaly of the shown years in its
-window, so the chart draws it there, and turns the edges of the interval about the same
-point (Dean, 2026-12-03). That point is never written on the page. Once the pipeline
-publishes it, the site will take it from there.
+The trends give a rate per decade, its interval and the point the line passes through:
+`mean_year` and `mean_anomaly`, where least squares puts it
+([decadal values and trends](country-trends.md#trends)). The chart draws the line there and
+turns the edges of the interval about the same point. That point is never written on the
+page. A release from before CLIMATEDIARY-72 has no such point, and the site then takes it
+from the shown years of the window; this goes once the released set has it.
 
 ## Groups
 
@@ -124,7 +124,6 @@ and a comparison line for Greece so CI draws them.
 
 ## Not here
 
-- The trend line's anchor from the pipeline (follow-up item).
 - Range selection and zooming: a later island can add them on top of the SVG.
 
 ## Decisions
@@ -132,3 +131,5 @@ and a comparison line for Greece so CI draws them.
 - 2026-12-03, CLIMATEDIARY-23: charts drawn at build time with Observable Plot, at two
   sizes; the trend line is anchored by the site until the pipeline publishes the anchor;
   groups by measurement ID, shown only when they hold a chart.
+- 2026-12-24, CLIMATEDIARY-72: the pipeline publishes the anchor with every trend that has a
+  rate, and the site reads it.

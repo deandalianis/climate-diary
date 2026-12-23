@@ -294,6 +294,18 @@
           "description": "Theil–Sen trend (the median of the slopes between pairs of years), a check on rate."
         },
         {
+          "name": "mean_year",
+          "type": "number",
+          "unit": null,
+          "description": "Mean year of the shown years the trend is fitted to: with mean_anomaly, the point the trend line passes through."
+        },
+        {
+          "name": "mean_anomaly",
+          "type": "number",
+          "unit": "anomaly_unit",
+          "description": "Mean anomaly of those years."
+        },
+        {
           "name": "r1",
           "type": "number",
           "unit": null,

@@ -327,6 +327,8 @@ def _trends(table: pl.DataFrame | None, m: MeasurementInfo) -> list[dict]:
             "rate": _number(row["rate"], decimals),
             "rate_low": _number(row["rate_low"], decimals),
             "rate_high": _number(row["rate_high"], decimals),
+            "mean_year": row["mean_year"],
+            "mean_anomaly": _number(row["mean_anomaly"], decimals),
             "reason": row["reason"],
         }
         for row in table.sort("period").iter_rows(named=True)

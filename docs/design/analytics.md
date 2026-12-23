@@ -128,8 +128,9 @@ Steps only the owner can do, in this order:
    `https://climatediary.org`, with the property settings above.
 2. Set the repository variable `PUBLIC_GA_MEASUREMENT_ID` (GitHub, Settings > Secrets and
    variables > Actions > Variables) and rebuild `main`.
-3. Add the URL-prefix property in Google Search Console, choose the HTML tag method, set
-   the tag's `content` value as `PUBLIC_GOOGLE_SITE_VERIFICATION`, rebuild, verify.
+3. Add the URL-prefix property in Google Search Console. On a domain of your own, verify by
+   a DNS TXT record; otherwise choose the HTML tag method, set the tag's `content` value as
+   `PUBLIC_GOOGLE_SITE_VERIFICATION`, rebuild, verify.
 4. In Bing Webmaster Tools, import the property from Search Console, or set
    `PUBLIC_BING_SITE_VERIFICATION` from its meta tag the same way.
 5. Submit the sitemap, `/sitemap.xml` ([page metadata](seo.md)), in both.
@@ -146,8 +147,11 @@ retention, how to change the choice and whom to contact.
 
 ## Search consoles
 
-Google Search Console verifies the `https://climatediary.org/` URL-prefix property
-by the meta tag above (its Analytics method would need the tag before consent) [G1]. Bing
+Google Search Console verifies the `https://climatediary.org/` URL-prefix property by a
+`google-site-verification` TXT record on the domain in Cloudflare DNS; without the record
+the property loses its verification. The meta tag above holds the token of the earlier
+`https://climate-diary.pages.dev/` property, kept for the change of address. (The Analytics
+method would need the Google tag before consent [G1].) Bing
 Webmaster Tools can import the verified property from Search Console, or use its own meta
 tag. The sitemap is described in [page metadata](seo.md).
 

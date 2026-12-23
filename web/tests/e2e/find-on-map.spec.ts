@@ -165,7 +165,7 @@ test("without a drawn map a found country opens its page", async ({ page, hasTou
 
 test.describe("with motion", () => {
   // At 1280 px rounding happens to keep the old card on its side; at 1366 it did not.
-  test.use({ reducedMotion: "no-preference", viewport: { width: 1366, height: 720 } });
+  test.use({ viewport: { width: 1366, height: 720 } });
 
   test("the globe flies to a found country, and the card waits for it", async ({
     page,
@@ -175,7 +175,10 @@ test.describe("with motion", () => {
     // The test holds the page's clock, so that a slow machine cannot let the flight land
     // before the test has looked.
     await page.clock.install();
+    // The globe loads still, as in the other tests: turning under this clock it draws so
+    // often that loading takes too long for CI. Motion is allowed for the search.
     await openMap(page);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.clock.pauseAt(Date.now() + 60_000);
     const before = await offCentre(page);
     await find(page, "icel", hasTouch);

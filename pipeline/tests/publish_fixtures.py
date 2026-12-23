@@ -187,6 +187,9 @@ def write_stage_outputs(
         {
             "source": ["gsoy"] * 4 + ["ghcnm"] * 4,
             "station": ["S1", "B1", "B2", "B3"] * 2,
+            "name": ["SMALL TOWN", "BIG CITY", "BIG HILL", "BIG BAY"]
+            + ["SMALL_TOWN", "BIG_CITY", "BIG_HILL", "BIG_BAY"],
+            "elevation": [12.0, 340.5, None, 0.0] * 2,
             "latitude": [1.0, 41.0, 41.0, 43.0] * 2,
             "longitude": [1.0, 11.0, 13.0, 11.0] * 2,
             "country_iso3": ["SML", "BIG", "BIG", "BIG"] * 2,

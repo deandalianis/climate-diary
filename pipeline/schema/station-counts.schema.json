@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "station-counts.schema.json",
+  "title": "Stations with a value, per country and year",
+  "description": "station-counts/<measurement>.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "measurement", "first_year", "last_year", "countries"],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Changes only when a file's shape changes in a way an older site build cannot read"
+    },
+    "measurement": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+(\\.[a-z0-9_.\\-]+)+$",
+      "description": "Measurement ID, as in measurements.json"
+    },
+    "first_year": {
+      "type": "integer"
+    },
+    "last_year": {
+      "type": "integer"
+    },
+    "countries": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Z]{3}$",
+        "description": "ISO 3166-1 alpha-3"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["stations", "reported"],
+        "properties": {
+          "stations": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Stations with a value in any year"
+          },
+          "reported": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Stations with a value, one entry per year from first_year to last_year"
+          }
+        }
+      }
+    }
+  }
+}

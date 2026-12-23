@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "stations.schema.json",
+  "title": "Stations of one country",
+  "description": "stations/<CODE>.json: every station assigned to the country (docs/design/stations.md)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "code", "measurements", "stations"],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Changes only when a file's shape changes in a way an older site build cannot read"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 3166-1 alpha-3"
+    },
+    "measurements": {
+      "type": "array",
+      "description": "The mapped measurements its stations have values of",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "source", "files"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+(\\.[a-z0-9_.\\-]+)+$",
+            "description": "Measurement ID, as in measurements.json"
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Station source of the values"
+          },
+          "files": {
+            "type": "array",
+            "minItems": 1,
+            "description": "First and last year of each value file, in order",
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "stations": {
+      "description": "One entry per station in every array; value files name a station by its index here",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "latitude",
+        "longitude",
+        "elevation",
+        "first_year",
+        "last_year",
+        "years",
+        "measured"
+      ],
+      "properties": {
+        "id": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "GHCN station ID"
+        },
+        "name": {
+          "type": "array",
+          "items": {
+            "type": ["string", "null"]
+          }
+        },
+        "latitude": {
+          "type": "array",
+          "items": {
+            "type": ["number", "null"]
+          }
+        },
+        "longitude": {
+          "type": "array",
+          "items": {
+            "type": ["number", "null"]
+          }
+        },
+        "elevation": {
+          "type": "array",
+          "items": {
+            "type": ["number", "null"]
+          },
+          "description": "Metres; null when the source has none"
+        },
+        "first_year": {
+          "type": "array",
+          "items": {
+            "type": ["integer", "null"]
+          },
+          "description": "First year with a used value of any measurement; null where there is none"
+        },
+        "last_year": {
+          "type": "array",
+          "items": {
+            "type": ["integer", "null"]
+          }
+        },
+        "years": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "Number of years with a used value of any measurement"
+        },
+        "measured": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "The measurements each station has values of: bit i (1, 2, 4, ...) for entry i of measurements"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "station-values.schema.json",
+  "title": "Station values of one country and measurement",
+  "description": "stations/<CODE>/<measurement>/<first year>.json: one run of years",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "code",
+    "measurement",
+    "unit",
+    "source",
+    "first_year",
+    "last_year",
+    "stations",
+    "first_years",
+    "values",
+    "restricted"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Changes only when a file's shape changes in a way an older site build cannot read"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 3166-1 alpha-3"
+    },
+    "measurement": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+(\\.[a-z0-9_.\\-]+)+$",
+      "description": "Measurement ID, as in measurements.json"
+    },
+    "unit": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "first_year": {
+      "type": "integer"
+    },
+    "last_year": {
+      "type": "integer"
+    },
+    "stations": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "description": "Stations with a value in these years, by their index in stations/<CODE>.json"
+    },
+    "first_years": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      },
+      "description": "Year of the first entry of each station's values"
+    },
+    "values": {
+      "type": "array",
+      "description": "Each station's values in unit, one per year from its first year on; null for a year without a used value",
+      "items": {
+        "type": "array",
+        "items": {
+          "type": ["number", "null"]
+        }
+      }
+    },
+    "restricted": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "description": "Indices of the stations whose values are restricted to non-commercial use"
+    }
+  }
+}

@@ -903,3 +903,131 @@ export interface Spread {
   p10: Values;
   p90: Values;
 }
+
+/**
+ * stations/<CODE>.json: every station assigned to the country (docs/design/stations.md)
+ */
+export interface Stations {
+  /**
+   * Changes only when a file's shape changes in a way an older site build cannot read
+   */
+  schema_version: 1;
+  /**
+   * ISO 3166-1 alpha-3
+   */
+  code: string;
+  /**
+   * The mapped measurements its stations have values of
+   */
+  measurements: {
+    /**
+     * Measurement ID, as in measurements.json
+     */
+    id: string;
+    /**
+     * Station source of the values
+     */
+    source: string;
+    /**
+     * First and last year of each value file, in order
+     *
+     * @minItems 1
+     */
+    files: [[number, number], ...[number, number][]];
+  }[];
+  /**
+   * One entry per station in every array; value files name a station by its index here
+   */
+  stations: {
+    /**
+     * GHCN station ID
+     */
+    id: string[];
+    name: (string | null)[];
+    latitude: (number | null)[];
+    longitude: (number | null)[];
+    /**
+     * Metres; null when the source has none
+     */
+    elevation: (number | null)[];
+    /**
+     * First year with a used value of any measurement; null where there is none
+     */
+    first_year: (number | null)[];
+    last_year: (number | null)[];
+    /**
+     * Number of years with a used value of any measurement
+     */
+    years: number[];
+    /**
+     * The measurements each station has values of: bit i (1, 2, 4, ...) for entry i of measurements
+     */
+    measured: number[];
+  };
+}
+
+/**
+ * stations/<CODE>/<measurement>/<first year>.json: one run of years
+ */
+export interface StationValues {
+  /**
+   * Changes only when a file's shape changes in a way an older site build cannot read
+   */
+  schema_version: 1;
+  /**
+   * ISO 3166-1 alpha-3
+   */
+  code: string;
+  /**
+   * Measurement ID, as in measurements.json
+   */
+  measurement: string;
+  unit: string;
+  source: string;
+  first_year: number;
+  last_year: number;
+  /**
+   * Stations with a value in these years, by their index in stations/<CODE>.json
+   */
+  stations: number[];
+  /**
+   * Year of the first entry of each station's values
+   */
+  first_years: number[];
+  /**
+   * Each station's values in unit, one per year from its first year on; null for a year without a used value
+   */
+  values: (number | null)[][];
+  /**
+   * Indices of the stations whose values are restricted to non-commercial use
+   */
+  restricted: number[];
+}
+
+/**
+ * station-counts/<measurement>.json
+ */
+export interface StationCounts {
+  /**
+   * Changes only when a file's shape changes in a way an older site build cannot read
+   */
+  schema_version: 1;
+  /**
+   * Measurement ID, as in measurements.json
+   */
+  measurement: string;
+  first_year: number;
+  last_year: number;
+  countries: {
+    [k: string]: {
+      /**
+       * Stations with a value in any year
+       */
+      stations: number;
+      /**
+       * Stations with a value, one entry per year from first_year to last_year
+       */
+      reported: number[];
+    };
+  };
+}

@@ -14,7 +14,15 @@ from pathlib import Path
 import polars as pl
 
 from climate_diary import __version__
-from climate_diary.publish import comparison, licences, projections, restricted, site, tables
+from climate_diary.publish import (
+    comparison,
+    licences,
+    projections,
+    restricted,
+    site,
+    stations,
+    tables,
+)
 from climate_diary.publish.inputs import (
     Inputs,
     PublishError,
@@ -176,9 +184,14 @@ def build(inputs: Inputs, version: str) -> Build:
     every_decadal, every_trend = every("decadal", decadal), every("trends", trends)
     every_smoothed = every("smoothed", smoothed)
     info = site.measurement_info(all_series)
-    names, stations = _countries(inputs)
+    names, station_counts = _countries(inputs)
     countries = site.countries_document(
-        series, info, names, stations, all_series=all_series, trends_differ=inputs.trends_differ
+        series,
+        info,
+        names,
+        station_counts,
+        all_series=all_series,
+        trends_differ=inputs.trends_differ,
     )
     keys = restricted.with_world(restricted.series_keys(inputs), all_series)
     is_restricted = restricted.Keys(keys)
@@ -263,6 +276,13 @@ def build(inputs: Inputs, version: str) -> Build:
                 comparison.file_sources(compared),
                 comparison.restricted_sources(compared, is_restricted),
             )
+    for file in stations.station_files(inputs, info, site.station_sources(all_series)):
+        add(
+            file.path,
+            site.dumps(file.document),
+            file.sources | {licences.BOUNDARIES},
+            file.restricted,
+        )
     add(TABLES["stations"], pl.read_parquet(inputs.files["inventory"]), with_shapes)
 
     station_years: dict[bool, pl.DataFrame] = {}

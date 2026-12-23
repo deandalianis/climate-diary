@@ -32,6 +32,7 @@ SCHEMA_DIR = Path(__file__).parents[1] / "schema"
 SCHEMAS = {
     name: json.loads((SCHEMA_DIR / f"{name}.schema.json").read_text("utf-8"))
     for name in ("manifest", "measurements", "countries", "series", "map", "comparison")
+    + ("stations", "station-values", "station-counts")
 }
 MOMENT = datetime(2026, 12, 3, 10, 15, tzinfo=UTC)
 
@@ -43,6 +44,10 @@ def schema_for(path: str) -> str:
         return "series"
     if path.startswith("map/"):
         return "map"
+    if path.startswith("station-counts/"):
+        return "station-counts"
+    if path.startswith("stations/"):
+        return "stations" if path.count("/") == 1 else "station-values"
     if path == "comparison-era5.json":
         return "comparison"
     return path.removesuffix(".json")
@@ -94,6 +99,17 @@ def test_folder_has_the_layout_of_the_contract(published: Path) -> None:
         "series/NON.json",
         "series/SML.json",
         "series/WLD.json",
+        "station-counts/days.min_at_most_-17.8c.json",
+        "station-counts/degree_days.heating.json",
+        "station-counts/precipitation.total.json",
+        "station-counts/temperature.mean.json",
+        "stations/BIG.json",
+        "stations/BIG/days.min_at_most_-17.8c/1961.json",
+        "stations/BIG/degree_days.heating/1995.json",
+        "stations/BIG/precipitation.total/1961.json",
+        "stations/BIG/temperature.mean/1961.json",
+        "stations/SML.json",
+        "stations/SML/temperature.mean/1961.json",
         "tables/cckp_era5-country-decadal.csv",
         "tables/cckp_era5-country-decadal.parquet",
         "tables/cckp_era5-country-smoothed.csv",
@@ -804,6 +820,7 @@ def test_restricted_values_are_only_in_files_marked_restricted(published: Path) 
         "series/BIG.json": ["gsoy"],
         "series/SML.json": ["ghcnm"],  # why GSOY stands in: GHCN-Monthly's shown years
         "series/WLD.json": ["gsoy"],  # the world's precipitation, BIG's among its countries
+        "stations/BIG/precipitation.total/1961.json": ["gsoy"],
         "tables/country-decadal-restricted.csv": ["ghcnm", "gsoy"],
         "tables/country-decadal-restricted.parquet": ["ghcnm", "gsoy"],
         "tables/country-series-restricted.csv": ["ghcnm", "gsoy"],

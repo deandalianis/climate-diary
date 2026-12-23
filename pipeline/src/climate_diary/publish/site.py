@@ -93,6 +93,14 @@ def _headline(measurement: str, by_source: dict[str, pl.DataFrame]) -> pl.DataFr
     return by_source[series_source(measurement, shown)]
 
 
+def station_sources(series: pl.DataFrame) -> dict[tuple[str, str], str]:
+    """The station source that stands for each code and measurement (`_headline`)."""
+    return {
+        key: _headline(key[1], by_source)["source"][0]
+        for key, by_source in _station_series(series).items()
+    }
+
+
 def site_series(series: pl.DataFrame) -> pl.DataFrame:
     """The one series the site shows per code and measurement (methodology, "Which series
     the site shows"): of the station-derived ones the headline source's; that one where its

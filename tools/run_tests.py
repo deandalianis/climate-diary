@@ -94,7 +94,7 @@ def main():
     parser.add_argument("--list", action="store_true", help="name the suites and stop")
     part = parser.add_mutually_exclusive_group()
     part.add_argument("--no-e2e", action="store_true", help="leave the end-to-end suites out")
-    part.add_argument("--e2e-shard", metavar="N/M", help="run only part N of M of the end-to-end")
+    part.add_argument("--e2e-shard", metavar="N/M", help="run only part N of M of the e2e suites")
     args = parser.parse_args()
 
     suites = find_suites()

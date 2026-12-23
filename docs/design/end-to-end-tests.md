@@ -76,7 +76,7 @@ two (from their local times), so the limit went from 8 to 12 minutes.
 
 By 23 December the 99 tests took up to 10.8 minutes on one CI runner, so CI now splits them
 over two (CLIMATEDIARY-126): Playwright's `--shard`, which halves the tests by number, not by
-time (@MEASURED@). The run's limit applies to each part. A run on a developer's machine is
+time (its first split run: 5.4 and 4.1 minutes). The run's limit applies to each part. A run on a developer's machine is
 whole, and `python tools/run_tests.py` still runs every suite; CI passes `--no-e2e` in the
 `ci` job and `--e2e-shard` in the `e2e` job. When a part nears the limit, add a number to the
 job's `matrix.shard` rather than add workers. The job's limit covers a full part, the few

@@ -103,14 +103,15 @@ map"), and the intro sentence moves into the panel's sentence and the About page
 ### Short windows
 
 In a short window the zoom column reaches down to where the legend and the "i" stand, so
-they give way; nothing is hidden or made smaller. The layout is checked at 1366×650,
-1024×500, 667×375 and 320×480, with and without the consent banner
+those two move; no control is hidden or made smaller for it. The layout is checked at
+1366×650, 1024×500, 667×375 and 320×480, with and without the consent banner
 ([analytics](analytics.md)), the stations and a restricted map's note.
 
 - **Desktop, under 720 px tall** (a small laptop): the legend ends left of the zoom column,
   and the "i" sits under the column, beside the legend, 8 px above the timeline.
 - **Phone, up to 464 px tall** (a phone on its side): the "i" sits beside the legend, just
-  above the sheet, and the legend ends left of the zoom switch.
+  above the sheet. From 480 px wide the legend also ends left of the zoom switch; narrower,
+  its lines would wrap and grow into the year.
 
 ### Phone and narrow windows (below 1024 px; checked at 320, 390 and 768 px)
 

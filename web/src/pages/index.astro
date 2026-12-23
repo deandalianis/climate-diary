@@ -2434,13 +2434,22 @@ const credits = mapCredits(data.manifest.sources, sample);
   }
 
   /* A short phone window, such as a phone on its side: above the legend the "i" would
-     meet the zoom switch, so it moves beside it, and the legend ends left of the switch. */
+     meet the zoom switch, so it moves beside it. */
   @media (max-width: 63.999rem) and (max-height: 29rem) {
     .site-info {
       --info-bottom: calc(6.75rem + var(--step-2));
     }
 
     .legend {
+      right: calc(var(--edge) + 2rem + var(--step-2));
+    }
+  }
+
+  /* Where such a window is wide enough for the legend's lines, it ends left of the zoom
+     switch, with the banner up too. A narrower one would wrap them and grow into the year. */
+  @media (min-width: 30rem) and (max-width: 63.999rem) and (max-height: 29rem) {
+    .legend,
+    :global(body:has([data-analytics-consent]:not([hidden]))) .legend {
       right: calc(var(--edge) + 4.5rem);
     }
   }

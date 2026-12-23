@@ -186,8 +186,8 @@ const SHORT = [
 ] as const;
 
 /**
- * The pairs of the page's floating parts that lie over each other, and the parts that are
- * not whole within the window's sides and under the header or cannot be clicked.
+ * The pairs of the page's floating parts that lie over each other, and the buttons among
+ * them that reach past the window's sides or cannot be clicked.
  */
 function clashes(page: Page): Promise<string[]> {
   return page.evaluate(async () => {
@@ -238,6 +238,8 @@ test("nothing on the home page's map lies over anything else in a short window",
   baseURL,
   page,
 }) => {
+  // Each new size draws the map again, in software.
+  test.slow();
   const outside = await stayHome(context, baseURL!);
   await page.goto("/");
   await mapReady(page);

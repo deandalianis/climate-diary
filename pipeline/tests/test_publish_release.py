@@ -408,6 +408,7 @@ def test_cli_dry_run(published: Path, capsys: pytest.CaptureFixture[str], monkey
     assert main(["release", str(published), "--dry-run"]) == 0
     printed = capsys.readouterr().out
     assert "would create release data-2026.11.28" in printed
+    assert SITE_ZIP in printed and "Global Summary of the Year" in printed
     shutil.rmtree(published.parent / f".{VERSION}.release")
 
 

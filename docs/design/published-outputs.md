@@ -567,8 +567,8 @@ releases). It:
    and which hold restricted values, every supplier of the station sources with its
    terms, how many archive files a partial source run rejected, and what each licence asks.
    The notes go to `gh` in a file (`--notes-file`, `release-notes.md` in the work folder
-   `data/publish/.<version>.release`): as an argument they would near the longest command
-   line Windows takes.
+   `data/publish/.<version>.release`): as an argument they outgrow the longest command line
+   Windows takes.
 
 `--dry-run` does steps 1 to 3, then prints the assets and notes it would release and
 creates nothing; the work folder stays, with the notes file in it. Release

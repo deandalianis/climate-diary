@@ -103,12 +103,14 @@ export function pageNumbers(reports, dist) {
   };
 }
 
+/** The scripts from another host that a page asked for, the page with its map too. */
+export function foreignProblems(page, { foreign }) {
+  return foreign.map((url) => `${page}: script from another host: ${url}`);
+}
+
 /** What a page's numbers break. */
-export function pageProblems(
-  page,
-  { score, lcpMs, cls, jsBytes, foreign = /** @type {string[]} */ ([]) },
-) {
-  const problems = foreign.map((url) => `script from another host: ${url}`);
+export function pageProblems(page, { score, lcpMs, cls, jsBytes }) {
+  const problems = [];
   if (!(score >= LIMITS.score)) problems.push(`score ${score}, under ${LIMITS.score}`);
   if (!(lcpMs <= LIMITS.lcpMs)) {
     problems.push(`LCP ${(lcpMs / 1000).toFixed(2)} s, over ${LIMITS.lcpMs / 1000} s`);
@@ -163,7 +165,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         `CLS ${numbers.cls.toFixed(3)}, JavaScript ${kb(numbers.jsBytes)} ` +
         `(median of ${reports.length})`,
     );
-    // The page with its map is held to the map's cap only.
+    problems.push(...foreignProblems(page, numbers));
+    // The page with its map is otherwise held to the map's cap only.
     if (page !== MAP_PAGE) problems.push(...pageProblems(page, numbers));
   }
   problems.push(...mapProblems(measured.get(MAP_PAGE), measured.get(HOME)));

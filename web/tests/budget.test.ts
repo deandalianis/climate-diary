@@ -5,6 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import {
   dataFiles,
   dataProblems,
+  foreignProblems,
   mapProblems,
   pageNumbers,
   pageProblems,
@@ -99,8 +100,8 @@ describe("performance budget", () => {
     const numbers = pageNumbers([run], dist);
 
     expect(numbers.mapWorker).toBe(true);
-    expect(pageProblems("/", { ...numbers, score: 100 })).toEqual([
-      "/: script from another host: https://elsewhere.example/tag.js",
+    expect(foreignProblems("/?map", numbers)).toEqual([
+      "/?map: script from another host: https://elsewhere.example/tag.js",
     ]);
   });
 

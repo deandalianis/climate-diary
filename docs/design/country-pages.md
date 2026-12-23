@@ -129,6 +129,26 @@ In this order:
 7. **Sources:** the sources of the series shown, and the CSV of the page's series with its
    terms.
 
+### Restricted values
+
+Where the manifest marks the page's series file as holding restricted values
+([published outputs](published-outputs.md#restricted-values); CLIMATEDIARY-76), the page
+says so beside the series. Everything comes from the manifest: the file's `restricted`
+sources, their `restricted_licences`, and each licence's name, link and conditions (ECA&D's
+citation among them).
+
+- Under the fact tiles, a notice: the values may not be used commercially, the licences by
+  name with a link to their terms, what each asks (in a disclosure) and a link to the Data
+  page's licences.
+- In the latest values, "Not for commercial use" under the name of each restricted
+  measurement, and above the charts of a group that has one, a line naming them; both lead to
+  the notice.
+
+The warming stripes, the projections and the CSV keep notices of their own. The manifest
+marks files, not series, so every shown series of a restricted source in the file counts.
+A page whose file holds restricted values only in the station records behind an ERA5
+headline shows the notice under the tiles.
+
 Under the latest values, a note says how degree days are summed (heating and cooling years,
 named by the year they end in) and that day counts use United States thresholds.
 
@@ -178,7 +198,9 @@ shown measurement whose map does), within the map's years.
 Unit tests cover the page model (every row of the trend table above, the latest values, the
 map link) and the search. A build test runs `astro build` on the sample set and checks that
 pages exist for a sample of countries, one without data included, and not for an unknown
-code. The sample set gains made-up trends and normals, so CI renders the sentences, and
+code. The sample set counts Iceland's precipitation as restricted, under made-up terms
+(`sample-noncommercial`), so Iceland's page and the precipitation map carry the notices
+and the other pages do not; the tests check both. The sample set gains made-up trends and normals, so CI renders the sentences, and
 the ERA5 cases: a comparison line whose trend differs from the station series' and a
 country whose headline is ERA5, with its station years. Since CLIMATEDIARY-91 the unit
 tests also cover the fact tiles, each chart's finding, the locator globe (size, the

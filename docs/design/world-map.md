@@ -88,6 +88,19 @@ sequenceDiagram
   button changes the panels around the map, not the map. The light set stays for the
   stripes' "no records" swatch on other pages.
 
+## Restricted values
+
+Where the manifest marks a measurement's map file as holding restricted values
+([published outputs](published-outputs.md#restricted-values); CLIMATEDIARY-76), the legend
+says "Not for commercial use." while that measurement is shown, in both views and against
+any reference period, on a phone too. Its "Licences" button opens a popover that says the
+values may not be used commercially, names each licence from the manifest with its link
+and conditions (ECA&D's citation among them) and links the Data page's licences. The lines
+and popovers are in the page as built, one for each restricted map, so the browser only
+shows the one for the measurement; the map island and its files are unchanged. A popover,
+because several licences with their conditions do not fit in the legend. In the sample set
+the precipitation map is restricted and the temperature map is not.
+
 ## Using it
 
 - **Hover** shows the country card ([map controls](map-controls.md), "Country card"),

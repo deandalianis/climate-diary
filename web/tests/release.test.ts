@@ -37,9 +37,11 @@ interface Changes {
 function release({ restricted = [HELD], zips: change }: Changes = {}) {
   const marked = {
     ...manifest,
-    files: manifest.files.map((file) =>
-      restricted.includes(file.path) ? { ...file, restricted: ["sample"] } : file,
-    ),
+    // The sample marks files of its own; here only the named ones are restricted.
+    files: manifest.files.map((file) => ({
+      ...file,
+      restricted: restricted.includes(file.path) ? ["sample"] : [],
+    })),
   };
   const manifestBytes = Buffer.from(JSON.stringify(marked), "utf8");
   const zips: Record<string, Record<string, Uint8Array>> = {

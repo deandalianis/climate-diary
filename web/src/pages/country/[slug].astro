@@ -32,7 +32,8 @@ export const getStaticPaths = (() =>
 
 const { code } = Astro.props;
 const page = countryPage(dataSet(), code);
-const { name, stations, temperature, latest, notShown } = page;
+const { name, stations, temperature, latest, notShown, restriction } = page;
+const restricted = new Set(restriction?.measurements);
 const stripes = stripesPage(dataSet(), code);
 const shownStripes = stripes && "stripes" in stripes ? stripes.stripes : null;
 const chartGroups = page.hasData ? countryCharts(dataSet(), code) : [];
@@ -77,6 +78,31 @@ const sections = [
         </p>
       )}
       <FactTiles tiles={page.facts} />
+      {restriction && (
+        <div class="restricted" id="terms">
+          <p>
+            <strong class="flag">Not for commercial use.</strong> The weather station series of{" "}
+            {name} include restricted values, which may not be used commercially. They are under{" "}
+            {restriction.licences.map((licence, i) => (
+              <>
+                {i > 0 && (i === restriction.licences.length - 1 ? " and " : ", ")}
+                <a href={licence.url}>{licence.name}</a>
+              </>
+            ))}
+            . The <a href={`${DATA_PATH}#licences`}>Data page</a> marks each restricted file.
+          </p>
+          <details>
+            <summary>What the terms ask</summary>
+            <ul>
+              {restriction.licences.map((licence) => (
+                <li>
+                  {licence.name}: {licence.conditions}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </div>
+      )}
       {referenceData && (
         <div
           class="reference-line"
@@ -186,7 +212,14 @@ const sections = [
             <tbody>
               {latest.map((row) => (
                 <tr data-latest={row.id} data-year={row.year}>
-                  <th scope="row">{row.name}</th>
+                  <th scope="row">
+                    {row.name}
+                    {restricted.has(row.id) && (
+                      <a class="flag restricted-row" href="#terms">
+                        Not for commercial use
+                      </a>
+                    )}
+                  </th>
                   <td class="num">{row.year}</td>
                   <td class="num value">{row.value}</td>
                   <td class="num value" data-latest-anomaly>
@@ -222,6 +255,19 @@ const sections = [
         {chartGroups.map((g) => (
           <section id={`charts-${g.id}`} aria-labelledby={`charts-${g.id}-heading`}>
             <h3 id={`charts-${g.id}-heading`}>{g.name}</h3>
+            {g.charts.some((model) => restricted.has(model.id)) && (
+              <p class="restricted-line">
+                <a class="flag" href="#terms">
+                  Not for commercial use
+                </a>
+                :{" "}
+                {g.charts
+                  .filter((model) => restricted.has(model.id))
+                  .map((model) => latest.find((row) => row.id === model.id)?.name ?? model.id)
+                  .join("; ")}
+                .
+              </p>
+            )}
             <div class="chart-grid">
               {g.charts.map((model) => (
                 <CountryChart model={model} />
@@ -326,6 +372,26 @@ const sections = [
   .reference-line p {
     margin: 0;
     font-size: var(--type-small);
+  }
+
+  .restricted {
+    max-width: 46rem;
+    margin-top: var(--step-4);
+    font-size: 0.9375rem;
+  }
+
+  .restricted p {
+    margin: 0 0 var(--step-2);
+  }
+
+  .restricted-row {
+    display: block;
+    font-size: 0.85rem;
+  }
+
+  .restricted-line {
+    margin: 0 0 var(--step-3);
+    font-size: 0.9rem;
   }
 
   .notes {

@@ -42,6 +42,16 @@ function trend(period: Trend["period"], rate: number | null, low = 0, high = 0):
 }
 const withTrends = (trends: Trend[]) => trendText({ ...greece, trends }, measurement);
 
+describe("a page's restricted values", () => {
+  it("names the licences and the shown series they apply to", () => {
+    const data = open();
+    const { restriction } = countryPage(data, "ISL");
+    expect(restriction?.licences.map((l) => l.id)).toEqual(["sample-noncommercial"]);
+    expect(restriction?.measurements.sort()).toEqual(["precipitation.total", "temperature.mean"]);
+    expect(countryPage(data, "GRC").restriction).toBeNull();
+  });
+});
+
 describe("trendText", () => {
   it("says a rise in words, with the pipeline's interval", () => {
     expect(withTrends([trend("since_1971", 0.346, 0.282, 0.41)])).toBe(

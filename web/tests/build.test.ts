@@ -327,6 +327,32 @@ describe("the built site", () => {
     expect(text("about")).toContain("as a comparison line with its own trends");
   });
 
+  it("says where a shown series is restricted, with the manifest's licences", () => {
+    const words = text("country/isl");
+    expect(words).toContain("Not for commercial use.");
+    expect(words).toContain("may not be used commercially");
+    expect(words).toContain("Sample non-commercial terms");
+    expect(words).toContain("cite Sample et al., 2000.");
+    const page = html("country/isl");
+    expect(page).toContain('href="https://example.org/sample-terms"');
+    expect(page).toContain('href="/data/#licences"');
+    expect(page).toContain('class="restricted-line"');
+    expect(text("country/grc")).not.toContain("include restricted values, which may not");
+    expect(html("country/grc")).not.toContain('class="restricted-line"');
+  });
+
+  it("says on the map where a measurement's map file is restricted", () => {
+    const page = html("");
+    // Only precipitation's map is restricted in the sample, so the default map has no line.
+    expect(page).toMatch(/<p[^>]*data-restricted="precipitation\.total"[^>]*hidden/);
+    expect(page).not.toContain('data-restricted="temperature.mean"');
+    const terms = /id="terms-precipitation\.total"[\s\S]*?<\/div>/.exec(page)?.[0] ?? "";
+    expect(terms).toContain("may not be used commercially");
+    expect(terms).toContain("Sample non-commercial terms");
+    expect(terms).toContain("cite Sample et al., 2000.");
+    expect(terms).toContain('href="/data/#licences"');
+  });
+
   it("says when a country has not enough data", () => {
     expect(text("country/ata")).toContain("Not enough data");
     expect(text("country/ken")).toContain("Total precipitation Not enough data");

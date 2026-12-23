@@ -17,12 +17,15 @@
     },
     {
       "bytes": 2017,
-      "commercial_use": true,
+      "commercial_use": false,
       "licences": [
-        "mit"
+        "mit",
+        "sample-noncommercial"
       ],
       "path": "map/precipitation.total.json",
-      "restricted": [],
+      "restricted": [
+        "sample"
+      ],
       "sha256": "be59e2c8c818de738f9a77106799d660d3d1e522057edb0a69e8104b01be73db",
       "sources": [
         "sample"
@@ -115,12 +118,15 @@
     },
     {
       "bytes": 8604,
-      "commercial_use": true,
+      "commercial_use": false,
       "licences": [
-        "mit"
+        "mit",
+        "sample-noncommercial"
       ],
       "path": "series/ISL.json",
-      "restricted": [],
+      "restricted": [
+        "sample"
+      ],
       "sha256": "54a5aea40259b91cab96a926688b8f01beab33df6a2b3fb88a3861198ce0aaf5",
       "sources": [
         "sample"
@@ -175,6 +181,13 @@
       "id": "mit",
       "name": "MIT licence, as the rest of the repository",
       "url": "https://opensource.org/license/mit"
+    },
+    {
+      "commercial_use": false,
+      "conditions": "Made-up terms standing in for a supplier's: non-commercial use only; cite Sample et al., 2000.",
+      "id": "sample-noncommercial",
+      "name": "Sample non-commercial terms",
+      "url": "https://example.org/sample-terms"
     }
   ],
   "measurements": [
@@ -224,7 +237,9 @@
         "mit"
       ],
       "name": "Sample data, made up for development and tests",
-      "restricted_licences": [],
+      "restricted_licences": [
+        "sample-noncommercial"
+      ],
       "suppliers": []
     },
     {

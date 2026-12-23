@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anyRestricted, fileTerms } from "../src/lib/data/licences";
+import { anyRestricted, fileTerms, restrictedLicences } from "../src/lib/data/licences";
 import type { Manifest } from "../src/lib/data/schema";
 
 const licence = (id: string, commercial_use: boolean) => ({
@@ -80,5 +80,16 @@ describe("file licences", () => {
     const set = manifest([countries]);
     expect(() => fileTerms(set)(countries)).toThrow(/odbl/);
     expect(anyRestricted(set)).toBe(false);
+  });
+});
+
+describe("the licences of a file's restricted values", () => {
+  it("are those of the sources the file lists as restricted", () => {
+    const series = file("series/GRC.json", ["ecad", "ncei"], false, ["gsoy"]);
+    const map = file("map/temperature.mean.json", ["ncei"], true);
+    const set = manifest([series, map]);
+    expect(restrictedLicences(set, "series/GRC.json").map((l) => l.id)).toEqual(["ecad"]);
+    expect(restrictedLicences(set, "map/temperature.mean.json")).toEqual([]);
+    expect(restrictedLicences(set, "series/XXX.json")).toEqual([]);
   });
 });

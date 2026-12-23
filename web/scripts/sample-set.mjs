@@ -11,6 +11,10 @@ import { fileURLToPath } from "node:url";
 export const SAMPLE_DIR = fileURLToPath(new URL("../sample-data/", import.meta.url));
 export const SAMPLE_SOURCE = "sample";
 export const SAMPLE_LICENCE = "mit";
+// Terms that forbid commercial use, standing in for ECA&D's: the sample's precipitation in
+// Iceland counts as restricted, so its series file and the precipitation map are marked.
+export const SAMPLE_RESTRICTED_LICENCE = "sample-noncommercial";
+const RESTRICTED_FILES = ["map/precipitation.total.json", "series/ISL.json"];
 // A second made-up source under ERA5's ID, since the site treats that source in its own
 // way: a comparison line, and the headline of a country whose stations make no series.
 const SAMPLE_ERA5 = "cckp_era5";
@@ -491,6 +495,15 @@ export function manifestOf(bytes, schemaVersion = 1) {
         commercial_use: true,
         conditions: "Made-up sample data, not climate records: keep the copyright notice.",
       },
+      {
+        id: SAMPLE_RESTRICTED_LICENCE,
+        name: "Sample non-commercial terms",
+        url: "https://example.org/sample-terms",
+        commercial_use: false,
+        conditions:
+          "Made-up terms standing in for a supplier's: non-commercial use only; cite " +
+          "Sample et al., 2000.",
+      },
     ],
     sources: [
       {
@@ -498,7 +511,7 @@ export function manifestOf(bytes, schemaVersion = 1) {
         name: "Sample data, made up for development and tests",
         licence: "MIT, as the rest of the repository",
         licences: [SAMPLE_LICENCE],
-        restricted_licences: [],
+        restricted_licences: [SAMPLE_RESTRICTED_LICENCE],
         suppliers: [],
         credit: "Sample data made up by a formula; these are not climate records",
         citation: null,
@@ -551,9 +564,11 @@ export function manifestOf(bytes, schemaVersion = 1) {
             b.toString("utf8").includes(`"source":"${id}"`),
           ),
         ],
-        restricted: [],
-        licences: [SAMPLE_LICENCE],
-        commercial_use: true,
+        restricted: RESTRICTED_FILES.includes(path) ? [SAMPLE_SOURCE] : [],
+        licences: RESTRICTED_FILES.includes(path)
+          ? [SAMPLE_LICENCE, SAMPLE_RESTRICTED_LICENCE]
+          : [SAMPLE_LICENCE],
+        commercial_use: !RESTRICTED_FILES.includes(path),
       }))
       .sort((a, b) => (a.path < b.path ? -1 : 1)),
   };

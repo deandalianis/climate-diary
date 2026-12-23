@@ -4,6 +4,7 @@
 import { formatAnomaly, formatNumber, formatSigned, formatValue } from "./format";
 import { writeMapState } from "./map-state";
 import { DEFAULT_MEASUREMENT, mapStateOptions } from "./data/site";
+import { restrictedLicences, type Licence } from "./data/licences";
 import type { DataSet } from "./data/load";
 import type { Countries, Manifest, Measurements, Series } from "./data/schema";
 import { ERA5 } from "./era5";
@@ -412,6 +413,30 @@ export interface CountryPage {
   mapHref: string | null;
   /** The tiles under the page's top, each only where the set has its value. */
   facts: FactTile[];
+  /** Set where the series file holds restricted values; else `null`. */
+  restriction: Restriction | null;
+}
+
+/** What a page says about the restricted values in its series file. */
+export interface Restriction {
+  /** The licences of those values, as the manifest states them. */
+  licences: Licence[];
+  /** The shown measurements whose series come from a restricted source. */
+  measurements: string[];
+}
+
+function restrictionOf(data: DataSet, code: string): Restriction | null {
+  const path = `series/${code}.json`;
+  const licences = restrictedLicences(data.manifest, path);
+  if (licences.length === 0) return null;
+  const sources = data.manifest.files.find((f) => f.path === path)!.restricted;
+  const series = Object.entries(data.series(code)?.measurements ?? {});
+  return {
+    licences,
+    measurements: series
+      .filter(([, e]) => e.status === "shown" && sources.includes(e.source))
+      .map(([id]) => id),
+  };
 }
 
 /**
@@ -577,5 +602,6 @@ export function countryPage(data: DataSet, code: string): CountryPage {
     notShown,
     mapHref: country.kind === "country" ? mapHref(data, code, latest) : null,
     facts,
+    restriction: restrictionOf(data, code),
   };
 }

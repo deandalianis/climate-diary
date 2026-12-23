@@ -4,6 +4,7 @@
 // year, the legend, zoom and the timeline on a desktop, a bottom sheet below 1024 px.
 import Base from "../layouts/Base.astro";
 import { mapCredits } from "../lib/credits";
+import { restrictedLicences } from "../lib/data/licences";
 import { dataSet, isSample } from "../lib/data/load";
 import { ERA5 } from "../lib/era5";
 import { websiteLd } from "../lib/jsonld";
@@ -97,6 +98,11 @@ const defaultSpan = options.spans[options.defaultMeasurement]!;
 const defaultName = mapData.measurements[options.defaultMeasurement]?.name ?? "";
 const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
 const sentence = yearSentence(counts[options.defaultMeasurement], defaultSpan.last);
+// The mapped measurements whose map file holds restricted values, with their licences
+// (docs/design/world-map.md, "Restricted values").
+const restrictions = Object.keys(options.spans)
+  .map((id) => ({ id, licences: restrictedLicences(data.manifest, `map/${id}.json`) }))
+  .filter((r) => r.licences.length > 0);
 const sample = isSample(data.manifest);
 const credits = mapCredits(data.manifest.sources, sample);
 ---
@@ -185,7 +191,39 @@ const credits = mapCredits(data.manifest.sources, sample);
       <span class="swatch dots" data-legend-dots aria-hidden="true"></span>
       <span data-legend-reanalysis-text>{legend.reanalysis}</span>
     </p>
+    {restrictions.map(({ id }) => (
+      <p class="restricted" data-restricted={id} hidden={id !== options.defaultMeasurement}>
+        <strong>Not for commercial use.</strong>{" "}
+        <button type="button" class="link-button" popovertarget={`terms-${id}`}>
+          Licences
+        </button>
+      </p>
+    ))}
   </div>
+
+  {restrictions.map(({ id, licences }) => (
+    <div id={`terms-${id}`} class="terms" popover>
+      <p>
+        <strong>
+          The map of {mapData.measurements[id]?.name} includes restricted values, which may not be
+          used commercially.
+        </strong>
+      </p>
+      <ul>
+        {licences.map((licence) => (
+          <li>
+            <a href={licence.url}>{licence.name}</a>: {licence.conditions}
+          </li>
+        ))}
+      </ul>
+      <p>
+        The <a href={`${DATA_PATH}#licences`}>Data page</a> marks each restricted file.
+      </p>
+      <button type="button" class="step" popovertarget={`terms-${id}`} popovertargetaction="hide">
+        Close
+      </button>
+    </div>
+  ))}
 
   {/* What the footer gives the other pages, folded behind one "i" (visual-design.md,
       "Header, footer and the other pages"): the credits in short, with the full ones on
@@ -483,6 +521,7 @@ const credits = mapCredits(data.manifest.sources, sample);
     const legendReanalysisText = one<HTMLElement>("[data-legend-reanalysis-text]");
     const handle = one<HTMLButtonElement>("[data-sheet-handle]");
     const projectionButtons = document.querySelectorAll<HTMLButtonElement>("[data-projection]");
+    const restrictedNotes = document.querySelectorAll<HTMLElement>("[data-restricted]");
     const nameOf = (id: string): string => mapData.measurements[id]?.name ?? id;
     // The reference period (reference-period.md): the published 1991–2020, or another.
     const periodOf = (s: MapState): Period => s.reference ?? DEFAULT_PERIOD;
@@ -521,6 +560,8 @@ const credits = mapCredits(data.manifest.sources, sample);
       if (legendTitle) legendTitle.textContent = title;
       legendTicks.forEach((tick, i) => (tick.textContent = ticks[i] ?? ""));
       legendBar?.style.setProperty("--ramp", rampGradient(scale.palette, "night"));
+      for (const note of restrictedNotes)
+        note.hidden = note.dataset["restricted"] !== state.measurement;
     };
 
     // The timeline: the marker over the slider's thumb, and a tick at each decade.
@@ -1547,8 +1588,41 @@ const credits = mapCredits(data.manifest.sources, sample);
     );
   }
 
-  .reanalysis[hidden] {
+  .reanalysis[hidden],
+  .restricted[hidden] {
     display: none;
+  }
+
+  .legend .restricted {
+    margin-top: var(--step-2);
+  }
+
+  .terms {
+    box-sizing: border-box;
+    width: min(28rem, calc(100vw - 2 * var(--edge)));
+    max-height: calc(100dvh - 2 * var(--header));
+    overflow-y: auto;
+    padding: var(--step-4);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow);
+    background: var(--surface);
+    color: var(--text);
+    font-size: var(--type-small);
+    line-height: 1.5;
+  }
+
+  .terms p {
+    margin: 0 0 var(--step-2);
+  }
+
+  .terms ul {
+    margin: 0 0 var(--step-3);
+    padding-left: 1.25rem;
+  }
+
+  .terms .step {
+    padding: var(--step-1) var(--step-4);
   }
 
   .swatch.dots {
@@ -1987,6 +2061,11 @@ const credits = mapCredits(data.manifest.sources, sample);
       width: auto;
       z-index: 3;
       padding: var(--step-3) var(--step-4);
+    }
+
+    /* Above the legend's second line, where the map is restricted. */
+    .legend:has(.restricted:not([hidden])) ~ .site-info {
+      --info-bottom: calc(6.75rem + 6.5rem);
     }
 
     .card .card-figure {

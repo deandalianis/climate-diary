@@ -128,3 +128,198 @@ generic bump.
 
 For tiny and mini on the processor only: download size, peak memory, load time and time
 for one country's forecast, alone and with related series, with 4 threads.
+
+## Changes to the plan
+
+Made after the first results were seen; none of them touches the rule or the models it is
+judged on.
+
+- "Related series" was run for tiny and mini only. It did no better than the other two
+  ways there, and it is the slowest.
+- Large was not run, because base is no better than mini.
+- Two comparisons were added: the first and the second half of the cutoffs, and the
+  30-year trend with the El Niño rise added by hand.
+
+## Results
+
+**No.** Chronos-3 is not better than continuing each country's own 30-year trend, let
+alone clearly better. None of the three ways of feeding it passes the rule in either set.
+
+The 30-year trend is the best of the five simple guesses in both sets, on error and on
+range error. In the tables, "against the trend" is the difference in error: minus means
+the method is **worse** than the trend.
+
+### The decision: Chronos-3-Synth mini, cutoffs 1979 to 2024
+
+Stations, 20,112 forecasts of a country and year:
+
+| Method | Error °C | Range error | Hit rate | Against the trend (98.3 % interval) |
+|---|---|---|---|---|
+| **30-year trend** | **0.424** | **0.332** | 79 % | |
+| Average of the trend and the 10-year mean | 0.437 | 0.341 | 78 % | −3.0 % (−8.0 to +1.0) |
+| 10-year mean | 0.474 | 0.371 | 72 % | −11.8 % (−24.5 to −2.0) |
+| Last year again | 0.541 | 0.422 | 80 % | −27.6 % (−37.1 to −20.1) |
+| 30-year mean | 0.661 | 0.508 | 57 % | −55.8 % (−90.4 to −26.5) |
+| Model, alone | 0.453 | 0.355 | 81 % | −6.9 % (−14.8 to −0.6) |
+| Model, related series | 0.455 | 0.354 | 77 % | −7.4 % (−15.9 to −0.2) |
+| Model, all countries together | 0.452 | 0.352 | 75 % | −6.5 % (−15.5 to +1.0) |
+
+ERA5, 54,780 forecasts:
+
+| Method | Error °C | Range error | Hit rate | Against the trend (98.3 % interval) |
+|---|---|---|---|---|
+| **30-year trend** | **0.331** | **0.259** | 79 % | |
+| Average of the trend and the 10-year mean | 0.339 | 0.265 | 78 % | −2.3 % (−6.5 to +1.1) |
+| 10-year mean | 0.366 | 0.287 | 73 % | −10.5 % (−20.6 to −2.0) |
+| Last year again | 0.420 | 0.328 | 81 % | −26.8 % (−33.4 to −22.0) |
+| 30-year mean | 0.505 | 0.389 | 60 % | −52.3 % (−79.8 to −28.8) |
+| Model, alone | 0.349 | 0.275 | 85 % | −5.3 % (−10.4 to −0.8) |
+| Model, related series | 0.342 | 0.267 | 82 % | −3.2 % (−8.2 to +1.4) |
+| Model, all countries together | 0.334 | 0.261 | 83 % | −0.7 % (−5.5 to +3.6) |
+
+The four conditions, for the best way of feeding the model in each set (all countries
+together):
+
+| Condition | Stations | ERA5 |
+|---|---|---|
+| 1. Error at least 5 % lower than the best guess | No, 6.5 % higher | No, 0.7 % higher |
+| 2. The interval leaves out zero, in the model's favour | No | No |
+| 3. No horizon more than 2 % worse | No, up to 11.2 % worse | Yes, up to 1.8 % worse |
+| 4. Range error no higher, hit rate 70 to 90 % | No, the range error is higher | No, the range error is higher |
+
+The model gets worse the further it looks. Against the trend, by years ahead:
+
+| | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Stations, all countries together | −0.9 % | −4.2 % | −6.9 % | −9.1 % | −11.2 % |
+| ERA5, all countries together | +2.4 % | −1.3 % | −1.7 % | −1.0 % | −1.8 % |
+
+It expects too little warming: its forecasts for stations are on average 0.22 to 0.24 °C
+too cold, the trend's 0.12 °C. In ERA5 it is 0.14 °C against 0.08 °C. That matters more
+as warming goes on: with all countries together it is 2.1 % worse than the trend on
+stations for cutoffs 1979 to 2001 and 12.4 % worse for 2002 to 2024 (ERA5: 2.3 % better,
+then 4.5 % worse).
+
+### Other sizes and the normal models
+
+Error against the 30-year trend, cutoffs 1979 to 2024. Years up to 2024 are **possibly
+seen** in training by the normal models, which could only flatter them.
+
+| Model | Stations: alone | related | all | ERA5: alone | related | all |
+|---|---|---|---|---|---|---|
+| Synth tiny | −6.6 % | −5.1 % | −1.6 % | −5.1 % | −2.9 % | +0.5 % |
+| Synth mini | −6.9 % | −7.4 % | −6.5 % | −5.3 % | −3.2 % | −0.7 % |
+| Synth small | −5.6 % | | −6.3 % | −4.3 % | | −3.2 % |
+| Synth base | −5.8 % | | −6.0 % | −4.6 % | | −4.2 % |
+| Normal tiny (possibly seen) | −6.2 % | −3.6 % | −5.9 % | −5.3 % | −1.6 % | −0.4 % |
+| Normal mini (possibly seen) | −6.5 % | −4.9 % | −5.9 % | −4.1 % | −0.8 % | −2.8 % |
+| Normal small (possibly seen) | −4.0 % | | −6.1 % | −4.1 % | | −1.7 % |
+| Normal base (possibly seen) | −4.9 % | | −10.0 % | −3.7 % | | −3.3 % |
+
+A larger model does not help. The best figure of all, +0.5 % for synth tiny, is well
+within chance (98.3 % interval −4.0 to +4.5).
+
+### 2025, the only clean year for the normal models
+
+Error in °C when 2025 was forecast 1 to 5 years ahead. This is one year's weather, so it
+is a check and not evidence of its own.
+
+| Method | Stations: 1 | 2 | 3 | 4 | 5 | ERA5: 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **30-year trend** | 0.31 | 0.30 | 0.31 | 0.32 | 0.33 | 0.24 | 0.24 | 0.24 | 0.26 | 0.26 |
+| 10-year mean | 0.34 | 0.38 | 0.44 | 0.51 | 0.55 | 0.27 | 0.31 | 0.36 | 0.39 | 0.42 |
+| Normal mini, alone | 0.37 | 0.30 | 0.35 | 0.36 | 0.39 | 0.28 | 0.23 | 0.27 | 0.29 | 0.31 |
+| Normal mini, related | 0.33 | 0.30 | 0.38 | 0.42 | 0.41 | 0.26 | 0.25 | 0.29 | 0.30 | 0.30 |
+| Normal mini, all | 0.33 | 0.32 | 0.42 | 0.47 | 0.47 | 0.25 | 0.26 | 0.31 | 0.33 | 0.34 |
+| Synth mini, alone | 0.38 | 0.32 | 0.36 | 0.37 | 0.40 | 0.30 | 0.25 | 0.29 | 0.30 | 0.32 |
+| Synth mini, related | 0.35 | 0.31 | 0.39 | 0.43 | 0.39 | 0.29 | 0.25 | 0.30 | 0.32 | 0.31 |
+| Synth mini, all | 0.33 | 0.30 | 0.41 | 0.45 | 0.41 | 0.27 | 0.24 | 0.31 | 0.31 | 0.30 |
+
+The true 2025 value fell in the 80 % range for 81 to 87 % of the normal mini's station
+forecasts and 88 to 90 % of its ERA5 forecasts (the trend: 88 % and 87 %). The normal
+model is worse in 2025 than the trend, in both sets and all three ways, so the clean year
+agrees with the rest.
+
+### Chronos-2 tuned on our data
+
+Tuned on values up to 2004, cutoffs 2004 to 2024. Years up to 2024 are possibly seen by
+Chronos-2 itself.
+
+| Model | Stations: error | Against the trend (98.3 %) | ERA5: error | Against the trend (98.3 %) |
+|---|---|---|---|---|
+| **30-year trend** | 0.393 | | 0.316 | |
+| Chronos-2, all | 0.438 | −11.6 % (−25.8 to −1.0) | 0.343 | −8.7 % (−16.0 to −2.4) |
+| Tuned in full, alone | 0.433 | −10.2 % (−20.6 to +0.9) | 0.338 | −6.9 % (−12.0 to −0.9) |
+| Tuned in full, all | 0.425 | −8.2 % (−18.6 to +2.7) | 0.331 | −4.9 % (−9.9 to +0.6) |
+| Tuned with LoRA, alone | 0.413 | −5.2 % (−12.8 to +2.1) | 0.316 | +0.1 % (−3.4 to +3.3) |
+| Tuned with LoRA, all | 0.401 | −2.1 % (−8.8 to +4.1) | 0.311 | +1.6 % (−0.8 to +4.3) |
+| Chronos-3-Synth mini, all | 0.443 | −12.7 % (−25.6 to −1.1) | 0.331 | −4.8 % (−10.8 to +1.2) |
+
+Tuning helps, and the LoRA version is the closest any model comes over these cutoffs. It
+draws level with the trend and does not beat it.
+
+Tuned on values up to 2024 and asked for 2025 only, LoRA with all countries has an error
+of 0.29 °C on stations (trend 0.31) and 0.24 °C in ERA5 (trend 0.24).
+
+### Text steering
+
+It does not pass. One year ahead, ERA5, the 15 El Niño and 14 La Niña cutoffs. For the
+two "always warm" rows, all 46 cutoffs count, where no text has an error of 0.324 with
+both models. Minus means a **lower** error here.
+
+| Model | What it is told | Error °C | Against no text (95 %) | Against by hand (95 %) |
+|---|---|---|---|---|
+| Synth mini | No text | 0.349 | | |
+| | Right | 0.341 | −0.008 (−0.021 to +0.005) | −0.007 (−0.018 to +0.004) |
+| | Opposite | 0.382 | +0.032 (+0.024 to +0.041) | +0.033 (+0.006 to +0.060) |
+| | Always warm | 0.316 | −0.007 (−0.014 to −0.001) | −0.007 (−0.022 to +0.008) |
+| | Free text | 0.353 | +0.003 (−0.002 to +0.008) | +0.004 (−0.014 to +0.022) |
+| | By hand | 0.349 | −0.001 (−0.021 to +0.020) | |
+| Normal mini | No text | 0.351 | | |
+| | Right | 0.380 | +0.030 (−0.007 to +0.064) | +0.029 (+0.009 to +0.046) |
+| | Opposite | 0.502 | +0.151 (+0.119 to +0.187) | +0.151 (+0.108 to +0.195) |
+| | Always warm | 0.336 | +0.012 (−0.004 to +0.027) | +0.011 (−0.010 to +0.033) |
+| | Free text | 0.353 | +0.003 (−0.007 to +0.013) | +0.002 (−0.012 to +0.017) |
+| | By hand | 0.351 | +0.001 (−0.019 to +0.020) | |
+
+- The model does follow a statement: the wrong sign makes the forecast clearly worse.
+- What it adds is a **generic bump** sized by how much the series varies, not by where El
+  Niño is felt. Synth mini moves the forecast by 0.07 °C in the tropics and 0.12 °C
+  elsewhere; the normal model by 0.23 and 0.35 °C. What really happened, against the
+  forecast without text, was the other way round: 0.16 °C in the tropics and 0.03 °C
+  elsewhere.
+- Plain wording about El Niño, with no size given, is all but ignored.
+- The 30-year trend with no text at all (0.344) is as good as the steered model, and
+  adding the rise to it by hand changes nothing (0.343).
+
+### Cost on an ordinary computer
+
+Processor only, 4 threads, on a 12-core AMD Ryzen 9 5900X. Other programs kept it 88 to
+100 % busy during all three rounds of measuring, so the times are upper limits and vary a
+lot; the sizes and memory do not.
+
+| | Tiny | Mini |
+|---|---|---|
+| Model download | 50 MB | 93 MB |
+| Peak memory | 0.85 to 0.87 GB | 0.94 to 0.95 GB |
+| Load the libraries | about 30 s | about 30 s |
+| Load the model | 0.3 to 1.0 s | 0.3 to 0.7 s |
+| One country, alone (median) | 0.15 to 0.70 s | 0.26 to 0.62 s |
+| One country, related series (median) | 0.6 to 3.9 s | 0.8 to 1.2 s |
+
+About 0.7 GB of the memory is the libraries. Text steering also needs a 1.2 GB text
+encoder. The trend needs no download and no measurable time.
+
+### How it was run
+
+`chronos-forecasting` 3.0.0, `torch` 2.14.1, `peft` 0.22.0, `transformers` 5.27.1, on an
+RTX 3060 Ti (the costs above excepted). Model versions on Hugging Face:
+`chronos-3-synth-mini` `3570314`, `chronos-3-mini` `beab35f`, `chronos-3-tiny` `54f1ce6`,
+`chronos-2` `915ec43`. Downloaded in all: 4.5 GB of models, of which 1.2 GB is the text
+encoder. Models, environment and scripts are outside the repository, and nothing was added
+to `pipeline/`. The trend forecasts and the mean errors were computed a second time
+straight from the release files, with the same results.
+
+Limits: the published series are today's corrected version, the best simple guess was
+picked on the same years it is judged on (all five are shown above), and only
+yearly mean temperature was tested, not rain and not monthly values.

@@ -49,6 +49,8 @@ Data files, gzipped, each one:
 | `files/<version>/station-counts/*.json`                | 30 KB   |
 | `files/<version>/stations/<CODE>.json`                 | 1200 KB |
 | `files/<version>/stations/<CODE>/<measurement>/*.json` | 300 KB  |
+| `files/<version>/set/**/*.json`                        | 100 KB  |
+| `data/latest/index.json`                               | 60 KB   |
 | `boundaries/*.geojson`                                 | 100 KB  |
 | `data/latest/**/*.csv`                                 | 60 KB   |
 
@@ -59,6 +61,8 @@ States, 37,000 stations and about 800 KB, is far above the next largest (Austral
 310 KB). The town files
 ([weather in your lifetime](lifetime.md#towns)) load only when a visitor names a town; the
 largest are the list of the United States, 190 KB, and one of its parts, 283 KB.
+The `set/` files and the index are read by the [local MCP server](mcp.md), not by pages: with
+data version 2026.12.24 the largest is 32 KB (the United States' series) and the index 33 KB.
 A JSON, CSV, map-tile,
 Parquet or archive file that none of these lines covers fails the budget until it is
 given a limit here and in the script.

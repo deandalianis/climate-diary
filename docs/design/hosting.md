@@ -125,7 +125,7 @@ monitoring service, would need one.
 
 ```mermaid
 flowchart LR
-  monitor["monitor.yml<br/>daily"] -->|home page, data file| pages["climatediary.org"]
+  monitor["monitor.yml<br/>daily"] -->|home page, data files, index| pages["climatediary.org"]
   monitor -->|manifest of the<br/>shown version| releases["GitHub release"]
   monitor -->|Last-Modified| sources["NOAA and NSIDC"]
   monitor -->|a check fails| mail["GitHub email to Dean"]
@@ -135,6 +135,7 @@ flowchart LR
 | --- | --- |
 | Home page | `/` does not answer 200 with a page titled Climate Diary, or it says it shows sample data. |
 | Data file | `/data/latest/manifest.json` does not redirect to a data release, that release's manifest cannot be read, or `/files/<version>/map/temperature.mean.json` on the site differs in size or SHA-256 from what the manifest lists. |
+| Index | `/data/latest/index.json`, which [installed MCP servers](mcp.md#the-index) read, does not answer, has another `format` than 1 or another data version than the site shows, or one file it lists (`series/WLD.json`) differs on the site in size or SHA-256 from what it states. |
 | Freshness | The newest source file is more than **10 days** newer than the data version the site shows. |
 
 - **Freshness.** The sources asked are those whose change starts a [refresh](refresh.md)

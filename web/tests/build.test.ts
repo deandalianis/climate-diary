@@ -10,6 +10,9 @@ import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { dataFiles, dataProblems } from "../scripts/check-budget.mjs";
 import { releaseBuildProblems } from "../scripts/check-release-build.mjs";
+import setIndexSchema from "../schema/set-index.schema.json";
+import { isSetFile } from "../src/lib/set-files";
+import { Ajv2020 } from "ajv/dist/2020.js";
 import { mapCredits } from "../src/lib/credits";
 import { SAMPLE_DIR, sampleFiles, setBytes, writeSet } from "../scripts/sample-set.mjs";
 import elMessages from "../src/messages/el";
@@ -618,6 +621,54 @@ describe("the built site", () => {
       const external = [...requests.matchAll(/(?:src|<link[^>]+href)="(https?:[^"]*)"/g)];
       expect(external).toEqual([]);
     }
+  });
+});
+
+describe("the files the local MCP server reads (docs/design/mcp.md)", () => {
+  interface Index {
+    base: string;
+    data_version: string;
+    terms: { sources: string[]; restricted: string[] }[];
+    files: Record<string, { bytes: number; sha256: string; terms: number }>;
+  }
+  const read = (...path: string[]) => readFileSync(join(out, ...path));
+  const index = () => JSON.parse(read("data", "latest", "index.json").toString("utf8")) as Index;
+  const manifest = JSON.parse(readFileSync(join(SAMPLE_DIR, "manifest.json"), "utf8")) as {
+    files: { path: string; sources: string[]; restricted: string[] }[];
+  };
+
+  it("serves an index that meets its schema", () => {
+    const validate = new Ajv2020({ allErrors: true }).compile(setIndexSchema);
+    expect(validate(index()), JSON.stringify(validate.errors)).toBe(true);
+  });
+
+  it("holds every file of the index with the size, checksum and terms it states", () => {
+    const { base, data_version, files, terms } = index();
+    expect(base).toBe(`/files/${data_version}/set/`);
+    const expected = manifest.files.filter((file) => isSetFile(file.path));
+    expect(Object.keys(files).sort()).toEqual(expected.map((file) => file.path).sort());
+    for (const file of expected) {
+      const entry = files[file.path]!;
+      const body = read(...`${base}${file.path}`.split("/").filter(Boolean));
+      expect(body.length, file.path).toBe(entry.bytes);
+      expect(createHash("sha256").update(body).digest("hex"), file.path).toBe(entry.sha256);
+      expect(body, file.path).toEqual(readFileSync(join(SAMPLE_DIR, ...file.path.split("/"))));
+      expect(terms[entry.terms], file.path).toEqual({
+        sources: file.sources,
+        restricted: file.restricted,
+      });
+    }
+  });
+
+  it("holds no other file under set/", () => {
+    const { data_version, files } = index();
+    const served = readdirSync(join(out, "files", data_version, "set"), {
+      recursive: true,
+      encoding: "utf8",
+    })
+      .map((path) => path.replaceAll("\\", "/"))
+      .filter((path) => path.endsWith(".json"));
+    expect(served.sort()).toEqual(Object.keys(files).sort());
   });
 });
 

@@ -1,6 +1,7 @@
 // Checks the live site (docs/design/hosting.md, "Monitoring and alerts"): the home page and
-// one data file answer as the shown release says they should, and the data version is not
-// far behind the newest source files. Needs nothing installed.
+// one data file answer as the shown release says they should, the index the MCP server reads
+// and one file it lists answer too, and the data version is not far behind the newest source
+// files. Needs nothing installed.
 // Usage: node scripts/check-live-site.mjs
 // SITE_URL names another site, MAX_LAG_DAYS another freshness limit.
 import { createHash } from "node:crypto";
@@ -11,6 +12,9 @@ const SITE = "https://climatediary.org";
 const RELEASE_MANIFEST =
   /^https:\/\/github\.com\/deandalianis\/climate-diary\/releases\/download\/data-(\d{4}\.\d{2}\.\d{2}(?:\.\d+)?)\/manifest\.json$/;
 const DATA_FILE = "map/temperature.mean.json";
+/** The format of the index the MCP server reads (docs/design/mcp.md, "The index"). */
+const INDEX_FORMAT = 1;
+const INDEX_FILE = "series/WLD.json";
 /** The sources whose change starts a data refresh (pipeline `refresh.CHECKED_SOURCES`). */
 export const CHECKED_SOURCES = ["gsoy", "ghcnm", "noaa_gml", "nsidc_sea_ice"];
 /** How many days the newest source file may be ahead of the data version the site shows. */
@@ -65,6 +69,10 @@ export async function checkLiveSite({
   };
   const bytes = async (response) => Buffer.from(await succeeded(response).arrayBuffer());
 
+  /** Whether a file has the size and checksum `entry` states. */
+  const matches = (body, entry) =>
+    body.length === entry.bytes && createHash("sha256").update(body).digest("hex") === entry.sha256;
+
   /** Runs one check, listing why it could not be made. */
   async function attempt(check) {
     try {
@@ -111,12 +119,26 @@ export async function checkLiveSite({
     if (!entry) throw new Error(`the manifest of data-${version} lists no ${DATA_FILE}`);
     const url = `${site}/files/${version}/${DATA_FILE}`;
     const body = await request(url, bytes);
-    if (
-      body.length !== entry.bytes ||
-      createHash("sha256").update(body).digest("hex") !== entry.sha256
-    ) {
+    if (!matches(body, entry)) {
       problems.push(`${url} differs from the manifest of data-${version}`);
     } else notes.push(`${url} answers as the manifest lists it`);
+  });
+
+  // Installed copies of the MCP server find their files through the index.
+  await attempt(async () => {
+    const url = `${site}/data/latest/index.json`;
+    const index = await request(url, async (response) => JSON.parse(await bytes(response)));
+    if (index.format !== INDEX_FORMAT) {
+      throw new Error(`${url} has format ${index.format}, not ${INDEX_FORMAT}`);
+    }
+    if (index.data_version !== version) {
+      throw new Error(`${url} is of data version ${index.data_version}, the site shows ${version}`);
+    }
+    const path = index.files[INDEX_FILE] ? INDEX_FILE : Object.keys(index.files)[0];
+    const fileUrl = `${site}${index.base}${path}`;
+    if (!matches(await request(fileUrl, bytes), index.files[path])) {
+      problems.push(`${fileUrl} differs from ${url}`);
+    } else notes.push(`${url} and ${fileUrl} answer as the index lists them`);
   });
 
   // The newest of the source files, asked now, against the date in the data version. They

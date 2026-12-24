@@ -124,6 +124,26 @@ page links at the pipeline commit of the set, and by [published outputs](publish
 A 302, not a 301, because the target changes with every release and must not be cached
 as permanent.
 
+### Addresses programs depend on
+
+The [local MCP server](mcp.md) reads two more, which the site's build writes
+(CLIMATEDIARY-139):
+
+- **The index.** `/data/latest/index.json`: the current data version, its sources and
+  licences, and the size, SHA-256 and terms of every file under its `base`
+  ([fields](mcp.md#the-index), schema
+  [`web/schema/set-index.schema.json`](../../web/schema/set-index.schema.json)). No rule of
+  `_headers` covers it, so it is sent with an `ETag` and `max-age=0, must-revalidate`.
+- **The files.** `/files/<version>/set/<path>`: `series/`, `projections/`, `compare/`,
+  `countries.json`, `measurements.json`, `regions.json` and `ranking.json`, those the
+  version has, byte for byte under the path the manifest gives them. Restricted files are
+  among them, marked in the index. Only the current version is served; older ones stay in
+  their releases.
+
+**Installed programs depend on both addresses**, so they are promises: a file may gain
+fields, but a removed or changed one needs a new `format` or `schema_version`, and neither
+address may move. The daily [monitor](hosting.md#monitoring-and-alerts) asks for both.
+
 ## The Data page
 
 `/data/` shows, from the manifest and `tables.json`:

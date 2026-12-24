@@ -35,6 +35,23 @@ const manifest = {
   ],
 };
 
+const SERIES = JSON.stringify({ code: "WLD" });
+const index = {
+  format: 1,
+  data_version: VERSION,
+  base: `/files/${VERSION}/set/`,
+  files: {
+    "series/GRC.json": { bytes: 1, sha256: "0".repeat(64), terms: 0 },
+    "series/WLD.json": {
+      bytes: Buffer.byteLength(SERIES),
+      sha256: createHash("sha256").update(SERIES).digest("hex"),
+      terms: 0,
+    },
+  },
+};
+const INDEX_URL = `${SITE}/data/latest/index.json`;
+const SERIES_URL = `${SITE}/files/${VERSION}/set/series/WLD.json`;
+
 type Answer = () => Response;
 
 const ok =
@@ -58,6 +75,8 @@ function answers(changes: Record<string, Answer> = {}): Record<string, Answer> {
       }),
     [`${RELEASE}/data-${VERSION}/manifest.json`]: ok(JSON.stringify(manifest)),
     [`${SITE}/files/${VERSION}/map/temperature.mean.json`]: ok(MAP),
+    [INDEX_URL]: ok(JSON.stringify(index)),
+    [SERIES_URL]: ok(SERIES),
     "https://gsoy.example/gsoy.tar.gz": modified("2026-11-28T05:00:00Z"),
     "https://ghcnm.example/ghcnm.tar.gz": modified("2026-12-05T01:00:00Z"),
     ...changes,
@@ -137,6 +156,42 @@ describe("the live site check", () => {
     ]);
   });
 
+  it("reports an index that is missing or is not one", async () => {
+    expect((await check({ [INDEX_URL]: status(404) })).problems).toEqual([
+      `${INDEX_URL}: HTTP 404`,
+    ]);
+    const other = JSON.stringify({ ...index, format: 2 });
+    expect((await check({ [INDEX_URL]: ok(other) })).problems).toEqual([
+      `${INDEX_URL} has format 2, not 1`,
+    ]);
+  });
+
+  it("reports an index of another version than the site shows", async () => {
+    const old = JSON.stringify({ ...index, data_version: "2026.11.26" });
+    expect((await check({ [INDEX_URL]: ok(old) })).problems).toEqual([
+      `${INDEX_URL} is of data version 2026.11.26, the site shows ${VERSION}`,
+    ]);
+  });
+
+  it("reports a file of the index that is missing or differs from it", async () => {
+    expect((await check({ [SERIES_URL]: status(404) })).problems).toEqual([
+      `${SERIES_URL}: HTTP 404`,
+    ]);
+    expect((await check({ [SERIES_URL]: ok("{}") })).problems).toEqual([
+      `${SERIES_URL} differs from ${INDEX_URL}`,
+    ]);
+  });
+
+  it("fetches the first file of an index that has no series of the world", async () => {
+    const other = {
+      ...index,
+      files: { "countries.json": index.files["series/WLD.json"] },
+    };
+    const url = `${SITE}/files/${VERSION}/set/countries.json`;
+    const { problems } = await check({ [INDEX_URL]: ok(JSON.stringify(other)), [url]: ok(SERIES) });
+    expect(problems).toEqual([]);
+  });
+
   it("reports data older than the limit against the newest source file", async () => {
     const newer = { "https://ghcnm.example/ghcnm.tar.gz": modified("2026-12-14T01:00:00Z") };
     expect((await check(newer)).problems).toEqual([
@@ -153,6 +208,14 @@ describe("the live site check", () => {
         new Response(null, { status: 302, headers: { location: rerun } }),
       [rerun]: ok(JSON.stringify({ ...manifest, data_version: `${VERSION}.1` })),
       [`${SITE}/files/${VERSION}.1/map/temperature.mean.json`]: ok(MAP),
+      [INDEX_URL]: ok(
+        JSON.stringify({
+          ...index,
+          data_version: `${VERSION}.1`,
+          base: `/files/${VERSION}.1/set/`,
+        }),
+      ),
+      [`${SITE}/files/${VERSION}.1/set/series/WLD.json`]: ok(SERIES),
     });
     expect(problems).toEqual([]);
   });

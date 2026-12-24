@@ -113,7 +113,9 @@ when the live site does not answer or its data falls behind the sources.
 The site's [Data page](https://climatediary.org/data/) lists every file, Parquet, CSV
 and JSON, with its terms and columns; `https://climatediary.org/data/latest/<asset>`
 always leads to that release asset of the version the site shows
-([how](docs/design/data-downloads.md)).
+([how](docs/design/data-downloads.md)). `https://climatediary.org/data/latest/index.json`
+lists the single JSON files a program can read from the site
+([addresses](docs/design/data-downloads.md#addresses-programs-depend-on)).
 
 ## Contributing
 

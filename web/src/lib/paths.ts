@@ -91,6 +91,14 @@ export const PRIVACY_PATH = "/privacy/";
 export const CONTACT_PATH = "/contact/";
 export const CONTACT_SENT_PATH = `${CONTACT_PATH}sent/`;
 
+/**
+ * Where the files the local MCP server reads are served, each under its path in the set
+ * (docs/design/mcp.md, "What must be served").
+ */
+export function setFilesBase(dataVersion: string): string {
+  return `/files/${dataVersion}/set/`;
+}
+
 /** The map file of a measurement in a data version, as the map fetches it. */
 export function mapFilePath(dataVersion: string, measurement: string): string {
   return `/files/${dataVersion}/map/${measurement}.json`;

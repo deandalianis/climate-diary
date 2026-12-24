@@ -9,6 +9,10 @@ The revamp: a static site fed by a reproducible data pipeline replaces the 2023 
 
 ### Changed
 
+- Each [download table](docs/design/published-outputs.md#parquet-tables) holds one source
+  and is named `<source>-<table>` (`gsoy-country-series`), so it carries that source's
+  terms and no other's. The old names, and their "latest" links, are gone from the next
+  data release on.
 - GHCN-Monthly's [source collections](docs/research/ghcnm-source-terms.md) are published
   under their own terms: ECA&D's monthly series, HadISD, HISTALP and SACA&D values, and
   everything computed from them, are in the files marked restricted, and the other files

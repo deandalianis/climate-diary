@@ -124,7 +124,7 @@
       "title": "Decades and normals",
       "stem": "country-decadal",
       "formats": ["parquet", "csv"],
-      "rows": "One per source, country or region, measurement and period: each decade (1991–2000 style) and the 30-year normals 1961–1990 and 1991–2020, given or not. The station series are in country-decadal, ERA5's in cckp_era5-country-decadal.",
+      "rows": "One per source, country or region, measurement and period: each decade (1991–2000 style) and the 30-year normals 1961–1990 and 1991–2020, given or not. The station series and ERA5's are in tables of their own.",
       "key": ["country", "measurement", "source", "kind", "first_year"],
       "columns": [
         {
@@ -336,7 +336,7 @@
       "title": "Smoothed lines",
       "stem": "country-smoothed",
       "formats": ["parquet", "csv"],
-      "rows": "One per source, country or region, measurement and shown year with an anomaly: the smoothed line a country page draws through the yearly anomalies (LOWESS over 20 years). The station series are in country-smoothed, ERA5's in cckp_era5-country-smoothed.",
+      "rows": "One per source, country or region, measurement and shown year with an anomaly: the smoothed line a country page draws through the yearly anomalies (LOWESS over 20 years). The station series and ERA5's are in tables of their own.",
       "key": ["country", "measurement", "source", "year"],
       "columns": [
         {

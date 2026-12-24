@@ -454,7 +454,8 @@ years.
 For downloads and analysis ([data downloads](data-downloads.md)). Each table holds the
 rows of **one source** and is named after it, `tables/<source>-<table>.parquet`
 (`gsoy-country-series`, `ghcnm-station-years-restricted`, `cckp_era5-country-trends`), so a
-file carries the licences of that source (and of the boundaries) and no other's. All are
+file carries the licences of that source (and of the boundaries) and no other's (the
+projection tables aside, below). All are
 sorted by their key and rounded as above. The rows of a station source that hold or are
 computed from restricted values are in the `-restricted` table of the same columns
 ("Restricted values"). The country series, decadal, trend and smoothed-line tables also

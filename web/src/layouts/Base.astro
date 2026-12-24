@@ -522,6 +522,14 @@ const credits = mapCredits(l, manifest.sources, sample);
     .nav-wide a {
       padding-inline: 0.45rem;
     }
+
+    .nav-wide:not(:lang(en)) ul {
+      gap: 0;
+    }
+
+    .nav-wide:not(:lang(en)) a {
+      padding-inline: 0.35rem;
+    }
   }
 
   /* The footer: one band in small type, the links and a short credits line; the full

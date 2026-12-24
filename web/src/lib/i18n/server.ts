@@ -1,9 +1,15 @@
 // The languages with all their messages, for the build only: a browser reads the part its
 // page carries (client.ts).
 import type { DataSet } from "../data/load";
+import el from "../../messages/el";
+import elColumns from "../../messages/el/columns";
+import elNames from "../../messages/el/names";
 import en from "../../messages/en";
 import enColumns from "../../messages/en/columns";
 import enNames from "../../messages/en/names";
+import fr from "../../messages/fr";
+import frColumns from "../../messages/fr/columns";
+import frNames from "../../messages/fr/names";
 import {
   createLang,
   DEFAULT_LOCALE,
@@ -47,8 +53,10 @@ function language<L extends Locale>(
   };
 }
 
-const PARTS: Partial<Record<Locale, LangParts>> & { en: LangParts } = {
+const PARTS: Record<Locale, LangParts> = {
   en: language("en", en, enNames),
+  fr: language("fr", fr, frNames),
+  el: language("el", el, elNames),
 };
 
 const LANGS = new Map(
@@ -66,11 +74,11 @@ export type TableTexts = Readonly<
     }
   >
 >;
-const TABLES: Partial<Record<Locale, TableTexts>> = { en: enColumns };
+const TABLES: Record<Locale, TableTexts> = { en: enColumns, fr: frColumns, el: elColumns };
 
 /** A table's texts in a language, by its name: English ones are the pipeline's own. */
 export const tableTexts = (l: Lang, name: string): TableTexts[string] | undefined =>
-  TABLES[l.locale]?.[name];
+  TABLES[l.locale][name];
 
 /** The languages the site is built in. */
 export const SITE_LOCALES = [...LANGS.keys()];
@@ -117,7 +125,7 @@ function formsIn(messages: readonly Readonly<Record<string, string>>[]): Set<str
 
 /** What a page carries for its scripts (client.ts), as JSON inside a data block. */
 export function scriptWords(l: Lang, data: DataSet, words: ScriptWords): string {
-  const { messages, data: dataWords } = PARTS[l.locale]!;
+  const { messages, data: dataWords } = PARTS[l.locale];
   const { namespaces = [], places = [], placeForms = [], measurements = [] } = words;
   const names = data.countries();
   const published = data.measurements();

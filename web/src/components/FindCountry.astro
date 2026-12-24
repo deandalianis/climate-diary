@@ -202,6 +202,7 @@ const handle = {
     color: var(--text);
     font: inherit;
     font-size: 1rem;
+    text-overflow: ellipsis;
     outline: none;
   }
 
@@ -379,6 +380,22 @@ const handle = {
 
     kbd {
       display: none;
+    }
+
+    /* The page names are longer in the other languages, so the box gives way. */
+    .finder:not(:lang(en)) {
+      min-width: 0;
+    }
+
+    .finder:not(:lang(en)) .find,
+    .finder[data-ready]:not(:lang(en)) .box {
+      width: clamp(9rem, 100vw - 55rem, 11.5rem);
+      min-width: 0;
+      font-size: 0.875rem;
+    }
+
+    .finder:not(:lang(en)) .field {
+      padding-inline: var(--step-3);
     }
   }
 </style>

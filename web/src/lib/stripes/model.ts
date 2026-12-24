@@ -163,7 +163,7 @@ export function embedSnippet(l: Lang, s: Stripes, site: URL): string {
   );
   const restricted = s.restrictions.length
     ? ` <small>${escapeHtml(l.t("stripes.embedRestricted"))} ` +
-      s.restrictions.map((r) => `${link(r)}: ${quoted(l, r.conditions).html}`).join(" ") +
+      s.restrictions.map((r) => `${link(r)}${l.colon}${quoted(l, r.conditions).html}`).join(" ") +
       "</small>"
     : "";
   return [

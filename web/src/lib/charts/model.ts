@@ -299,7 +299,10 @@ export function chartModel(
   const change = (v: number | null) =>
     v === null || anomalyUnit === null
       ? "–"
-      : `${formatSigned(l, v, anomalyDigits)} ${ratio ? l.t("charts.percentagePoints") : unitOf(l, v, anomalyUnit, anomalyDigits)}`;
+      : l.amount(
+          formatSigned(l, v, anomalyDigits),
+          ratio ? l.t("charts.percentagePoints") : unitOf(l, v, anomalyUnit, anomalyDigits),
+        );
   const shownY = (v: number | null) => (hasAnomaly ? (anomaly(v) ?? "–") : value(v));
 
   // The table, which the readout reads too: every year from the first to the last drawn.

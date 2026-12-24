@@ -186,7 +186,11 @@ export function resultHtml(
   const { first, last, drawings } = chart;
   const title = l.t("compare.figure", {
     name: m.name,
-    places: drawn.map(({ place }) => l.place(place.data.code, place.data.name)["the"]).join(", "),
+    places: drawn
+      .map(({ place }) =>
+        l.t("compare.figurePlace", { place: l.place(place.data.code, place.data.name) }),
+      )
+      .join(", "),
   });
   const axis = l.t(m.ratio ? "compare.axisRatio" : "compare.axis", {
     name: m.name,

@@ -156,7 +156,7 @@ export function projectionsModel(l: Lang, data: DataSet, code: string): Projecti
     cells: scenarios.map(({ bars: all }) => {
       const bar = all[i]!;
       return {
-        median: `${value(bar.median)} ${unit}`,
+        median: l.amount(value(bar.median), unit),
         range: l.t("charts.rangeOf", { low: value(bar.low), high: value(bar.high), unit }),
       };
     }),

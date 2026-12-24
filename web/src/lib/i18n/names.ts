@@ -26,10 +26,15 @@ export type GreekKind = "m" | "f" | "n" | "mp" | "fp" | "np" | "none";
 export type GreekName = readonly [
   kind: GreekKind,
   name: string,
-  genitive?: string,
-  accusative?: string,
+  genitive?: string | undefined,
+  accusative?: string | undefined,
   /** The forms the rules do not give. */
-  irregular?: { readonly of?: string; readonly acc?: string; readonly in?: string },
+  irregular?: {
+    readonly the?: string;
+    readonly of?: string;
+    readonly acc?: string;
+    readonly in?: string;
+  },
 ];
 
 export interface NameTypes {

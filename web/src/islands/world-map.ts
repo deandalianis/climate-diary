@@ -677,7 +677,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       hideCard();
       stopTurning();
       moved = true;
-      if (touching) live.textContent = `${hit.title}: ${hit.text}`;
+      if (touching) live.textContent = `${hit.title}${l.colon}${hit.text}`;
       void stations?.open(hit);
       return;
     }
@@ -834,7 +834,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
 
   // The weather stations (docs/design/stations.md), whose code loads when they are first on.
   const stationWordsOf = (hit: StationHit) =>
-    `${hit.title}, ${hit.year}: ${hit.figure ? `${hit.figure}. ` : ""}${hit.text}`;
+    `${hit.title}, ${hit.year}${l.colon}${hit.figure ? `${hit.figure}. ` : ""}${hit.text}`;
   /** The card goes on with what now stands where its station or group was. */
   const followStation = (next: StationHit) => {
     if (card.box.hidden) return;

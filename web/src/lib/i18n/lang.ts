@@ -59,11 +59,25 @@ export const LANGUAGES: Record<Locale, { code: string; name: string }> = {
   el: { code: "ΕΛ", name: "Ελληνικά" },
 };
 
-/** The signs of a written number. */
-const SEPARATORS: Record<Locale, { decimal: string; thousands: string }> = {
-  en: { decimal: ".", thousands: "," },
-  fr: { decimal: ",", thousands: "\u202f" },
-  el: { decimal: ",", thousands: "." },
+interface Signs {
+  decimal: string;
+  thousands: string;
+  /** Between a number and "%". */
+  percent: string;
+  colon: string;
+  /** Between the parts of a list whose words may hold commas; ";" asks a question in Greek. */
+  semicolon: string;
+}
+const SIGNS: Record<Locale, Signs> = {
+  en: { decimal: ".", thousands: ",", percent: " ", colon: ": ", semicolon: "; " },
+  fr: {
+    decimal: ",",
+    thousands: "\u202f",
+    percent: "\u202f",
+    colon: "\u00a0: ",
+    semicolon: "\u202f; ",
+  },
+  el: { decimal: ",", thousands: ".", percent: "", colon: ": ", semicolon: "· " },
 };
 
 export interface Lang {
@@ -88,6 +102,8 @@ export interface Lang {
   measurement: (id: string, published: string | undefined) => Forms;
   /** A unit, in the number that suits `amount`, which is rounded as it is shown. */
   unit: (published: string, amount?: number) => string;
+  /** A written number and its unit: "0.5 °C", "104 % of normal". */
+  amount: (number: string, unit: string) => string;
   reason: (published: string) => string;
   /** The order of two names. */
   compare: (a: string, b: string) => number;
@@ -95,6 +111,9 @@ export interface Lang {
   day: (iso: string) => string;
   /** Words in a row: "a, b and c". */
   list: (words: readonly string[]) => string;
+  /** What stands between a name and what is said of it, and between long parts of a list. */
+  readonly colon: string;
+  readonly semicolon: string;
   /** The address of a page in this language, from its English one. */
   path: (path: string) => string;
 }
@@ -112,12 +131,15 @@ export function createLang({ locale, messages, places, measurements, data }: Lan
   const tag = locale === "en" ? "en-GB" : locale;
   const plural = new Intl.PluralRules(tag);
   const collator = new Intl.Collator(tag, { numeric: true });
-  const { decimal: point, thousands } = SEPARATORS[locale];
+  const { decimal: point, thousands, percent, colon, semicolon } = SIGNS[locale];
   const count = (n: number) =>
     String(n)
       .replace("-", "−")
       .replace(/\B(?=(\d{3})+(?!\d))/g, thousands);
   const formatter = { plural, count };
+
+  // A message joins a number and a unit with a space, whatever the unit is.
+  const spaced = (text: string) => text.replace(/(\d) %/g, `$1${percent}%`);
 
   const message = (key: MessageKey): string => {
     const dot = key.indexOf(".");
@@ -130,7 +152,7 @@ export function createLang({ locale, messages, places, measurements, data }: Lan
     locale,
     tag,
     english: locale === "en" ? undefined : "en",
-    t: (key, params = {}) => formatMessage(message(key), params, formatter),
+    t: (key, params = {}) => spaced(formatMessage(message(key), params, formatter)),
     html(key, params = {}, tags = {}) {
       const element: TagWriter = (name, inner) => {
         const kind = name.replace(/\d+$/, "");
@@ -140,7 +162,7 @@ export function createLang({ locale, messages, places, measurements, data }: Lan
         if (kind === "a" && !attributes) throw new Error(`<${name}> of ${key} links nowhere`);
         return `<${kind}${attributes}>${inner}</${kind}>`;
       };
-      return formatMessage(message(key), params, formatter, element, escapeHtml);
+      return spaced(formatMessage(message(key), params, formatter, element, escapeHtml));
     },
     decimal: (text) => text.replace(".", point),
     count,
@@ -166,6 +188,7 @@ export function createLang({ locale, messages, places, measurements, data }: Lan
       }
       return formatMessage(words, { n: Math.abs(amount) }, formatter);
     },
+    amount: (number, unit) => spaced(`${number} ${unit}`),
     reason(published) {
       const words = data.reasons[published];
       if (words !== undefined) return words;
@@ -186,6 +209,8 @@ export function createLang({ locale, messages, places, measurements, data }: Lan
       return locale === "fr" ? text.replace(/^1 /, "1er ") : text;
     },
     list: (words) => new Intl.ListFormat(tag, { type: "conjunction" }).format(words),
+    colon,
+    semicolon,
     path: (path) => localePath(locale, path),
   };
 }

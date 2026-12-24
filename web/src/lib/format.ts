@@ -23,7 +23,7 @@ export function formatValue(l: Lang, value: number | null, unit: string, digits 
   if (value === null || !Number.isFinite(value)) {
     return "–";
   }
-  return `${formatNumber(l, value, digits)} ${unitOf(l, value, unit, digits)}`;
+  return l.amount(formatNumber(l, value, digits), unitOf(l, value, unit, digits));
 }
 
 /**
@@ -40,6 +40,6 @@ export function formatAnomaly(
 ): string | null {
   if (value === null || !Number.isFinite(value)) return null;
   return anomalyUnit === unit
-    ? `${formatSigned(l, value, digits)} ${unitOf(l, value, anomalyUnit, digits)}`
+    ? l.amount(formatSigned(l, value, digits), unitOf(l, value, anomalyUnit, digits))
     : formatValue(l, value, anomalyUnit, digits);
 }

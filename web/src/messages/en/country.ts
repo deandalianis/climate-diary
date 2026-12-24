@@ -133,7 +133,6 @@ export default {
   notShownTitle: "Not shown",
   notShownRule:
     "A country series needs a 1991–2020 baseline and at least 30 years with enough stations.",
-  statusNotEnoughData: "Not enough data",
   statusNotApplicable: "Not applicable",
   statusNoBaseline: "Not enough data: no 1991–2020 baseline",
   statusYears: "Not enough data: <span>{years}</span> {years, plural, one {year} other {years}}",

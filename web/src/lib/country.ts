@@ -417,7 +417,7 @@ export function trendTile(l: Lang, entry: SeriesEntry, measurement: Measurement)
       way: clear ? (low > 0 ? "warming" : "cooling") : "unclear",
       first: since.first_year!,
     }),
-    figure: `${formatSigned(l, since.rate!, digits)} ${unit}`,
+    figure: l.amount(formatSigned(l, since.rate!, digits), unit),
     unit: l.t("country.perDecade"),
     note: [interval, normalsChangeText(l, entry, measurement)].filter(Boolean).join(" "),
     tone: clear ? (low > 0 ? "rise" : "fall") : null,
@@ -441,7 +441,7 @@ export function latestTile(
   return {
     id: "latest",
     label: `${year}`,
-    figure: `${formatSigned(l, value, digits)} ${l.unit(unit)}`,
+    figure: l.amount(formatSigned(l, value, digits), l.unit(unit)),
     unit: null,
     note: l.t("country.tileNormal", { level, period: periodLabel(period) }),
     tone: level === "at" ? null : value > 0 ? "rise" : "fall",

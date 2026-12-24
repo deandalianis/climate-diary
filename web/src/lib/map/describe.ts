@@ -34,7 +34,7 @@ export interface MapEntry {
 /** An anomaly as text: signed (`+0.8 °C`), or as a share of the normal (`87.0 % of normal`). */
 export function formatAnomaly(l: Lang, anomaly: number, unit: string, digits: number): string {
   if (unit === PERCENT_OF_NORMAL) return formatValue(l, anomaly, unit, digits);
-  return `${formatSigned(l, anomaly, digits)} ${unitOf(l, anomaly, unit, digits)}`;
+  return l.amount(formatSigned(l, anomaly, digits), unitOf(l, anomaly, unit, digits));
 }
 
 /** `12 stations in 5 grid boxes`, or `""` where the year has no station count. */

@@ -39,6 +39,7 @@ export default {
   noticeNone: "None of the chosen places has a series of this measurement: {name}.",
 
   figure: "{name}: {places}",
+  figurePlace: "{place:the}",
   axis: "{name}: difference from the 1991–2020 mean of each place, {unit}",
   axisRatio: "{name}: percent of the 1991–2020 mean of each place",
   lines:

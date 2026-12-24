@@ -61,7 +61,7 @@ const file = (format: "svg" | "png") =>
                 {
                   spans: spansText(l, stripes.gaps),
                   years: stripes.gapYears,
-                  reasons: stripes.gapReasons.join("; "),
+                  reasons: stripes.gapReasons.join(l.semicolon),
                 },
                 { a: { href: l.path("/methodology/#coverage") } },
               )}

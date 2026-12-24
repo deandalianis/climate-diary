@@ -309,7 +309,7 @@ export function colourAt(stops: readonly [number, string][], value: number): str
 /** The preview image a country page names. */
 export function countryImage(l: Lang, data: DataSet, code: string): PreviewImage {
   const card = countryCard(l, data, code);
-  const said = [card.label, card.headline].filter(Boolean).join(": ");
+  const said = [card.label, card.headline].filter(Boolean).join(l.colon);
   return {
     path: withVersion(data, countryImagePath(l.locale, code)),
     alt: `${card.title}. ${said}.${graphicAlt(l, data, card.graphic)}${marksAlt(l, card)}`,
@@ -321,7 +321,7 @@ export function siteImage(l: Lang, data: DataSet): PreviewImage {
   const card = siteCard(l, data);
   return {
     path: withVersion(data, siteImagePath(l.locale)),
-    alt: `${SITE_NAME}: ${card.title}.${graphicAlt(l, data, card.graphic)}${marksAlt(l, card)}`,
+    alt: `${SITE_NAME}${l.colon}${card.title}.${graphicAlt(l, data, card.graphic)}${marksAlt(l, card)}`,
   };
 }
 

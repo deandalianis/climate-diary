@@ -7,7 +7,7 @@ export const rate = (l: Lang, value: number, decimals: number) => formatSigned(l
 
 /** The same with its unit. */
 export const rateOf = (l: Lang, value: number, unit: string, decimals: number) =>
-  `${rate(l, value, decimals)} ${unitOf(l, value, unit, decimals)}`;
+  l.amount(rate(l, value, decimals), unitOf(l, value, unit, decimals));
 
 /** The ends of a trend's interval. */
 export const interval = (l: Lang, low: number, high: number, decimals: number) =>

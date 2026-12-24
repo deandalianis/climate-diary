@@ -157,7 +157,7 @@ export function cardWords(
 
   const plain = (value: number) => formatNumber(l, value, entry.decimals);
   const signed = (value: number) =>
-    `${formatSigned(l, value, entry.decimals)} ${unitOf(l, value, entry.unit, entry.decimals)}`;
+    l.amount(formatSigned(l, value, entry.decimals), unitOf(l, value, entry.unit, entry.decimals));
   const means = l.t(words.means, {
     first: plain(birth.value),
     firstNumber: Number(birth.value.toFixed(entry.decimals)),

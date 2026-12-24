@@ -8,6 +8,8 @@ interface Props {
 }
 
 const { tiles } = Astro.props;
+/** Words that stay on one line where the figure may break before them. */
+const unbroken = (words: string) => words.replaceAll(" ", "\u00a0");
 ---
 
 {tiles.length > 0 && (
@@ -17,7 +19,7 @@ const { tiles } = Astro.props;
         <dt class="label">{tile.label}</dt>
         <dd class:list={["figure", tile.tone && `tone-${tile.tone}`]}>
           {tile.figure}
-          {tile.unit && <span class="unit"> {tile.unit}</span>}
+          {tile.unit && <span class="unit"> {unbroken(tile.unit)}</span>}
         </dd>
         {tile.note && <dd class="note">{tile.note}</dd>}
       </div>
@@ -100,5 +102,10 @@ const { tiles } = Astro.props;
     .tile-trend {
       grid-column: auto;
     }
+  }
+
+  /* "per decade" is longer in the other languages: it may go under the number. */
+  .tile-trend .figure:not(:lang(en)) {
+    white-space: normal;
   }
 </style>

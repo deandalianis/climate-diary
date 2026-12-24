@@ -601,8 +601,9 @@ def test_a_good_new_version_takes_the_place_of_the_old(
 
 @pytest.mark.parametrize("what", ["page gone", "page changed", "zip gone", "zip broken", "zip cut"])
 def test_a_new_version_that_cannot_be_used_leaves_the_last_good_one(
-    data_dir: Path, tmp_path: Path, wgms: Wgms, what: str, capsys: pytest.CaptureFixture[str]
+    data_dir: Path, tmp_path: Path, wgms: Wgms, what: str, monkeypatch, capsys
 ) -> None:
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)  # where the warning is worded otherwise
     cache = tmp_path / "cache"
     before = run(data_dir=data_dir, cache_dir=cache)
     if what == "page gone":

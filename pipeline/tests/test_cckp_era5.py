@@ -14,6 +14,7 @@ from climate_diary.__main__ import main
 from climate_diary.aggregate.run import TABLE_SCHEMA as YEARLY_SCHEMA
 from climate_diary.assign.boundaries import Country, area_km2, write_boundaries
 from climate_diary.country_series import write_country_series
+from climate_diary.regions import SUBREGION, Region
 from climate_diary.sources.cckp_era5 import BUCKET_URL, PREFIX, VARIABLE
 from climate_diary.sources.cckp_era5 import run as era5_run
 from climate_diary.sources.cckp_era5.compare import CompareError, compare_country, gridded_trend
@@ -296,6 +297,32 @@ def test_run_writes_the_area_weighted_mean_of_each_country(tmp_path: Path, data_
     assert "Copernicus Climate Change Service" in report["credit"]
     assert "CC BY 4.0" in report["licence"] and "qj.3803" in report["citation"]
     assert report["incomplete_country_years"] == []
+
+
+def test_a_region_is_the_mean_of_its_own_countries(
+    tmp_path: Path, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Weighted by their area in the grid, as the world is; a region without a country of
+    the boundary file has no rows, and one without all of them complete no value."""
+
+    def region(code: str, *countries: str) -> Region:
+        return Region(code, "900", code, SUBREGION, "XTT", frozenset(countries))
+
+    regions = {
+        "XAA": region("XAA", "AAA", "ZZZ"),
+        "XAB": region("XAB", "AAA", "BBB"),
+        "XZZ": region("XZZ", "ZZZ"),
+    }
+    monkeypatch.setattr("climate_diary.sources.cckp_era5.run.load_regions", lambda: regions)
+    values = field()
+    values[1, row_of(0.0), column_of(-180.0)] = np.nan  # of BBB
+    report = run(data_dir=data_dir, file=era5_file(tmp_path / "grid.nc", values))
+    found = series(data_dir)
+    assert found[("XAA", 2000)] == pytest.approx(found[("AAA", 2000)], rel=1e-12)
+    assert found[("XAB", 2000)] == pytest.approx(found[("WLD", 2000)], rel=1e-12)
+    assert ("XAA", 2001) in found and ("XAB", 2001) not in found
+    assert not any(code == "XZZ" for code, _ in found)
+    assert report["countries"] == 2
 
 
 def test_run_converts_kelvin(tmp_path: Path, data_dir: Path) -> None:

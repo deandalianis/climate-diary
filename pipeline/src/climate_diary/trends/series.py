@@ -102,7 +102,10 @@ def decades(rows: pl.DataFrame, method: Method | None = None) -> pl.DataFrame:
     return pl.DataFrame(periods, schema=DECADE_SCHEMA)
 
 
-def _trend(shown: pl.DataFrame, period: str, first: int | None, last: int | None, method: Method):
+def window_trend(
+    shown: pl.DataFrame, period: str, first: int | None, last: int | None, method: Method
+) -> dict[str, object]:
+    """One trend of the anomalies in `shown` over `first` to `last`, by the rules of `trends`."""
     row: dict[str, object] = dict.fromkeys(TREND_SCHEMA.names())
     row.update(period=period, first_year=first, last_year=last, given=False)
     if first is None or last is None:
@@ -157,8 +160,8 @@ def trends(rows: pl.DataFrame, end_year: int | None, method: Method | None = Non
     record = (int(shown["year"].min()), int(shown["year"].max())) if shown.height else (None, None)
     return pl.DataFrame(
         [
-            _trend(shown, SINCE.format(year=method.since), since, end_year, method),
-            _trend(shown, RECORD, *record, method),
+            window_trend(shown, SINCE.format(year=method.since), since, end_year, method),
+            window_trend(shown, RECORD, *record, method),
         ],
         schema=TREND_SCHEMA,
     )

@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "compare.schema.json",
+  "title": "One place to compare",
+  "description": "compare/<CODE>.json: the like-for-like series of a country, a region or the world, and a country's trend against its region's and the world's (docs/design/compare.md)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "data_version", "code", "name", "kind", "measurements"],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Changes only when a file's shape changes in a way an older site build cannot read"
+    },
+    "data_version": {
+      "type": "string",
+      "pattern": "^\\d{4}\\.\\d{2}\\.\\d{2}(\\.[1-9]\\d*)?$"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 3166-1 alpha-3, a region's code (regions.json) or WLD"
+    },
+    "name": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": ["country", "region", "world"]
+    },
+    "measurements": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]+(\\.[a-z0-9_.\\-]+)+$",
+        "description": "Measurement ID, as in measurements.json"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/measurement"
+      }
+    }
+  },
+  "$defs": {
+    "measurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "status"],
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$",
+          "description": "The one source every place's series of this measurement is from"
+        },
+        "status": {
+          "enum": ["shown", "not_enough_data", "not_applicable"],
+          "description": "As in countries.json; the other fields are there only for a shown series"
+        },
+        "anomaly_unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "first_year": {
+          "type": "integer",
+          "minimum": 1700,
+          "maximum": 2200,
+          "description": "Year of entry 0 of every array"
+        },
+        "anomaly": {
+          "type": "array",
+          "items": {
+            "type": ["number", "null"]
+          },
+          "description": "Anomaly against 1991-2020; null where not shown"
+        },
+        "anomaly_smooth": {
+          "type": "array",
+          "items": {
+            "type": ["number", "null"]
+          },
+          "description": "The smoothed line of the anomalies, a guide for the eye"
+        },
+        "smooth_line": {
+          "type": "array",
+          "items": {
+            "type": ["integer", "null"],
+            "minimum": 1
+          },
+          "description": "The number of the line each year of anomaly_smooth belongs to"
+        },
+        "land_share": {
+          "type": "array",
+          "items": {
+            "type": ["number", "null"],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "A mean of countries only: the share of the area's land in the countries behind each year"
+        },
+        "trend": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["first_year", "last_year", "rate", "rate_low", "rate_high", "reason"],
+          "properties": {
+            "first_year": {
+              "type": ["integer", "null"]
+            },
+            "last_year": {
+              "type": ["integer", "null"]
+            },
+            "years": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rate": {
+              "type": ["number", "null"],
+              "description": "Per decade, in anomaly_unit"
+            },
+            "rate_low": {
+              "type": ["number", "null"]
+            },
+            "rate_high": {
+              "type": ["number", "null"]
+            },
+            "reason": {
+              "type": ["string", "null"],
+              "description": "Which rule failed where no trend is given"
+            }
+          },
+          "description": "The trend since 1971, given or not"
+        },
+        "comparisons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/comparison"
+          },
+          "description": "A country only: against its region, where it has one, and the world"
+        }
+      },
+      "if": {
+        "properties": {
+          "status": {
+            "const": "shown"
+          }
+        }
+      },
+      "then": {
+        "required": ["anomaly_unit", "first_year", "anomaly", "anomaly_smooth", "smooth_line"]
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["with", "result"],
+      "properties": {
+        "with": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "description": "The region or WLD"
+        },
+        "result": {
+          "enum": ["higher", "lower", "unclear", "alone", "no_series", "no_trend"],
+          "description": "higher, lower: the interval of the difference is above or below zero; unclear: it includes zero; alone: the region's mean is this country alone in every year; no_series: the region or the world has no shown series; no_trend: too few common years"
+        },
+        "share": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "The country's share of the land behind the other mean, in the median year compared"
+        },
+        "years_alone": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Years left out because the other mean was this country alone"
+        },
+        "first_year": {
+          "type": ["integer", "null"],
+          "description": "The first year compared; null without any"
+        },
+        "last_year": {
+          "type": ["integer", "null"],
+          "description": "The last year compared; null without any"
+        },
+        "years": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How many years are compared"
+        },
+        "rate": {
+          "type": ["number", "null"],
+          "description": "The place's own rate per decade over the years compared"
+        },
+        "other_rate": {
+          "type": ["number", "null"],
+          "description": "The other series' rate per decade over the same years"
+        },
+        "difference": {
+          "type": ["number", "null"],
+          "description": "rate less other_rate"
+        },
+        "low": {
+          "type": ["number", "null"],
+          "description": "Lower end of the 95 % interval of the trend of the yearly difference"
+        },
+        "high": {
+          "type": ["number", "null"],
+          "description": "Upper end of that interval"
+        },
+        "reason": {
+          "type": ["string", "null"],
+          "description": "Which rule failed where no trend is given"
+        }
+      },
+      "if": {
+        "properties": {
+          "result": {
+            "enum": ["higher", "lower", "unclear", "no_trend"]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "share",
+          "years_alone",
+          "first_year",
+          "last_year",
+          "years",
+          "rate",
+          "other_rate",
+          "difference",
+          "low",
+          "high",
+          "reason"
+        ]
+      }
+    }
+  }
+}

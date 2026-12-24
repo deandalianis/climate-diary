@@ -12,13 +12,17 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import polars as pl
+import shapely
 
 from climate_diary import __version__
+from climate_diary.assign.boundaries import area_km2, read_boundaries
 from climate_diary.publish import (
+    compare,
     comparison,
     licences,
     lifetime,
     projections,
+    ranking,
     restricted,
     site,
     stations,
@@ -211,7 +215,7 @@ def build(inputs: Inputs, version: str) -> Build:
         all_series=all_series,
         trends_differ=inputs.trends_differ,
     )
-    keys = restricted.with_world(restricted.series_keys(inputs), all_series)
+    keys = restricted.with_areas(restricted.series_keys(inputs), all_series)
     is_restricted = restricted.Keys(keys)
 
     stations_of = set(inputs.stations)  # the station sources
@@ -270,6 +274,9 @@ def build(inputs: Inputs, version: str) -> Build:
             licences.series_file_sources(document),
             is_restricted.in_series_file(document),
         )
+    _add_comparisons(
+        inputs, version, info, countries, all_series, every_trend, every_smoothed, keys, add
+    )
     lifetimes = lifetime.documents(series_files, version)
     for code, document in lifetimes.items():
         add(
@@ -331,7 +338,7 @@ def build(inputs: Inputs, version: str) -> Build:
         made_from = {source}
         # The boundaries shape every series of countries; the world's and polar ones of a
         # source's own are not computed with them
-        of_countries = not rows["country"].is_in(list(site.REGION_NAMES)).all()
+        of_countries = not rows["country"].is_in(list(site.region_names())).all()
         if source in stations_of or source in gridded or of_countries:
             made_from.add(licences.BOUNDARIES)
         path = table_path(source, "country-series")
@@ -345,6 +352,55 @@ def build(inputs: Inputs, version: str) -> Build:
     if "scenarios" in inputs.projections:
         _add_projections(inputs, version, countries, keys, add)
     return Build(out, sources, restricted_in, info, lifetime.without_latest(lifetimes))
+
+
+def _add_comparisons(
+    inputs: Inputs,
+    version: str,
+    info: dict[str, site.MeasurementInfo],
+    countries: dict[str, dict],
+    all_series: pl.DataFrame,
+    trends: pl.DataFrame,
+    smoothed: pl.DataFrame,
+    keys: pl.DataFrame,
+    add: Callable[..., None],
+) -> None:
+    """The regions, every place's like-for-like series and the ranking (compare.md)."""
+    is_restricted = restricted.Keys(keys)
+    areas = compare.Areas(
+        {
+            country.iso3: area_km2(shapely.orient_polygons(country.geometry))
+            for country in read_boundaries(inputs.files["boundaries"])
+        }
+    )
+    grouping = compare.regions_document(areas, version)
+    if grouping:
+        add("regions.json", site.dumps(grouping), {licences.BOUNDARIES})
+    lines = compare.lines(all_series, trends, info)
+    documents = compare.documents(lines, smoothed, info, countries, areas, version)
+    for code, document in documents.items():
+        add(
+            f"compare/{code}.json",
+            site.dumps(document),
+            compare.file_sources(document),
+            compare.restricted_sources(document, is_restricted),
+        )
+    ranked = ranking.document(
+        lines.get(ranking.MEASUREMENT, {}),
+        all_series,
+        trends,
+        site.station_sources(all_series),
+        countries,
+        areas,
+        version,
+    )
+    if ranked:
+        add(
+            ranking.FILE,
+            site.dumps(ranked),
+            ranking.file_sources(ranked),
+            ranking.restricted_sources(ranked, is_restricted),
+        )
 
 
 def _add_projections(
@@ -529,6 +585,7 @@ def _run(
         "series": sum(1 for path in built.contents if path.startswith("series/")),
         "maps": len(maps),
         "projections": sum(1 for path in built.contents if path.startswith("projections/")),
+        "compared": sum(1 for path in built.contents if path.startswith("compare/")),
         "lifetimes": sum(1 for path in built.contents if path.startswith("lifetime/")),
         "lifetime_short": built.lifetime_short,
         "seconds": round(time.monotonic() - started, 1),

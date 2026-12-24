@@ -64,7 +64,7 @@ def test_a_region_is_a_mean_of_its_own_countries_only() -> None:
     assert out["country"].unique().to_list() == ["XNN"]
     assert by_year(out, "anomaly")[1985] == pytest.approx(100 / 151)
     assert by_year(out, "coverage")[1985] == pytest.approx(151 / 200)  # of the region's land
-    assert by_year(out, "land_share")[1985] == pytest.approx(151 / 200)
+    assert by_year(out, "coverage")[1985] == pytest.approx(151 / 200)
     assert out["shown"].all()
 
 

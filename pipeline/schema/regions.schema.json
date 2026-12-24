@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "regions.schema.json",
+  "title": "World regions",
+  "description": "regions.json: the UN M49 regions with a country of the boundary file (docs/design/compare.md)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "data_version", "regions"],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Changes only when a file's shape changes in a way an older site build cannot read"
+    },
+    "data_version": {
+      "type": "string",
+      "pattern": "^\\d{4}\\.\\d{2}\\.\\d{2}(\\.[1-9]\\d*)?$"
+    },
+    "regions": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Z]{3}$",
+        "description": "The region's code, from the range ISO 3166-1 leaves to users"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "m49", "level", "continent", "land_km2", "countries"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "m49": {
+            "type": "string",
+            "pattern": "^\\d{3}$",
+            "description": "M49's own number"
+          },
+          "level": {
+            "enum": ["subregion", "continent"],
+            "description": "subregion: one of M49's finest regions; continent: a continental region made of them"
+          },
+          "continent": {
+            "type": ["string", "null"],
+            "description": "The continent a finest region is in; null for a continent"
+          },
+          "land_km2": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "countries": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "description": "ISO 3166-1 alpha-3"
+            },
+            "additionalProperties": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "description": "The country's share of the region's land"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -64,9 +64,9 @@ def test_two_stations_averaged() -> None:
     assert rows["reason"].null_count() == 30
 
 
-def test_land_share_is_of_all_the_countrys_land() -> None:
+def test_station_land_share_is_of_all_the_countrys_land() -> None:
     """`coverage` counts only boxes that ever had a station. The country also has a box
-    without one (3), which only `land_share` counts."""
+    without one (3), which only `station_land_share` counts."""
     values = table(
         station("A", 1, flat(BASE, 10.0)),
         station("B", 2, flat(range(1991, 2011), 20.0)),
@@ -74,8 +74,14 @@ def test_land_share_is_of_all_the_countrys_land() -> None:
     rows, _ = country_series(
         values, kind="difference", box_weights={1: 1.0, 2: 3.0, 3: 4.0}, small=True, method=METHOD
     )
-    assert (year_row(rows, 2000)["coverage"], year_row(rows, 2000)["land_share"]) == (1.0, 0.5)
-    assert (year_row(rows, 2015)["coverage"], year_row(rows, 2015)["land_share"]) == (0.5, 0.125)
+    assert (year_row(rows, 2000)["coverage"], year_row(rows, 2000)["station_land_share"]) == (
+        1.0,
+        0.5,
+    )
+    assert (year_row(rows, 2015)["coverage"], year_row(rows, 2015)["station_land_share"]) == (
+        0.5,
+        0.125,
+    )
 
 
 def test_boxes_weighted_by_area() -> None:

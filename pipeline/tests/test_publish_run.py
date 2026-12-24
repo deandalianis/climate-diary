@@ -32,7 +32,8 @@ SCHEMA_DIR = Path(__file__).parents[1] / "schema"
 SCHEMAS = {
     name: json.loads((SCHEMA_DIR / f"{name}.schema.json").read_text("utf-8"))
     for name in ("manifest", "measurements", "countries", "series", "map", "comparison")
-    + ("stations", "station-values", "station-counts", "lifetime")
+    + ("stations", "station-values", "station-counts", "lifetime", "compare")
+    + ("ranking", "regions")
 }
 MOMENT = datetime(2026, 12, 3, 10, 15, tzinfo=UTC)
 
@@ -50,6 +51,8 @@ def schema_for(path: str) -> str:
         return "stations" if path.count("/") == 1 else "station-values"
     if path.startswith("lifetime/"):
         return "lifetime"
+    if path.startswith("compare/"):
+        return "compare"
     if path == "comparison-era5.json":
         return "comparison"
     return path.removesuffix(".json")
@@ -90,6 +93,9 @@ def test_every_json_file_matches_its_schema(published: Path) -> None:
 def test_folder_has_the_layout_of_the_contract(published: Path) -> None:
     files = sorted(p.relative_to(published).as_posix() for p in published.rglob("*") if p.is_file())
     assert files == [
+        "compare/BIG.json",
+        "compare/NON.json",
+        "compare/WLD.json",
         "countries.json",
         "lifetime/BIG.json",
         "manifest.json",
@@ -98,6 +104,7 @@ def test_folder_has_the_layout_of_the_contract(published: Path) -> None:
         "map/precipitation.total.json",
         "map/temperature.mean.json",
         "measurements.json",
+        "ranking.json",
         "series/BIG.json",
         "series/NON.json",
         "series/SML.json",
@@ -943,6 +950,8 @@ def test_restricted_values_are_only_in_files_marked_restricted(published: Path) 
             assert entry["commercial_use"] is False, path
     restricted = {path: entry["restricted"] for path, entry in files.items() if entry["restricted"]}
     assert restricted == {
+        "compare/BIG.json": ["gsoy"],
+        "compare/WLD.json": ["gsoy"],
         "countries.json": ["gsoy"],
         "lifetime/BIG.json": ["gsoy"],  # its precipitation
         "map/precipitation.total.json": ["gsoy"],

@@ -48,7 +48,7 @@
       "propertyNames": {
         "type": "string",
         "pattern": "^[A-Z]{3}$",
-        "description": "ISO 3166-1 alpha-3, or a reserved region code (WLD, XAR, XAN)"
+        "description": "ISO 3166-1 alpha-3, or a reserved region code (WLD, XAR, XAN, or a world region's in regions.json)"
       },
       "additionalProperties": {
         "type": "object",

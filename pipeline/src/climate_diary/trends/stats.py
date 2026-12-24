@@ -102,15 +102,18 @@ def lag1_autocorrelation(years: np.ndarray, residuals: np.ndarray) -> float:
     return products / total
 
 
-def ols_trend(years: ArrayLike, values: ArrayLike, interval: float = 0.95) -> Fit:
-    """OLS slope per year and its two-sided interval, widened for lag-1 autocorrelation.
+@dataclass(frozen=True)
+class _Line:
+    slope: float
+    error: float | None  # the slope's standard error; None without degrees of freedom
+    r1: float
+    n_eff: float
 
-    As in Santer et al. (2000): n_eff = n (1 - r1) / (1 + r1), at most n (a negative r1
-    counts as none); the residual variance is divided by n_eff - 2 and the quantile is
-    Student's t with n_eff - 2 degrees of freedom. When n_eff - 2 is under 1 there is no
-    interval (low and high are None). Values on a straight line, to rounding, give that
-    line with an interval of no width.
-    """
+
+def _line(years: ArrayLike, values: ArrayLike) -> _Line:
+    """The OLS slope with its standard error widened for lag-1 autocorrelation, as in Santer
+    et al. (2000): n_eff = n (1 - r1) / (1 + r1), at most n (a negative r1 counts as none),
+    and the residual variance is divided by n_eff - 2. No error when n_eff - 2 is under 1."""
     x = np.asarray(years, dtype=np.float64)
     y = np.asarray(values, dtype=np.float64)
     if x.size < 3 or x.size != y.size:
@@ -124,14 +127,39 @@ def ols_trend(years: ArrayLike, values: ArrayLike, interval: float = 0.95) -> Fi
     if total <= EXACT * float(np.dot(y, y)):
         # Rounding leaves residuals of about 1e-17, often all of one sign; their r1 means
         # nothing.
-        return Fit(slope, slope, slope, 0.0, n)
+        return _Line(slope, 0.0, 0.0, n)
     r1 = lag1_autocorrelation(x, residuals)
     n_eff = n if r1 <= 0 else n * (1 - r1) / (1 + r1)
     if n_eff - 2 < 1:
-        return Fit(slope, None, None, r1, n_eff)
-    variance = total / (n_eff - 2)
-    half = student_t(0.5 + interval / 2, n_eff - 2) * math.sqrt(variance / sxx)
-    return Fit(slope, slope - half, slope + half, r1, n_eff)
+        return _Line(slope, None, r1, n_eff)
+    return _Line(slope, math.sqrt(total / (n_eff - 2) / sxx), r1, n_eff)
+
+
+def ols_trend(years: ArrayLike, values: ArrayLike, interval: float = 0.95) -> Fit:
+    """OLS slope per year and its two-sided interval, widened for lag-1 autocorrelation
+    (`_line`), with the quantile of Student's t with n_eff - 2 degrees of freedom. When
+    n_eff - 2 is under 1 there is no interval (low and high are None). Values on a straight
+    line, to rounding, give that line with an interval of no width.
+    """
+    line = _line(years, values)
+    if line.error is None:
+        return Fit(line.slope, None, None, line.r1, line.n_eff)
+    if line.error == 0.0:
+        return Fit(line.slope, line.slope, line.slope, line.r1, line.n_eff)
+    half = student_t(0.5 + interval / 2, line.n_eff - 2) * line.error
+    return Fit(line.slope, line.slope - half, line.slope + half, line.r1, line.n_eff)
+
+
+def trend_p_value(years: ArrayLike, values: ArrayLike) -> tuple[float, float]:
+    """The slope of `ols_trend` and the two-sided p-value of there being none: under 0.05
+    where its 95 % interval leaves out zero. 1 where there is no interval."""
+    line = _line(years, values)
+    if line.error is None or line.slope == 0.0:
+        return line.slope, 1.0
+    if line.error == 0.0:
+        return line.slope, 0.0
+    t, df = line.slope / line.error, line.n_eff - 2
+    return line.slope, _incomplete_beta(df / 2, 0.5, df / (df + t * t))
 
 
 def theil_sen(years: ArrayLike, values: ArrayLike) -> float:

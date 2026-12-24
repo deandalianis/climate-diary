@@ -159,7 +159,7 @@ def test_missing_report(data: Path) -> None:
 def test_command(data: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["aggregate", "--data-dir", str(data)]) == 0
     printed = capsys.readouterr().out
-    assert "120 rows of 2 countries and the world, 120 shown" in printed
+    assert "120 rows of 2 countries, the world and its regions, 120 shown" in printed
     assert "temperature.mean: 2 countries, 60 of 60 years shown" in printed
     assert "precipitation.total: 1 countries, 30 of 30 years shown" in printed
     assert "the world: 30 years shown" in printed

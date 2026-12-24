@@ -29,6 +29,7 @@ COUNTRY_SERIES_SCHEMA = pl.Schema(
         "boxes": pl.Int32,
         "boxes_ever": pl.Int32,
         "coverage": pl.Float64,
+        "station_land_share": pl.Float64,
         "shown": pl.Boolean,
         "reason": pl.String,
     }

@@ -429,16 +429,18 @@ def _aggregate(args: argparse.Namespace) -> int:
         return EXIT_FAILED
 
     print(
-        f"Country series: {report['rows']} rows of {report['countries']} countries and the "
-        f"world, {report['shown']} shown, in {report['seconds']} s. Written to {args.data_dir}."
+        f"Country series: {report['rows']} rows of {report['countries']} countries, the "
+        f"world and its regions, {report['shown']} shown, in {report['seconds']} s. "
+        f"Written to {args.data_dir}."
     )
     for measurement, counts in report["measurements"].items():
-        world = counts["world_shown_years"]
+        world, regions = counts["world_shown_years"], counts["regions_with_30_shown_years"]
         print(
             f"  {measurement}: {counts['countries']} countries, {counts['shown']} of "
             f"{counts['country_years']} years shown, {counts['countries_with_30_shown_years']} "
             "countries with 30 or more; the world: "
             + ("from a gridded source" if world is None else f"{world} years shown")
+            + ("" if regions is None else f"; {len(regions)} regions with 30 or more")
         )
     if report["inputs"]["status"] != "complete":
         print(f"PARTIAL: the {args.source} run that wrote the input rejected some files.")
@@ -500,6 +502,7 @@ def _publish(args: argparse.Namespace) -> int:
         print(f"Projections of {summary['projections']} countries.")
     else:
         print("No CMIP6 projections in the stage outputs; the set is published without them.")
+    print(f"Like-for-like series of {summary['compared']} places to compare.")
     print(f"Lifetime comparisons of {summary['lifetimes']} countries.")
     for measurement, codes in summary["lifetime_short"].items():
         print(f"  {measurement}: too few of the latest ten years for {', '.join(codes)}")

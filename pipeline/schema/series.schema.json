@@ -19,7 +19,7 @@
     "code": {
       "type": "string",
       "pattern": "^[A-Z]{3}$",
-      "description": "ISO 3166-1 alpha-3, or a reserved region code (WLD, XAR, XAN)"
+      "description": "ISO 3166-1 alpha-3, or a reserved region code (WLD, XAR, XAN, or a world region's in regions.json)"
     },
     "name": {
       "type": "string"
@@ -160,7 +160,7 @@
               "minimum": 0,
               "maximum": 1
             },
-            "description": "The world's station-derived series only: the share of the world's land in the countries its mean is made of, each year (docs/design/world-series.md)"
+            "description": "The station-derived series of the world and its regions only: the share of that area's land in the countries its mean is made of, each year (docs/design/world-series.md, compare.md)"
           },
           "primary_missing": {
             "type": "object",

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 import polars as pl
 
+from climate_diary import regions as m49
 from climate_diary.aggregate.method import load_method
 from climate_diary.aggregate.run import SHOWN_YEARS_FOR_A_PAGE
 from climate_diary.aggregate.series import (
@@ -26,9 +27,15 @@ from climate_diary.trends.gridded import GRIDDED_SOURCES
 
 SCHEMA_VERSION = 1
 PAGE_MIN_SHOWN_YEARS = SHOWN_YEARS_FOR_A_PAGE  # fewer shown years: no country page series
-REGION_NAMES = {WORLD: "World", ARCTIC: "Arctic", ANTARCTIC: "Antarctic"}
+AREA_NAMES = {WORLD: "World", ARCTIC: "Arctic", ANTARCTIC: "Antarctic"}
 SHOWN, NOT_ENOUGH_DATA, NOT_APPLICABLE = "shown", "not_enough_data", "not_applicable"
 LAND_SHARE_DECIMALS = 3
+
+
+def region_names() -> dict[str, str]:
+    """Every code of the country series that is not a country: the world, the polar regions
+    and the M49 regions."""
+    return AREA_NAMES | {code: region.name for code, region in m49.load_regions().items()}
 
 
 def dumps(document: object, *, indent: int | None = None) -> bytes:
@@ -143,7 +150,7 @@ def measurement_info(series: pl.DataFrame) -> dict[str, MeasurementInfo]:
             anomaly_units=pl.col("anomaly_unit").drop_nulls().unique().sort(),
             sources=pl.col("source").unique().sort(),
             stations=pl.col("stations").is_not_null().any(),
-            countries=(~pl.col("country").is_in(list(REGION_NAMES))).any(),
+            countries=(~pl.col("country").is_in(list(region_names()))).any(),
         )
         .sort("measurement")
         .iter_rows(named=True)
@@ -196,6 +203,16 @@ def _status(rows: pl.DataFrame, derived: bool) -> tuple[str, int]:
     return (SHOWN if shown >= PAGE_MIN_SHOWN_YEARS else NOT_ENOUGH_DATA), shown
 
 
+def series_status(rows: pl.DataFrame) -> str:
+    """Whether one source's series for a place and measurement is shown."""
+    return _status(rows, _derived(rows))[0]
+
+
+def trend_decimals(anomaly_unit: str) -> int:
+    precision = load_precision()
+    return precision.decimals(anomaly_unit) + precision.trend_extra
+
+
 def _summaries(
     series: pl.DataFrame, info: dict[str, MeasurementInfo]
 ) -> dict[tuple[str, str], dict[str, object]]:
@@ -244,11 +261,12 @@ def countries_document(
         ):
             summary["trends_differ"] = True
     codes = sorted(set(countries) | {code for code, _ in summaries})
+    names = region_names()
     document = {}
     for code in codes:
         region = code not in countries
         document[code] = {
-            "name": REGION_NAMES.get(code, code) if region else countries[code],
+            "name": names.get(code, code) if region else countries[code],
             "kind": "region" if region else "country",
             "stations": 0 if region else stations.get(code, 0),
             "measurements": {
@@ -433,7 +451,7 @@ def series_documents(
             entry["stations"] = _counts(by_year, years, "stations")
             entry["boxes"] = _counts(by_year, years, "boxes")
             entry["reason"] = _counts(by_year, years, "reason")
-            if code == WORLD:  # a mean of the countries with records (world-series.md)
+            if countries_doc[code]["kind"] == "region":  # a mean of countries (world-series.md)
                 entry["land_share"] = [
                     round(by_year[year]["coverage"], LAND_SHARE_DECIMALS)
                     if year in by_year

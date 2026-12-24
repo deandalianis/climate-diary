@@ -10,6 +10,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from climate_diary.regions import load_regions
 from climate_diary.sources import STATION_SOURCES
 
 TOLERANCE = 0.05
@@ -81,9 +82,12 @@ def changed_sources(data_dir: Path, manifest: dict) -> list[SourceChange]:
 
 
 def _series(countries: dict) -> dict[str, dict[str, int | None]]:
-    """For each measurement, the last year of every shown series, by code."""
+    """For each measurement, the last year of every shown series, by code. Without the world
+    regions: they follow their countries, and one large country leaving moves several back."""
     shown: dict[str, dict[str, int | None]] = {}
     for code, country in countries.items():
+        if code in load_regions():
+            continue
         for measurement, entry in (country.get("measurements") or {}).items():
             if entry.get("status") == "shown":
                 shown.setdefault(measurement, {})[code] = entry.get("last_year")

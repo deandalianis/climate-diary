@@ -34,7 +34,7 @@ ROW_SCHEMA = pl.Schema(
         "boxes": pl.Int32,
         "boxes_ever": pl.Int32,
         "coverage": pl.Float64,
-        "land_share": pl.Float64,  # of the country's land, in boxes with a station
+        "station_land_share": pl.Float64,  # of the country's land, in boxes with a station
         "shown": pl.Boolean,
         "reason": pl.String,
     }
@@ -220,7 +220,7 @@ def country_series(
                 **{column: nulls for column in ("anomaly_high", "normal")},
                 **{column: [0] * n_years for column in ("stations", "boxes", "boxes_ever")},
                 "coverage": [0.0] * n_years,
-                "land_share": [0.0] * n_years,
+                "station_land_share": [0.0] * n_years,
                 "shown": [False] * n_years,
                 "reason": [NOT_APPLICABLE if not_applicable else reason] * n_years,
             }
@@ -262,7 +262,7 @@ def country_series(
     coverage = boxes / len(boxes_ever)
     # `coverage` counts only boxes that ever had a station; this is of all the country's land
     has_station = np.array([present[station_box == box].any(axis=0) for box in boxes_ever])
-    land_share = weights[boxes_ever] @ has_station / sum(box_weights.values())
+    station_land_share = weights[boxes_ever] @ has_station / sum(box_weights.values())
     min_stations = method.min_stations_small_country if small else method.min_stations
     enough_boxes = coverage >= method.coverage_min_share
     enough_stations = reporting >= min_stations
@@ -350,7 +350,7 @@ def country_series(
             "boxes": boxes,
             "boxes_ever": [len(boxes_ever)] * n_years,
             "coverage": coverage,
-            "land_share": land_share,
+            "station_land_share": station_land_share,
             "shown": [reason is None for reason in reasons],
             "reason": reasons,
         }

@@ -14,6 +14,7 @@ from importlib.resources import files
 
 import polars as pl
 
+from climate_diary import regions as m49
 from climate_diary.country_series import WORLD
 from climate_diary.publish.inputs import Inputs, PublishError
 from climate_diary.quality.rules import USED
@@ -230,16 +231,22 @@ class Keys:
         }
 
 
-def with_world(keys: pl.DataFrame, series: pl.DataFrame) -> pl.DataFrame:
-    """`keys` and the world's station series (docs/design/world-series.md) of each source and
-    measurement that has a restricted country series: the world's is a mean of country
-    series, so it is restricted when any of them may be among them."""
-    world = (
-        series.filter((pl.col("country") == WORLD) & pl.col("stations").is_not_null())
-        .select(SERIES_KEY)
+def with_areas(keys: pl.DataFrame, series: pl.DataFrame) -> pl.DataFrame:
+    """`keys` and the station series of the world and its regions (world-series.md, compare.md)
+    of each source and measurement with a restricted series of a country in them: theirs is
+    a mean of country series, so it is restricted when any of them may be among them."""
+    areas = {code: region.countries for code, region in m49.load_regions().items()}
+    members = pl.DataFrame(
+        [(code, country) for code, countries in areas.items() for country in countries],
+        schema={"area": pl.String, "country": pl.String},
+        orient="row",
+    )
+    of_regions = keys.join(members, on="country").select("source", "area", "measurement")
+    of_world = keys.select("source", pl.lit(WORLD).alias("area"), "measurement")
+    inherited = pl.concat([of_regions, of_world]).rename({"area": "country"}).unique()
+    made = series.filter(pl.col("stations").is_not_null()).select(SERIES_KEY).unique()
+    return (
+        pl.concat([keys, inherited.join(made, on=SERIES_KEY, how="semi").cast(EMPTY_KEYS)])
         .unique()
+        .sort(SERIES_KEY)
     )
-    inherited = world.join(
-        keys.select("source", "measurement").unique(), on=["source", "measurement"]
-    )
-    return pl.concat([keys, inherited.cast(EMPTY_KEYS)]).unique().sort(SERIES_KEY)

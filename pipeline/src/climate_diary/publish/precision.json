@@ -12,6 +12,6 @@
     "hectares": 0,
     "months": 0
   },
-  "columns": { "coverage": 3, "r1": 3, "n_eff": 1, "mean_year": 2 },
+  "columns": { "coverage": 3, "station_land_share": 3, "r1": 3, "n_eff": 1, "mean_year": 2 },
   "trend_extra": 1
 }

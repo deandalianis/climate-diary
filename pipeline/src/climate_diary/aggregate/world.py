@@ -9,11 +9,12 @@ from collections.abc import Mapping
 
 import polars as pl
 
+from climate_diary import regions as m49
 from climate_diary.aggregate.method import Method
 from climate_diary.aggregate.series import NO_BASELINE, NOT_APPLICABLE
 from climate_diary.country_series import WORLD
 from climate_diary.headline import SHOWN_YEARS_FOR_A_PAGE
-from climate_diary.regions import Region, load_regions
+from climate_diary.regions import Region
 
 TOO_LITTLE_LAND = "too little land covered"
 
@@ -53,7 +54,7 @@ def region_series(
     """The rows of every region (M49's, unless `regions` gives others), each over the land of
     its own countries."""
     parts = [table.clear()]
-    for code, region in (load_regions() if regions is None else regions).items():
+    for code, region in (m49.load_regions() if regions is None else regions).items():
         land = {country: km2 for country, km2 in land_km2.items() if country in region.countries}
         own = table.filter(pl.col("country").is_in(list(land)))
         parts.append(area_series(own, land, method, code, method.region_min_land_share))
@@ -73,7 +74,7 @@ def area_series(
     For each measurement not given by a gridded source (`method.world_from_gridded`) and
     year: the mean of the shown country anomalies weighted by each country's land area,
     then re-based on its 1991–2020 mean as a country's is (minus it; for a ratio, divided by
-    it, so percent of normal stays about 100). `coverage` and `land_share` are the share of
+    it, so percent of normal stays about 100). `coverage` is the share of
     the area's land (every country in `land_km2`) in that mean; the year is shown when it is
     at least `min_land_share` and the series has the baseline. `stations` and `boxes`
     are the sums over the countries in the mean. A mean of countries has no absolute value,
@@ -120,7 +121,7 @@ def area_series(
     return (
         yearly.with_columns(
             country=pl.lit(code),
-            land_share=pl.col("coverage"),
+            station_land_share=pl.lit(None, dtype=pl.Float64),
             value=pl.lit(None, dtype=pl.Float64),
             anomaly=pl.when(pl.col("has_baseline")).then(
                 # As a country's: a ratio's percent of normal stays relative to 100

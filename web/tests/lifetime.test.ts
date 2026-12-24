@@ -450,7 +450,7 @@ describe("the towns of a country", () => {
     expect(names(townsNamed(list, "port example"))).toEqual([[102]]);
     expect(names(townsNamed(list, "Twinham"))).toEqual([[103], [104]]);
     // Both lie in one region, so a larger town near each tells them apart.
-    expect(names(townsNamed(list, "Twinham, South Sample"))).toEqual([]);
+    expect(names(townsNamed(list, "Twinham, South Sample"))).toEqual([[103], [104]]);
     expect(names(townsNamed(list, "Twinham, South Sample, near Port Example"))).toEqual([[104]]);
     expect(names(townsNamed(list, "Sample"))).toEqual([]);
     expect(townById(list, 105)?.name).toBe("Farbury");

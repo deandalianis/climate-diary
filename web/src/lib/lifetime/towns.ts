@@ -100,12 +100,14 @@ const matchOf = ({ town, names }: Entry, at: number): Match => ({
   other: at === 0 ? null : names[at]!,
 });
 
-/** The towns with exactly this name, or this label. */
+/** The towns with exactly this name, with or without what tells them apart. */
 export function townsNamed(list: TownList, text: string): Match[] {
   const wanted = foldTown(text);
   if (wanted === "") return [];
   return list.flatMap((entry) => {
-    if (foldTown(townLabel(entry.town)) === wanted) return [matchOf(entry, 0)];
+    const { town } = entry;
+    const labels = [townLabel(town), townLabel({ ...town, near: null })];
+    if (labels.some((label) => foldTown(label) === wanted)) return [matchOf(entry, 0)];
     const at = entry.folded.indexOf(wanted);
     return at < 0 ? [] : [matchOf(entry, at)];
   });

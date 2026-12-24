@@ -239,6 +239,18 @@ test("a slow list of towns fills no field that has changed since", async ({ page
   await expect(page).toHaveURL(/\/lifetime\/$/);
 });
 
+test("a slow list of towns does not undo what was typed over an address", async ({ page }) => {
+  const release = await holdTowns(page);
+  await page.goto("/lifetime/#country=grc&town=101&born=1983");
+  await town(page).fill("Port");
+  const list = page.waitForResponse("**/towns/GRC.json");
+  release();
+  await list;
+  await expect(page.locator("[data-town-popup]").getByRole("option")).toHaveCount(1);
+  await expect(town(page)).toHaveValue("Port");
+  await expect(page.locator("[data-result]")).toBeHidden();
+});
+
 test("leaving the field while the towns load leaves no list open", async ({ page }) => {
   await holdTowns(page);
   await page.goto("/lifetime/");

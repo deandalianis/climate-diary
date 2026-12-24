@@ -20,13 +20,16 @@ const SHOWN = 50;
 export interface TownField {
   /** Offers the towns of a country, or none for null, and empties the field. */
   offer(code: string | null): void;
-  /** Fills the field with a town of an address. False where the country has no such town. */
-  fill(id: number): Promise<boolean>;
+  /**
+   * Fills the field with a town of an address. False where the country has no such town, and
+   * "changed" where the reader has used the form since.
+   */
+  fill(id: number): Promise<boolean | "changed">;
   /**
    * The town in the field: null where it is empty, and undefined where what was typed is not
-   * one town, which the field then says.
+   * one town, which the field then says; "changed" where the reader has used the form since.
    */
-  chosen(): Promise<Town | null | undefined>;
+  chosen(): Promise<Town | null | undefined | "changed">;
   say(message: string): void;
   focus(): void;
 }
@@ -200,10 +203,10 @@ export function mountTownField(
       root.hidden = code === null;
     },
     async fill(id) {
-      const code = country;
+      const [code, text] = [country, input.value];
       if (code === null) return false;
       const known = townById(await load(code), id);
-      if (code !== country) return true; // the reader has moved on
+      if (code !== country || text !== input.value) return "changed";
       if (known) choose(known);
       return known !== null;
     },
@@ -214,7 +217,7 @@ export function mountTownField(
       try {
         const named = townsNamed(await load(code), text);
         // The field has changed since: it is not for this to fill or judge.
-        if (code !== country || text !== input.value.trim()) return undefined;
+        if (code !== country || text !== input.value.trim()) return "changed";
         if (named.length === 1) {
           choose(named[0]!.town);
           return named[0]!.town;

@@ -28,7 +28,7 @@ export function initLifetime(): void {
   const status = find("status");
   const result = find<HTMLElement>("result");
   const heading = find<HTMLElement>("result-heading");
-  const body = find("result-body");
+  const body = find<HTMLElement>("result-body");
   const version = root.dataset["version"]!;
   const allowed: BirthYears = {
     first: Number(root.dataset["first"]),
@@ -72,6 +72,7 @@ export function initLifetime(): void {
     say(country, errors.country, code ? "" : ERRORS.country);
     say(born, errors.born, year === null ? ERRORS.born(allowed) : "");
     const town = towns ? await towns.chosen() : null;
+    if (town === "changed") return { wrong: { focus() {} } }; // the reader is busy elsewhere
     if (!code) return { wrong: country };
     if (town === undefined) return { wrong: towns! };
     return year === null ? { wrong: born } : { code, town, year };
@@ -152,11 +153,11 @@ export function initLifetime(): void {
     const request = ++latest;
     if (known && towns && choice.town !== null && settings!.countries.includes(choice.code!)) {
       const problem = await towns.fill(choice.town).then(
-        (found) => (found ? null : ERRORS.townGone),
+        (found) => (found === "changed" ? "" : found ? null : ERRORS.townGone),
         () => ERRORS.towns,
       );
       if (request !== latest) return;
-      if (problem) {
+      if (problem !== null) {
         clear();
         return towns.say(problem);
       }
@@ -195,7 +196,10 @@ export function initLifetime(): void {
   // takes the focus.
   let linked = false;
   body.addEventListener("click", (event) => {
-    linked = (event.target as Element).closest("a") !== null;
+    // Not one that opens elsewhere, after which no address changes here.
+    linked =
+      !(event.ctrlKey || event.metaKey || event.shiftKey) &&
+      (event.target as Element).closest("a") !== null;
   });
   window.addEventListener("hashchange", () => {
     void follow(linked);

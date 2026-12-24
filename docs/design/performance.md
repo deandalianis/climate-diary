@@ -57,7 +57,7 @@ others leave room above the sizes of December 2026. The station files
 States, 37,000 stations and about 800 KB, is far above the next largest (Australia, about
 310 KB). The town files
 ([weather in your lifetime](lifetime.md#towns)) load only when a visitor names a town; the
-largest are the list of the United States, 185 KB, and one of its parts, 283 KB.
+largest are the list of the United States, 190 KB, and one of its parts, 283 KB.
 A JSON, CSV, map-tile,
 Parquet or archive file that none of these lines covers fails the budget until it is
 given a limit here and in the script.

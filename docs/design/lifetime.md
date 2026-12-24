@@ -245,7 +245,8 @@ reader typed. After the country is chosen, a town field offers matches as the re
 - **Matches** start a name, or a word in it; larger towns come first. Each shows the
   name that matched, the main name where that is another, and its region, since there are 23
   Clintons in the United States. Where a region has several of one name (3,600 towns, among
-  them the Prestons of England), each also names the nearest larger town.
+  them the Prestons of England), each also names the nearest larger town, which leaves about 50
+  pairs alike.
 - **Its country** is GeoNames', where the site has that country; otherwise (Kosovo, which has
   no ISO code) the country whose shape holds the town, as for stations. A town in neither is
   left out.
@@ -383,7 +384,7 @@ takes the first station of the town's list that has a row for the birth year.
 - **Parts.** All of the United States would be over 40 MB. A country whose file is over 1.2 MB is
   halved, by the middle town from west to east or from south to north, whichever is longer,
   until each part is under it, but never into parts of fewer than 100 towns, which wins over
-  the size. That gives 132 parts, 42 of them in the United States, the largest 285 KB gzipped.
+  the size. That gives 132 parts, 42 of them in the United States, the largest 283 KB gzipped.
 - **Terms.** Both kinds of file are made from GSOY, GeoNames (CC BY 4.0) and Natural Earth. A
   town list holds no climate values. A part holds values, so it is restricted where one of its
   records is, as station files are ([stations](stations.md#restricted-values)). The mark is per

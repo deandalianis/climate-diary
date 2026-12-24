@@ -21,6 +21,8 @@ const SCANNED = [
   "/about/",
   "/data/",
   "/contact/",
+  // The same parts in longer words.
+  "/el/country/grc/",
 ];
 const EVERY = [
   ...SCANNED,
@@ -34,6 +36,11 @@ const EVERY = [
   "/privacy/",
   "/contact/sent/",
   "/404.html",
+  ...["/fr", "/el"].flatMap((language) =>
+    ["/", "/countries/", "/country/isl/", "/methodology/", "/compare/", "/lifetime/"].map(
+      (path) => language + path,
+    ),
+  ),
 ];
 const WIDTHS = [320, 390, 768, 1024, 1440];
 
@@ -90,12 +97,12 @@ test("the header holds all its parts, either side of its breakpoints", async ({
   isMobile,
 }) => {
   test.skip(isMobile, "sets its own widths");
-  for (const path of ["/", "/countries/", "/methodology/"]) {
+  for (const path of ["/", "/countries/", "/methodology/", "/fr/countries/", "/el/countries/"]) {
     await open(page, path);
     await page.evaluate(() => document.fonts.ready);
     // The widest header is the one with every page a set can have.
     await expect(page.locator(".nav-wide li")).toHaveCount(7);
-    for (const width of [1023, 1024, 1025, 1088, 1151, 1152, 1280]) {
+    for (const width of [1023, 1024, 1025, 1088, 1151, 1152, 1280, 1440]) {
       await page.setViewportSize({ width, height: 500 });
       const parts = await page.evaluate(() =>
         [".brand", ".nav-wide", ".tools", ".theme-wide button", ".menu-button"].flatMap((part) => {

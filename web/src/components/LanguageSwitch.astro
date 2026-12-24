@@ -36,7 +36,7 @@ const links = SITE_LOCALES.map((locale) => ({
   </nav>
 ) : (
   <details class="switch" data-languages>
-    <summary aria-label={l.t("shell.languageNow", { language: now.name })}>
+    <summary aria-label={l.t("shell.languageNow", { code: now.code, language: now.name })}>
       <span aria-hidden="true">{now.code}</span>
     </summary>
     <ul>

@@ -45,7 +45,10 @@ The 404 page is the answer to any unknown address, so it has no canonical URL or
   `X-Robots-Tag: noindex`; their canonical URLs name the production site.
 - **Robots.** `/robots.txt` allows everything, so that crawlers can read the `noindex`,
   and names the sitemap.
-- **Sitemap.** `/sitemap.xml` lists the pages of the navigation, the privacy page,
+- **Languages.** Every page names its address in each language with `hreflang`, in its head and
+  in the sitemap, and has a canonical address of its own ([translations](translations.md),
+  "Each page's head").
+- **Sitemap.** `/sitemap.xml` lists, in every language, the pages of the navigation, the privacy page,
   the contact page where the build has its form ([contact](contact.md)) and every country page.
   `lastmod` is the day in the data version, the date of the newest source file
   ([published outputs](published-outputs.md), "Data version"): one day for the whole set,

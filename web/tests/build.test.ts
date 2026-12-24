@@ -12,8 +12,16 @@ import { dataFiles, dataProblems } from "../scripts/check-budget.mjs";
 import { releaseBuildProblems } from "../scripts/check-release-build.mjs";
 import { mapCredits } from "../src/lib/credits";
 import { SAMPLE_DIR, sampleFiles, setBytes, writeSet } from "../scripts/sample-set.mjs";
+import elMessages from "../src/messages/el";
+import elNames from "../src/messages/el/names";
+import enMessages from "../src/messages/en";
+import frMessages from "../src/messages/fr";
+import frNames from "../src/messages/fr/names";
 import { sampleComparison } from "./helpers/comparison";
-import { langOf } from "../src/lib/i18n/server";
+import { pageTexts } from "./helpers/page-texts";
+import { localePath } from "../src/lib/i18n/lang";
+import type { Locale } from "../src/lib/i18n/names";
+import { langOf, SITE_LOCALES } from "../src/lib/i18n/server";
 
 const en = langOf("en");
 
@@ -37,6 +45,39 @@ function pages(dir: string): string[] {
     .filter((path) => path.endsWith(".html"))
     .map((path) => readFileSync(join(dir, path), "utf8"));
 }
+
+/**
+ * What may be the same on a translated page: the messages that are (listed in
+ * messages.test.ts), places with one name, and the names on this list.
+ */
+const NAMES = new RegExp(
+  `^(?:${[
+    "Climate Diary",
+    "Astro|Google|GeoNames|GitHub|Web3Forms|showyourstripes\\.info",
+    "Global Wildfire Information System",
+    "CC BY 4\\.0|\\(MIT\\)|ERA5|\\(UTC\\)|ID|JSON|Parquet|mm|km|ppm",
+    // Codes, file names (broken where a line may end), data versions and the sample's names.
+    "[A-Z]{3}|sample|gsoy|[a-z-]+\\.(?:schema\\.)?(?:json|csv)?|(?:country|site|data)-|csv|json|parquet|zip",
+    "data-[\\d.]+|Sample .*|made up for development and tests:?|.*\\(sample\\)",
+  ].join("|")})$`,
+);
+function sharedTexts(locale: "fr" | "el"): Set<string> {
+  const { places } = locale === "fr" ? frNames : elNames;
+  const english: Record<string, Record<string, string>> = enMessages;
+  const own: Record<string, Record<string, string>> = locale === "fr" ? frMessages : elMessages;
+  const l = langOf(locale);
+  return new Set([
+    ...Object.entries(own).flatMap(([namespace, messages]) =>
+      Object.entries(messages).flatMap(([key, text]) =>
+        text === english[namespace]?.[key] ? text : [],
+      ),
+    ),
+    ...Object.keys(places).map((code) => l.place(code, undefined).name),
+  ]);
+}
+
+/** The language a page says it is in. */
+const localeOf = (page: string) => /<html[^>]*\slang="(\w+)"/.exec(page)?.[1] as Locale;
 
 /** The text of a page's `<main>`, as a reader without scripts gets it. */
 function text(path: string): string {
@@ -605,9 +646,12 @@ describe("the site shell", () => {
     expect(fallback).toContain("size-adjust");
     for (const page of pages(out)) {
       const preloads = [...page.matchAll(/<link rel="preload"[^>]*>/g)].map(([tag]) => tag);
-      expect(preloads).toHaveLength(1);
-      expect(preloads[0]).toMatch(/href="\/_astro\/inter-latin-400-normal\.[\w-]+\.woff2"/);
-      expect(preloads[0]).toContain("crossorigin");
+      // Greek pages need the regular Greek letters as well.
+      const subsets = /<html[^>]* lang="el"/.test(page) ? ["greek", "latin"] : ["latin"];
+      expect(
+        preloads.map((tag) => /inter-([\w-]+)-400-normal\.[\w-]+\.woff2"/.exec(tag)?.[1]).sort(),
+      ).toEqual(subsets);
+      for (const tag of preloads) expect(tag).toContain("crossorigin");
     }
   });
 
@@ -617,13 +661,16 @@ describe("the site shell", () => {
 
   it("puts the pages and the theme button in a menu that works without scripts", () => {
     for (const page of pages(out)) {
-      expect(page).toMatch(/<button[^>]*popovertarget="site-menu"[^>]*aria-label="Menu"/);
+      const l = langOf(localeOf(page));
+      expect(page).toMatch(
+        new RegExp(`<button[^>]*popovertarget="site-menu"[^>]*aria-label="${l.t("shell.menu")}"`),
+      );
       const menu = /<div id="site-menu"[^>]*popover[^>]*>([\s\S]*?)<\/header>/.exec(page)?.[1];
       for (const href of ["/", "/countries/", "/methodology/", "/data/", "/about/"]) {
-        expect(menu).toContain(`href="${href}"`);
+        expect(menu).toContain(`href="${l.path(href)}"`);
       }
       expect(menu).toContain("data-theme-toggle");
-      expect(page).toMatch(/<a class="find"[^>]*href="\/countries\/"/);
+      expect(page).toMatch(new RegExp(`<a class="find"[^>]*href="${l.path("/countries/")}"`));
     }
   });
 
@@ -711,10 +758,14 @@ describe("a build without a measurement ID", () => {
 describe("a build with a measurement ID", () => {
   it("asks on every page but the lifetime page, with accept and reject alike, and a way back", () => {
     // That page's address holds a birth year (docs/design/lifetime.md).
-    const lifetime = html("lifetime", measuredOut);
-    expect(lifetime).not.toMatch(/data-analytics-consent|data-consent-settings/);
-    const others = pages(measuredOut).filter((page) => page !== lifetime);
-    expect(others).toHaveLength(pages(measuredOut).length - 1);
+    const lifetimes = SITE_LOCALES.map((locale) =>
+      html(localePath(locale, "/lifetime/").slice(1, -1), measuredOut),
+    );
+    for (const page of lifetimes) {
+      expect(page).not.toMatch(/data-analytics-consent|data-consent-settings/);
+    }
+    const others = pages(measuredOut).filter((page) => !lifetimes.includes(page));
+    expect(others).toHaveLength(pages(measuredOut).length - SITE_LOCALES.length);
     for (const page of others) {
       expect(page).toContain('data-measurement-id="G-TEST123"');
       expect(page).toContain("data-consent-settings");
@@ -724,8 +775,17 @@ describe("a build with a measurement ID", () => {
       expect(classes[0]).toBeTruthy();
       expect(classes[0]).toBe(classes[1]);
       // What each button says is what it answers.
-      expect(page).toMatch(/<button[^>]*data-consent-choice="denied"[^>]*>\s*Reject\s*</);
-      expect(page).toMatch(/<button[^>]*data-consent-choice="granted"[^>]*>\s*Accept\s*</);
+      const words = {
+        en: ["Reject", "Accept"],
+        fr: ["Refuser", "Accepter"],
+        el: ["Απόρριψη", "Αποδοχή"],
+      }[localeOf(page)];
+      expect(
+        ["denied", "granted"].map(
+          (choice) =>
+            new RegExp(`data-consent-choice="${choice}"[^>]*>\\s*([^<]*?)\\s*<`).exec(page)?.[1],
+        ),
+      ).toEqual(words);
     }
   });
 
@@ -836,7 +896,7 @@ describe("page metadata", () => {
     expect(addresses()).toContain("/country/grc/");
     for (const path of addresses()) {
       const page = source(path);
-      expect(page, path).toMatch(/<html lang="en"[ >]/);
+      expect(localeOf(page), path).toBe(/^\/(fr|el)\//.exec(path)?.[1] ?? "en");
       only(titlesOf(page), `${path} title`);
       const description = only(head(page, "meta", "name", "description"), `${path} description`);
       expect(only(head(page, "link", "rel", "canonical"), `${path} canonical`)).toBe(SITE + path);
@@ -947,8 +1007,10 @@ describe("preview images", () => {
   it("names an existing 1200×630 PNG on every page, one of its own on every country page", () => {
     for (const path of addresses()) {
       const name = previewImage(source(path), path);
-      const country = /^\/country\/([a-z]{3})\/$/.exec(path)?.[1];
-      expect(name, path).toBe(country ? `/og/country/${country}.png` : "/og/site.png");
+      const [, language = "", country] = /^(\/(?:fr|el))?\/(?:country\/([a-z]{3})\/$)?/.exec(path)!;
+      expect(name, path).toBe(
+        country ? `/og${language}/country/${country}.png` : `/og${language}/site.png`,
+      );
       const png = readFileSync(join(out, ...name.split("/")));
       expect(png.subarray(1, 4).toString(), name).toBe("PNG");
       expect([png.readUInt32BE(16), png.readUInt32BE(20)], name).toEqual([1200, 630]);
@@ -971,7 +1033,9 @@ describe("glacier pages (docs/design/glaciers.md)", () => {
     expect(page).toContain("None for 2005–2025");
     expect(page).toContain("World Glacier Monitoring Service (WGMS)");
     for (const other of ["country/grc", "country/ken", "country/wld"]) {
-      expect(html(other), other).not.toMatch(/glacier/i);
+      // The words the page's scripts carry are no text of it.
+      const shown = html(other).replace(/<script[^>]*id="words"[\s\S]*?<\/script>/, "");
+      expect(shown, other).not.toMatch(/glacier/i);
     }
   });
 
@@ -1053,7 +1117,7 @@ describe("structured data", () => {
       expect(
         objects.map((o) => o["@type"]),
         path,
-      ).toEqual(expected[path] ?? []);
+      ).toEqual(expected[path.replace(/^\/(fr|el)\//, "/")] ?? []);
       for (const object of objects) expect(object["@context"]).toBe("https://schema.org");
     }
   });
@@ -1061,5 +1125,80 @@ describe("structured data", () => {
   it("leaves the CSP without a hash for it", () => {
     const hashes = readFileSync(join(out, "_headers"), "utf8").match(/'sha256-/g);
     expect(hashes).toHaveLength(1);
+  });
+});
+
+describe.each(["fr", "el"] as const)("the site in %s (docs/design/translations.md)", (locale) => {
+  /** The addresses of the pages of a build in this language, without its prefix. */
+  const own = (dir: string): string[] =>
+    readdirSync(join(dir, locale), { recursive: true, encoding: "utf8" })
+      .filter((path) => path.endsWith("index.html"))
+      .map((path) => `/${path.replaceAll("\\", "/").replace(/index\.html$/, "")}`)
+      .sort();
+
+  it("has every page there is in English", () => {
+    const english = readdirSync(measuredOut, { recursive: true, encoding: "utf8" })
+      .map((path) => path.replaceAll("\\", "/"))
+      .filter((path) => /(^|\/)index\.html$/.test(path) && !/^(fr|el)\//.test(path))
+      .map((path) => `/${path.replace(/index\.html$/, "")}`);
+    expect(own(measuredOut)).toEqual(english.sort());
+    expect(existsSync(join(measuredOut, locale, "404.html"))).toBe(true);
+  });
+
+  it("leaves no text of the English page in English", () => {
+    const left = new Map<string, string>();
+    const shared = sharedTexts(locale);
+    for (const dir of [measuredOut, releasedOut]) {
+      for (const path of own(dir)) {
+        const english = pageTexts(html(path.slice(1), dir));
+        for (const text of pageTexts(html(`${locale}${path}`, dir))) {
+          // Two letters in a row: more than a number, a unit or a sign.
+          if (
+            english.has(text) &&
+            !text
+              .split(/, | · /)
+              .every((part) => !/[A-Za-z]{2}/.test(part) || shared.has(part) || NAMES.test(part))
+          ) {
+            left.set(text, path);
+          }
+        }
+      }
+    }
+    expect([...left]).toEqual([]);
+  });
+
+  it("links only to pages in its language, the language switch aside", () => {
+    const leaving = new Set<string>();
+    for (const path of own(measuredOut)) {
+      const page = html(`${locale}${path}`, measuredOut);
+      for (const [link, attributes] of page.matchAll(/<a\s((?:[^>"]|"[^"]*")*)>/g)) {
+        const href = /href="(\/[^"#?]*)/.exec(attributes!)?.[1];
+        if (!href || /hreflang=/.test(attributes!)) continue;
+        // One set of files for all languages.
+        if (/\.\w+$/.test(href) || /^\/(files|data\/latest)\//.test(href)) continue;
+        if (!href.startsWith(`/${locale}/`)) leaving.add(`${path}: ${link}`);
+        else if (!existsSync(join(measuredOut, href, "index.html"))) {
+          leaving.add(`${path}: ${href} does not exist`);
+        }
+      }
+    }
+    expect([...leaving]).toEqual([]);
+  });
+
+  it("names the page in every language, on every page", () => {
+    for (const path of own(measuredOut)) {
+      const page = html(`${locale}${path}`, measuredOut);
+      expect(page).toMatch(new RegExp(`<html[^>]* lang="${locale}"`));
+      const named = [...page.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)];
+      expect(
+        named.map(([, lang, href]) => [lang, new URL(href!).pathname]),
+        path,
+      ).toEqual([
+        ["en", path],
+        ["fr", `/fr${path}`],
+        ["el", `/el${path}`],
+        ["x-default", path],
+      ]);
+    }
   });
 });

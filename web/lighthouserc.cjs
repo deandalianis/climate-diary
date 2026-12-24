@@ -5,7 +5,14 @@ module.exports = {
   ci: {
     collect: {
       staticDistDir: "dist",
-      url: ["http://localhost/", "http://localhost/country/deu/", "http://localhost/data/"],
+      url: [
+        "http://localhost/",
+        "http://localhost/country/deu/",
+        "http://localhost/data/",
+        // Greek is the heaviest language: two bytes a letter, and letters of its own.
+        "http://localhost/el/",
+        "http://localhost/el/country/deu/",
+      ],
       numberOfRuns: 3,
       settings: {
         onlyCategories: ["performance"],

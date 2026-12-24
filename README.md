@@ -10,7 +10,8 @@
 
 Climate Diary turns public climate records into yearly values and trends for countries,
 for anyone to read and check. A Python pipeline makes versioned data files; a static
-site shows what is in them and works out no climate number itself.
+site, in English, [French and Greek](docs/design/translations.md), shows what is in them and
+works out no climate number itself.
 
 **Being rebuilt.** The 2023 site is offline. The new one is deployed from `main` to
 <https://climatediary.org>, built from a published

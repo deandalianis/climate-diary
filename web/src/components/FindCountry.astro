@@ -329,7 +329,7 @@ const handle = {
   @media (min-width: 64rem) {
     .find {
       justify-content: flex-start;
-      width: 15rem;
+      width: 13rem;
       padding: 0 var(--step-4);
       border-radius: var(--radius);
       color: var(--muted);
@@ -352,7 +352,7 @@ const handle = {
     .finder[data-ready] .box {
       position: relative;
       display: block;
-      width: 15rem;
+      width: 13rem;
       font-size: 0.9375rem;
     }
 
@@ -373,29 +373,24 @@ const handle = {
 
   /* Beside all the pages in the header there is no room for the key (Base.astro). */
   @media (min-width: 64rem) and (max-width: 71.999rem) {
+    /* The pages and the language take the room first; the box grows with what is left. */
     .find,
     .finder[data-ready] .box {
-      width: 11.5rem;
+      width: clamp(9rem, 100vw - 55rem, 11.5rem);
+      min-width: 0;
+    }
+
+    .find,
+    .box input {
+      font-size: 0.875rem;
+    }
+
+    .finder .field {
+      padding-inline: var(--step-3);
     }
 
     kbd {
       display: none;
-    }
-
-    /* The page names are longer in the other languages, so the box gives way. */
-    .finder:not(:lang(en)) {
-      min-width: 0;
-    }
-
-    .finder:not(:lang(en)) .find,
-    .finder[data-ready]:not(:lang(en)) .box {
-      width: clamp(9rem, 100vw - 55rem, 11.5rem);
-      min-width: 0;
-      font-size: 0.875rem;
-    }
-
-    .finder:not(:lang(en)) .field {
-      padding-inline: var(--step-3);
     }
   }
 </style>

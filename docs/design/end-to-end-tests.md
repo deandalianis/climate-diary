@@ -27,7 +27,8 @@ address following; a shared address opening the same view; from the map to a cou
 and back; a country with no data, on the map and on its page; the 404 page; Find a country
 in the header, with the keyboard, by a press, on a phone and without scripts; the weather
 stations on the map and in a country's list (`stations.spec.ts`); the weather since a birth
-year, by mouse, touch and keyboard (`lifetime.spec.ts`); comparing places and the ranking (`compare.spec.ts`). A test also
+year, by mouse, touch and keyboard (`lifetime.spec.ts`); comparing places and the ranking (`compare.spec.ts`); the map, a comparison and
+a country page in French and in Greek, and the language switch (`languages.spec.ts`). A test also
 fails on any script or console error in the browser.
 
 `accessibility.spec.ts` checks every kind of page (CLIMATEDIARY-26): axe finds no serious or

@@ -18,6 +18,10 @@ what it needs.
   MessageFormat: `{name}`, `{count, plural, one {…} other {…}}` with `=0`, `#` for the number,
   and `{kind, select, … other {…}}`. An apostrophe is an ordinary character; no text needs a
   literal brace. A missing parameter throws.
+- **Signs** that differ (the decimal and thousands signs, the space before `%`, `:` and `;`)
+  come from `lang.ts`: `l.amount(number, unit)` joins a number to its unit, `l.colon` and
+  `l.semicolon` join parts that are not one sentence. A Greek ";" asks a question, so Greek
+  parts are joined with "· ".
 - **Forms.** A place or measurement is passed as an object with its grammatical forms, and the
   message picks one: `{place:of}` (see "Names in sentences").
 - **Markup in a sentence** is written as tags, `Read <a>the methodology</a>.`, and `l.html()`
@@ -33,7 +37,7 @@ features the site does not need.
 
 ### In the browser
 
-A page that has scripts with words carries one
+A page that has scripts with words names them (`words` of `Base.astro`) and carries one
 `<script type="application/json" id="words">` with its locale and the namespaces, places
 and measurements those scripts need, with `<` escaped. It is a data block, which a browser
 does not run and the CSP does not cover; `scripts/security-headers.mjs` leaves it out of the
@@ -60,14 +64,18 @@ give in English words (names, sources, reasons) is looked up again by its ID or 
   there makes the test name what to translate;
 - two places have the same name in a language;
 - French or Greek is the same as the English, unless the key is on the short list of words
-  that are the same.
+  that are the same;
+- French or Greek punctuation is wrong (spaces, apostrophes, a Latin letter in a Greek word);
+- a page's scripts use a namespace that the page does not carry. The test follows the imports
+  of every script on the page.
 
 `tests/build.test.ts` builds the sample site and compares each French and Greek page with its
 English twin: a text, `alt`, `title`, `aria-label` or description that is the same in both,
-outside an element marked `lang="en"`, fails unless it is a number, a name or on a short list.
+outside an element marked `lang="en"` and outside code, fails unless it is a number, a name or
+on a short list.
 This finds the text that was typed into a component and never became a message. The browser
 tests make one journey in French and one in Greek through the map, a comparison and a country
-page, for the texts that only scripts write.
+page, for the texts that only scripts write (`tests/e2e/languages.spec.ts`).
 
 ## Addresses
 
@@ -215,13 +223,12 @@ or weight is added.
 
 Measured on the release of 2026-12-24, which has 279 places and 223 glacier pages:
 
-| | English only | Three languages (expected) |
+| | English only | Three languages |
 |---|---|---|
 | Pages | 512 | 1,536 |
-| Files in `dist/` (the host allows 20,000) | 7,252 | about 8,900 |
-| Build on Dean's computer | 3 min 24 s | about 6 min 30 s |
-| Build on CI (its job may take 20 min) | 69 s with the type check | about 2 min 30 s |
-| `dist/` | 427 MB | about 640 MB |
+| Files in `dist/` (the host allows 20,000) | 7,252 | 8,834 |
+| Build on Dean's computer, busy with other work | 1 min 54 s | 6 min 6 s |
+| `dist/` | 427 MB | 717 MB |
 
 Nothing has to be left out: glacier pages are cheap (30 ms and 57 KB each), and the station,
 map and download files, most of the site, are shared. Locator pictures hold no words and are

@@ -224,7 +224,8 @@ pipeline/            Python package (uv)
   schema/              JSON Schema for every output file
   tests/               pytest, with fixture archives in tests/fixtures/
 web/                 Astro site (npm)
-  src/pages/           index, country/[iso3], measurement/[id], about, methodology, data
+  src/pages/           [...lang]/: the pages, in every language (translations.md); data files, images
+  src/messages/        the texts, one folder per language
   src/islands/         map, time slider, chart interactions
   src/lib/             data loading and types, checked against pipeline/schema
   public/              boundaries, icons

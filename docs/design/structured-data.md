@@ -49,6 +49,8 @@ text alternative, and the Twitter card is `summary_large_image`.
 | Country or region | `/og/country/<slug>.png` |
 | Every other page | `/og/site.png` |
 
+The French and Greek pages have images in their language, under `/og/fr/` and `/og/el/`.
+
 The address carries `?v=<data version>`, so that services which keep an image by its
 address fetch it again after a data update.
 

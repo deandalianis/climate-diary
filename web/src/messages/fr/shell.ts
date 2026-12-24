@@ -5,7 +5,7 @@ export default {
   menu: "Menu",
   theme: "Thème",
   language: "Langue",
-  languageNow: "Langue\u00a0: {language}",
+  languageNow: "{code}, langue\u00a0: {language}",
   map: "Carte",
   countries: "Pays",
   compare: "Comparer",

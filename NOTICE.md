@@ -203,6 +203,13 @@ Division. The groups are for statistical convenience and imply no view on the po
 affiliation of countries or territories. The means of the regions are Climate Diary's, not the
 United Nations'.
 
+## Names in French and Greek
+
+The names of countries and territories in French and Greek follow the
+[Unicode CLDR](https://cldr.unicode.org/), version 48, © Unicode, Inc., under the
+[Unicode License v3](https://www.unicode.org/license.txt), with changes. The French names of the
+world regions follow the United Nations'.
+
 ## Map library
 
 The new site's map is drawn with [MapLibre GL JS](https://maplibre.org/), which is under

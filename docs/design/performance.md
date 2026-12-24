@@ -12,8 +12,8 @@ Only builds of `main` carry the analytics settings, so only they are measured wi
 consent banner.
 
 - [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci) (`web/lighthouserc.cjs`)
-  serves `dist/` itself, compressed, and measures the home page, a country page (Germany)
-  and the Data page three times each on Lighthouse's mobile profile: a mid-range phone on
+  serves `dist/` itself, compressed, and measures the home page and a country page (Germany),
+  each in English and in Greek, and the Data page three times each on Lighthouse's mobile profile: a mid-range phone on
   a slow 4G connection, both simulated. Each number is the median of the three. These runs
   have no WebGL, so the home page is measured without its map.
 - `web/lighthouserc.map.cjs` measures the home page once more with the map drawn, in

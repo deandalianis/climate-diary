@@ -368,6 +368,11 @@ const credits = mapCredits(l, manifest.sources, sample);
     gap: var(--step-1);
   }
 
+  /* The names are longer in the other languages. */
+  .nav-wide:not(:lang(en)) ul {
+    gap: 0;
+  }
+
   .nav-wide a {
     display: block;
     padding: 0.4rem 0.6rem;
@@ -521,10 +526,6 @@ const credits = mapCredits(l, manifest.sources, sample);
 
     .nav-wide a {
       padding-inline: 0.45rem;
-    }
-
-    .nav-wide:not(:lang(en)) ul {
-      gap: 0;
     }
 
     .nav-wide:not(:lang(en)) a {

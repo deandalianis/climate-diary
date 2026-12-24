@@ -20,6 +20,8 @@ The revamp: a static site fed by a reproducible data pipeline replaces the 2023 
 
 ### Added
 
+- [French and Greek](docs/design/translations.md): every page, at `/fr/` and `/el/`, with names,
+  numbers and dates as each language writes them, and a language switch in the header.
 - [Warm days and heavy rain days](docs/research/gsoy-archive.md#every-measurement-coverage-and-choice):
   the days a year that reach 21.1 °C (70 °F) and those with at least 25.4 mm (1 inch) of
   precipitation, as country series, maps and downloads. They appear with the next data release.

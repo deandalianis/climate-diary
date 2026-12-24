@@ -60,6 +60,14 @@ The picker, the legend and the fixed colour scales are described in
 pipeline newly combines into country values needs its entry in
 `src/lib/map/scales.json`; a test fails until it has one.
 
+## Languages
+
+The site is in English (`/`), French (`/fr/`) and Greek (`/el/`). Every text is a message in
+`src/messages/<language>/`, never typed into a component, and a name or reason that the data
+brings is translated in `names.ts` there. A new text, measurement or reason needs all three;
+`npm test` names what is missing. See
+[../docs/design/translations.md](../docs/design/translations.md), which has the word lists.
+
 ## Credits and method numbers
 
 The About page credits every source from `src/lib/credits.ts` (a test fails when the

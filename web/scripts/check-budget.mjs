@@ -19,7 +19,7 @@ export const LIMITS = {
 export const MAP_PAGE = "/?map";
 const HOME = "/";
 /** The pages a budget run must have measured. */
-export const PAGES = [HOME, MAP_PAGE, "/country/deu/", "/data/"];
+export const PAGES = [HOME, MAP_PAGE, "/country/deu/", "/data/", "/el/", "/el/country/deu/"];
 // MapLibre asks for its worker only once the map is being built.
 const MAP_WORKER = /\/maplibre-gl-worker[^/]*\.mjs$/;
 

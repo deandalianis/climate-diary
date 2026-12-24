@@ -5,8 +5,8 @@ export default {
   menu: "Menu",
   theme: "Theme",
   language: "Language",
-  // The button of the language switch: the language in use, by its own name.
-  languageNow: "Language: {language}",
+  // The button of the language switch: the code it shows, and the language's own name.
+  languageNow: "{code}, language: {language}",
   map: "Map",
   countries: "Countries",
   compare: "Compare",

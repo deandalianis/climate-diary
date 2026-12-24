@@ -37,7 +37,7 @@ assignment, aggregation) read only them.
 | `source_measurement` | string | The source's own code (`TAVG`) |
 | `value` | float64 | The value, in `unit`; never null |
 | `unit` | string | Unit from `measurements.json` |
-| `measurement_flag` | string, null | GSOY `M` part: `T` for a trace total |
+| `measurement_flag` | string, null | GSOY `M` part: `T` for a trace total. `L` is the adapter's own: a [frost-free season](frost-free-season.md) that the end of its year cuts off |
 | `source_flag` | string, null | GHCN-Daily source code of the daily values (`W`, `S`, ...) |
 | `extreme_month`, `extreme_day` | int8, null | Date of an extreme value; the day is null in the CoCoRaHS form and where GSOY writes day `99` (not known) |
 | `extreme_repeated` | bool, null | `true` if the extreme happened more than once (`+`), `false` if blank, null otherwise |
@@ -63,6 +63,8 @@ it.
 The first list is what the methodology uses: mean and extreme temperature, precipitation,
 snow, the threshold day counts and degree days. A GSOY column not in the list is not read,
 but the run report counts its non-empty values per code, so nothing is dropped unseen.
+One measurement is worked out rather than read: the [frost-free season](frost-free-season.md), from
+the dates of `FZF5` and `FZF0` and the count `DT32` (`source_measurement` `FZF5+FZF0`).
 To read another GSOY code, edit these two files; to make country series of it, add it to
 `aggregate/method.json` and give it a scale on the map ([map controls](map-controls.md)). The units are GSOY's own: the
 archive is metric throughout.

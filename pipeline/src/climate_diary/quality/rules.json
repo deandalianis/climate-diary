@@ -15,6 +15,7 @@
     "days.max_at_most_0c": { "min": 0, "max": 366 },
     "days.min_at_most_0c": { "min": 0, "max": 366 },
     "days.min_at_most_-17.8c": { "min": 0, "max": 366 },
+    "days.frost_free_season": { "min": 0, "max": 366 },
     "days.precipitation_at_least_0.25mm": { "min": 0, "max": 366 },
     "days.precipitation_at_least_2.5mm": { "min": 0, "max": 366 },
     "days.precipitation_at_least_25.4mm": { "min": 0, "max": 366 },

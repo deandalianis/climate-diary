@@ -247,6 +247,16 @@ export default {
     "ceux des indices climatiques internationaux. Quand un seuil n’est jamais atteint, ou qu’il " +
     "l’est plus de {days} jours par an, la mesure est sans objet\u00a0: un tel nombre de jours " +
     "ne pourrait varier que selon les jours qui manquent aux stations.",
+  readFrostFree: "Jours consécutifs sans gel autour de l’été",
+  readFrostFreeHow:
+    "Jours par an\u00a0: ceux qui séparent le dernier gel du printemps du premier gel de " +
+    "l’automne, un gel étant une minimale quotidienne de 0 °C ou moins. L’année va de janvier à " +
+    "décembre dans l’hémisphère nord, et d’août à juillet dans l’hémisphère sud, où elle est " +
+    "désignée par l’année où elle se termine. Un côté sans gel est compté jusqu’à cette " +
+    "extrémité de l’année. Aucune année n’est écartée parce qu’elle est douce, mais aucune ne " +
+    "peut compter plus que ses 365 ou 366 jours\u00a0: là où l’hiver passe souvent sans gel, ce " +
+    "nombre peut augmenter moins que la saison elle-même. Quand plus de {limit} des années de " +
+    "station de {base} n’ont pas de gel d’un côté, la mesure n’est pas affichée.",
   readDegreeDays: "Degrés-jours de chauffage et de refroidissement",
   readDegreeDaysHow:
     "De combien et pendant combien de temps les températures ont été au-dessous ou au-dessus de " +

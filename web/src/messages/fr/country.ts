@@ -138,6 +138,11 @@ export default {
   dayCounts:
     "Les nombres de jours utilisent les seuils des États-Unis\u202f; ce ne sont pas les indices " +
     "internationaux de l’ETCCDI.",
+  frostFree:
+    "Les jours consécutifs sans gel sont ceux qui séparent le dernier gel du printemps du " +
+    "premier gel de l’automne (0 °C ou moins) au cours d’une même année. Quand il n’y a pas de " +
+    "gel d’un côté, ils sont comptés jusqu’à cette extrémité de l’année\u00a0: un hiver doux ne " +
+    "peut rien ajouter de plus, et là où c’est fréquent, le changement réel peut être plus grand.",
   charts: "Graphiques",
   emissionsNote:
     "CO2 issu de la combustion du charbon, du pétrole et du gaz et de la fabrication du ciment, " +

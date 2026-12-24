@@ -30,6 +30,7 @@ def observation(station: str, year: int, measurement: str, value: float, quality
         "year": year,
         "measurement": measurement,
         "value": value,
+        "measurement_flag": None,
         "quality": quality,
     }
 

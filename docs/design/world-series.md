@@ -58,7 +58,7 @@ flowchart TD
   each measurement the aggregate stage combines except those a gridded source gives
   (`world.from_gridded` in `aggregate/method.json`: mean, maximum and minimum temperature).
 - **Which countries:** those the map colours for the measurement: at least 30 shown years, and
-  not a threshold the country never reaches or reaches nearly every day ("not applicable"). Each takes part in its shown
+  not a threshold the country never reaches or reaches nearly every day, nor a [frost-free season](frost-free-season.md) that most years cut off ("not applicable"). Each takes part in its shown
   years only.
 - **Weights:** each country's land area (geodesic, from the boundary file). The share of the
   world's land a year stands on is the sum of those areas over the land of every country in

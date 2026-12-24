@@ -486,7 +486,7 @@ export interface CountryPage {
   temperatureMissing: Exclude<Status, "shown"> | null;
   latest: LatestValue[];
   /** Whether the latest values hold degree days or day counts, which need a note. */
-  notes: { degreeDays: boolean; dayCounts: boolean };
+  notes: { degreeDays: boolean; dayCounts: boolean; frostFree: boolean };
   notShown: NotShown[];
   /** The map at this country; `null` for a region, which the map does not draw. */
   mapHref: string | null;
@@ -693,6 +693,7 @@ export function countryPage(l: Lang, data: DataSet, code: string): CountryPage {
     notes: {
       degreeDays: latest.some((r) => r.id.startsWith("degree_days.")),
       dayCounts: latest.some((r) => r.id.startsWith("days.")),
+      frostFree: latest.some((r) => r.id === "days.frost_free_season"),
     },
     notShown,
     mapHref: country.kind === "country" ? mapHref(l, data, code, latest) : null,

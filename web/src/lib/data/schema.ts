@@ -341,7 +341,7 @@ export interface Countries {
          */
         source: string;
         /**
-         * shown: at least 30 shown years (a source series: any); not_enough_data: fewer (a source series: none); not_applicable: the threshold of a day count is never reached, or reached nearly every day
+         * shown: at least 30 shown years (a source series: any); not_enough_data: fewer (a source series: none); not_applicable: the threshold of a day count is never reached, or reached nearly every day, or most years have no freeze before or after summer
          */
         status: "shown" | "not_enough_data" | "not_applicable";
         shown_years: number;
@@ -358,6 +358,7 @@ export interface Countries {
 export type Reason =
   | "threshold never reached"
   | "threshold reached nearly every day"
+  | "most years have no freeze on a side"
   | "no station takes part"
   | "no station takes part this year"
   | "station normals did not settle"
@@ -392,7 +393,7 @@ export interface Series {
        */
       source: string;
       /**
-       * shown: at least 30 shown years (a source series: any); not_enough_data: fewer (a source series: none, ERA5 without a 1991-2020 baseline); not_applicable: the threshold of a day count is never reached, or reached nearly every day
+       * shown: at least 30 shown years (a source series: any); not_enough_data: fewer (a source series: none, ERA5 without a 1991-2020 baseline); not_applicable: the threshold of a day count is never reached, or reached nearly every day, or most years have no freeze before or after summer
        */
       status: "shown" | "not_enough_data" | "not_applicable";
       unit: string;
@@ -467,6 +468,7 @@ export interface Series {
         reason:
           | "threshold never reached"
           | "threshold reached nearly every day"
+          | "most years have no freeze on a side"
           | "no station takes part"
           | "no station takes part this year"
           | "station normals did not settle"

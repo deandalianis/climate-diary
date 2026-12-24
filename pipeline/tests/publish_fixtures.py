@@ -30,6 +30,7 @@ COUNTRIES = [
 ]
 YEARS = range(1961, 2021)
 GSOY_LAST_MODIFIED = "Fri, 28 Nov 2026 06:12:00 GMT"
+FLAGS = {"measurement_flag": pl.String}  # else a column of nulls has no type
 GHCNM_LAST_MODIFIED = "Thu, 27 Nov 2026 01:16:35 GMT"
 GHCNM_SML_YEARS = range(2000, 2021)  # too short for a page series: GSOY stands in
 GML_LAST_MODIFIED = "Mon, 01 Jun 2026 10:00:00 GMT"
@@ -74,6 +75,7 @@ def _observation(
         "measurement": measurement,
         "value": value,
         "unit": unit,
+        "measurement_flag": None,
         "quality": quality,
     }
     if source == "gsoy":
@@ -151,7 +153,7 @@ def write_stage_outputs(
     rows.append(_observation("S1", 2021, "temperature.mean", 99.0, "°C", "out_of_bounds"))
     # Restricted, at a station with no country: in the restricted station years only
     rows.append(_observation("X1", 2001, "temperature.mean", 9.0, "°C", flag="E"))
-    pl.DataFrame(rows).write_parquet(out / "gsoy-quality.parquet")
+    pl.DataFrame(rows, schema_overrides=FLAGS).write_parquet(out / "gsoy-quality.parquet")
     _write_json(
         out / "gsoy-report.json",
         {
@@ -180,7 +182,7 @@ def write_stage_outputs(
             "outputs": {"gsoy-quality.parquet": sha256(out / "gsoy-quality.parquet")},
         },
     )
-    pl.DataFrame(monthly).write_parquet(out / "ghcnm-quality.parquet")
+    pl.DataFrame(monthly, schema_overrides=FLAGS).write_parquet(out / "ghcnm-quality.parquet")
     _write_json(
         out / "ghcnm-report.json",
         {

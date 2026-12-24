@@ -26,6 +26,7 @@ const RULES: readonly (readonly [prefix: string, group: ChartGroupId])[] = [
   ["temperature.", "temperature"],
   ["days.max_", "temperature"],
   ["days.min_", "temperature"],
+  ["days.frost_free", "temperature"],
   ["degree_days.", "temperature"],
   ["precipitation.", "precipitation"],
   ["days.precipitation_", "precipitation"],

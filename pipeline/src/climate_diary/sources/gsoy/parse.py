@@ -12,10 +12,12 @@ import json
 import re
 from collections import Counter
 from dataclasses import dataclass, field
+from datetime import date
 from functools import cache
 from importlib.resources import files
 
 from climate_diary.measurements import load_measurements
+from climate_diary.sources.gsoy import season
 
 FIXED_COLUMNS = ("STATION", "DATE", "LATITUDE", "LONGITUDE", "ELEVATION", "NAME")
 ATTRIBUTE_SUFFIX = "_ATTRIBUTES"
@@ -151,6 +153,21 @@ def parse_month_day(part: str) -> tuple[int | None, int | None]:
     return month, day
 
 
+def parse_freeze(code: str, year: int, value: str, raw: str, line: int) -> season.Freeze | None:
+    """The date in the attributes of a freeze column (`S,MMDD`); None without a freeze."""
+    if not value.strip():
+        if raw.strip():
+            raise FileError(line, f"{code} is empty but has attributes {raw!r}")
+        return None
+    try:
+        _, source_flag, month, day, _, _ = parse_attributes(raw, ("S", "MMDD"))
+        if month is None or day is None:
+            raise ValueError("no date of the freeze")
+        return season.Freeze(date(year, month, day), source_flag, raw)
+    except ValueError as error:
+        raise FileError(line, f"{code}{ATTRIBUTE_SUFFIX} {raw!r}: {error}") from None
+
+
 def parse_coordinate(text: str, label: str, limit: float, line: int) -> float:
     if not NUMBER.fullmatch(text):
         raise FileError(line, f"{label} is not a number: {text!r}")
@@ -205,7 +222,13 @@ def parse_station_file(
             for i, code in enumerate(codes)
             if code in mapping
         ]
-        unlisted = [(code, offset + 2 * i) for i, code in enumerate(codes) if code not in mapping]
+        columns = {code: offset + 2 * i for i, code in enumerate(codes)}
+        unlisted = [
+            (code, index)
+            for code, index in columns.items()
+            if code not in mapping and code not in season.READ_CODES
+        ]
+        freeze_years: dict[int, season.FreezeYear] = {}
 
         parsed: ParsedStation | None = None
         metadata: tuple[str, ...] = ()
@@ -267,6 +290,17 @@ def parse_station_file(
                         line, f"{entry.code}{ATTRIBUTE_SUFFIX} {raw_attributes!r}: {error}"
                     ) from None
                 add((year, *names, float(value), *attributes))
+            last, first = (
+                parse_freeze(code, year, row[columns[code]], row[columns[code] + 1], line)
+                if code in columns
+                else None
+                for code in season.READ_CODES
+            )
+            if season.FREEZE_DAYS in columns:
+                index = columns[season.FREEZE_DAYS]
+                if row[index].strip():
+                    flag = parse_attributes(row[index + 1], ("S",))[1]
+                    freeze_years[year] = season.FreezeYear(float(row[index]), flag, last, first)
             for code, value_index in unlisted:
                 if row[value_index].strip():
                     parsed.skipped[code] += 1
@@ -275,4 +309,21 @@ def parse_station_file(
 
     if parsed is None:
         raise FileError(1, "no data rows")
+    unit = load_measurements()[season.MEASUREMENT].unit
+    parsed.rows.extend(
+        (
+            found.year,
+            season.CODE,
+            season.MEASUREMENT,
+            unit,
+            float(found.days),
+            season.AT_LIMIT if found.at_limit else None,
+            found.source_flag,
+            None,
+            None,
+            None,
+            found.attributes,
+        )
+        for found in season.seasons(parsed.latitude, freeze_years)
+    )
     return parsed

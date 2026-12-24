@@ -437,6 +437,7 @@ export default {
     "days.max_at_most_0c": ["jours avec une maximale de 0 °C ou moins", "les"],
     "days.min_at_most_0c": ["jours avec une minimale de 0 °C ou moins", "les"],
     "days.min_at_most_-17.8c": ["jours avec une minimale de −17,8 °C ou moins", "les"],
+    "days.frost_free_season": ["jours consécutifs sans gel autour de l’été", "les"],
     "days.precipitation_at_least_0.25mm": ["jours avec 0,25 mm de précipitations ou plus", "les"],
     "days.precipitation_at_least_2.5mm": ["jours avec 2,5 mm de précipitations ou plus", "les"],
     "days.precipitation_at_least_25.4mm": ["jours avec 25,4 mm de précipitations ou plus", "les"],
@@ -479,6 +480,8 @@ export default {
   },
   reasons: {
     "threshold reached nearly every day": "seuil atteint presque tous les jours",
+    "most years have no freeze on a side":
+      "la plupart des années n’ont pas de gel avant ou après l’été",
     "threshold never reached": "seuil jamais atteint",
     "no station takes part": "aucune station prise en compte",
     "no station takes part this year": "aucune station prise en compte cette année-là",

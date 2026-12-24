@@ -9,6 +9,7 @@
   "min_stations_small_country": 1,
   "small_country_km2": 150000,
   "count_max_normal": 350,
+  "count_max_limit_share": 0.5,
   "fit": { "tolerance": 1e-6, "max_rounds": 100000 },
   "bootstrap": { "resamples": 200, "seed": 20261203, "interval": 0.95 },
   "world": {
@@ -29,6 +30,7 @@
     "days.max_at_most_0c": "count",
     "days.min_at_most_0c": "count",
     "days.min_at_most_-17.8c": "count",
+    "days.frost_free_season": "count",
     "days.precipitation_at_least_0.25mm": "count",
     "days.precipitation_at_least_2.5mm": "count",
     "days.precipitation_at_least_25.4mm": "count",
@@ -43,6 +45,7 @@
     "days.max_at_most_0c",
     "days.min_at_most_0c",
     "days.min_at_most_-17.8c",
+    "days.frost_free_season",
     "days.precipitation_at_least_0.25mm",
     "days.precipitation_at_least_2.5mm",
     "days.precipitation_at_least_25.4mm",

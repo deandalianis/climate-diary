@@ -22,6 +22,7 @@ describe("paletteFor", () => {
     expect(paletteFor("days.max_at_least_21.1c")).toBe("warmer");
     expect(paletteFor("degree_days.cooling")).toBe("warmer");
     expect(paletteFor("days.min_at_most_0c")).toBe("colder");
+    expect(paletteFor("days.frost_free_season")).toBe("warmer");
     expect(paletteFor("days.max_at_most_0c")).toBe("colder");
     expect(paletteFor("days.min_at_most_-17.8c")).toBe("colder");
     expect(paletteFor("degree_days.heating")).toBe("colder");

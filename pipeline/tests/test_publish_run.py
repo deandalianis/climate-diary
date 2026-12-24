@@ -766,6 +766,7 @@ def test_schema_reasons_are_the_aggregate_stage_reasons() -> None:
     expected = {
         series.NOT_APPLICABLE,
         series.NEARLY_EVERY_DAY,
+        series.MOSTLY_AT_LIMIT,
         series.NO_STATION,
         series.NO_STATION_THIS_YEAR,
         series.NOT_SETTLED,

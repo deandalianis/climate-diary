@@ -120,6 +120,11 @@ export default {
   dayCounts:
     "Day counts use the thresholds of the United States; they are not the international ETCCDI " +
     "indices.",
+  frostFree:
+    "The frost-free days in a row are those between the last freeze of spring and the first " +
+    "freeze of autumn (0 °C or less) within one year. Without a freeze on one side they count " +
+    "to that end of the year, so a mild winter can add no more than that: where many years " +
+    "have none, the real change may be larger.",
   charts: "Charts",
   emissionsNote:
     "CO2 from burning coal, oil and gas and from making cement, counted in the country where it " +

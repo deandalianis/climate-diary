@@ -12,6 +12,7 @@ from climate_diary.aggregate.method import Kind, Method
 
 NOT_APPLICABLE = "threshold never reached"
 NEARLY_EVERY_DAY = "threshold reached nearly every day"
+MOSTLY_AT_LIMIT = "most years have no freeze on a side"
 NO_STATION = "no station takes part"
 NO_STATION_THIS_YEAR = "no station takes part this year"
 NOT_SETTLED = "station normals did not settle"
@@ -194,7 +195,8 @@ def country_series(
     method: Method,
     never_below_zero: bool = False,
 ) -> tuple[pl.DataFrame, dict[str, object]]:
-    """One row per year with a value in `values` (columns station, year, value, box).
+    """One row per year with a value in `values` (columns station, year, value, box, and
+    `at_limit` where a value can be cut off at the end of its year).
 
     `box_weights` gives each box's area in the country, `small` whether the country is
     small enough for the one-station rule, `never_below_zero` whether the measurement is a
@@ -343,12 +345,24 @@ def country_series(
         (mean_normal if normal is None else normal) > method.count_max_normal
     )
 
+    # A season cut off on a side by the end of its year says only "at least this long". Where
+    # most are, the limit makes the series (docs/design/frost-free-season.md).
+    mostly_at_limit = False
+    if "at_limit" in values.columns:
+        at_limit = values["at_limit"].to_numpy()[order][taking_part]
+        years = year_all[taking_part]
+        based = (years >= method.base_first) & (years <= method.base_last)
+        judged = at_limit[based] if based.any() else at_limit
+        mostly_at_limit = float(judged.mean()) > method.count_max_limit_share
+
     reasons: list[str | None] = []
     for i in range(n_years):
         if not_applicable:
             reasons.append(NOT_APPLICABLE)
         elif nearly_every_day:
             reasons.append(NEARLY_EVERY_DAY)
+        elif mostly_at_limit:
+            reasons.append(MOSTLY_AT_LIMIT)
         elif reporting[i] == 0:
             reasons.append(NO_STATION_THIS_YEAR)
         elif not enough_stations[i]:

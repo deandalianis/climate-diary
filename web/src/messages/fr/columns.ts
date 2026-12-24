@@ -249,7 +249,9 @@ export default {
       source_measurement: "Code que la source elle-même donne à la mesure (TAVG).",
       value: "Valeur annuelle de la station.",
       unit: "Unité de value.",
-      measurement_flag: "Indicateur de mesure de GSOY\u00a0: T pour un total à l’état de traces.",
+      measurement_flag:
+        "Indicateur de mesure de GSOY\u00a0: T pour un total à l’état de traces. Climate Diary " +
+        "ajoute L pour une période sans gel que la fin de son année interrompt.",
       source_flag:
         "Indicateur de source\u00a0: le fournisseur de la plupart des jours ou des mois à " +
         "l’origine de la valeur (la section Sources les énumère avec leurs conditions).",

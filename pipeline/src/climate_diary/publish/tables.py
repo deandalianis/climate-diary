@@ -1,6 +1,7 @@
 """The Parquet tables of an output set, rounded as docs/design/published-outputs.md says."""
 
 import json
+from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import cache
 from importlib.resources import files
@@ -34,6 +35,7 @@ COUNTRY_SERIES_SCHEMA = pl.Schema(
         "reason": pl.String,
     }
 )
+STATIONS_AT_ONCE = 5_000  # read together for the station-years tables
 SERIES_KEY = ("country", "measurement", "source", "year")
 # Fixed writer settings, so the same rows always give the same bytes.
 PARQUET = {"compression": "zstd", "compression_level": 9, "statistics": True}
@@ -176,10 +178,20 @@ def smoothed(paths: list[Path]) -> pl.DataFrame:
     return table.sort("country", "measurement", "source", "year")
 
 
-def station_years(inputs: Inputs, source: str) -> pl.DataFrame:
-    """Every value of a station source, with `restricted` (restricted.is_restricted)."""
-    table = restricted.station_years(inputs, source).collect()
-    return round_by_unit(table, ["value"], "unit").sort("station", "year", "measurement", "source")
+def station_years(
+    inputs: Inputs, source: str, stations_at_once: int = STATIONS_AT_ONCE
+) -> Iterator[pl.DataFrame]:
+    """Every value of a station source, with `restricted` (restricted.is_restricted), in
+    parts of whole stations in the table's order. GSOY has 26 million values, and sorting
+    them in one go would hold all of them twice."""
+    scan = pl.scan_parquet(inputs.stations[source]["quality"])
+    stations = scan.select(pl.col("station").unique().sort()).collect()["station"]
+    for first in range(0, len(stations), stations_at_once):
+        ids = stations[first : first + stations_at_once]
+        part = restricted.station_years(inputs, source, stations=(ids[0], ids[-1])).collect()
+        yield round_by_unit(part, ["value"], "unit").sort(
+            "station", "year", "measurement", "source"
+        )
 
 
 def write_parquet(table: pl.DataFrame, path, metadata: dict[str, str] | None = None) -> None:

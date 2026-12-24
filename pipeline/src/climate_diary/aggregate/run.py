@@ -22,6 +22,8 @@ from climate_diary.measurements import load_measurements
 from climate_diary.quality.rules import USED
 from climate_diary.regions import load_regions
 from climate_diary.sources.gsoy import SOURCE
+from climate_diary.sources.gsoy.season import AT_LIMIT
+from climate_diary.sources.gsoy.season import MEASUREMENT as FROST_FREE_SEASON
 
 TABLE = "{source}-country-yearly.parquet"
 REPORT = "{source}-country-yearly-report.json"
@@ -121,7 +123,13 @@ def _used_values(data_dir: Path, source: str, method: Method) -> pl.DataFrame:
         .filter(
             (pl.col("quality") == USED) & pl.col("measurement").is_in(list(method.measurements))
         )
-        .select("station", "year", "measurement", "value")
+        .select(
+            "station",
+            "year",
+            "measurement",
+            "value",
+            at_limit=pl.col("measurement_flag").eq(AT_LIMIT).fill_null(False),
+        )
         .join(inventory.lazy().drop("source"), on="station", how="inner")
         .collect()
     )
@@ -133,8 +141,9 @@ def aggregate(
     """Every country's series for every combined measurement, the series of the world and its
     regions made from them (`world_series`, `region_series`), and counts for the report.
 
-    `values` has columns station, year, measurement, value, latitude, longitude and
-    country_iso3; `geometries` maps each ISO alpha-3 code to its boundary.
+    `values` has columns station, year, measurement, value, at_limit (for the frost-free
+    season), latitude, longitude and country_iso3; `geometries` maps each ISO alpha-3 code to
+    its boundary.
     """
     grid = Grid(method.box_degrees)
     units = load_measurements()
@@ -162,8 +171,11 @@ def aggregate(
         with_box = in_country.join(placed, on="station")
         for (measurement,), part in with_box.group_by("measurement", maintain_order=True):
             kind = method.measurements[measurement]
+            columns = ["station", "year", "value", "box"]
+            if measurement == FROST_FREE_SEASON:
+                columns.append("at_limit")
             rows, info = country_series(
-                part.select("station", "year", "value", "box"),
+                part.select(columns),
                 kind=kind,
                 box_weights=boxes.weights,
                 small=small,

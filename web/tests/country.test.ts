@@ -271,21 +271,27 @@ describe("countryPage", () => {
     expect(countryPage(en, open(files), "GRC").mapHref).toBe("/?m=precipitation.total&country=grc");
   });
 
-  it("asks for the degree-day and day-count notes only where such values are shown", () => {
-    expect(countryPage(en, open(), "TCD").notes).toEqual({ degreeDays: false, dayCounts: false });
-    expect(countryPage(en, open(), "GRC").notes).toEqual({ degreeDays: false, dayCounts: true });
+  it("asks for the notes on measurements only where such values are shown", () => {
+    const notes = (shown: object) => ({
+      degreeDays: false,
+      dayCounts: false,
+      frostFree: false,
+      ...shown,
+    });
+    expect(countryPage(en, open(), "TCD").notes).toEqual(notes({}));
+    expect(countryPage(en, open(), "GRC").notes).toEqual(notes({ dayCounts: true }));
     const files = sampleFiles();
     const series = files["series/GRC.json"].measurements;
-    const id = "degree_days.heating";
-    files["measurements.json"][id] = { ...files["measurements.json"]["temperature.mean"] };
-    files["measurements.json"][id].map = false;
-    series[id] = series["temperature.mean"];
-    files["countries.json"]["GRC"].measurements[id] =
-      files["countries.json"]["GRC"].measurements["temperature.mean"];
-    expect(countryPage(en, open(files), "GRC").notes).toEqual({
-      degreeDays: true,
-      dayCounts: true,
-    });
+    for (const id of ["degree_days.heating", "days.frost_free_season"]) {
+      files["measurements.json"][id] = { ...files["measurements.json"]["temperature.mean"] };
+      files["measurements.json"][id].map = false;
+      series[id] = series["temperature.mean"];
+      files["countries.json"]["GRC"].measurements[id] =
+        files["countries.json"]["GRC"].measurements["temperature.mean"];
+    }
+    expect(countryPage(en, open(files), "GRC").notes).toEqual(
+      notes({ degreeDays: true, dayCounts: true, frostFree: true }),
+    );
   });
 
   it("says why a series is not shown", () => {

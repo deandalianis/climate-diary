@@ -156,13 +156,12 @@ def _station_years_writers(
     def writer(held: bool) -> Callable[[Path, dict[str, str]], None]:
         def write(path: Path, metadata: dict[str, str]) -> None:
             if not parts:
-                table = tables.station_years(inputs, source)
-                parts.update(
-                    {
-                        part: table.filter(pl.col("restricted") == part).drop("restricted")
-                        for part in (False, True)
-                    }
-                )
+                split: dict[bool, list[pl.DataFrame]] = {False: [], True: []}
+                for rows in tables.station_years(inputs, source):
+                    for part, found in split.items():
+                        own = rows.filter(pl.col("restricted") == part)
+                        found.append(own.drop("restricted"))
+                parts.update({part: pl.concat(found) for part, found in split.items()})
             tables.write_parquet(parts.pop(held), path, metadata)
 
         return write

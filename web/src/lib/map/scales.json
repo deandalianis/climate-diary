@@ -11,6 +11,7 @@
   "days.max_at_most_0c": { "more": "colder", "spread": 30, "value": [0, 180] },
   "days.min_at_most_0c": { "more": "colder", "spread": 30, "value": [0, 250] },
   "days.min_at_most_-17.8c": { "more": "colder", "spread": 20, "value": [0, 120] },
+  "days.frost_free_season": { "more": "warmer", "spread": 30, "value": [0, 365] },
   "days.precipitation_at_least_0.25mm": { "more": "wetter", "spread": 30, "value": [0, 300] },
   "days.precipitation_at_least_2.5mm": { "more": "wetter", "spread": 30, "value": [0, 200] },
   "days.precipitation_at_least_25.4mm": { "more": "wetter", "spread": 5, "value": [0, 40] },

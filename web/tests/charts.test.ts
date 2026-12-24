@@ -52,6 +52,7 @@ describe("chart groups", () => {
       "temperature.highest": "temperature",
       "days.max_at_least_32.2c": "temperature",
       "days.min_at_most_0c": "temperature",
+      "days.frost_free_season": "temperature",
       "degree_days.heating": "temperature",
       "precipitation.total": "precipitation",
       "precipitation.wettest_day": "precipitation",

@@ -40,6 +40,7 @@ const READING = [
   ["methodology.readExtremes", "methodology.readExtremesHow"],
   ["methodology.readRain", "methodology.readRainHow"],
   ["methodology.readDays", "methodology.readDaysHow"],
+  ["methodology.readFrostFree", "methodology.readFrostFreeHow"],
   ["methodology.readDegreeDays", "methodology.readDegreeDaysHow"],
   ["methodology.readSnow", "methodology.readSnowHow"],
   ["methodology.readEmissions", "methodology.readEmissionsHow"],
@@ -218,7 +219,12 @@ const READING = [
             <tr>
               <td>{l.t(name)}</td>
               <td>
-                {l.t(how, { note: l.t("country.emissionsNote"), days: aggregate.count_max_normal })}
+                {l.t(how, {
+                  note: l.t("country.emissionsNote"),
+                  days: aggregate.count_max_normal,
+                  base,
+                  limit: percent(aggregate.count_max_limit_share),
+                })}
               </td>
             </tr>
           ))}

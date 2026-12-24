@@ -271,6 +271,7 @@ IPCC's and WMO's texts and of the national weather services (Météo-France, Ε�
 | daily maximum / minimum | maximale / minimale quotidienne | μέγιστη / ελάχιστη ημερήσια |
 | precipitation | précipitations | υετός (at first use: υετός, δηλαδή βροχή και χιόνι); βροχόπτωση is only rain |
 | snowfall; snow depth | chutes de neige ; hauteur de neige | χιονόπτωση· ύψος χιονιού |
+| frost, a freeze; frost-free | gel ; sans gel | παγετός· χωρίς παγετό |
 | degree days (heating, cooling) | degrés-jours de chauffage, de refroidissement | βαθμοημέρες θέρμανσης, ψύξης |
 | warming stripes | bandes du réchauffement | λωρίδες υπερθέρμανσης (warming stripes) |
 | warmed / cooled (a temperature) | a augmenté / a diminué | αυξήθηκε / μειώθηκε |

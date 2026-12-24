@@ -160,6 +160,7 @@ data" and the country page lists its stations instead.
 | Snowfall (SNOW) | Station pages only | — | not combined | Recorded at too few stations outside North America to stand for a country. |
 | Wettest day (EMXP) | Percent of normal, like PRCP | value ÷ station normal | grid boxes | |
 | Day counts (DX90, DX70, DX32, DT32, DT00, DP01, DP10, DP1X) | Days per year: anomaly in days as the headline, absolute days in downloads | count − station normal (not scaled; see "Days missing") | grid boxes, area weights | US thresholds (90 °F, 70 °F, 32 °F, 0 °F, 0.01 in, 0.1 in, 1 in) shown in both units. They are not the international ETCCDI indices; the page says so. A country where a threshold is never reached (DT00 in the tropics) shows "not applicable" rather than a flat zero line; so does one where it is reached on over 350 days a year (DX70 in the tropics), whose count can only fall, by missing days. |
+| Frost-free days in a row around summer (from the dates of FZF5 and FZF0) | As the day counts | count − station normal | grid boxes, area weights | Counted within a year from midwinter to midwinter, so a year without a freeze has a value; not shown where most years have none on a side ([frost-free season](frost-free-season.md)). |
 | Heating and cooling degree days (HTDD, CLDD) | Absolute (degree days, base 18.3 °C) and anomaly | count − station normal | grid boxes | GSOY sums heating degree days July–June in the northern hemisphere; the site labels the year accordingly. |
 
 ## Decades and trends

@@ -14,6 +14,7 @@
   "days.max_at_most_0c": { "name": "Days with a maximum of 0 °C or less", "unit": "days" },
   "days.min_at_most_0c": { "name": "Days with a minimum of 0 °C or less", "unit": "days" },
   "days.min_at_most_-17.8c": { "name": "Days with a minimum of -17.8 °C or less", "unit": "days" },
+  "days.frost_free_season": { "name": "Frost-free days in a row around summer", "unit": "days" },
   "days.precipitation_at_least_0.25mm": {
     "name": "Days with 0.25 mm of precipitation or more",
     "unit": "days"

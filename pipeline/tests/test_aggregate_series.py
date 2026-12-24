@@ -256,6 +256,20 @@ def test_a_count_without_a_normal_is_judged_by_its_stations() -> None:
     assert set(rows["reason"]) == {"threshold reached nearly every day"}
 
 
+@pytest.mark.parametrize(("years_at_limit", "shown"), [(15, True), (16, False)])
+def test_a_season_the_year_cuts_off_most_years_is_not_shown(
+    years_at_limit: int, shown: bool
+) -> None:
+    values = table(station("A", 1, flat(range(1981, 2021), 300.0))).with_columns(
+        # All of 1981-1990, which the share of 1991-2020 leaves out
+        at_limit=pl.col("year") < 1991 + years_at_limit
+    )
+    rows, _ = country_series(values, kind="count", box_weights={1: 1.0}, small=True, method=METHOD)
+
+    assert set(rows["shown"]) == {shown}
+    assert set(rows["reason"]) == {None if shown else "most years have no freeze on a side"}
+
+
 def test_only_a_count_is_held_to_the_days_of_a_year() -> None:
     values = table(station("A", 1, flat(BASE, 3000.0)), station("B", 1, flat(BASE, 3000.0)))
     rows, _ = country_series(

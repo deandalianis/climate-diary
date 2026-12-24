@@ -300,7 +300,8 @@ Added for CLIMATEDIARY-39 on 2026-12-24, from the same archive. Dean can change 
 
 **Chosen: `DP1X`, days with 25.4 mm (one inch) of precipitation or more, and `DX70`, days with a
 maximum of 21.1 °C (70 °F) or more.** With them 17 of the 105 measurements make country series.
-The other 88 are left out.
+The other 88 were left out. CLIMATEDIARY-142 has since added the days between the dates of two of
+them, `FZF5` and `FZF0`: the [frost-free season](../design/frost-free-season.md).
 
 How to read the table:
 
@@ -338,12 +339,12 @@ How to read the table:
 | `DSND` | 23,642 | 78 % | 60 | 24 | 24 | 1864–2025 | 519,749 | 9 | Skip |
 | `HDSD` | 32,224 | 50 % | 163 | 94 | 67 | 1765–2026 | 866,090 | — | Skip |
 | `CDSD` | 32,495 | 50 % | 163 | 95 | 95 | 1764–2026 | 868,095 | — | Skip |
-| `FZF0` | 29,620 | 54 % | 99 | 55 | 72 | 1763–2025 | 796,595 | — | Skip |
+| `FZF0` | 29,620 | 54 % | 99 | 55 | 72 | 1763–2025 | 796,595 | — | Dates used |
 | `FZF1` | 28,534 | 56 % | 88 | 54 | 67 | 1765–2025 | 749,583 | — | Skip |
 | `FZF2` | 27,267 | 57 % | 81 | 50 | 64 | 1767–2025 | 695,577 | — | Skip |
 | `FZF3` | 25,647 | 59 % | 74 | 47 | 57 | 1774–2025 | 634,401 | — | Skip |
 | `FZF4` | 24,282 | 60 % | 70 | 45 | 53 | 1774–2025 | 574,354 | — | Skip |
-| `FZF5` | 29,739 | 54 % | 99 | 54 | 75 | 1763–2025 | 806,410 | — | Skip |
+| `FZF5` | 29,739 | 54 % | 99 | 54 | 75 | 1763–2025 | 806,410 | — | Dates used |
 | `FZF6` | 28,617 | 56 % | 93 | 53 | 71 | 1763–2025 | 765,390 | — | Skip |
 | `FZF7` | 27,494 | 57 % | 85 | 52 | 63 | 1763–2025 | 723,346 | — | Skip |
 | `FZF8` | 26,098 | 59 % | 79 | 48 | 60 | 1766–2025 | 677,095 | — | Skip |
@@ -442,6 +443,7 @@ From one run of every stage but the projections, on the archive above, with and 
 Most of the growth is in the station files. The publish step's peak memory did not change by
 more than two runs can differ (13.0 and 13.9 GB on Windows): the peak
 is the sorting of all of GSOY's station values for the downloads, which held the two already.
+(Since CLIMATEDIARY-142 they are sorted in groups of stations, in half the memory.)
 The effect on the pages is in [performance](../design/performance.md#what-a-country-pages-largest-paint-waits-for).
 
 ### Why not the others
@@ -451,7 +453,7 @@ The effect on the pages is in [performance](../design/performance.md#what-a-coun
 | `SNOW`, `EMSN`, `DSNW` | Stations in 46 countries, but 8 still report, and 1 or 2 countries (the United States, Canada to 2011) make a series. As shares of the normal, the fit does not even settle for Italy and Mexico, where many records are nearly all zeros. They stay station values. |
 | `EMSD`, `DSND` | Days with snow on the ground is a good measurement for readers, but only 9 countries make a series (Sweden, Norway, Estonia, Czechia, Germany, Switzerland, Belgium, the Netherlands and the United States), and neither the world nor any region does. Those nine are sound and run to 2025, and Canada misses only the baseline (18 of the 21 years needed), so this is a choice, not a fault: a map with most snowy countries blank says little. They stay station values. |
 | `HDSD`, `CDSD` | The same numbers as `HTDD` and `CLDD`, which are published: where both have a value (all but about 250 station-years) none differs. |
-| `FZF0` to `FZF9` | The value is the temperature on the day of the first or last freeze, which says little; the date, in the attributes, says more. The time from the last spring freeze to the first autumn freeze (`FZF5` to `FZF0`) would be a real frost-free season, with 33 countries in a trial. But a year without a freeze on one side has no value, and those are mostly the warm years: in the Netherlands they went from none in the 1960s to 21 % since 2020. In 23 of the 33 countries they are 3 % or less, but where they are more, the mean of what is left hides part of the change. It needs a limit or a rule for such years, and a season for the southern hemisphere, first (CLIMATEDIARY-142). |
+| `FZF0` to `FZF9` | The value is the temperature on the day of the first or last freeze, which says little; the date, in the attributes, says more. The time from the last spring freeze to the first autumn freeze (`FZF5` to `FZF0`) would be a real frost-free season, with 33 countries in a trial. But a year without a freeze on one side has no value, and those are mostly the warm years: in the Netherlands they went from none in the 1960s to 21 % since 2020. In 23 of the 33 countries they are 3 % or less, but where they are more, the mean of what is left hides part of the change. The [frost-free season](../design/frost-free-season.md) (CLIMATEDIARY-142) has a rule for such years and a season for the southern hemisphere, and is published. |
 | `DYTS`, `DYFG`, `DYHF` | 96 to 98 % of the stations are in the United States. Thunder and fog have no completeness rule, a zero is never written (the lowest value is 1), and the stations that report change: the mean of `DYFG` over all stations goes from 19 days in the 1940s to 116 in the 1970s and 35 in the 1980s, with a quarter of the station-years in the 1970s. |
 | `AWND`, `WSF*`, `WDF*` | Wind is measured almost only in the United States (and gusts in Canada), mean speed since 1984; its 6 countries besides the United States, like those of `DYTS`, are islands tied to it. `WSFG` has reached 2 countries since 2020. A mean direction of a country has no meaning. |
 | `TSUN`, `PSUN` | 206 stations, 194 in the United States; 2 still report. |

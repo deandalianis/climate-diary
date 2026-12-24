@@ -11,6 +11,7 @@ import pytest
 
 from climate_diary.measurements import load_measurements
 from climate_diary.quality.rules import REASONS, QualityError, apply_rules, load_rules
+from climate_diary.sources.gsoy import season
 from climate_diary.sources.gsoy.parse import load_gsoy_measurements
 
 PRCP = "precipitation.total"
@@ -37,6 +38,7 @@ BOUNDS = {
     "days.max_at_most_0c": (0, 366),
     "days.min_at_most_0c": (0, 366),
     "days.min_at_most_-17.8c": (0, 366),
+    "days.frost_free_season": (0, 366),
     "days.precipitation_at_least_0.25mm": (0, 366),
     "days.precipitation_at_least_2.5mm": (0, 366),
     "days.precipitation_at_least_25.4mm": (0, 366),
@@ -88,6 +90,7 @@ def statuses(*rows: dict[str, object]) -> list[str]:
 
 def test_every_gsoy_measurement_has_bounds() -> None:
     mapped = {entry.measurement for entry in load_gsoy_measurements().values()}
+    mapped.add(season.MEASUREMENT)  # worked out from the freeze dates
     assert mapped <= set(load_rules().bounds)
     assert set(load_rules().bounds) <= set(load_measurements())
     assert mapped == set(BOUNDS)

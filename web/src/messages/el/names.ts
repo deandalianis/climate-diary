@@ -411,6 +411,11 @@ export default {
       "ημέρες με ελάχιστη −17,8 °C ή χαμηλότερη",
       "ημερών με ελάχιστη −17,8 °C ή χαμηλότερη",
     ],
+    "days.frost_free_season": [
+      "fp",
+      "συνεχόμενες ημέρες χωρίς παγετό γύρω από το καλοκαίρι",
+      "συνεχόμενων ημερών χωρίς παγετό γύρω από το καλοκαίρι",
+    ],
     "days.precipitation_at_least_0.25mm": [
       "fp",
       "ημέρες με υετό 0,25 mm ή περισσότερο",
@@ -503,6 +508,8 @@ export default {
   },
   reasons: {
     "threshold reached nearly every day": "σχεδόν όλες οι ημέρες φτάνουν το όριο",
+    "most years have no freeze on a side":
+      "τα περισσότερα έτη δεν έχουν παγετό πριν ή μετά το καλοκαίρι",
     "threshold never reached": "καμία ημέρα δεν έφτασε ποτέ το όριο",
     "no station takes part": "δεν συμμετέχει κανένας σταθμός",
     "no station takes part this year": "δεν συμμετέχει κανένας σταθμός αυτό το έτος",

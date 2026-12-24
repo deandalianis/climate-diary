@@ -227,6 +227,15 @@ export default {
     "international climate indices. Where a threshold is never reached, or is " +
     "reached on more than {days} days a year, it does not apply: such a count could only move " +
     "by the days that stations miss.",
+  readFrostFree: "Frost-free days in a row around summer",
+  readFrostFreeHow:
+    "Days per year: those between the last freeze of spring and the first freeze of autumn, a " +
+    "freeze being a daily minimum of 0 °C or less. The year runs from January to December in " +
+    "the northern hemisphere, and from August to July in the southern, named by the year it " +
+    "ends in. A side without a freeze counts to that end of the year. No year is left out for " +
+    "being mild, but none can count more than its 365 or 366 days, so where winters often pass " +
+    "without a freeze the count can rise less than the season does. Where more than {limit} of " +
+    "the station-years of {base} have no freeze on a side, it is not shown.",
   readDegreeDays: "Heating and cooling degree days",
   readDegreeDaysHow:
     "How far and how long temperatures were below or above 18.3 °C. A heating year runs from " +

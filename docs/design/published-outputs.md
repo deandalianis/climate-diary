@@ -359,7 +359,7 @@ below): these are the countries where the two disagree.
 |---|---|---|
 | `shown` | At least 30 shown years (methodology, "When a country-year is shown"); a source's own series with any shown year | Chart and map |
 | `not_enough_data` | Fewer than 30 shown years; a source's own series with none (ERA5 without a 1991–2020 baseline) | "Not enough data"; the country page lists stations instead |
-| `not_applicable` | Every row's reason is `threshold never reached` (DT00 in the tropics) | "Not applicable", not a flat zero line |
+| `not_applicable` | Every row's reason is `threshold never reached` (DT00 in the tropics), or every row's is `threshold reached nearly every day` (DX70 there) | "Not applicable", not a flat zero line |
 
 The 249 countries of the boundary file are all listed, with an empty `measurements` object
 when they have no rows, so the site can name every country on the map.

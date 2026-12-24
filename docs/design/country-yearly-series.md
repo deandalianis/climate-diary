@@ -35,11 +35,12 @@ with its normal:
 
 | How | Measurements |
 |---|---|
-| Difference (value − normal) | mean, maximum, minimum, highest and lowest temperature; the day counts DX90, DX32, DT32, DT00, DP01, DP10; heating and cooling degree days |
+| Difference (value − normal) | mean, maximum, minimum, highest and lowest temperature; the day counts DX90, DX70, DX32, DT32, DT00, DP01, DP10, DP1X; heating and cooling degree days |
 | Ratio (value ÷ normal) | precipitation total, wettest day |
 
-Snowfall and the measurements the table does not list (DX70, DP1X, the snow day counts
-and depths) are not combined; they stay station values.
+Snowfall, snow depth and the snow day counts are not combined; they stay station values. Why
+these and no others of GSOY's 105:
+[every measurement](../research/gsoy-archive.md#every-measurement-coverage-and-choice).
 
 ## Steps, for one country and one measurement
 
@@ -90,7 +91,9 @@ and depths) are not combined; they stay station values.
     report, normal + anomaly can fall below zero for a count or total (a single station
     far under its own normal). For the measurements `method.json` lists under
     `never_below_zero` (precipitation, day counts, degree days) the value and the band are
-    floored at zero and the anomaly at −normal, or 0 % of normal (Dean, 2026-12-03).
+    floored at zero and the anomaly at −normal, or 0 % of normal (Dean, 2026-12-03). A day
+    count passes the other end in the same way, so it is held at the 365 or 366 days of its
+    year.
 11. **Uncertainty band.** 200 resamples of the taking-part stations, drawn with
     replacement (fixed seed, so runs repeat), with the normals and the baseline held
     fixed. Resamples with no station in a year are left out for that year. A resample often
@@ -110,6 +113,7 @@ baseline. Otherwise `reason` says why, the first that applies:
 | `reason` | When |
 |---|---|
 | `threshold never reached` | A day count whose values in the country are all zero (DT00 in the tropics) |
+| `threshold reached nearly every day` | A day count with a country normal over 350 days (DX70 in the tropics). It can only fall, by days its stations miss, so its changes say nothing about the weather. The rows keep their values |
 | `no station takes part` | No record of the country passed step 3; `value` and `anomaly` are empty |
 | `station normals did not settle` | Step 4 did not settle; `value` and `anomaly` are empty |
 | `no station takes part this year` | Records take part, but none reports this year |
@@ -159,7 +163,7 @@ last.
 
 ## Run time
 
-The first full run (2026-11-28 archive, 201 countries, 15 measurements) took about nine
+The first full run (2026-11-28 archive, 201 countries, the 15 measurements of then) took about nine
 minutes on one machine, most of it in the United States, Canada and Russia.
 
 ## The three reference countries

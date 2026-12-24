@@ -765,6 +765,7 @@ def test_schema_reasons_are_the_aggregate_stage_reasons() -> None:
     reasons = SCHEMAS["series"]["$defs"]["reason"]["enum"]
     expected = {
         series.NOT_APPLICABLE,
+        series.NEARLY_EVERY_DAY,
         series.NO_STATION,
         series.NO_STATION_THIS_YEAR,
         series.NOT_SETTLED,

@@ -28,6 +28,7 @@ class Method:
     min_stations: int
     min_stations_small_country: int
     small_country_km2: float
+    count_max_normal: float
     fit_tolerance: float
     fit_max_rounds: int
     resamples: int
@@ -61,6 +62,7 @@ def load_method() -> Method:
         min_stations=raw["min_stations"],
         min_stations_small_country=raw["min_stations_small_country"],
         small_country_km2=raw["small_country_km2"],
+        count_max_normal=raw["count_max_normal"],
         fit_tolerance=raw["fit"]["tolerance"],
         fit_max_rounds=raw["fit"]["max_rounds"],
         resamples=raw["bootstrap"]["resamples"],

@@ -237,6 +237,25 @@ def test_count_never_reached_is_not_applicable() -> None:
     assert set(rows["reason"]) == {"threshold never reached"}
 
 
+@pytest.mark.parametrize(("days", "shown"), [(349.0, True), (352.0, False)])
+def test_count_reached_nearly_every_day_is_not_shown(days: float, shown: bool) -> None:
+    values = table(station("A", 1, flat(BASE, days)), station("B", 1, flat(BASE, days)))
+    rows, _ = country_series(values, kind="count", box_weights={1: 1.0}, small=True, method=METHOD)
+
+    assert set(rows["shown"]) == {shown}
+    assert set(rows["reason"]) == {None if shown else "threshold reached nearly every day"}
+    assert year_row(rows, 2000)["value"] == days  # kept, with the reason
+
+
+def test_only_a_count_is_held_to_the_days_of_a_year() -> None:
+    values = table(station("A", 1, flat(BASE, 3000.0)), station("B", 1, flat(BASE, 3000.0)))
+    rows, _ = country_series(
+        values, kind="difference", box_weights={1: 1.0}, small=True, method=METHOD
+    )
+
+    assert rows["shown"].all()
+
+
 def test_count_is_a_difference_otherwise() -> None:
     values = table(station("A", 1, flat(BASE, 10.0, y2000=6.0)))
     rows, _ = country_series(values, kind="count", box_weights={1: 1.0}, small=True, method=METHOD)
@@ -410,6 +429,30 @@ def test_counts_and_totals_never_go_below_zero() -> None:
     assert cold["anomaly"] == pytest.approx(-21.0)  # the normal, below it is impossible
     assert cold["shown"]
     assert year_row(rows, 2000)["value"] == pytest.approx(21.0)
+
+
+def test_a_count_of_days_never_passes_the_length_of_its_year() -> None:
+    # A has 365 warm days a year, B 300: the country normal is about 333. In 1992 and 1993
+    # only B reports, 40 days over its own normal, which would make about 373.
+    values = table(
+        station("A", 1, {y: v for y, v in flat(BASE, 365.0).items() if y not in (1992, 1993)}),
+        station("B", 1, {**flat(BASE, 300.0), 1992: 340.0, 1993: 340.0}),
+    )
+    raw, _ = country_series(values, kind="count", box_weights={1: 1.0}, small=True, method=METHOD)
+    assert year_row(raw, 1993)["value"] > 370
+    rows, _ = country_series(
+        values,
+        kind="count",
+        box_weights={1: 1.0},
+        small=True,
+        method=METHOD,
+        never_below_zero=True,
+    )
+    assert year_row(rows, 1992)["value"] == 366.0  # a leap year
+    warm = year_row(rows, 1993)
+    assert warm["value"] == 365.0 and warm["shown"]
+    assert warm["anomaly"] == pytest.approx(365.0 - warm["normal"])
+    assert year_row(rows, 2000)["value"] == pytest.approx(year_row(raw, 2000)["value"])
 
 
 def test_series_without_1991_2020_values_keeps_its_values() -> None:

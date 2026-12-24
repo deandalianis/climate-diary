@@ -50,9 +50,10 @@ Since CLIMATEDIARY-89 the controls float over the full-page map
 
 ## Colour scales
 
-Every mapped measurement has one entry in `SCALE_DOMAINS` in `lib/map/colour.ts`: the
-reach of its anomaly scale each side of the normal, and the ends of its value scale. The
-palettes are in the same file: ramps of colours spread evenly over a scale, with the
+Every mapped measurement has one entry in `lib/map/scales.json`: what more of it means
+(`warmer`, `colder` or `wetter`, which picks the palette), the reach of its anomaly scale each
+side of the normal (`spread`), and the ends of its value scale (`value`). The palettes are in
+`lib/map/colour.ts`: ramps of colours spread evenly over a scale, with the
 middle one on its centre. Scales never depend on the data, so a colour means the same
 number in every year, range and data version (F8). These are display settings chosen from
 the spread of the run of 3 December 2026 (about its 5th to 95th percentile), not climate
@@ -74,9 +75,9 @@ numbers; values beyond an end take the end colour, and the legend marks such an 
 - **Colour-blind safety:** a test simulates protanopia, deuteranopia and tritanopia and
   checks every ramp by day and by night: the two ends and the middle stay apart, and the
   sequential ramp's lightness only rises or only falls from stop to stop.
-- A test keeps the entries of `SCALE_DOMAINS` equal to the measurements the pipeline
+- A test keeps the entries of `scales.json` equal to the measurements the pipeline
   combines into country values (`aggregate/method.json`), so a new one needs its scale
-  first. The build also stops on a mapped measurement without one.
+  first, and nothing else in the site's code. The build also stops on a mapped measurement without one.
 - The country charts take their colours from the same palettes (`seriesColour`): the
   value ramp's end, and one step in from the "more" end of an anomaly ramp, whose last
   colour is too deep by day and too pale by night to stand for a series. The

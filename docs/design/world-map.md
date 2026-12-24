@@ -59,8 +59,8 @@ sequenceDiagram
   value is a feature state: a new year sets 249 numbers and the GPU recolours, with no
   re-parse or new source.
 - **Colour.** By the difference from the 1991–2020 normal or by value, on a fixed scale
-  per measurement ([map controls](map-controls.md), "Colour scales"); the palettes and
-  domains are in `src/lib/map/colour.ts`.
+  per measurement ([map controls](map-controls.md), "Colour scales"); the palettes are
+  in `src/lib/map/colour.ts`, the scales in `src/lib/map/scales.json`.
 - **No data.** A country without a shown value for the year in the array the map colours
   by (the anomaly, or the value without anomalies) is drawn with a quiet diagonal hatch,
   "no records", except an ERA5 country in the value view ("ERA5" below).

@@ -1,8 +1,10 @@
 // The map's colours (docs/design/map-controls.md, "Colour scales"), in one place: the
-// palettes, each measurement's fixed domain, and which numbers of a map file colour the
-// map. Scales are display settings and never follow the data; the values they colour are
-// only read from the map file. The country charts take their colours from here too.
+// palettes, each measurement's fixed domain (from scales.json), and which numbers of a map
+// file colour the map. Scales are display settings and never follow the data; the values
+// they colour are only read from the map file. The country charts take their colours from
+// here too.
 import { isEmissions } from "../emissions";
+import scales from "./scales.json";
 
 /** The anomaly unit whose normal is 100 rather than 0. */
 export const PERCENT_OF_NORMAL = "% of normal";
@@ -166,16 +168,17 @@ export const STATION_COLOURS = { reported: "#f4f7fb", none: "#131c27", edge: "#a
 /** The map's hatch: a square tile in pixels, crossed by one diagonal line of this width. */
 export const HATCH_TILE = { size: 6, line: 1.5 } as const;
 
+/** The palettes of anomalies, named by what "more" means. */
+export type AnomalyPalette = Exclude<PaletteName, ValuePalette>;
+
 /** The palette of a measurement with anomalies, by what "more" means for it. */
-export function paletteFor(measurement: string): Exclude<PaletteName, ValuePalette> {
-  if (measurement.startsWith("precipitation.") || measurement.startsWith("days.precipitation"))
-    return "wetter";
-  if (measurement === "degree_days.heating" || /^days\.(max|min)_at_most_/.test(measurement))
-    return "colder";
-  return "warmer";
+export function paletteFor(measurement: string): AnomalyPalette {
+  return Object.hasOwn(SCALE_DOMAINS, measurement) ? SCALE_DOMAINS[measurement]!.more : "warmer";
 }
 
 export interface Domain {
+  /** What more of the measurement means: the palette of its anomalies. */
+  more: AnomalyPalette;
   /** How far the anomaly scale reaches each side of the normal, in the anomaly unit. */
   spread: number;
   /** The ends of the value scale, in the measurement's unit. */
@@ -184,26 +187,11 @@ export interface Domain {
 
 /**
  * The fixed domain of every mapped measurement: the same for every year, range and data
- * version. tests/map-colour.test.ts keeps the entries equal to the measurements the
- * pipeline combines into country values.
+ * version. It is data, in scales.json, so a new measurement of the pipeline needs no code
+ * here. tests/map-colour.test.ts keeps the entries equal to the measurements the pipeline
+ * combines into country values.
  */
-export const SCALE_DOMAINS: Readonly<Record<string, Domain>> = {
-  "temperature.mean": { spread: 3, value: [-10, 30] },
-  "temperature.max": { spread: 3, value: [-5, 35] },
-  "temperature.min": { spread: 3, value: [-10, 30] },
-  "temperature.highest": { spread: 5, value: [15, 45] },
-  "temperature.lowest": { spread: 8, value: [-40, 25] },
-  "precipitation.total": { spread: 50, value: [0, 3000] },
-  "precipitation.wettest_day": { spread: 50, value: [0, 150] },
-  "days.max_at_least_32.2c": { spread: 30, value: [0, 200] },
-  "days.max_at_most_0c": { spread: 30, value: [0, 180] },
-  "days.min_at_most_0c": { spread: 30, value: [0, 250] },
-  "days.min_at_most_-17.8c": { spread: 20, value: [0, 120] },
-  "days.precipitation_at_least_0.25mm": { spread: 30, value: [0, 300] },
-  "days.precipitation_at_least_2.5mm": { spread: 30, value: [0, 200] },
-  "degree_days.heating": { spread: 750, value: [0, 8000] },
-  "degree_days.cooling": { spread: 300, value: [0, 4000] },
-};
+export const SCALE_DOMAINS = scales as unknown as Readonly<Record<string, Domain>>;
 
 /** The value scale of a mapped measurement without anomalies. */
 export interface SeriesDomain {
@@ -288,7 +276,7 @@ export function scaleFor(measurement: string, anomalyUnit: string | null, view: 
     };
   }
   const domain = Object.hasOwn(SCALE_DOMAINS, measurement) ? SCALE_DOMAINS[measurement] : undefined;
-  if (!domain) throw new Error(`No colour scale for ${measurement} (lib/map/colour.ts)`);
+  if (!domain) throw new Error(`No colour scale for ${measurement} (lib/map/scales.json)`);
   if (view === "anomaly" && anomalyUnit !== null) {
     const centre = anomalyUnit === PERCENT_OF_NORMAL ? 100 : 0;
     return {

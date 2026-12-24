@@ -19,6 +19,7 @@ describe("paletteFor", () => {
     expect(paletteFor("temperature.mean")).toBe("warmer");
     expect(paletteFor("temperature.lowest")).toBe("warmer");
     expect(paletteFor("days.max_at_least_32.2c")).toBe("warmer");
+    expect(paletteFor("days.max_at_least_21.1c")).toBe("warmer");
     expect(paletteFor("degree_days.cooling")).toBe("warmer");
     expect(paletteFor("days.min_at_most_0c")).toBe("colder");
     expect(paletteFor("days.max_at_most_0c")).toBe("colder");
@@ -26,12 +27,18 @@ describe("paletteFor", () => {
     expect(paletteFor("degree_days.heating")).toBe("colder");
     expect(paletteFor("precipitation.total")).toBe("wetter");
     expect(paletteFor("days.precipitation_at_least_2.5mm")).toBe("wetter");
+    expect(paletteFor("days.precipitation_at_least_25.4mm")).toBe("wetter");
   });
 });
 
 describe("SCALE_DOMAINS", () => {
   it("has an entry for every measurement the pipeline maps, and for no other", () => {
     expect(Object.keys(SCALE_DOMAINS).sort()).toEqual(Object.keys(method.measurements).sort());
+  });
+
+  it("says what more of each means with a palette of anomalies", () => {
+    for (const [id, domain] of Object.entries(SCALE_DOMAINS))
+      expect(["warmer", "colder", "wetter"], id).toContain(domain.more);
   });
 
   it("has ordered ends, and keeps a share of the normal at or above 0", () => {

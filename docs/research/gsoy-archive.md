@@ -294,6 +294,152 @@ The newest year, 2026, has rows in 8,669 files, but the only values in them are:
 No `TAVG`, `TMAX`, `TMIN` or `PRCP` value exists for 2026. Weather-day counts for the
 current year must be dropped or marked partial.
 
+## Every measurement: coverage and choice
+
+Added for CLIMATEDIARY-39 on 2026-12-24, from the same archive. Dean can change the choice.
+
+**Chosen: `DP1X`, days with 25.4 mm (one inch) of precipitation or more, and `DX70`, days with a
+maximum of 21.1 °C (70 °F) or more.** With them 17 of the 105 measurements make country series.
+The other 88 are left out.
+
+How to read the table:
+
+- **Countries**: with at least one station; "3 long records" are those with at least 3 stations
+  of 10 or more years; "reporting" are those with a value in 2020 to 2025.
+- **Country series**: how many countries get a series on the site (30 shown years or more) by
+  [the project's method](../design/country-yearly-series.md), from a run of the pipeline's own
+  aggregate code on each measurement. "+ US" means that the United States was left out of
+  the trial to save time; "—" that no trial was made.
+- `SNOW`, `EMSN` and `EMSD` were tried as shares of the normal, as precipitation is.
+
+| Code | Stations | In the US | Countries | 3 long records | Reporting | Years | Station-years | Country series | Choice |
+|---|---|---|---|---|---|---|---|---|---|
+| `TAVG` | 32,938 | 49 % | 167 | 96 | 102 | 1763–2025 | 886,600 | 46 | Published |
+| `TMAX` | 33,632 | 49 % | 178 | 106 | 109 | 1763–2025 | 932,373 | 53 | Published |
+| `TMIN` | 33,305 | 49 % | 172 | 99 | 111 | 1763–2025 | 921,430 | 47 | Published |
+| `EMXT` | 33,632 | 49 % | 178 | 106 | 109 | 1763–2025 | 932,373 | 53 | Published |
+| `EMNT` | 33,305 | 49 % | 172 | 99 | 111 | 1763–2025 | 921,430 | 47 | Published |
+| `PRCP` | 82,708 | 42 % | 194 | 131 | 104 | 1781–2025 | 2,377,308 | 49 | Published |
+| `EMXP` | 82,072 | 42 % | 194 | 131 | 104 | 1781–2025 | 2,309,455 | 50 | Published |
+| `DX90` | 33,632 | 49 % | 178 | 106 | 109 | 1763–2025 | 932,373 | 50 | Published |
+| `DX32` | 33,632 | 49 % | 178 | 106 | 109 | 1763–2025 | 932,373 | 44 | Published |
+| `DT32` | 33,305 | 49 % | 172 | 99 | 111 | 1763–2025 | 921,430 | 40 | Published |
+| `DT00` | 33,305 | 49 % | 172 | 99 | 111 | 1763–2025 | 921,430 | 34 | Published |
+| `DP01` | 82,072 | 42 % | 194 | 131 | 104 | 1781–2025 | 2,309,455 | 49 | Published |
+| `DP10` | 82,072 | 42 % | 194 | 131 | 104 | 1781–2025 | 2,309,455 | 49 | Published |
+| `HTDD` | 32,223 | 50 % | 163 | 94 | 67 | 1765–2026 | 865,874 | 44 | Published |
+| `CLDD` | 32,494 | 50 % | 163 | 95 | 95 | 1764–2026 | 868,066 | 44 | Published |
+| `DP1X` | 82,072 | 42 % | 194 | 131 | 104 | 1781–2025 | 2,309,455 | 49 | **Add** |
+| `DX70` | 33,632 | 49 % | 178 | 106 | 109 | 1763–2025 | 932,373 | 53 | **Add** |
+| `SNOW` | 26,593 | 78 % | 46 | 19 | 8 | 1846–2025 | 615,534 | 1 | Skip |
+| `EMSN` | 26,579 | 78 % | 46 | 19 | 8 | 1846–2025 | 612,766 | 2 | Skip |
+| `EMSD` | 23,642 | 78 % | 60 | 24 | 24 | 1864–2025 | 519,749 | 9 | Skip |
+| `DSNW` | 26,579 | 78 % | 46 | 19 | 8 | 1846–2025 | 612,766 | 2 | Skip |
+| `DSND` | 23,642 | 78 % | 60 | 24 | 24 | 1864–2025 | 519,749 | 9 | Skip |
+| `HDSD` | 32,224 | 50 % | 163 | 94 | 67 | 1765–2026 | 866,090 | — | Skip |
+| `CDSD` | 32,495 | 50 % | 163 | 95 | 95 | 1764–2026 | 868,095 | — | Skip |
+| `FZF0` | 29,620 | 54 % | 99 | 55 | 72 | 1763–2025 | 796,595 | — | Skip |
+| `FZF1` | 28,534 | 56 % | 88 | 54 | 67 | 1765–2025 | 749,583 | — | Skip |
+| `FZF2` | 27,267 | 57 % | 81 | 50 | 64 | 1767–2025 | 695,577 | — | Skip |
+| `FZF3` | 25,647 | 59 % | 74 | 47 | 57 | 1774–2025 | 634,401 | — | Skip |
+| `FZF4` | 24,282 | 60 % | 70 | 45 | 53 | 1774–2025 | 574,354 | — | Skip |
+| `FZF5` | 29,739 | 54 % | 99 | 54 | 75 | 1763–2025 | 806,410 | — | Skip |
+| `FZF6` | 28,617 | 56 % | 93 | 53 | 71 | 1763–2025 | 765,390 | — | Skip |
+| `FZF7` | 27,494 | 57 % | 85 | 52 | 63 | 1763–2025 | 723,346 | — | Skip |
+| `FZF8` | 26,098 | 59 % | 79 | 48 | 60 | 1766–2025 | 677,095 | — | Skip |
+| `FZF9` | 24,867 | 60 % | 73 | 46 | 58 | 1767–2025 | 634,366 | — | Skip |
+| `DYTS` | 16,188 | 97 % | 52 | 17 | 7 | 1844–2026 | 314,348 | 6 + US | Skip |
+| `DYFG` | 16,725 | 98 % | 47 | 12 | 8 | 1843–2026 | 284,708 | 1 + US | Skip |
+| `DYHF` | 1,263 | 96 % | 21 | 2 | 5 | 1900–2026 | 35,937 | 0 + US | Skip |
+| `AWND` | 1,283 | 98 % | 21 | 2 | 8 | 1984–2025 | 28,341 | 6 + US | Skip |
+| `WSF1` | 266 | 96 % | 8 | 1 | 0 | 1965–1995 | 4,331 | — | Skip |
+| `WSF2` | 1,146 | 99 % | 10 | 2 | 8 | 1994–2025 | 23,884 | 0 + US | Skip |
+| `WSF5` | 1,037 | 99 % | 9 | 2 | 5 | 1994–2025 | 22,521 | 0 + US | Skip |
+| `WSFG` | 1,676 | 33 % | 34 | 5 | 2 | 1948–2025 | 18,974 | 0 + US | Skip |
+| `WSFM` | 173 | 94 % | 9 | 2 | 0 | 1965–1994 | 2,651 | — | Skip |
+| `WDF1` | 266 | 96 % | 8 | 1 | 0 | 1965–1995 | 4,324 | — | Skip |
+| `WDF2` | 1,146 | 99 % | 10 | 2 | 8 | 1994–2025 | 23,851 | — | Skip |
+| `WDF5` | 1,036 | 99 % | 9 | 2 | 5 | 1994–2025 | 22,488 | — | Skip |
+| `WDFG` | 1,657 | 32 % | 34 | 5 | 2 | 1948–2025 | 18,689 | — | Skip |
+| `WDFM` | 173 | 94 % | 9 | 2 | 0 | 1965–1994 | 2,651 | — | Skip |
+| `TSUN` | 206 | 94 % | 10 | 2 | 1 | 1965–2024 | 5,114 | 0 + US | Skip |
+| `PSUN` | 194 | 94 % | 9 | 2 | 1 | 1965–2024 | 3,076 | 0 + US | Skip |
+| `EVAP` | 238 | 93 % | 7 | 2 | 1 | 1917–2025 | 2,606 | 1 + US | Skip |
+| `WDMV` | 421 | 96 % | 8 | 2 | 1 | 1890–2025 | 4,957 | — | Skip |
+| `MNPN` | 130 | 91 % | 7 | 2 | 1 | 1964–2025 | 1,322 | — | Skip |
+| `MXPN` | 140 | 91 % | 7 | 2 | 1 | 1964–2025 | 1,527 | — | Skip |
+
+The 51 soil temperature codes are all from the United States. A code is a kind (`HN`, `HX`
+highest, `LN`, `LX` lowest, `MN`, `MX` mean of the daily minimum and maximum), a ground cover (always `0`,
+unknown) and a depth. The three `N` codes of a depth cover the same station-years, and so do
+the three `X` codes:
+
+| Depth | Codes | Stations (`N` / `X`) | Station-years (`N` / `X`) | Years | Choice |
+|---|---|---|---|---|---|
+| 1 | `HN01` `HX01` `LN01` `LX01` `MN01` `MX01` | 367 / 371 | 5,178 / 5,220 | 1982–2025 | Skip |
+| 2 | `HN02` `HX02` `LN02` `LX02` `MN02` `MX02` | 101 / 101 | 1,258 / 1,275 | 1982–2025 | Skip |
+| 3 | `HN03` `HX03` `LN03` `LX03` `MN03` `MX03` | 45 / 46 | 564 / 565 | 1982–2025 | Skip |
+| 4 | `HN04` `HX04` `LN04` `LX04` `MN04` `MX04` | 16 / 17 | 163 / 173 | 1982–2025 | Skip |
+| 5 | `HN05` `HX05` `LN05` `LX05` `MN05` `MX05` | 6 / 7 | 41 / 47 | 1982–2024 | Skip |
+| 6 | `HN06` `HX06` `LN06` `LX06` `MN06` `MX06` | 4 / 4 | 20 / 16 | 1982–2023 | Skip |
+| 7 | `HN07` `HX07` `LN07` `LX07` `MN07` `MX07` | 2 / 2 | 10 / 10 | 1983–2023 | Skip |
+| 8 | `HN08` `HX08` `LN08` `LX08` `MN08` `MX08` | 2 / 2 | 8 / 6 | 1983–2021 | Skip |
+| 9 | `HN09` `LN09` `MN09` | 1 / 0 | 1 / 0 | 2015 | Skip |
+
+### Why these two
+
+- **`DP1X`, heavy rain days.** The site says how much it rains, how often it rains at all
+  and how much falls on the one wettest day, but not how often heavy rain comes, which is
+  what people ask about a warmer climate. Coverage is that of the precipitation total: 49
+  countries, 44 with values since 2015. It is not a copy of what is there: the median
+  correlation of its yearly anomalies is 0.78 with the total, 0.53 with the wettest day and
+  0.54 with days of 2.5 mm, where days of 2.5 mm and the total, both published, have 0.88.
+  The nearest international index is R20mm (20 mm). Limits: heavy rain is rare in much of
+  Europe (1 to 4 days a year), so single years jump and few trends are clear (12 of 50
+  series since 1971, all upwards, 18 of 50 under 0.1 days per decade). Wet parts of a country
+  or region weigh most in a mean of days.
+- **`DX70`, warm days.** The published hot-day limit, 32.2 °C, is hardly ever reached in
+  cooler countries: the normal is about 0.1 days a year or less in Norway, Sweden, Finland,
+  Denmark, Ireland and the United Kingdom, whose maps and charts say nothing. There 21.1 °C is
+  reached on 23 to 41 days, which is what summer feels like, and all six have a clear rise
+  since 1971. It overlaps with what is there more than `DP1X` does: the median correlation is
+  0.75 with cooling degree days (0.75 to 0.89 in those cool countries), 0.72 with the mean
+  maximum and 0.51 with days of 32.2 °C. It is added because a number of warm days needs no
+  explaining, and degree days do. The nearest international index is SU (summer days, above
+  25 °C).
+- **Where `DX70` is not shown.** In 9 countries and islands of the tropics (Thailand, the
+  Philippines, Puerto Rico, Guatemala, the US Virgin Islands, the Marshall Islands, Guam, Palau
+  and American Samoa) nearly every day reaches 21.1 °C. Such a count can only fall, by the
+  days its stations miss: at stations where every day should count, values from synoptic
+  reports (source `S`) average 352 days and most others 363 to 365, so a change of source
+  made a false trend of −6.3 days per decade since 1991 in the Philippines. A count with a
+  normal over 350 days is therefore not shown and takes no part in the world's and regions'
+  means ([country series](../design/country-yearly-series.md), "When a row is shown"). That
+  leaves 44 of the 53 countries. The limit cuts no group in two: the next normal below it
+  is Mexico's, 314 days. Below the limit the missing days stay a limit of the count, as in the
+  counts already published: leaving out the `S` values changed the trends since 1971 by 1.4
+  days per decade in Israel and by 0.5 or less in the other countries that still have a series
+  without them. Japan, New Zealand, South Africa and others have none without them, so there
+  the effect is unknown.
+- ERA5 gives neither ([more from ERA5](../design/era5-measurements.md)), so both rest on stations
+  alone, for the world and the regions too.
+- Both have GSOY's completeness rule, the same as the counts already published, and share
+  their limit: up to 5 missing days a month are not made up for.
+
+### Why not the others
+
+| Measurements | Reason |
+|---|---|
+| `SNOW`, `EMSN`, `DSNW` | Stations in 46 countries, but 8 still report, and 1 or 2 countries (the United States, Canada to 2011) make a series. As shares of the normal, the fit does not even settle for Italy and Mexico, where many records are nearly all zeros. They stay station values. |
+| `EMSD`, `DSND` | Days with snow on the ground is a good measurement for readers, but only 9 countries make a series (Sweden, Norway, Estonia, Czechia, Germany, Switzerland, Belgium, the Netherlands and the United States), and neither the world nor any region does. Those nine are sound and run to 2025, and Canada misses only the baseline (18 of the 21 years needed), so this is a choice, not a fault: a map with most snowy countries blank says little. They stay station values. |
+| `HDSD`, `CDSD` | The same numbers as `HTDD` and `CLDD`, which are published: where both have a value (all but about 250 station-years) none differs. |
+| `FZF0` to `FZF9` | The value is the temperature on the day of the first or last freeze, which says little; the date, in the attributes, says more. The time from the last spring freeze to the first autumn freeze (`FZF5` to `FZF0`) would be a real frost-free season, with 33 countries in a trial. But a year without a freeze on one side has no value, and those are mostly the warm years: in the Netherlands they went from none in the 1960s to 21 % since 2020. In 23 of the 33 countries they are 3 % or less, but where they are more, the mean of what is left hides part of the change. It needs a limit or a rule for such years, and a season for the southern hemisphere, first (CLIMATEDIARY-142). |
+| `DYTS`, `DYFG`, `DYHF` | 96 to 98 % of the stations are in the United States. Thunder and fog have no completeness rule, a zero is never written (the lowest value is 1), and the stations that report change: the mean of `DYFG` over all stations goes from 19 days in the 1940s to 116 in the 1970s and 35 in the 1980s, with a quarter of the station-years in the 1970s. |
+| `AWND`, `WSF*`, `WDF*` | Wind is measured almost only in the United States (and gusts in Canada), mean speed since 1984; its 6 countries besides the United States, like those of `DYTS`, are islands tied to it. `WSFG` has reached 2 countries since 2020. A mean direction of a country has no meaning. |
+| `TSUN`, `PSUN` | 206 stations, 194 in the United States; 2 still report. |
+| `EVAP`, `WDMV`, `MNPN`, `MXPN` | Evaporation pans and their instruments: up to 421 stations, over 90 % in the United States. |
+| Soil temperature | The United States only. |
+
 ## Years covered
 
 | First year in the file (by decade) | Files |

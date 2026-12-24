@@ -11,6 +11,7 @@ import polars as pl
 from climate_diary.aggregate.method import Kind, Method
 
 NOT_APPLICABLE = "threshold never reached"
+NEARLY_EVERY_DAY = "threshold reached nearly every day"
 NO_STATION = "no station takes part"
 NO_STATION_THIS_YEAR = "no station takes part this year"
 NOT_SETTLED = "station normals did not settle"
@@ -174,6 +175,12 @@ def _country_means(
         return np.where(weight_sum > 0, total / weight_sum, np.nan), boxes
 
 
+def days_in_year(years: np.ndarray) -> np.ndarray:
+    """365 or 366, the most a count of days can reach."""
+    leap = (years % 4 == 0) & ((years % 100 != 0) | (years % 400 == 0))
+    return np.where(leap, 366.0, 365.0)
+
+
 def _rows(columns: dict[str, object]) -> pl.DataFrame:
     return pl.DataFrame(columns, schema=ROW_SCHEMA)
 
@@ -191,9 +198,9 @@ def country_series(
 
     `box_weights` gives each box's area in the country, `small` whether the country is
     small enough for the one-station rule, `never_below_zero` whether the measurement is a
-    count or total (its value, anomaly and band are then floored at zero). Returns the
-    rows (`ROW_SCHEMA`) and what the report needs: records taking part, records left out
-    by reason, fitting rounds.
+    count or total (its value, anomaly and band are then floored at zero, and those of a
+    count of days end at the days of the year). Returns the rows (`ROW_SCHEMA`) and what
+    the report needs: records taking part, records left out by reason, fitting rounds.
     """
     station_names, station_all = np.unique(values["station"].to_numpy(), return_inverse=True)
     year_all = values["year"].to_numpy().astype(np.int64)
@@ -319,11 +326,29 @@ def country_series(
             anomaly, anomaly_low, anomaly_high = (
                 np.maximum(series, floor) for series in (anomaly, anomaly_low, anomaly_high)
             )
+        if kind == "count":
+            # Nor can a count of days pass the length of its year: normal + anomaly can,
+            # where nearly every day counts (days of 21.1 °C in the tropics).
+            most = days_in_year(all_years)
+            value = np.minimum(value, most)
+            if normal is not None:
+                anomaly, anomaly_low, anomaly_high = (
+                    np.minimum(series, most - normal)
+                    for series in (anomaly, anomaly_low, anomaly_high)
+                )
+
+    # A count near the length of the year has nowhere to go but down: what moves it is the
+    # days its stations miss, not the weather.
+    nearly_every_day = kind == "count" and (
+        (mean_normal if normal is None else normal) > method.count_max_normal
+    )
 
     reasons: list[str | None] = []
     for i in range(n_years):
         if not_applicable:
             reasons.append(NOT_APPLICABLE)
+        elif nearly_every_day:
+            reasons.append(NEARLY_EVERY_DAY)
         elif reporting[i] == 0:
             reasons.append(NO_STATION_THIS_YEAR)
         elif not enough_stations[i]:

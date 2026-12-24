@@ -13,6 +13,7 @@ from climate_diary import regions as m49
 from climate_diary.aggregate.method import load_method
 from climate_diary.aggregate.run import SHOWN_YEARS_FOR_A_PAGE
 from climate_diary.aggregate.series import (
+    NEARLY_EVERY_DAY,
     NO_BASELINE,
     NO_STATION,
 )
@@ -214,8 +215,9 @@ def _status(rows: pl.DataFrame, derived: bool) -> tuple[str, int]:
     shown = int(rows["shown"].sum())
     if not derived:  # shown whenever it has values to show (ERA5: with a 1991–2020 baseline)
         return (SHOWN if shown else NOT_ENOUGH_DATA), shown
-    if rows["reason"].eq(NEVER_REACHED).fill_null(False).all():
-        return NOT_APPLICABLE, shown
+    for whole_series in (NEVER_REACHED, NEARLY_EVERY_DAY):
+        if rows["reason"].eq(whole_series).fill_null(False).all():
+            return NOT_APPLICABLE, shown
     return (SHOWN if shown >= PAGE_MIN_SHOWN_YEARS else NOT_ENOUGH_DATA), shown
 
 

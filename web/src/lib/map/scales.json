@@ -1,0 +1,19 @@
+{
+  "temperature.mean": { "more": "warmer", "spread": 3, "value": [-10, 30] },
+  "temperature.max": { "more": "warmer", "spread": 3, "value": [-5, 35] },
+  "temperature.min": { "more": "warmer", "spread": 3, "value": [-10, 30] },
+  "temperature.highest": { "more": "warmer", "spread": 5, "value": [15, 45] },
+  "temperature.lowest": { "more": "warmer", "spread": 8, "value": [-40, 25] },
+  "precipitation.total": { "more": "wetter", "spread": 50, "value": [0, 3000] },
+  "precipitation.wettest_day": { "more": "wetter", "spread": 50, "value": [0, 150] },
+  "days.max_at_least_32.2c": { "more": "warmer", "spread": 30, "value": [0, 200] },
+  "days.max_at_least_21.1c": { "more": "warmer", "spread": 30, "value": [0, 365] },
+  "days.max_at_most_0c": { "more": "colder", "spread": 30, "value": [0, 180] },
+  "days.min_at_most_0c": { "more": "colder", "spread": 30, "value": [0, 250] },
+  "days.min_at_most_-17.8c": { "more": "colder", "spread": 20, "value": [0, 120] },
+  "days.precipitation_at_least_0.25mm": { "more": "wetter", "spread": 30, "value": [0, 300] },
+  "days.precipitation_at_least_2.5mm": { "more": "wetter", "spread": 30, "value": [0, 200] },
+  "days.precipitation_at_least_25.4mm": { "more": "wetter", "spread": 5, "value": [0, 40] },
+  "degree_days.heating": { "more": "colder", "spread": 750, "value": [0, 8000] },
+  "degree_days.cooling": { "more": "warmer", "spread": 300, "value": [0, 4000] }
+}

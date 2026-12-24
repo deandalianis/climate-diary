@@ -8,6 +8,7 @@
   "min_stations": 3,
   "min_stations_small_country": 1,
   "small_country_km2": 150000,
+  "count_max_normal": 350,
   "fit": { "tolerance": 1e-6, "max_rounds": 100000 },
   "bootstrap": { "resamples": 200, "seed": 20261203, "interval": 0.95 },
   "world": {
@@ -24,11 +25,13 @@
     "precipitation.total": "ratio",
     "precipitation.wettest_day": "ratio",
     "days.max_at_least_32.2c": "count",
+    "days.max_at_least_21.1c": "count",
     "days.max_at_most_0c": "count",
     "days.min_at_most_0c": "count",
     "days.min_at_most_-17.8c": "count",
     "days.precipitation_at_least_0.25mm": "count",
     "days.precipitation_at_least_2.5mm": "count",
+    "days.precipitation_at_least_25.4mm": "count",
     "degree_days.heating": "difference",
     "degree_days.cooling": "difference"
   },
@@ -36,11 +39,13 @@
     "precipitation.total",
     "precipitation.wettest_day",
     "days.max_at_least_32.2c",
+    "days.max_at_least_21.1c",
     "days.max_at_most_0c",
     "days.min_at_most_0c",
     "days.min_at_most_-17.8c",
     "days.precipitation_at_least_0.25mm",
     "days.precipitation_at_least_2.5mm",
+    "days.precipitation_at_least_25.4mm",
     "degree_days.heating",
     "degree_days.cooling"
   ]

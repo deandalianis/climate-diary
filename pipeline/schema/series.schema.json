@@ -61,7 +61,7 @@
           },
           "status": {
             "enum": ["shown", "not_enough_data", "not_applicable"],
-            "description": "shown: at least 30 shown years (a source series: any); not_enough_data: fewer (a source series: none, ERA5 without a 1991-2020 baseline); not_applicable: the threshold of a day count is never reached"
+            "description": "shown: at least 30 shown years (a source series: any); not_enough_data: fewer (a source series: none, ERA5 without a 1991-2020 baseline); not_applicable: the threshold of a day count is never reached, or reached nearly every day"
           },
           "unit": {
             "type": "string",
@@ -386,6 +386,7 @@
     "reason": {
       "enum": [
         "threshold never reached",
+        "threshold reached nearly every day",
         "no station takes part",
         "no station takes part this year",
         "station normals did not settle",

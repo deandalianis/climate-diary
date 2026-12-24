@@ -226,3 +226,27 @@ def test_fields_the_server_does_not_know_are_ignored(site, store):
     series["measurements"]["temperature.mean"]["trends"][0]["new"] = 1
     site.replace("series/GRC.json", series)
     assert json.dumps(run(store, tools.get_trends, "GRC"))
+
+
+def test_a_refusal_from_the_copy_says_it_is_from_the_copy(site, tmp_path):
+    greece(site.store(tmp_path))
+    site.offline = True
+    with pytest.raises(tools.ToolFailure, match="Unknown place.*Could not reach"):
+        run(site.store(tmp_path), tools.get_trends, "Narnia")
+
+
+def test_a_proxy_the_client_cannot_use_still_answers_from_the_copy(site, tmp_path, monkeypatch):
+    greece(site.store(tmp_path))
+    store = site.store(tmp_path)
+
+    def broken():
+        raise ValueError("unsupported proxy")
+
+    monkeypatch.setattr(store, "_client", broken)
+    assert "Could not reach" in greece(store)["data"]["note"]
+
+
+def test_a_damaged_etag_does_not_stop_the_answer(site, tmp_path):
+    greece(site.store(tmp_path))
+    (tmp_path / "2000.01.01" / "etag").write_bytes(b"\xff\xfe")
+    assert greece(site.store(tmp_path))["rows"]

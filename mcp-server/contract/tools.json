@@ -633,6 +633,9 @@
             "anomaly": {
               "anyOf": [
                 {
+                  "type": "integer"
+                },
+                {
                   "type": "number"
                 },
                 {
@@ -643,6 +646,9 @@
             },
             "value": {
               "anyOf": [
+                {
+                  "type": "integer"
+                },
                 {
                   "type": "number"
                 },
@@ -853,6 +859,9 @@
         "normal": {
           "anyOf": [
             {
+              "type": "integer"
+            },
+            {
               "type": "number"
             },
             {
@@ -898,6 +907,9 @@
           "items": {
             "items": {
               "anyOf": [
+                {
+                  "type": "integer"
+                },
                 {
                   "type": "number"
                 },
@@ -1078,6 +1090,9 @@
             "value": {
               "anyOf": [
                 {
+                  "type": "integer"
+                },
+                {
                   "type": "number"
                 },
                 {
@@ -1088,6 +1103,9 @@
             "anomaly": {
               "anyOf": [
                 {
+                  "type": "integer"
+                },
+                {
                   "type": "number"
                 },
                 {
@@ -1097,6 +1115,9 @@
             },
             "change": {
               "anyOf": [
+                {
+                  "type": "integer"
+                },
                 {
                   "type": "number"
                 },
@@ -1239,6 +1260,9 @@
             "rate": {
               "anyOf": [
                 {
+                  "type": "integer"
+                },
+                {
                   "type": "number"
                 },
                 {
@@ -1249,6 +1273,9 @@
             "rate_low": {
               "anyOf": [
                 {
+                  "type": "integer"
+                },
+                {
                   "type": "number"
                 },
                 {
@@ -1258,6 +1285,9 @@
             },
             "rate_high": {
               "anyOf": [
+                {
+                  "type": "integer"
+                },
                 {
                   "type": "number"
                 },
@@ -1520,6 +1550,9 @@
             "rate": {
               "anyOf": [
                 {
+                  "type": "integer"
+                },
+                {
                   "type": "number"
                 },
                 {
@@ -1530,6 +1563,9 @@
             "rate_low": {
               "anyOf": [
                 {
+                  "type": "integer"
+                },
+                {
                   "type": "number"
                 },
                 {
@@ -1539,6 +1575,9 @@
             },
             "rate_high": {
               "anyOf": [
+                {
+                  "type": "integer"
+                },
                 {
                   "type": "number"
                 },
@@ -1721,6 +1760,9 @@
             "rate": {
               "anyOf": [
                 {
+                  "type": "integer"
+                },
+                {
                   "type": "number"
                 },
                 {
@@ -1731,6 +1773,9 @@
             },
             "other_rate": {
               "anyOf": [
+                {
+                  "type": "integer"
+                },
                 {
                   "type": "number"
                 },
@@ -1743,6 +1788,9 @@
             "difference": {
               "anyOf": [
                 {
+                  "type": "integer"
+                },
+                {
                   "type": "number"
                 },
                 {
@@ -1754,6 +1802,9 @@
             "difference_low": {
               "anyOf": [
                 {
+                  "type": "integer"
+                },
+                {
                   "type": "number"
                 },
                 {
@@ -1764,6 +1815,9 @@
             },
             "difference_high": {
               "anyOf": [
+                {
+                  "type": "integer"
+                },
                 {
                   "type": "number"
                 },
@@ -1890,6 +1944,9 @@
               "items": {
                 "items": {
                   "anyOf": [
+                    {
+                      "type": "integer"
+                    },
                     {
                       "type": "number"
                     },
@@ -2155,7 +2212,14 @@
           "type": "integer"
         },
         "interval": {
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            }
+          ]
         },
         "rate_source": {
           "type": "string"
@@ -2176,6 +2240,9 @@
           "items": {
             "items": {
               "anyOf": [
+                {
+                  "type": "integer"
+                },
                 {
                   "type": "number"
                 },
@@ -2285,7 +2352,14 @@
             "rows": {
               "items": {
                 "items": {
-                  "type": "number"
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    }
+                  ]
                 },
                 "type": "array"
               },
@@ -2444,6 +2518,9 @@
           "items": {
             "items": {
               "anyOf": [
+                {
+                  "type": "integer"
+                },
                 {
                   "type": "number"
                 },

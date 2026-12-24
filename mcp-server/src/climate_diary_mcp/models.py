@@ -6,6 +6,9 @@ A field with a default is left out of an answer that does not have it.
 
 from pydantic import BaseModel, ConfigDict, Field
 
+# As published: a whole number is not turned into one with a decimal point.
+Number = int | float
+
 
 class Model(BaseModel):
     model_config = ConfigDict(extra="forbid", populate_by_name=True)
@@ -89,8 +92,8 @@ class ListMeasurements(Answer):
 
 class Extreme(Model):
     years: list[int]
-    anomaly: float | None = None
-    value: float | None = None
+    anomaly: Number | None = None
+    value: Number | None = None
 
 
 class Run(Model):
@@ -103,12 +106,12 @@ class YearlySeries(Answer):
     place: Place
     measurement: Measurement
     status: str
-    normal: float | None
+    normal: Number | None
     highest: Extreme | None = None
     lowest: Extreme | None = None
     years_without_a_value: list[Run]
     columns: list[str]
-    rows: list[list[float | None]]
+    rows: list[list[Number | None]]
 
 
 class Trend(Model):
@@ -117,9 +120,9 @@ class Trend(Model):
     first_year: int | None
     last_year: int | None
     years: int | None
-    rate: float | None
-    rate_low: float | None
-    rate_high: float | None
+    rate: Number | None
+    rate_low: Number | None
+    rate_high: Number | None
     reason: str | None
 
 
@@ -128,9 +131,9 @@ class Period(Model):
     first_year: int
     last_year: int
     years: int
-    value: float | None
-    anomaly: float | None
-    change: float | None
+    value: Number | None
+    anomaly: Number | None
+    change: Number | None
 
 
 class Beside(Model):
@@ -156,9 +159,9 @@ class ComparedTrend(Model):
     first_year: int | None
     last_year: int | None
     years: int | None
-    rate: float | None
-    rate_low: float | None
-    rate_high: float | None
+    rate: Number | None
+    rate_low: Number | None
+    rate_high: Number | None
     reason: str | None
 
 
@@ -172,11 +175,11 @@ class Test(Model):
     place: str
     with_: str = Field(alias="with")
     result: str
-    rate: float | None = None
-    other_rate: float | None = None
-    difference: float | None = None
-    difference_low: float | None = None
-    difference_high: float | None = None
+    rate: Number | None = None
+    other_rate: Number | None = None
+    difference: Number | None = None
+    difference_low: Number | None = None
+    difference_high: Number | None = None
     first_year: int | None = None
     last_year: int | None = None
     reason: str | None = None
@@ -189,7 +192,7 @@ class Comparison(Answer):
     tested: list[Test]
     not_tested: list[list[str]]
     columns: list[str] | None = None
-    rows: list[list[float | None]] | None = None
+    rows: list[list[Number | None]] | None = None
 
 
 class Ranking(Answer):
@@ -197,24 +200,24 @@ class Ranking(Answer):
     trend_unit: str
     first_year: int
     last_year: int
-    interval: float
+    interval: Number
     rate_source: str
     order: str
     countries: int
     columns: list[str]
-    rows: list[list[float | str | None]]
+    rows: list[list[Number | str | None]]
 
 
 class Levels(Model):
     columns: list[str]
-    rows: list[list[float]]
+    rows: list[list[Number]]
 
 
 class Projections(Answer):
     place: Place
     unit: str
     columns: list[str]
-    rows: list[list[float | str]]
+    rows: list[list[Number | str]]
     warming_levels: Levels | None = None
 
 

@@ -154,3 +154,39 @@ def test_compared_years_say_which_values_are_missing(site, store):
     assert answer["columns"] == ["year", "GRC", "KEN"]
     assert answer["rows"][0][0] == 1960 and answer["rows"][0][2] is None
     assert tools.EMPTY_CELL in answer["notes"]
+
+
+def test_numbers_are_as_published(store):
+    """A year or a place in the ranking is a whole number, not 2024.0."""
+    text = (
+        asyncio.run(
+            call(build_server(store), "get_yearly_series", {"place": "GRC", "first_year": 2024})
+        )
+        .content[0]
+        .text
+    )
+    assert "[2024,18.54," in text and '"normal":17,' in text
+    ranking = asyncio.run(call(build_server(store), "rank_countries", {"limit": 1}))
+    assert '[1,1,2,"GRC"' in ranking.content[0].text
+
+
+def test_a_series_that_is_not_compared_says_so(store):
+    with pytest.raises(ToolFailure, match="No comparison of 'Fossil CO2 emissions'.*get_trends"):
+        run(store, tools.compare_places, ["GRC", "ISL"], "co2.emissions.fossil")
+
+
+def test_compared_years_the_wrong_way_round(store):
+    with pytest.raises(ToolFailure, match="is after"):
+        run(store, tools.compare_places, ["GRC", "ISL"], first_year=2000, last_year=1990)
+
+
+def test_answers_without_values_say_their_terms_say_nothing(store):
+    assert tools.NO_VALUES in run(store, tools.find_place, "greece")["notes"]
+    assert tools.NO_VALUES in run(store, tools.list_measurements)["notes"]
+
+
+def test_a_far_spelling_is_not_a_match(site, store):
+    countries = site.read("countries.json")
+    countries["ARM"] = {"name": "Armenia", "kind": "country", "stations": 0, "measurements": {}}
+    site.replace("countries.json", countries)
+    assert run(store, tools.find_place, "narnia")["matches"] == []

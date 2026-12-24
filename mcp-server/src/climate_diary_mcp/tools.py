@@ -9,7 +9,7 @@ import difflib
 import json
 import unicodedata
 
-from climate_diary_mcp.data import Files
+from climate_diary_mcp.data import Files, NoData
 
 MAX_CHARACTERS = 20_000
 SITE_PAGE = "https://climatediary.org/country/{}/"
@@ -52,6 +52,10 @@ TRENDS_DIFFER = (
 )
 NO_TREND_PUBLISHED = "No trend is published for this series."
 EMPTY_CELL = "An empty value means that place has no shown value that year."
+NO_VALUES = (
+    "This answer holds no data values, so its terms say nothing about them. Terms come with the "
+    "values, and many records may not be used commercially."
+)
 ONLY_ERA5 = (
     "Mean temperature here is from the ERA5 reanalysis for every place, so a rate can differ from "
     "the one get_trends gives, which may rest on weather stations."
@@ -76,7 +80,7 @@ STATUS_WORDS = {
 }
 
 
-class ToolFailure(Exception):
+class ToolFailure(NoData):
     """A question that has no answer. The message goes to the model, which can correct itself."""
 
 
@@ -134,7 +138,7 @@ def _search(places: dict[str, dict], query: str, limit: int) -> list[dict]:
     ranked = [(r, p) for p in places.values() if (r := _rank(p, wanted)) is not None]
     found = [place for _, place in sorted(ranked, key=lambda item: item[0])]
     names = {fold(p["name"]): p for p in places.values()}
-    for name in difflib.get_close_matches(wanted, names, n=limit, cutoff=0.75):
+    for name in difflib.get_close_matches(wanted, names, n=limit, cutoff=0.8):
         if names[name] not in found:
             found.append(names[name])
     return found[:limit]
@@ -198,6 +202,11 @@ def _described(measurement: str, info: dict) -> dict:
         "unit": info["unit"],
         "anomaly_unit": info["anomaly_unit"],
     }
+
+
+def _check_years(first_year: int | None, last_year: int | None) -> None:
+    if first_year is not None and last_year is not None and first_year > last_year:
+        raise ToolFailure("first_year is after last_year.")
 
 
 def _trend_unit(info: dict) -> str:
@@ -298,7 +307,7 @@ def find_place(files: Files, query: str, limit: int = 10) -> dict:
                 code, region = inside[0]
                 match["region"] = {"code": code, "name": region["name"]}
         matches.append(match)
-    notes = []
+    notes = [NO_VALUES]
     if not matches:
         notes.append(
             "No place matches. Try the country's ISO 3166-1 alpha-3 code, which finds a country "
@@ -314,7 +323,7 @@ def list_measurements(files: Files, place: str | None = None) -> dict:
             {**_described(mid, info), "sources": info["sources"]}
             for mid, info in measurements.items()
         ]
-        notes = ["get_sources says who the sources are and on what terms."]
+        notes = [NO_VALUES, "get_sources says who the sources are and on what terms."]
         return _answer(files, [], notes, measurements=rows)
 
     found = _resolve(_places(files), place)
@@ -362,8 +371,7 @@ def get_yearly_series(
     found = _resolve(_places(files), place)
     series, path = _series(files, found, measurement)
     info = files.read("measurements.json")[measurement]
-    if first_year is not None and last_year is not None and first_year > last_year:
-        raise ToolFailure("first_year is after last_year.")
+    _check_years(first_year, last_year)
 
     start = series["first_year"]
     end = start + len(series["value"]) - 1
@@ -477,6 +485,7 @@ def compare_places(
     if len({p["code"] for p in found}) != len(found):
         raise ToolFailure("Name each place once.")
     info = _measurement(files, measurement)
+    _check_years(first_year, last_year)
     if not any(path.startswith("compare/") for path in files.index["files"]):
         raise ToolFailure(f"Data version {files.version} has no comparisons.")
 
@@ -486,6 +495,11 @@ def compare_places(
         path = f"compare/{code}.json"
         series = files.read(path)["measurements"].get(measurement) if files.has(path) else None
         if series is None:
+            if measurement in files.read("countries.json").get(code, {}).get("measurements", {}):
+                raise ToolFailure(
+                    f"No comparison of {info['name']!r} is published for {place['name']} "
+                    f"({code}). get_yearly_series and get_trends give each place's own series."
+                )
             raise _no_series(files, place, info)
         series_of[code] = series
         own = f"series/{code}.json"

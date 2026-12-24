@@ -143,7 +143,15 @@ class Store:
 
     async def run(self, tool: Callable[[Files], dict]) -> dict:
         """The tool's answer from the current version, or else from the newest kept one."""
-        async with self._client() as client:
+        try:
+            client = self._client()
+        except Exception as error:  # such as a proxy of a kind httpx2 cannot use
+            log.warning("cannot make an HTTP client, check the proxy settings: %s", error)
+            async with self._lock:
+                if self._index is None:
+                    self._load_newest()
+            return await self._from_copy(tool, "offline")
+        async with client:
             index, problem = await self._current(client)
             if problem is None:
                 try:
@@ -162,13 +170,14 @@ class Store:
 
     async def _from_copy(self, tool: Callable[[Files], dict], problem: str) -> dict:
         for index in self._kept():
+            note = _NOTES[problem].format(site=self.site, version=index["data_version"])
             try:
                 answer = await self._attempt(None, tool, index)
             except _NotKept:
                 continue
-            answer["data"]["note"] = _NOTES[problem].format(
-                site=self.site, version=index["data_version"]
-            )
+            except NoData as error:
+                raise type(error)(f"{error} {note}") from None
+            answer["data"]["note"] = note
             return answer
         if problem == "too_new":
             raise NoData(
@@ -290,8 +299,10 @@ class Store:
         self._etag = response.headers.get("etag") or None
         self._problem = None
         folder = self.cache / index["data_version"]
-        _write(folder / "index.json", response.content)
-        _write(folder / "etag", (self._etag or "").encode())
+        with suppress(OSError):
+            (folder / "etag").unlink()
+        if _write(folder / "index.json", response.content):
+            _write(folder / "etag", (self._etag or "").encode())
         self._prune(index["data_version"])
 
     def _versions(self) -> list[str]:
@@ -327,7 +338,7 @@ class Store:
         for version in self._versions():
             if index := self._read_index(version):
                 self._index = index
-                with suppress(OSError):
+                with suppress(OSError, UnicodeError):
                     self._etag = (self.cache / version / "etag").read_text("ascii") or None
                 return
 
@@ -340,15 +351,15 @@ class Store:
 
 _NOTES = {
     "offline": (
-        "Could not reach {site} to check for newer data. This answer is from the copy of data "
+        "Could not reach {site} to check for newer data. This comes from the copy of data "
         "version {version} kept on this computer."
     ),
     "download": (
-        "The newest files could not be downloaded from {site}. This answer is from the copy of "
+        "The newest files could not be downloaded from {site}. This comes from the copy of "
         "data version {version} kept on this computer."
     ),
     "too_new": (
-        "The site's data needs a newer climate-diary-mcp: update it. This answer is from data "
+        "The site's data needs a newer climate-diary-mcp: update it. This comes from data "
         "version {version}, the last one this version can read."
     ),
 }
@@ -358,7 +369,7 @@ def _matches(content: bytes, entry: dict) -> bool:
     return len(content) == entry["bytes"] and hashlib.sha256(content).hexdigest() == entry["sha256"]
 
 
-def _write(path: Path, content: bytes) -> None:
+def _write(path: Path, content: bytes) -> bool:
     """Write beside the file and move into place, so no other process reads half of it.
 
     A copy that cannot be written costs a download next time, not the answer.
@@ -371,9 +382,11 @@ def _write(path: Path, content: bytes) -> None:
             file.write(content)
         os.replace(temporary, path)
         temporary = None
+        return True
     except OSError as error:
         # On Windows the move fails while another process reads the file, which then has it.
         log.info("could not keep %s: %s", path.name, error)
+        return False
     finally:
         if temporary:
             with suppress(OSError):

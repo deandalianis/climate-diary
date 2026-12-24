@@ -90,29 +90,52 @@ def test_creates_the_release_with_manifest_zip_and_tables(published: Path, tmp_p
         RESTRICTED_ZIP,
         "cckp_era5-country-decadal.csv",
         "cckp_era5-country-decadal.parquet",
+        "cckp_era5-country-series.csv",
+        "cckp_era5-country-series.parquet",
         "cckp_era5-country-smoothed.csv",
         "cckp_era5-country-smoothed.parquet",
         "cckp_era5-country-trends.csv",
         "cckp_era5-country-trends.parquet",
-        "country-decadal-restricted.csv",
-        "country-decadal-restricted.parquet",
-        "country-decadal.csv",
-        "country-decadal.parquet",
-        "country-series-restricted.csv",
-        "country-series-restricted.parquet",
-        "country-series.csv",
-        "country-series.parquet",
-        "country-smoothed-restricted.csv",
-        "country-smoothed-restricted.parquet",
-        "country-smoothed.csv",
-        "country-smoothed.parquet",
-        "country-trends-restricted.csv",
-        "country-trends-restricted.parquet",
-        "country-trends.csv",
-        "country-trends.parquet",
-        "station-years-restricted.parquet",
-        "station-years.parquet",
-        "stations.parquet",
+        "ghcnm-country-decadal-restricted.csv",
+        "ghcnm-country-decadal-restricted.parquet",
+        "ghcnm-country-decadal.csv",
+        "ghcnm-country-decadal.parquet",
+        "ghcnm-country-series-restricted.csv",
+        "ghcnm-country-series-restricted.parquet",
+        "ghcnm-country-series.csv",
+        "ghcnm-country-series.parquet",
+        "ghcnm-country-smoothed-restricted.csv",
+        "ghcnm-country-smoothed-restricted.parquet",
+        "ghcnm-country-smoothed.csv",
+        "ghcnm-country-smoothed.parquet",
+        "ghcnm-country-trends-restricted.csv",
+        "ghcnm-country-trends-restricted.parquet",
+        "ghcnm-country-trends.csv",
+        "ghcnm-country-trends.parquet",
+        "ghcnm-station-years-restricted.parquet",
+        "ghcnm-station-years.parquet",
+        "ghcnm-stations.parquet",
+        "gsoy-country-decadal-restricted.csv",
+        "gsoy-country-decadal-restricted.parquet",
+        "gsoy-country-decadal.csv",
+        "gsoy-country-decadal.parquet",
+        "gsoy-country-series-restricted.csv",
+        "gsoy-country-series-restricted.parquet",
+        "gsoy-country-series.csv",
+        "gsoy-country-series.parquet",
+        "gsoy-country-smoothed-restricted.csv",
+        "gsoy-country-smoothed-restricted.parquet",
+        "gsoy-country-smoothed.csv",
+        "gsoy-country-smoothed.parquet",
+        "gsoy-country-trends-restricted.csv",
+        "gsoy-country-trends-restricted.parquet",
+        "gsoy-country-trends.csv",
+        "gsoy-country-trends.parquet",
+        "gsoy-station-years-restricted.parquet",
+        "gsoy-station-years.parquet",
+        "gsoy-stations.parquet",
+        "noaa_gml-country-series.csv",
+        "noaa_gml-country-series.parquet",
     ]
     assert command[command.index("--title") + 1] == "Data 2026.11.28"
     assert command[command.index("--repo") + 1] == "owner/repo"
@@ -128,12 +151,16 @@ def test_notes_state_the_licence_of_every_asset(published: Path, tmp_path: Path)
     notes = release(published, dry_run=True, runner=FakeGh(), work_dir=tmp_path).notes
     lines = notes.splitlines()
     ecad = "ECA&D data policy"
-    tables = ("country-decadal", "country-series", "country-trends", "station-years")
+    tables = [
+        f"{source}-{stem}"
+        for source in ("ghcnm", "gsoy")
+        for stem in ("country-decadal", "country-series", "country-trends", "station-years")
+    ]
     for asset in (RESTRICTED_ZIP, *(f"{table}-restricted.parquet" for table in tables)):
         (line,) = [line for line in lines if line.startswith(f"- `{asset}`")]
         assert ecad in line and "Not for commercial use" in line, asset
         assert "restricted values" in line, asset
-    for asset in (SITE_ZIP, *(f"{table}.parquet" for table in tables), "stations.parquet"):
+    for asset in (SITE_ZIP, *(f"{table}.parquet" for table in tables), "gsoy-stations.parquet"):
         (line,) = [line for line in lines if line.startswith(f"- `{asset}`")]
         assert ecad not in line and "restricted values" not in line, asset
         assert "HadISD" not in line and "Not for commercial use" not in line, asset
@@ -189,7 +216,7 @@ def test_a_set_whose_free_table_holds_restricted_values_is_not_released(
     folder = copy_of(published, tmp_path)
     manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
     for entry in manifest["files"]:
-        if entry["path"] == "tables/country-series.parquet":
+        if entry["path"] == "tables/gsoy-country-series.parquet":
             entry["restricted"] = ["gsoy"]
             entry["licences"] = sorted({*entry["licences"], "ecad", "ncei-synoptic"})
     (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
@@ -204,9 +231,9 @@ def test_notes_do_not_restrict_a_file_that_is_free_to_reuse(
 ) -> None:
     manifest = json.loads((published / "manifest.json").read_text("utf-8"))
     for entry in manifest["files"]:
-        if entry["path"] == "tables/stations.parquet":
+        if entry["path"] == "tables/gsoy-stations.parquet":
             entry.update(licences=["natural-earth"], commercial_use=True)
-    (line,) = [line for line in notes(manifest).splitlines() if "`stations.parquet`" in line]
+    (line,) = [line for line in notes(manifest).splitlines() if "`gsoy-stations.parquet`" in line]
     assert "Not for commercial use" not in line and "Natural Earth" in line
 
 

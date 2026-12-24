@@ -267,7 +267,8 @@ def notes(manifest: dict) -> str:
         "",
         "`manifest.json` lists every file with its SHA-256; `site-data.zip` and "
         "`site-data-restricted.zip` hold the JSON files the site reads; the Parquet tables "
-        "and their CSV versions are for downloads. Values are calculated by "
+        "and their CSV versions are for downloads, each holding one source and named "
+        "`<source>-<table>`. Values are calculated by "
         "Climate Diary and are not products of the data sources.",
     ]
     return "\n".join(lines) + "\n"

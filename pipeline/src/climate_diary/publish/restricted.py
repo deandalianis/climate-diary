@@ -124,10 +124,13 @@ def check_source_flags(inputs: Inputs) -> None:
             )
 
 
-def station_years(inputs: Inputs) -> pl.LazyFrame:
-    """Every row of the quality tables with a `restricted` column (is_restricted)."""
+def station_years(inputs: Inputs, only: str | None = None) -> pl.LazyFrame:
+    """Every row of the quality tables, or of the source `only`, with a `restricted` column
+    (is_restricted)."""
     parts = []
     for source, paths in inputs.stations.items():
+        if only is not None and source != only:
+            continue
         scan = pl.scan_parquet(paths["quality"])
         names = scan.collect_schema().names()
         parts.append(scan.with_columns(restricted=is_restricted(source, names)))

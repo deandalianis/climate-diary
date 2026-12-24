@@ -22,19 +22,18 @@ flowchart LR
 |---|---|---|
 | `manifest.json` | publish | The version, sources, licences and every file with its checksum |
 | `site-data.zip`, `site-data-restricted.zip` | release | The JSON files the site reads, restricted ones apart; the restricted zip also holds `LICENCES.md`, their terms |
-| `<table>.parquet` and `<table>-restricted.parquet` | publish | The tables of [published outputs](published-outputs.md#parquet-tables) |
-| `<table>.csv` and `<table>-restricted.csv` | publish | CSV versions of the country series, decadal, trend and smoothed-line tables (below) |
+| `<source>-<table>.parquet` and `-restricted.parquet` | publish | The tables of [published outputs](published-outputs.md#parquet-tables) |
+| `<source>-<table>.csv` and `-restricted.csv` | publish | CSV versions of the country series, decadal, trend and smoothed-line tables (below) |
 | `country/<code>.csv` | site build | One country's series as its page shows them (below) |
 
 ### CSV tables
 
-The publish stage writes a CSV version beside each of these Parquet tables, from the same
-rows, so the two hold the same numbers: `country-series`, `country-decadal`,
-`country-trends`, `country-smoothed`, their `-restricted` partners and the ERA5 tables
-(`cckp_era5-country-decadal`, `cckp_era5-country-trends`, `cckp_era5-country-smoothed`).
-The station tables stay Parquet only: `station-years.parquet` is 70 MB compressed and
-would pass a gigabyte as CSV, and its readers are those who can read Parquet. So do the
-CMIP6 projection tables
+The publish stage writes a CSV version beside each `country-series`, `country-decadal`,
+`country-trends` and `country-smoothed` table of every source, `-restricted` ones included,
+from the same rows, so the two hold the same numbers
+([names](published-outputs.md#parquet-tables)). The station tables stay Parquet only: the
+`station-years` tables are about 70 MB compressed together and would pass a gigabyte as
+CSV, and their readers are those who can read Parquet. So do the CMIP6 projection tables
 (`cckp_cmip6-country-projections`, `cckp_cmip6-warming-levels`, CLIMATEDIARY-59): they are
 not among the country tables this item puts in CSV, and the warming levels' `models`
 column is a list, which CSV has no form for, so both stay with the format that holds them
@@ -84,8 +83,8 @@ so in its name, like the restricted tables, and the country page and the Data pa
 "Not for commercial use" and list its licences and size. Its address changes only when a
 country's series gain or lose restricted values.
 It belongs to the version the site is built from, so it has no versioned URL of its own:
-the same numbers stay in that version's release (`country-series.csv` and the series file
-in its zip).
+the same numbers stay in that version's release (`<source>-country-series.csv` and
+the series file in its zip).
 
 ## Column documentation
 

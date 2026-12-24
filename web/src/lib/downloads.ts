@@ -41,8 +41,8 @@ export interface ColumnDoc {
 export interface TableDoc {
   name: string;
   title: string;
-  /** File names without extension. */
-  files: string[];
+  /** A file of the table is named `<source>-<stem>`, `-restricted` for the restricted rows. */
+  stem: string;
   formats: string[];
   rows: string;
   key: string[];
@@ -57,13 +57,28 @@ const SITE_ZIP = "site-data.zip";
 const RESTRICTED_ZIP = "site-data-restricted.zip";
 const MANIFEST = "manifest.json";
 
-/** The file name of an asset without its extension. */
-const stem = (name: string) => name.replace(/\.[a-z]+$/, "");
+export interface TableFile {
+  table: TableDoc;
+  /** Null for a table of several sources, as releases before CLIMATEDIARY-74 have. */
+  source: string | null;
+  restricted: boolean;
+}
+
+/** What a release asset holds, read from its name, or undefined for an asset of no table. */
+export function tableFile(name: string): TableFile | undefined {
+  const bare = name.replace(/\.[a-z]+$/, "");
+  const restricted = bare.endsWith(RESTRICTED);
+  const base = restricted ? bare.slice(0, -RESTRICTED.length) : bare;
+  // A source ID has no hyphen, so the first one ends it
+  const [source = "", ...rest] = base.split("-");
+  const own = TABLES.find((table) => table.stem === rest.join("-"));
+  if (own) return { table: own, source, restricted };
+  const shared = TABLES.find((table) => table.stem === base);
+  return shared && { table: shared, source: null, restricted };
+}
 
 /** The description of the table a release asset holds, or undefined for another asset. */
-export function tableOf(name: string): TableDoc | undefined {
-  return TABLES.find((table) => table.files.includes(stem(name)));
-}
+export const tableOf = (name: string): TableDoc | undefined => tableFile(name)?.table;
 
 const FORMATS: Record<string, string> = {
   json: "JSON",
@@ -88,14 +103,11 @@ export function contentsOf(asset: ReleaseAsset): string {
     const which = asset.name === SITE_ZIP ? "without" : "with";
     return `${count} JSON ${count === 1 ? "file" : "files"} the site reads, ${which} restricted values`;
   }
-  const table = tableOf(asset.name);
-  if (!table) return "";
-  const name = stem(asset.name);
-  const parts = [table.title];
-  // A table of one gridded source is named after it: cckp_era5-…, cckp_cmip6-…
-  const source = name.split("-")[0]!;
-  if (source.includes("_")) parts.push(`of ${source}`);
-  if (name.endsWith(RESTRICTED)) parts.push("(restricted rows)");
+  const file = tableFile(asset.name);
+  if (!file) return "";
+  const parts = [file.table.title];
+  if (file.source) parts.push(`of ${file.source}`);
+  if (file.restricted) parts.push("(restricted rows)");
   return parts.join(" ");
 }
 

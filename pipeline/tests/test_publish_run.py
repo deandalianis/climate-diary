@@ -10,7 +10,7 @@ from pathlib import Path
 import polars as pl
 import pytest
 from jsonschema import Draft202012Validator
-from publish_fixtures import write_era5_stages, write_stage_outputs
+from publish_fixtures import read_table, write_era5_stages, write_stage_outputs
 
 from climate_diary.__main__ import main
 from climate_diary.publish import comparison, licences, site
@@ -115,29 +115,52 @@ def test_folder_has_the_layout_of_the_contract(published: Path) -> None:
         "stations/SML/temperature.mean/1961.json",
         "tables/cckp_era5-country-decadal.csv",
         "tables/cckp_era5-country-decadal.parquet",
+        "tables/cckp_era5-country-series.csv",
+        "tables/cckp_era5-country-series.parquet",
         "tables/cckp_era5-country-smoothed.csv",
         "tables/cckp_era5-country-smoothed.parquet",
         "tables/cckp_era5-country-trends.csv",
         "tables/cckp_era5-country-trends.parquet",
-        "tables/country-decadal-restricted.csv",
-        "tables/country-decadal-restricted.parquet",
-        "tables/country-decadal.csv",
-        "tables/country-decadal.parquet",
-        "tables/country-series-restricted.csv",
-        "tables/country-series-restricted.parquet",
-        "tables/country-series.csv",
-        "tables/country-series.parquet",
-        "tables/country-smoothed-restricted.csv",
-        "tables/country-smoothed-restricted.parquet",
-        "tables/country-smoothed.csv",
-        "tables/country-smoothed.parquet",
-        "tables/country-trends-restricted.csv",
-        "tables/country-trends-restricted.parquet",
-        "tables/country-trends.csv",
-        "tables/country-trends.parquet",
-        "tables/station-years-restricted.parquet",
-        "tables/station-years.parquet",
-        "tables/stations.parquet",
+        "tables/ghcnm-country-decadal-restricted.csv",
+        "tables/ghcnm-country-decadal-restricted.parquet",
+        "tables/ghcnm-country-decadal.csv",
+        "tables/ghcnm-country-decadal.parquet",
+        "tables/ghcnm-country-series-restricted.csv",
+        "tables/ghcnm-country-series-restricted.parquet",
+        "tables/ghcnm-country-series.csv",
+        "tables/ghcnm-country-series.parquet",
+        "tables/ghcnm-country-smoothed-restricted.csv",
+        "tables/ghcnm-country-smoothed-restricted.parquet",
+        "tables/ghcnm-country-smoothed.csv",
+        "tables/ghcnm-country-smoothed.parquet",
+        "tables/ghcnm-country-trends-restricted.csv",
+        "tables/ghcnm-country-trends-restricted.parquet",
+        "tables/ghcnm-country-trends.csv",
+        "tables/ghcnm-country-trends.parquet",
+        "tables/ghcnm-station-years-restricted.parquet",
+        "tables/ghcnm-station-years.parquet",
+        "tables/ghcnm-stations.parquet",
+        "tables/gsoy-country-decadal-restricted.csv",
+        "tables/gsoy-country-decadal-restricted.parquet",
+        "tables/gsoy-country-decadal.csv",
+        "tables/gsoy-country-decadal.parquet",
+        "tables/gsoy-country-series-restricted.csv",
+        "tables/gsoy-country-series-restricted.parquet",
+        "tables/gsoy-country-series.csv",
+        "tables/gsoy-country-series.parquet",
+        "tables/gsoy-country-smoothed-restricted.csv",
+        "tables/gsoy-country-smoothed-restricted.parquet",
+        "tables/gsoy-country-smoothed.csv",
+        "tables/gsoy-country-smoothed.parquet",
+        "tables/gsoy-country-trends-restricted.csv",
+        "tables/gsoy-country-trends-restricted.parquet",
+        "tables/gsoy-country-trends.csv",
+        "tables/gsoy-country-trends.parquet",
+        "tables/gsoy-station-years-restricted.parquet",
+        "tables/gsoy-station-years.parquet",
+        "tables/gsoy-stations.parquet",
+        "tables/noaa_gml-country-series.csv",
+        "tables/noaa_gml-country-series.parquet",
     ]
 
 
@@ -265,7 +288,7 @@ def test_values_are_rounded_by_unit(published: Path) -> None:
         entry = series[measurement]
         values = [v for v in entry["value"] + entry["anomaly"] if v is not None]
         assert values and max(decimals(v) for v in values) <= places, measurement
-    table = pl.read_parquet(published / "tables/country-series.parquet")
+    table = read_table(published, "country-series")
     temperature = table.filter(pl.col("unit") == "°C")["value"].drop_nulls()
     assert (temperature == temperature.round(2)).all()
     assert not re.search(r"-0(\.0+)?(?![.0-9])", (published / "series/BIG.json").read_text("utf-8"))
@@ -328,13 +351,13 @@ def test_emissions_have_a_map_of_values_and_no_climate_fields(tmp_path: Path) ->
 
 
 def test_parquet_tables_join_station_and_source_series(published: Path) -> None:
-    table = pl.read_parquet(published / "tables/country-series.parquet")
+    table = read_table(published, "country-series")
     assert set(table["source"]) == {"cckp_era5", "ghcnm", "gsoy", "noaa_gml"}
     co2 = table.filter(pl.col("source") == "noaa_gml")
     assert co2["shown"].all() and co2["stations"].is_null().all()
-    trends = pl.read_parquet(published / "tables/country-trends.parquet")
+    trends = read_table(published, "country-trends")
     assert set(trends["r1"].drop_nulls()) == {0.123} and set(trends["n_eff"].drop_nulls()) == {41.2}
-    years = pl.read_parquet(published / "tables/station-years.parquet")
+    years = read_table(published, "station-years")
     assert "quality" in years.columns and set(years["source"]) == {"ghcnm", "gsoy"}
     assert "restricted" not in years.columns
 
@@ -516,7 +539,7 @@ def test_cli_prints_every_file_with_its_size(
     printed = capsys.readouterr().out
     assert code == 0
     assert "Published data version 2026.11.28" in printed
-    for path in ("countries.json", "series/BIG.json", "tables/station-years.parquet"):
+    for path in ("countries.json", "series/BIG.json", "tables/gsoy-station-years.parquet"):
         assert path in printed
     assert "Lifetime comparisons of 1 countries." in printed
     assert "Largest map file: map/" in printed
@@ -619,7 +642,7 @@ def test_the_site_shows_the_station_series_and_another_source_only_where_there_i
     ]
     summary = read(published, "countries.json")["NON"]["measurements"]["temperature.mean"]
     assert summary["source"] == "cckp_era5" and summary["status"] == "shown"
-    table = pl.read_parquet(published / "tables/country-series.parquet")
+    table = read_table(published, "country-series")
     both = table.filter(
         (pl.col("country") == "BIG") & (pl.col("measurement") == "temperature.mean")
     )
@@ -629,7 +652,7 @@ def test_the_site_shows_the_station_series_and_another_source_only_where_there_i
 def test_another_source_is_the_headline_where_the_station_series_has_too_little_data(
     published: Path,
 ) -> None:
-    table = pl.read_parquet(published / "tables/country-series.parquet")
+    table = read_table(published, "country-series")
     station = pl.col("source").is_in(["gsoy", "ghcnm"])
     short = (pl.col("country") == "BIG") & station & (pl.col("year") < 2001)
     table = table.with_columns(shown=pl.when(short).then(False).otherwise(pl.col("shown")))
@@ -642,13 +665,13 @@ def test_another_source_is_the_headline_where_the_station_series_has_too_little_
     countries = site.countries_document(chosen_all, info, names, {})
     documents = site.series_documents(
         chosen_all,
-        pl.read_parquet(published / "tables/country-decadal.parquet"),
-        pl.read_parquet(published / "tables/country-trends.parquet"),
+        read_table(published, "country-decadal"),
+        read_table(published, "country-trends"),
         info,
         countries,
         "2026.11.28",
         all_series=table,
-        smoothed=pl.read_parquet(published / "tables/country-smoothed.parquet"),
+        smoothed=read_table(published, "country-smoothed"),
     )
     big = documents["BIG"]["measurements"]["temperature.mean"]
     assert big["source"] == "cckp_era5" and big["status"] == "shown"
@@ -696,7 +719,7 @@ def test_a_stand_in_says_why_the_primary_source_is_missing(published: Path) -> N
 
 
 def _station_rows(published: Path) -> pl.DataFrame:
-    table = pl.read_parquet(published / "tables/country-series.parquet")
+    table = read_table(published, "country-series")
     return table.filter(
         (pl.col("measurement") == "temperature.mean") & pl.col("stations").is_not_null()
     )
@@ -726,13 +749,13 @@ def test_why_the_primary_source_is_missing(
     info = site.measurement_info(table)
     documents = site.series_documents(
         chosen,
-        pl.read_parquet(published / "tables/country-decadal.parquet"),
-        pl.read_parquet(published / "tables/country-trends.parquet"),
+        read_table(published, "country-decadal"),
+        read_table(published, "country-trends"),
         info,
         site.countries_document(chosen, info, {"BIG": "Big"}, {}),
         "2026.11.28",
         all_series=table,
-        smoothed=pl.read_parquet(published / "tables/country-smoothed.parquet"),
+        smoothed=read_table(published, "country-smoothed"),
     )
     entry = documents["BIG"]["measurements"]["temperature.mean"]
     assert entry["source"] == "gsoy"
@@ -789,13 +812,16 @@ def test_each_file_names_the_sources_it_is_made_from(published: Path) -> None:
     assert sources["map/degree_days.heating.json"] == ["gsoy", "naturalearth"]  # empty map
     assert sources["countries.json"] == everything
     assert sources["measurements.json"] == ["cckp_era5", "ghcnm", "gsoy", "noaa_gml"]
-    assert sources["tables/stations.parquet"] == stations
-    for suffix in ("", "-restricted"):
-        assert sources[f"tables/country-series{suffix}.parquet"] == everything
-        assert sources[f"tables/station-years{suffix}.parquet"] == ["ghcnm", "gsoy"]
-        assert sources[f"tables/country-decadal{suffix}.parquet"] == stations
-        assert sources[f"tables/country-trends{suffix}.parquet"] == stations
-        assert sources[f"tables/country-smoothed{suffix}.parquet"] == stations
+    for source in ("ghcnm", "gsoy"):
+        of_countries = [source, "naturalearth"]
+        assert sources[f"tables/{source}-stations.parquet"] == of_countries
+        for suffix in ("", "-restricted"):
+            assert sources[f"tables/{source}-station-years{suffix}.parquet"] == [source]
+            for role in ("series", "decadal", "trends", "smoothed"):
+                path = f"tables/{source}-country-{role}{suffix}.parquet"
+                assert sources[path] == of_countries, path
+    assert sources["tables/noaa_gml-country-series.parquet"] == ["noaa_gml"]  # the world only
+    assert sources["tables/cckp_era5-country-series.parquet"] == ["cckp_era5", "naturalearth"]
     assert sources["tables/cckp_era5-country-smoothed.parquet"] == ["cckp_era5", "naturalearth"]
 
 
@@ -810,12 +836,18 @@ def test_files_holding_station_values_are_not_free_for_commercial_use(published:
     sources = {s["id"]: s for s in read(published, "manifest.json")["sources"]}
     assert sources["gsoy"]["licences"] == ["cocorahs", "eccc", "ncei"]
     assert sources["ghcnm"]["licences"] == GHCNM_LICENCES
-    assert files["tables/station-years.parquet"]["licences"] == sorted(
-        {*GHCNM_LICENCES, *sources["gsoy"]["licences"]}
+    for source in ("gsoy", "ghcnm"):
+        free = files[f"tables/{source}-station-years.parquet"]
+        assert free["licences"] == sources[source]["licences"], source
+        # Without restricted values a file of station values may be used commercially
+        assert free["commercial_use"] is True, source
+        kept = files[f"tables/{source}-station-years-restricted.parquet"]
+        assert kept["commercial_use"] is False, source
+    assert files["tables/gsoy-country-series-restricted.parquet"]["licences"] == sorted(
+        {*sources["gsoy"]["licences"], "ecad", "ncei-synoptic", "natural-earth"}
     )
-    # Without restricted values a file of station values may be used commercially
-    assert files["tables/station-years.parquet"]["commercial_use"] is True
-    assert files["tables/station-years-restricted.parquet"]["commercial_use"] is False
+    for name in ("noaa_gml", "cckp_era5"):
+        assert files[f"tables/{name}-country-series.parquet"]["commercial_use"] is True
     # GHCN-Monthly's flag S is the Global Summary of the Day too
     assert sources["gsoy"]["restricted_licences"] == ["ecad", "ncei-synoptic"]
     assert sources["ghcnm"]["restricted_licences"] == GHCNM_RESTRICTED
@@ -870,15 +902,24 @@ def test_restricted_values_are_only_in_files_marked_restricted(published: Path) 
         "series/SML.json": ["ghcnm"],  # why GSOY stands in: GHCN-Monthly's shown years
         "series/WLD.json": ["gsoy"],  # the world's precipitation, BIG's among its countries
         "stations/BIG/precipitation.total/1961.json": ["gsoy"],
-        "tables/country-decadal-restricted.csv": ["ghcnm", "gsoy"],
-        "tables/country-decadal-restricted.parquet": ["ghcnm", "gsoy"],
-        "tables/country-series-restricted.csv": ["ghcnm", "gsoy"],
-        "tables/country-series-restricted.parquet": ["ghcnm", "gsoy"],
-        "tables/country-smoothed-restricted.csv": ["ghcnm", "gsoy"],
-        "tables/country-smoothed-restricted.parquet": ["ghcnm", "gsoy"],
-        "tables/country-trends-restricted.csv": ["ghcnm", "gsoy"],
-        "tables/country-trends-restricted.parquet": ["ghcnm", "gsoy"],
-        "tables/station-years-restricted.parquet": ["ghcnm", "gsoy"],
+        "tables/ghcnm-country-decadal-restricted.csv": ["ghcnm"],
+        "tables/ghcnm-country-decadal-restricted.parquet": ["ghcnm"],
+        "tables/ghcnm-country-series-restricted.csv": ["ghcnm"],
+        "tables/ghcnm-country-series-restricted.parquet": ["ghcnm"],
+        "tables/ghcnm-country-smoothed-restricted.csv": ["ghcnm"],
+        "tables/ghcnm-country-smoothed-restricted.parquet": ["ghcnm"],
+        "tables/ghcnm-country-trends-restricted.csv": ["ghcnm"],
+        "tables/ghcnm-country-trends-restricted.parquet": ["ghcnm"],
+        "tables/ghcnm-station-years-restricted.parquet": ["ghcnm"],
+        "tables/gsoy-country-decadal-restricted.csv": ["gsoy"],
+        "tables/gsoy-country-decadal-restricted.parquet": ["gsoy"],
+        "tables/gsoy-country-series-restricted.csv": ["gsoy"],
+        "tables/gsoy-country-series-restricted.parquet": ["gsoy"],
+        "tables/gsoy-country-smoothed-restricted.csv": ["gsoy"],
+        "tables/gsoy-country-smoothed-restricted.parquet": ["gsoy"],
+        "tables/gsoy-country-trends-restricted.csv": ["gsoy"],
+        "tables/gsoy-country-trends-restricted.parquet": ["gsoy"],
+        "tables/gsoy-station-years-restricted.parquet": ["gsoy"],
     }
 
 
@@ -896,11 +937,11 @@ def test_lifetimes_follow_from_the_published_series(published: Path) -> None:
 def test_a_series_with_one_restricted_value_is_restricted_as_a_whole(published: Path) -> None:
     key = ["source", "country", "measurement"]
     for name in ("country-series", "country-decadal", "country-trends", "country-smoothed"):
-        free = pl.read_parquet(published / f"tables/{name}.parquet")
-        kept = pl.read_parquet(published / f"tables/{name}-restricted.parquet")
+        free = read_table(published, name)
+        kept = read_table(published, name, restricted=True)
         assert free.join(kept.select(key).unique(), on=key, how="semi").is_empty(), name
         assert free.schema == kept.schema, name
-    kept = pl.read_parquet(published / "tables/country-series-restricted.parquet")
+    kept = read_table(published, "country-series", restricted=True)
     assert kept.select(key).unique().sort(key).rows() == [
         ("ghcnm", "SML", "temperature.mean"),
         ("gsoy", "BIG", "precipitation.total"),
@@ -908,11 +949,11 @@ def test_a_series_with_one_restricted_value_is_restricted_as_a_whole(published: 
     ]
     big = kept.filter(pl.col("country") == "BIG")
     assert big["year"].to_list() == list(range(1961, 2021))  # every year, not only 1990
-    free = pl.read_parquet(published / "tables/country-series.parquet")
+    free = read_table(published, "country-series")
     big = free.filter((pl.col("country") == "BIG") & (pl.col("source") == "gsoy"))
     assert "temperature.mean" in set(big["measurement"])  # BIG's other series stay free
     assert "precipitation.total" not in set(big["measurement"])
-    trends = pl.read_parquet(published / "tables/country-trends-restricted.parquet")
+    trends = read_table(published, "country-trends", restricted=True)
     assert set(trends["measurement"]) == {"precipitation.total", "temperature.mean"}
 
 
@@ -920,8 +961,8 @@ def test_station_years_are_split_by_station_and_measurement(
     stage_outputs: Path, published: Path
 ) -> None:
     """One flagged value makes every value of its station and measurement restricted."""
-    free = pl.read_parquet(published / "tables/station-years.parquet")
-    kept = pl.read_parquet(published / "tables/station-years-restricted.parquet")
+    free = read_table(published, "station-years")
+    kept = read_table(published, "station-years", restricted=True)
     assert free.schema == kept.schema
     counts = kept.group_by("source", "station", "measurement").len().sort("source", "station")
     assert counts.rows() == [
@@ -1041,9 +1082,9 @@ def test_every_table_states_its_terms_in_its_metadata(published: Path) -> None:
         assert meta["climate_diary.commercial_use"] == ("yes" if free else "no"), path
         restricted = ", ".join(files[path]["restricted"]) or "none"
         assert meta["climate_diary.restricted"] == restricted, path
-    meta = pl.read_parquet_metadata(published / "tables/country-series-restricted.parquet")
+    meta = pl.read_parquet_metadata(published / "tables/gsoy-country-series-restricted.parquet")
     assert "Klein Tank" in meta["climate_diary.terms"]
-    meta = pl.read_parquet_metadata(published / "tables/country-series.parquet")
+    meta = pl.read_parquet_metadata(published / "tables/gsoy-country-series.parquet")
     assert "Klein Tank" not in meta["climate_diary.terms"]
 
 
@@ -1087,7 +1128,7 @@ def test_suppliers_and_source_licences_agree() -> None:
 
 
 def test_hadisd_files_carry_its_statement_of_usage(published: Path) -> None:
-    meta = pl.read_parquet_metadata(published / "tables/country-series-restricted.parquet")
+    meta = pl.read_parquet_metadata(published / "tables/ghcnm-country-series-restricted.parquet")
     assert "similar statement of usage policy" in meta["climate_diary.terms"]
     assert "Non-Commercial Government Licence" in meta["climate_diary.terms"]
 
@@ -1200,7 +1241,7 @@ def test_countries_whose_station_and_era5_trends_differ_are_marked(tmp_path: Pat
 
 
 def test_era5_tables_keep_their_own_licence(published: Path) -> None:
-    series = pl.read_parquet(published / "tables/country-series.parquet")
+    series = read_table(published, "country-series")
     era5 = series.filter(pl.col("source") == "cckp_era5")
     assert era5.height == 228 and era5["anomaly"].null_count() == 0  # BIG, NON and WLD
     assert set(era5["anomaly_unit"]) == {"°C"} and era5["shown"].all()
@@ -1216,7 +1257,7 @@ def test_era5_tables_keep_their_own_licence(published: Path) -> None:
         assert entry["commercial_use"] is True and entry["restricted"] == []
         metadata = pl.read_parquet_metadata(published / path)
         assert metadata["climate_diary.licences"] == "cc-by-4.0, natural-earth"
-        station = pl.read_parquet(published / f"tables/country-{name}.parquet")
+        station = read_table(published, f"country-{name}")
         assert "cckp_era5" not in set(station["source"])
     trends = pl.read_parquet(published / "tables/cckp_era5-country-trends.parquet")
     rates = trends["rate"].drop_nulls()
@@ -1224,7 +1265,7 @@ def test_era5_tables_keep_their_own_licence(published: Path) -> None:
 
 
 def test_a_source_series_without_a_baseline_is_not_shown(published: Path) -> None:
-    table = pl.read_parquet(published / "tables/country-series.parquet")
+    table = read_table(published, "country-series")
     table = table.filter(pl.col("source") == "cckp_era5").with_columns(
         shown=pl.lit(False),
         anomaly=pl.lit(None, dtype=pl.Float64),
@@ -1338,8 +1379,8 @@ def test_the_series_schema_wants_both_smoothed_fields(published: Path) -> None:
 def test_smoothed_tables_are_rounded_split_and_complete(
     stage_outputs: Path, published: Path
 ) -> None:
-    free = pl.read_parquet(published / "tables/country-smoothed.parquet")
-    kept = pl.read_parquet(published / "tables/country-smoothed-restricted.parquet")
+    free = read_table(published, "country-smoothed")
+    kept = read_table(published, "country-smoothed", restricted=True)
     era5 = pl.read_parquet(published / "tables/cckp_era5-country-smoothed.parquet")
     for source, table in (("stations", pl.concat([free, kept])), ("cckp_era5", era5)):
         names = ("gsoy", "ghcnm") if source == "stations" else ("cckp_era5",)
@@ -1455,3 +1496,26 @@ def test_the_comparison_lists_the_sources_of_its_restricted_series() -> None:
         orient="row",
     )
     assert comparison.restricted_sources(document, Keys(keys)) == {"ghcnm"}
+
+
+def test_each_table_holds_one_source_under_that_source_s_terms(published: Path) -> None:
+    files = _files(published)
+    sources = {s["id"]: s for s in read(published, "manifest.json")["sources"]}
+    checked = 0
+    for path, entry in files.items():
+        if not path.startswith("tables/") or not path.endswith(".parquet") or "cmip6" in path:
+            continue
+        source = Path(path).stem.split("-")[0]
+        table = pl.read_parquet(published / path)
+        if "source" in table.columns:
+            assert set(table["source"]) <= {source}, path
+        own = {
+            *sources[source]["licences"],
+            *(["natural-earth"] * ("naturalearth" in entry["sources"])),
+        }
+        if entry["restricted"]:
+            own |= set(sources[source]["restricted_licences"])
+        assert set(entry["licences"]) == own, path
+        assert entry["commercial_use"] is (not entry["restricted"]), path
+        checked += 1
+    assert checked > 20

@@ -6,8 +6,8 @@ its name, elevation, years with data and its value for the chosen year and measu
 
 ## Data
 
-Before this item the published set held stations only in `tables/stations.parquet` and the
-two `station-years` tables (3 MB and 83 MB), which a browser cannot read in parts. So the
+Before this item the published set held stations only in the inventory table and the
+station-years tables (3 MB and 83 MB), which a browser cannot read in parts. So the
 publish stage writes station files for the site (`publish/stations.py`). They are cut so that
 a visitor loads the stations of one country and the values of one measurement at a time.
 
@@ -45,7 +45,7 @@ one restricted value in it, it lists the source in `restricted`, carries the res
 licences and goes to `site-data-restricted.zip`. It also names the stations whose values are
 restricted (`restricted`), and the map and the list say "Not for commercial use" with each of
 those values. The station lists and counts hold names, places and years, no values, like
-`stations.parquet`, and are free.
+the `<source>-stations` tables, and are free.
 
 ### Sets without station files
 

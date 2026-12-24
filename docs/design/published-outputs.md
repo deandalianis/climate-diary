@@ -188,12 +188,14 @@ CLIMATEDIARY-52). The code is `publish/restricted.py`.
   that series (`offset_source`, mean temperature) is restricted, so are the country's
   scenario values and warming levels: they are computed from it. An offset from ERA5 never
   restricts them.
-- **Tables.** Each table of values has a restricted counterpart, `<table>-restricted.parquet`,
-  with the same columns: `station-years` row by row; `country-series`, `country-decadal`,
-  `country-trends` and `country-smoothed` series by series; the two projection tables
-  country by country (by the series that gave the offset). The free table holds none of
-  those rows.
-  `stations.parquet` holds names, places and year ranges, no values, and is not split.
+- **Tables.** Each station source's table of values has a restricted counterpart,
+  `<source>-<table>-restricted.parquet`, with the same columns: `station-years` row by row;
+  `country-series`, `country-decadal`, `country-trends` and `country-smoothed` series by
+  series. The two projection tables have one too, country by country (by the series that
+  gave the offset). The free table holds none of those rows. Both are written even where
+  one is empty. Tables of the other sources never hold restricted values and have no
+  counterpart; nor has `<source>-stations.parquet`, which holds names, places and year
+  ranges, no values.
   Every table states its terms in its Parquet key-value metadata, so a download read
   without the manifest still says them: `climate_diary.licences`,
   `climate_diary.commercial_use`, `climate_diary.restricted` and `climate_diary.terms`
@@ -215,7 +217,8 @@ CLIMATEDIARY-52). The code is `publish/restricted.py`.
 - **Licences.** `sources.json` gives each station source `licences`, which every file of
   it carries, and `restricted_licences` (`ecad`, `ncei-synoptic`; `ghcnm` also
   `ecad-monthly`, `hadisd`, `histalp`, `sacad`), which only files that
-  list it in `restricted` carry. A file lists the restricted licences of every station
+  list it in `restricted` carry. So the restricted tables of GSOY carry GSOY's two and not
+  GHCN-Monthly's. A file lists the restricted licences of every station
   source in its `restricted`, not only those of the suppliers it holds. The release
   refuses a manifest where a table without `-restricted` in its name lists a source in
   `restricted`.
@@ -236,10 +239,10 @@ The sources of a file:
 | `stations/<CODE>/<measurement>/<first year>.json` | The station source of its values, and `naturalearth` |
 | `lifetime/<CODE>.json` | The source of every series it compares, and `naturalearth` |
 | `measurements.json` | Every source with a country series |
-| `tables/station-years.parquet` and `-restricted` | The station sources |
-| `tables/stations.parquet`, `country-decadal.parquet`, `country-trends.parquet`, `country-smoothed.parquet`, and the last three's `-restricted` | The station sources and `naturalearth` |
-| `tables/cckp_era5-country-decadal.parquet`, `cckp_era5-country-trends.parquet`, `cckp_era5-country-smoothed.parquet` | `cckp_era5` and `naturalearth` |
-| `tables/country-series.parquet` and `-restricted` | Every source with a country series, and `naturalearth` |
+| `tables/<station source>-stations.parquet`, `-country-series`, `-country-decadal`, `-country-trends`, `-country-smoothed` and the `-restricted` of the last four | That station source and `naturalearth` |
+| `tables/<station source>-station-years.parquet` and `-restricted` | That station source |
+| `tables/cckp_era5-country-series`, `-country-decadal`, `-country-trends`, `-country-smoothed` | `cckp_era5` and `naturalearth` |
+| `tables/<other source>-country-series` | The source, and `naturalearth` where it has rows of countries (`gcb_fossil_co2`, not the world's and polar `noaa_gml` and `nsidc_sea_ice`) |
 | `projections/<CODE>.json` | `cckp_cmip6`, the source that gave the country's offset, and `naturalearth` |
 | `tables/cckp_cmip6-country-projections.parquet`, `cckp_cmip6-warming-levels.parquet` and their `-restricted` | `cckp_cmip6`, every source that gave an offset in the table, and `naturalearth` |
 
@@ -264,20 +267,7 @@ data/publish/2026.11.28/
   stations/<CODE>.json      one per country with stations (stations.md)
   stations/<CODE>/<measurement>/<first year>.json   their values, for a run of years
   station-counts/<measurement>.json   stations with a value, per country and year
-  tables/stations.parquet
-  tables/station-years.parquet
-  tables/station-years-restricted.parquet
-  tables/country-series.parquet       and .csv
-  tables/country-series-restricted.parquet   and .csv
-  tables/country-decadal.parquet      and .csv
-  tables/country-decadal-restricted.parquet  and .csv
-  tables/country-trends.parquet       and .csv
-  tables/country-trends-restricted.parquet   and .csv
-  tables/country-smoothed.parquet     and .csv
-  tables/country-smoothed-restricted.parquet and .csv
-  tables/cckp_era5-country-decadal.parquet   and .csv
-  tables/cckp_era5-country-trends.parquet    and .csv
-  tables/cckp_era5-country-smoothed.parquet  and .csv
+  tables/<source>-<table>.parquet, -restricted.parquet and .csv   ("Parquet tables")
   projections/<CODE>.json   one per country with projections; only when they were made
   tables/cckp_cmip6-country-projections.parquet
   tables/cckp_cmip6-country-projections-restricted.parquet
@@ -371,7 +361,7 @@ One file per code with at least one series row. `code`, `name`, `kind`, `data_ve
    or none); otherwise the station series, whose page says why it is not shown.
 
 Two sources besides the station series for one code and measurement stop the run. Every
-series of every source stays in `country-series.parquet`.
+series of every source stays in its source's `country-series` table.
 
 So **ERA5 is the headline** of a country where the entry's `source` is `cckp_era5`, and
 **a comparison line** where `cckp_era5` is in the entry's `comparison`. Its anomalies,
@@ -461,21 +451,34 @@ years.
 
 ### Parquet tables
 
-For downloads and analysis ([data downloads](data-downloads.md)). All are sorted by their
-key and rounded as above. The rows that hold or are computed from restricted values are in
-the `-restricted` table of the same columns ("Restricted values"). The country series,
-decadal, trend and smoothed-line tables also have a CSV version of the same rows (`<table>.csv`), and
-`pipeline/schema/tables.json` describes every column of every table.
+For downloads and analysis ([data downloads](data-downloads.md)). Each table holds the
+rows of **one source** and is named after it, `tables/<source>-<table>.parquet`
+(`gsoy-country-series`, `ghcnm-station-years-restricted`, `cckp_era5-country-trends`), so a
+file carries the licences of that source (and of the boundaries) and no other's. All are
+sorted by their key and rounded as above. The rows of a station source that hold or are
+computed from restricted values are in the `-restricted` table of the same columns
+("Restricted values"). The country series, decadal, trend and smoothed-line tables also
+have a CSV version of the same rows (`.csv`), and `pipeline/schema/tables.json` describes
+every column of every table.
 
-| File | Rows | Columns |
-|---|---|---|
-| `stations.parquet` | One per source and station (join on both: the station sources share many IDs) | The station inventory as `assign` writes it ([station inventory](station-inventory.md)) |
-| `station-years.parquet` | One per source, station, year and measurement | The source's value with its attributes and the `quality` status: `used`, or the rule that dropped it ([quality rules](quality-rules.md)) |
-| `country-series.parquet` | One per source, code, measurement and year | `source`, `country`, `measurement`, `year`, `value`, `unit`, `uncertainty`, `anomaly`, `anomaly_unit`, `anomaly_low`, `anomaly_high`, `normal`, `stations`, `boxes`, `boxes_ever`, `coverage`, `shown`, `reason`. Station-derived rows as in [country yearly series](country-yearly-series.md); source series have the station columns empty and `shown` true, except an ERA5 series without a baseline; ERA5's anomalies and normal are those of `cckp_era5-country-yearly.parquet`, the CO2 and sea ice series have none. `WLD`'s station-derived rows are a mean of country series ([world series](world-series.md)): no `value`, `normal` or band, `stations`, `boxes` and `boxes_ever` summed over its countries, `coverage` the share of the world's land they cover |
-| `country-decadal.parquet` | One per station source, code, measurement and period (decade or 30-year normal), given or not | As the trends stage writes it ([decadal values and trends](country-trends.md)): `kind`, `first_year`, `last_year`, `years`, `value`, `anomaly`, `change`, `given`, `reason` |
-| `country-trends.parquet` | One per station source, code, measurement and period (`since_1971`, `record`) | As the trends stage writes it: the OLS `rate` per decade with its 95 % interval, `theil_sen`, `mean_year` and `mean_anomaly` (where the line sits), `r1`, `n_eff`, `given`, `reason` |
-| `country-smoothed.parquet` | One per station source, code, measurement and shown year with an anomaly | As the trends stage writes it ([the smoothed line](country-trends.md#the-tables)): `year`, `anomaly_smooth` (rounded as anomalies are), `anomaly_unit`, `line`, both values empty where the year is in no line |
-| `cckp_era5-country-decadal.parquet`, `cckp_era5-country-trends.parquet`, `cckp_era5-country-smoothed.parquet` | As the three above, for ERA5 | The same columns. In tables of their own, so that ERA5's CC BY 4.0, commercial use included, applies to them and not the terms of the station sources |
+| `<table>` | Sources | Rows | Columns |
+|---|---|---|---|
+| `stations` | Station sources | One per station (the sources share many IDs, so join on source and station) | The station inventory as `assign` writes it ([station inventory](station-inventory.md)) |
+| `station-years` | Station sources | One per station, year and measurement | The source's value with its attributes and the `quality` status: `used`, or the rule that dropped it ([quality rules](quality-rules.md)) |
+| `country-series` | Every source with a country series | One per code, measurement and year | `source`, `country`, `measurement`, `year`, `value`, `unit`, `uncertainty`, `anomaly`, `anomaly_unit`, `anomaly_low`, `anomaly_high`, `normal`, `stations`, `boxes`, `boxes_ever`, `coverage`, `shown`, `reason`. Station-derived rows as in [country yearly series](country-yearly-series.md); source series have the station columns empty and `shown` true, except an ERA5 series without a baseline; ERA5's anomalies and normal are those of `cckp_era5-country-yearly.parquet`, the CO2 and sea ice series have none. `WLD`'s station-derived rows are a mean of country series ([world series](world-series.md)): no `value`, `normal` or band, `stations`, `boxes` and `boxes_ever` summed over its countries, `coverage` the share of the world's land they cover |
+| `country-decadal` | Station sources and ERA5 | One per code, measurement and period (decade or 30-year normal), given or not | As the trends stage writes it ([decadal values and trends](country-trends.md)): `kind`, `first_year`, `last_year`, `years`, `value`, `anomaly`, `change`, `given`, `reason` |
+| `country-trends` | Station sources and ERA5 | One per code, measurement and period (`since_1971`, `record`) | As the trends stage writes it: the OLS `rate` per decade with its 95 % interval, `theil_sen`, `mean_year` and `mean_anomaly` (where the line sits), `r1`, `n_eff`, `given`, `reason` |
+| `country-smoothed` | Station sources and ERA5 | One per code, measurement and shown year with an anomaly | As the trends stage writes it ([the smoothed line](country-trends.md#the-tables)): `year`, `anomaly_smooth` (rounded as anomalies are), `anomaly_unit`, `line`, both values empty where the year is in no line |
+
+The names are the release's asset names, so they must be unique there; a source ID has
+underscores only, so `<source>-<table>` splits at the first hyphen. The folder `tables/`
+stays flat: a folder per source would not reach the asset names. A new source adds its own
+files and leaves the others and their terms as they were.
+
+The projection tables are named `cckp_cmip6-…` already and are not split further. Their
+rows are CMIP6 values; the series that gave each country's offset is named in
+`offset_source` and adds its licences, so the tables list those too. The restricted offsets
+are apart, as above.
 
 ## Projections
 
@@ -599,6 +602,15 @@ valid ([data downloads](data-downloads.md), "URLs").
 
 ## Decisions
 
+- 2026-12-24, CLIMATEDIARY-74 (made by the session; Dean can change it): every table with
+  a `source` column is split into one file per source, named `<source>-<table>`, so each
+  file carries only its own source's licences. Before, GSOY's values came with the terms of
+  GHCN-Monthly's suppliers and of ERA5, the CO2, sea ice and emissions series. Chosen over
+  moving only GHCN-Monthly out, which would have left the other sources mixed, and over
+  folders per source, which release asset names cannot hold. The old names
+  (`country-series.parquet` and so on) are not published again: their "latest" links stop,
+  their versioned links keep working. `schema_version` stays 1, since no file the site
+  reads changes.
 - 2026-12-24, CLIMATEDIARY-41: a source's own series of countries
   ([CO2 emissions](co2-emissions.md)) has a map file, with values and no anomalies.
   `schema_version` stays 1.

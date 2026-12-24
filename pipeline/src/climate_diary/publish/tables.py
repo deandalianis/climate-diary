@@ -175,9 +175,9 @@ def smoothed(paths: list[Path]) -> pl.DataFrame:
     return table.sort("country", "measurement", "source", "year")
 
 
-def station_years(inputs: Inputs) -> pl.DataFrame:
-    """Every value of the station sources, with `restricted` (restricted.is_restricted)."""
-    table = restricted.station_years(inputs).collect()
+def station_years(inputs: Inputs, source: str) -> pl.DataFrame:
+    """Every value of a station source, with `restricted` (restricted.is_restricted)."""
+    table = restricted.station_years(inputs, source).collect()
     return round_by_unit(table, ["value"], "unit").sort("station", "year", "measurement", "source")
 
 

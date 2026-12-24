@@ -8,6 +8,7 @@ import {
   countryCsv,
   formatOf,
   redirectRules,
+  tableFile,
   tableOf,
 } from "../src/lib/downloads";
 import { countryCsvPath, latestAssetPath } from "../src/lib/paths";
@@ -160,6 +161,29 @@ describe("the downloads of a release", () => {
     );
     expect(bytesOf(assets.get("site-data-restricted.zip")!, 0)).toBe(200);
     expect(bytesOf(assets.get("manifest.json")!, 1234)).toBe(1234);
+  });
+
+  it("reads the source and table of a release asset from its name", () => {
+    const read = (name: string) => {
+      const held = tableFile(name);
+      return held && [held.table.name, held.source, held.restricted];
+    };
+    expect(read("gsoy-station-years-restricted.parquet")).toEqual(["station-years", "gsoy", true]);
+    expect(read("ghcnm-stations.parquet")).toEqual(["stations", "ghcnm", false]);
+    expect(read("gcb_fossil_co2-country-series.csv")).toEqual([
+      "country-series",
+      "gcb_fossil_co2",
+      false,
+    ]);
+    expect(read("cckp_cmip6-country-projections.parquet")).toEqual([
+      "projections",
+      "cckp_cmip6",
+      false,
+    ]);
+    // A release from before the tables were split by source
+    expect(read("station-years-restricted.parquet")).toEqual(["station-years", null, true]);
+    expect(read("stations.parquet")).toEqual(["stations", null, false]);
+    expect(read("manifest.json")).toBeUndefined();
   });
 
   it("describes every table the pipeline publishes", () => {

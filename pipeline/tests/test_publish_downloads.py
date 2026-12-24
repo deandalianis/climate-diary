@@ -50,8 +50,13 @@ def doc() -> list[dict]:
     return json.loads(TABLES_DOC.read_text("utf-8"))["tables"]
 
 
-def entry_of(doc: list[dict], stem: str) -> dict:
-    return next(entry for entry in doc if stem in entry["files"])
+def table_of(file: str) -> str:
+    """The table of a file name without extension, `<source>-<table>[-restricted]`."""
+    return file.removesuffix("-restricted").split("-", 1)[1]
+
+
+def entry_of(doc: list[dict], file: str) -> dict:
+    return next(entry for entry in doc if entry["stem"] == table_of(file))
 
 
 def table_files(published: Path) -> dict[str, set[str]]:
@@ -62,10 +67,17 @@ def table_files(published: Path) -> dict[str, set[str]]:
     return found
 
 
+def files_of(published: Path, entry: dict) -> list[str]:
+    found = [file for file in table_files(published) if table_of(file) == entry["stem"]]
+    assert found, entry["stem"]
+    return sorted(found)
+
+
 def test_country_tables_have_csv_versions_of_the_same_rows(published: Path) -> None:
     for stem, formats in table_files(published).items():
-        base = stem.removesuffix("-restricted").removeprefix(f"{licences.GRIDDED}-")
-        assert formats == ({"parquet", "csv"} if base in CSV_TABLES else {"parquet"}), stem
+        assert formats == ({"parquet", "csv"} if table_of(stem) in CSV_TABLES else {"parquet"}), (
+            stem
+        )
         if "csv" not in formats:
             continue
         table = pl.read_parquet(published / "tables" / f"{stem}.parquet")
@@ -87,7 +99,7 @@ def test_a_csv_table_carries_the_terms_of_its_parquet_partner(published: Path) -
     manifest = json.loads((published / "manifest.json").read_text("utf-8"))
     entries = {entry["path"]: entry for entry in manifest["files"]}
     csvs = [path for path in entries if path.endswith(".csv")]
-    assert len(csvs) == 11
+    assert len(csvs) == 21
     for path in csvs:
         partner = entries[path.removesuffix(".csv") + ".parquet"]
         for key in ("sources", "restricted", "licences", "commercial_use"):
@@ -97,15 +109,17 @@ def test_a_csv_table_carries_the_terms_of_its_parquet_partner(published: Path) -
 
 def test_a_free_csv_table_that_holds_restricted_values_is_refused(published: Path) -> None:
     manifest = json.loads((published / "manifest.json").read_text("utf-8"))
-    free = next(e for e in manifest["files"] if e["path"] == "tables/country-series.csv")
-    held = next(e for e in manifest["files"] if e["path"] == "tables/country-series-restricted.csv")
+    free = next(e for e in manifest["files"] if e["path"] == "tables/gsoy-country-series.csv")
+    held = next(
+        e for e in manifest["files"] if e["path"] == "tables/gsoy-country-series-restricted.csv"
+    )
     free.update({key: held[key] for key in ("restricted", "licences", "commercial_use")})
     assert "is not a restricted table" in licences.stale(manifest)
 
 
 def test_every_table_of_the_set_is_documented(published: Path, doc: list[dict]) -> None:
     published_tables = table_files(published)
-    assert set(published_tables) == {stem for entry in doc for stem in entry["files"]}
+    assert {table_of(file) for file in published_tables} == {entry["stem"] for entry in doc}
     for stem, formats in published_tables.items():
         assert set(entry_of(doc, stem)["formats"]) == formats, stem
 
@@ -116,7 +130,7 @@ def test_documented_columns_are_those_the_stages_write(published: Path, doc: lis
         names = [column["name"] for column in entry["columns"]]
         assert names == WRITTEN[entry["name"]], entry["name"]
         assert set(entry["key"]) <= set(names)
-        for stem in entry["files"]:
+        for stem in files_of(published, entry):
             columns = pl.read_parquet_schema(published / "tables" / f"{stem}.parquet")
             if entry["name"] in WHOLE:
                 assert list(columns) == names, stem
@@ -126,7 +140,7 @@ def test_documented_columns_are_those_the_stages_write(published: Path, doc: lis
 
 def test_documented_types_match_the_written_tables(published: Path, doc: list[dict]) -> None:
     for entry in doc:
-        for stem in entry["files"]:
+        for stem in files_of(published, entry):
             columns = pl.read_parquet_schema(published / "tables" / f"{stem}.parquet")
             for column in entry["columns"]:
                 dtype = columns.get(column["name"])

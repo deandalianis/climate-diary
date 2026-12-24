@@ -3,6 +3,7 @@
 import type { CountryPage } from "./country";
 import { isSample, type DataSet } from "./data/load";
 import type { Manifest } from "./data/schema";
+import { tableFile } from "./downloads";
 import { isEmissions } from "./emissions";
 import { inSentence } from "./format";
 import { COUNTRIES_PATH, countryPath } from "./paths";
@@ -14,12 +15,6 @@ export type JsonLd = Record<string, unknown>;
 type FileEntry = Manifest["files"][number];
 
 const CONTEXT = "https://schema.org";
-const COUNTRY_TABLES = [
-  "country-series.parquet",
-  "country-series-restricted.parquet",
-  "country-series.csv",
-  "country-series-restricted.csv",
-];
 const NOT_COMMERCIAL = "Some of these values may not be used commercially.";
 const SAMPLE = "This is made-up sample data, not climate records.";
 
@@ -170,6 +165,19 @@ export function dataVersionLd(data: DataSet, site: URL, path: string): JsonLd {
   });
 }
 
+/**
+ * Whether an asset is a country-series table with rows of a series file: of one of its
+ * sources, and restricted rows only where the file holds that source's.
+ */
+function holdsSeriesOf(file: FileEntry, asset: ReleaseAsset): boolean {
+  const held = tableFile(asset.name);
+  if (held?.table.stem !== "country-series") return false;
+  // Releases before CLIMATEDIARY-74 have one table for every source
+  if (held.source === null) return !held.restricted || file.restricted.length > 0;
+  const sources = held.restricted ? file.restricted : file.sources;
+  return sources.includes(held.source);
+}
+
 /** The series of one country or region, or `null` when the set has none to describe. */
 export function countryDatasetLd(data: DataSet, site: URL, page: CountryPage): JsonLd | null {
   const { manifest } = data;
@@ -188,10 +196,7 @@ export function countryDatasetLd(data: DataSet, site: URL, page: CountryPage): J
     `Source: ${temperature.source}.`,
   ];
   const assets = releaseAssets(manifest).filter(
-    (asset) =>
-      asset.name === assetNameOf(file) ||
-      (COUNTRY_TABLES.includes(asset.name) &&
-        (file.restricted.length > 0 || asset.files.every((f) => f.restricted.length === 0))),
+    (asset) => asset.name === assetNameOf(file) || holdsSeriesOf(file, asset),
   );
   return dataset(data, site, countryPath(code), {
     name: [`${name}: yearly climate records`, span].filter(Boolean).join(" "),

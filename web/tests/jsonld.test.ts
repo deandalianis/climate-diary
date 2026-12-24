@@ -18,7 +18,10 @@ const site = new URL("https://climatediary.org");
 const release = "https://github.com/deandalianis/climate-diary/releases/download/data-2000.01.01/";
 
 /** The sample set under a manifest as a real one would be: other sources, and tables. */
-function released(restricted: boolean): DataSet {
+const SHARED = ["country-series", "country-series-restricted", "stations"];
+
+/** `names` are the tables: by default those of releases with one table for every source. */
+function released(restricted: boolean, names = SHARED): DataSet {
   const manifest = structuredClone(sample.manifest) as Manifest;
   for (const source of manifest.sources) {
     source.id = source.id.replace("sample", "station");
@@ -41,7 +44,7 @@ function released(restricted: boolean): DataSet {
     }
   }
   const table = manifest.files[0]!;
-  const tables = ["country-series", "country-series-restricted", "stations"].map((name) => {
+  const tables = names.map((name) => {
     const held = name.endsWith("restricted");
     return {
       ...table,
@@ -112,6 +115,27 @@ describe("a country's dataset", () => {
     ]);
     expect(object["description"]).toContain("may not be used commercially");
     expect(object["citation"]).toEqual(["Cite station", "Cite cckp_era5", "Cite gcb_fossil_co2"]);
+  });
+
+  it("links the country-series tables of the sources a series file holds", () => {
+    const names = [
+      "station-country-series",
+      "station-country-series-restricted",
+      "cckp_era5-country-series",
+      "nsidc_sea_ice-country-series",
+      "station-stations",
+    ];
+    expect(downloads(greece(released(false, names)))).toEqual([
+      `${release}cckp_era5-country-series.parquet`,
+      `${release}site-data.zip`,
+      `${release}station-country-series.parquet`,
+    ]);
+    expect(downloads(greece(released(true, names)))).toEqual([
+      `${release}cckp_era5-country-series.parquet`,
+      `${release}site-data-restricted.zip`,
+      `${release}station-country-series-restricted.parquet`,
+      `${release}station-country-series.parquet`,
+    ]);
   });
 
   it("says ERA5 reanalysis where the numbers are its", () => {

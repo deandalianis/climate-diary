@@ -15,6 +15,7 @@ import {
   countryDownload,
   formatOf,
   isZip,
+  tableFile,
   type ColumnDoc,
 } from "../../lib/downloads";
 import { dataVersionLd } from "../../lib/jsonld";
@@ -105,12 +106,25 @@ function unitParts(unit: string | null, columns: readonly ColumnDoc[]): [string 
   return named ? [first, rest.join(" ")] : [null, unit];
 }
 
+const tableFiles = assets.map((asset) => ({
+  name: asset.name.replace(/\.[a-z]+$/, ""),
+  file: tableFile(asset.name),
+}));
+/** Whether this release has a file per source (releases before CLIMATEDIARY-74 had not). */
+const perSource = tableFiles.some(
+  ({ file }) => file?.table.stem === "country-series" && file.source !== null,
+);
+/** The names of a table's files in this release; a sample build has none. */
+const filesOf = (stem: string) => [
+  ...new Set(tableFiles.filter((t) => t.file?.table.stem === stem).map((t) => t.name)),
+];
+
 const columnTables = [
   ...TABLES.map((table) => ({
     id: table.name,
     title: table.title,
     rows: table.rows,
-    files: table.files,
+    files: filesOf(table.stem),
     formats: table.formats.map((f) => formatOf(`x.${f}`)),
     key: table.key,
     columns: table.columns,
@@ -199,6 +213,13 @@ const citation = `Climate Diary (${year}). Climate Diary data, version ${version
         version this site shows. <a href={latestAssetPath("manifest.json")}>manifest.json</a> gives
         the SHA-256 of every file.
       </p>
+      {perSource && (
+        <p>
+          Each table holds the rows of one source and is named <code>{"<source>-<table>"}</code>, so
+          it carries the terms of that source and of the country boundaries, not those of other
+          sources.
+        </p>
+      )}
       <div class="table-wrap">
         <table>
           <caption>
@@ -328,14 +349,22 @@ const citation = `Climate Diary (${year}). Climate Diary data, version ${version
     <section class="table-doc" aria-labelledby={`table-${table.id}`}>
       <h3 id={`table-${table.id}`}>{table.title}</h3>
       <p>
-        {table.rows} Files:{" "}
-        {table.files.map((file, i) => (
+        {table.rows}{" "}
+        {table.files.length === 0 ? (
+          <>No file of it in this version.</>
+        ) : (
           <>
-            {i > 0 && ", "}
-            <code>{file}</code>
+            Files:{" "}
+            {table.files.map((file, i) => (
+              <>
+                {i > 0 && ", "}
+                <code>{file}</code>
+              </>
+            ))}
+            , as {table.formats.join(" and ")}.
           </>
-        ))}
-        , as {table.formats.join(" and ")}. Key: <code>{table.key.join(", ")}</code>.
+        )}{" "}
+        Key: <code>{table.key.join(", ")}</code>.
       </p>
       <div class="table-wrap">
         <table>

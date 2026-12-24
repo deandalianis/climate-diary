@@ -36,6 +36,25 @@ RESTRICTED_GSOY = ("B1", 1990)
 RESTRICTED_GHCNM = ("S1", 2005)
 
 
+TABLE_ORDER = {
+    "country-series": ["country", "measurement", "source", "year"],
+    "country-decadal": ["country", "measurement", "source", "kind", "first_year"],
+    "country-trends": ["country", "measurement", "source", "period"],
+    "country-smoothed": ["country", "measurement", "source", "year"],
+    "station-years": ["station", "year", "measurement", "source"],
+}
+
+
+def read_table(folder: Path, stem: str, *, restricted: bool = False) -> pl.DataFrame:
+    """A table of the published set over its sources, sorted by its key: the station sources'
+    files, and for the country series every source's."""
+    suffix = "-restricted" if restricted else ""
+    pattern = "*" if stem == "country-series" else "g*"  # ghcnm, gsoy
+    paths = sorted((folder / "tables").glob(f"{pattern}-{stem}{suffix}.parquet"))
+    table = pl.concat([pl.read_parquet(path) for path in paths], how="diagonal_relaxed")
+    return table.sort(TABLE_ORDER[stem])
+
+
 def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 

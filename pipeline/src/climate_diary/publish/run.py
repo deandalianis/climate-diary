@@ -35,19 +35,6 @@ from climate_diary.publish.inputs import (
 
 MANIFEST = "manifest.json"
 MAP_LIMIT_GZIP_BYTES = 300 * 1000  # the largest map file, gzipped (published-outputs.md)
-TABLES = {
-    "stations": "tables/stations.parquet",
-    "station_years": "tables/station-years.parquet",
-    "country_series": "tables/country-series.parquet",
-    "decadal": "tables/country-decadal.parquet",
-    "trends": "tables/country-trends.parquet",
-    "smoothed": "tables/country-smoothed.parquet",
-}
-GRIDDED_TABLES = {
-    "decadal": "tables/{source}-country-decadal.parquet",
-    "trends": "tables/{source}-country-trends.parquet",
-    "smoothed": "tables/{source}-country-smoothed.parquet",
-}
 RESTRICTED_SUFFIX = licences.RESTRICTED_TABLE
 
 
@@ -145,6 +132,35 @@ class Build:
     restricted: dict[str, set[str]]  # the sources whose restricted values each file holds
     info: dict[str, site.MeasurementInfo]
     lifetime_short: dict[str, list[str]]  # countries too short of latest years, by measurement
+
+
+def table_path(source: str, table: str) -> str:
+    """The file of a source's table (docs/design/published-outputs.md, "Parquet tables")."""
+    return f"tables/{source}-{table}.parquet"
+
+
+def _station_years_writers(
+    inputs: Inputs, source: str
+) -> Callable[[bool], Callable[[Path, dict[str, str]], None]]:
+    """The writers of a source's free and restricted station-years tables: its values are
+    read once for both, when the first is written, and dropped after the second."""
+    parts: dict[bool, pl.DataFrame] = {}
+
+    def writer(held: bool) -> Callable[[Path, dict[str, str]], None]:
+        def write(path: Path, metadata: dict[str, str]) -> None:
+            if not parts:
+                table = tables.station_years(inputs, source)
+                parts.update(
+                    {
+                        part: table.filter(pl.col("restricted") == part).drop("restricted")
+                        for part in (False, True)
+                    }
+                )
+            tables.write_parquet(parts.pop(held), path, metadata)
+
+        return write
+
+    return writer
 
 
 def restricted_path(path: str) -> str:
@@ -294,42 +310,38 @@ def build(inputs: Inputs, version: str) -> Build:
             file.sources | {licences.BOUNDARIES},
             file.restricted,
         )
-    add(TABLES["stations"], pl.read_parquet(inputs.files["inventory"]), with_shapes)
-
-    station_years: dict[bool, pl.DataFrame] = {}
-
-    def write_station_years(held: bool) -> Callable[[Path, dict[str, str]], None]:
-        def write(path: Path, metadata: dict[str, str]) -> None:
-            if not station_years:  # read once for both tables, dropped after the second
-                table = tables.station_years(inputs)
-                station_years.update(
-                    {
-                        part: table.filter(pl.col("restricted") == part).drop("restricted")
-                        for part in (False, True)
-                    }
-                )
-            tables.write_parquet(station_years.pop(held), path, metadata)
-
-        return write
-
-    path = TABLES["station_years"]
-    add(path, write_station_years(False), stations_of)
-    add(
-        restricted_path(path),
-        write_station_years(True),
-        stations_of,
-        restricted.sources_with_restricted_values(inputs),
-    )
-    add_split(TABLES["country_series"], all_series, series_sources | {licences.BOUNDARIES})
-    add_split(TABLES["decadal"], decadal, with_shapes)
-    add_split(TABLES["trends"], trends, with_shapes)
-    add_split(TABLES["smoothed"], smoothed, with_shapes)
-    # A gridded source's decades, trends and smoothed lines in tables of its own, under
-    # its own licence
-    for source, own in gridded.items():
+    # A table holds one source, so that it carries that source's terms and no other's
+    inventory = pl.read_parquet(inputs.files["inventory"])
+    with_restricted_values = restricted.sources_with_restricted_values(inputs)
+    station_tables = {"decadal": decadal, "trends": trends, "smoothed": smoothed}
+    for source in sorted(stations_of):
         made_from = {source, licences.BOUNDARIES}
-        for role, table in own.items():
-            add_table(GRIDDED_TABLES[role].format(source=source), table, made_from)
+        own = inventory.filter(pl.col("source") == source)
+        add(table_path(source, "stations"), own, made_from)
+        path = table_path(source, "station-years")
+        held = {source} & with_restricted_values
+        write = _station_years_writers(inputs, source)
+        add(path, write(False), {source})
+        add(restricted_path(path), write(True), {source}, held)
+        for role, table in station_tables.items():
+            rows = table.filter(pl.col("source") == source)
+            add_split(table_path(source, f"country-{role}"), rows, made_from)
+    for source in sorted(series_sources):
+        rows = all_series.filter(pl.col("source") == source)
+        made_from = {source}
+        # The boundaries shape every series of countries; the world's and polar ones of a
+        # source's own are not computed with them
+        of_countries = not rows["country"].is_in(list(site.REGION_NAMES)).all()
+        if source in stations_of or source in gridded or of_countries:
+            made_from.add(licences.BOUNDARIES)
+        path = table_path(source, "country-series")
+        if source in stations_of:
+            add_split(path, rows, made_from)
+        else:
+            add_table(path, rows, made_from)
+    for source, own_tables in gridded.items():
+        for role, table in own_tables.items():
+            add_table(table_path(source, f"country-{role}"), table, {source, licences.BOUNDARIES})
     if "scenarios" in inputs.projections:
         _add_projections(inputs, version, countries, keys, add)
     return Build(out, sources, restricted_in, info, lifetime.without_latest(lifetimes))

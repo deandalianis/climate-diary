@@ -23,7 +23,7 @@ from climate_diary.assign.boundaries import (
     assigned_countries,
     read_boundaries,
 )
-from climate_diary.refresh import TOLERANCE, RefreshError, glaciers_shown, too_low
+from climate_diary.refresh import TOLERANCE, RefreshError, read_json, too_low
 from climate_diary.sources.download import CachedFile, DownloadError, cached_file, fetch_file
 from climate_diary.sources.wgms_fog import (
     BALANCE,
@@ -137,50 +137,63 @@ def _cached(cache_dir: Path) -> CachedFile | None:
         return None
 
 
-def _qualifying(database: Database, codes: Mapping[str, str]) -> int:
-    """How many glaciers of these countries (by ISO code) would be in the site's files."""
+def _extent(database: Database, codes: Mapping[str, str]) -> tuple[int, int]:
+    """How many glaciers of these countries (by ISO code) would be in the site's files, and
+    their last year; 0 and 0 for none."""
     years: dict[int, list] = {}
     for row in database.balances:
         if database.glaciers[row.glacier].iso2 in codes:
             years.setdefault(row.glacier, []).append(row)
-    return sum(
-        leading(stretches(rows, database.release_year, "", [])) is not None
+    shown = [
+        rows
         for rows in years.values()
-    )
+        if leading(stretches(rows, database.release_year, "", [])) is not None
+    ]
+    return len(shown), max((row.year for rows in shown for row in rows), default=0)
+
+
+def _live_extent(folder: Path) -> tuple[int, int]:
+    """The same of the live release in `folder`."""
+    shown = [
+        glacier
+        for path in sorted((folder / "glaciers").glob("*.json"))
+        for glacier in read_json(path)["glaciers"]
+    ]
+    return len(shown), max((g["first_year"] + len(g["balance"]) - 1 for g in shown), default=0)
 
 
 Check = Callable[[Database], None]
 
 
 def _check(codes: Mapping[str, str], cache_dir: Path, previous: Path | None) -> Check:
-    """The check a readable version must pass: it has the glaciers of the live release and of
-    the last accepted version, but for the drop `check-drop` allows, and is not older than the
-    live release. Otherwise a broken version would replace a good one, and `check-drop` stop
-    every refresh from then on."""
-    counts: list[tuple[str, int]] = []
-    live_version = None
+    """The check a readable version must pass: it holds the glaciers of the live release, but
+    for the drop `check-drop` allows, ends no earlier and is not an older version. Otherwise
+    a broken version would replace a good one, and `check-drop` stop every refresh from then
+    on. Only where no live release has glaciers is it compared with the last accepted version:
+    a person can publish a real drop, and the version before it must not stand in the way."""
+    what, count, last_year, oldest = "", 0, 0, ""
     if previous is not None:
-        with suppress(FileError, RefreshError):  # a release without glaciers
-            live_version = version_in(_released(Path(previous))[0])
-            counts.append(("the live release", glaciers_shown(Path(previous).parent) or 0))
-    with suppress(FileError, OSError):  # none, or not readable any more
-        last = _last_accepted(cache_dir)
-        counts.append(("the last accepted version", _qualifying(last.database, codes)))
+        with suppress(RefreshError, KeyError):
+            count, last_year = _live_extent(Path(previous).parent)
+            what = "the live release"
+        with suppress(FileError):  # no glaciers, or read from a file without an address
+            oldest = version_in(_released(Path(previous)))
+    if not count:
+        with suppress(FileError, OSError):  # none, or not readable any more
+            count, last_year = _extent(_last_accepted(cache_dir).database, codes)
+            what = "the last accepted version"
 
     def check(database: Database) -> None:
-        if live_version is not None and database.version < live_version:
-            raise FileError(
-                f"version {database.version} is older than {live_version} of the live release"
-            )
-        found = _qualifying(database, codes)
+        version = f"version {database.version}"
+        if database.version < oldest:
+            raise FileError(f"{version} is older than {oldest} of the live release")
+        found, ends = _extent(database, codes)
         if not found:
-            raise FileError(f"version {database.version} has no glacier with enough years")
-        for what, count in counts:
-            if too_low(found, count, TOLERANCE):
-                raise FileError(
-                    f"version {database.version} has {found} glaciers with enough years, "
-                    f"{what} {count}"
-                )
+            raise FileError(f"{version} has no glacier with enough years")
+        if too_low(found, count, TOLERANCE):
+            raise FileError(f"{version} has {found} glaciers with enough years, {what} {count}")
+        if ends < last_year:
+            raise FileError(f"{version} ends in {ends}, {what} in {last_year}")
 
     return check
 
@@ -193,7 +206,7 @@ def _use(info: CachedFile, version: str, check: Check | None = None) -> _Source:
     return _Source(database, {**info.metadata(), "file": name, "changed": info.changed})
 
 
-def _accept(cache_dir: Path, check: Check, url: str, sha256: str | None = None) -> _Source:
+def _accept(cache_dir: Path, check: Check, url: str) -> _Source:
     """The zip at `url`, downloaded where it changed. It takes the place of the accepted
     one only once it is read without an error and passes the check."""
     accepted, candidate = cache_dir / ACCEPTED, cache_dir / CANDIDATE
@@ -203,8 +216,6 @@ def _accept(cache_dir: Path, check: Check, url: str, sha256: str | None = None) 
             shutil.copyfile(accepted, candidate)
             shutil.copyfile(_json_of(accepted), _json_of(candidate))
         info = fetch_file(url, cache_dir, CANDIDATE, max_bytes=MAX_ZIP_BYTES)
-        if sha256 is not None and info.sha256 != sha256:
-            raise FileError(f"{url} is not the file the live release was made from")
         found = _use(info, version_in(url), check)
         os.replace(candidate, accepted)
         os.replace(_json_of(candidate), _json_of(accepted))
@@ -213,12 +224,12 @@ def _accept(cache_dir: Path, check: Check, url: str, sha256: str | None = None) 
         _drop(candidate)
 
 
-def _released(manifest: Path) -> tuple[str, str]:
-    """The address and checksum of the zip a release was made from, by its manifest."""
+def _released(manifest: Path) -> str:
+    """The address of the zip a release was made from, by its manifest."""
     try:
         sources = json.loads(manifest.read_text("utf-8"))["sources"]
         file = next(s for s in sources if s["id"] == SOURCE)["files"][0]
-        return str(file["url"]), str(file["sha256"])
+        return str(file["url"])
     except StopIteration:
         raise FileError(f"{manifest} has no glaciers") from None
     except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
@@ -275,7 +286,7 @@ def _choose(
             yield lambda: _newest(cache_dir, check)
         yield lambda: _last_accepted(cache_dir, check)
         if previous is not None and not offline:
-            yield lambda: _accept(cache_dir, check, *_released(Path(previous)))
+            yield lambda: _accept(cache_dir, check, _released(Path(previous)))
 
     problems: list[str] = []
     for attempt in attempts():

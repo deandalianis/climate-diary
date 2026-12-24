@@ -52,7 +52,7 @@ published.
 
   | `method` | Rule | Values |
   |---|---|---|
-  | `spread` | The remark says that a measurement of several years was divided over them ("Multi-annual observation", "two-year balance", "half of the total balance", "half of 2019–2021 balance", "average value inferred from measurements over two years", "inferred average balance", "obtained from the 2010-12 mass balance", "estimated from geodetic mass balance measured between" two dates two years apart). The sum is right, the single years were not measured | 105, 20 glaciers |
+  | `spread` | The remark says that a measurement of several years was divided over them ("Multi-annual observation", "two-year balance", "half of the total balance", "half of 2019–2021 balance", "average value inferred from measurements over two years", "inferred average balance", "obtained from the 2010-12 mass balance", "estimated from geodetic mass balance measured between" two dates; the dates are not looked at). The sum is right, the single years were not measured | 105, 20 glaciers |
   | `reconstructed` | The remark says "annual balance = reconstructed" (also with "winter balance") | 74, 8 glaciers |
   | empty | Neither. **Not a promise that the value was measured in the usual way** | the rest |
 
@@ -297,16 +297,19 @@ it builds from releases without them and with them.
    for, the terms are not the sentence read above, a column is missing or has another unit than
    m w.e. (releases before 2025 used mm), a glacier and year comes twice, a balance has no
    glacier or no number, or is beyond ±20 m w.e. (the largest is 5.6). It is also refused
-   when it is older than the version of the live release, or has more than 5 % fewer glaciers that
-   qualify than the live release or the last accepted version. `check-drop` would stop the refresh
-   for such a drop, station records included; this way the run goes on with the good version. If
-   WGMS ever takes out that many on purpose, a person has to look at it.
+   when it is an older version than that of the live release, ends in an earlier year, or has more
+   than 5 % fewer glaciers that qualify (without glaciers in the live release: than the last accepted
+   version). `check-drop` would stop the refresh for such a drop, station records included; this way
+   the run goes on with the good version. If WGMS ever takes out that many on purpose, a person who
+   agrees reads that zip with `--file` and publishes a release from it; later versions are then
+   compared with that one. Not compared: glaciers that do not qualify, and the values themselves.
 5. **Fall back.** When the new version cannot be found, downloaded or accepted, for whatever reason,
    the run uses the last one it accepted and says so in its report and with a warning on the
    workflow run. This source changes once a year; it must not stop the refresh of the station
    records twice a week. The accepted zip stays in the cache until a newer one is accepted. If the
-   cache is lost, `--previous` names the manifest of the live release, which has the address and
-   checksum of the zip it was made from, and the run downloads that one. Without either it fails.
+   cache is lost, `--previous` names the manifest of the live release, which has the address of the
+   zip it was made from, and the run downloads that one. Without either it fails, and it does so too
+   when WGMS withdraws the live version and the cache is lost.
 6. **Report**: version, checksum, licence, credit and the citation of that version (from the
    file), glaciers and values, those that qualify, gaps, statuses, methods and calving with
    the remarks behind them, stretches without a total, glaciers without a country of the site, and

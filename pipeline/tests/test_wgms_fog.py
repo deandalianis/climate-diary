@@ -634,9 +634,9 @@ def test_a_warning_is_shown_on_the_workflow_run(
     assert "\n::warning::the newest WGMS version" in capsys.readouterr().out
 
 
-def live_manifest(folder: Path, sha256: str) -> Path:
+def live_manifest(folder: Path, url: str | None = URL) -> Path:
     path = folder / "manifest.json"
-    files = [{"name": "x.zip", "url": URL, "sha256": sha256}]
+    files = [{"name": "x.zip", "url": url}]
     path.write_text(json.dumps({"sources": [{"id": "wgms_fog", "files": files}]}), "utf-8")
     return path
 
@@ -645,25 +645,56 @@ def test_without_a_cache_the_version_of_the_live_release_is_the_last_good_one(
     data_dir: Path, tmp_path: Path, wgms: Wgms
 ) -> None:
     wgms.files[PAGE_URL] = b"<html></html>"
-    right = hashlib.sha256(wgms.files[URL]).hexdigest()
-    report = run(
-        data_dir=data_dir, cache_dir=tmp_path / "cache", previous=live_manifest(tmp_path, right)
-    )
+    report = run(data_dir=data_dir, cache_dir=tmp_path / "cache", previous=live_manifest(tmp_path))
     assert report["version"] == VERSION and "names no database" in report["newer_version_refused"]
 
 
+NEXT = URL.replace(VERSION, "2027-02-09")
+
+
+def live_release(folder: Path, url: str | None, *, count: int, last_year: int) -> Path:
+    """The manifest of a live release with `count` glaciers up to `last_year`."""
+    (folder / "glaciers").mkdir(parents=True)
+    glacier = {"first_year": last_year - 9, "balance": [-0.5] * 10}
+    document = json.dumps({"glaciers": [glacier] * count})
+    (folder / "glaciers" / "BIG.json").write_text(document, "utf-8")
+    return live_manifest(folder, url)
+
+
+@pytest.mark.parametrize(
+    ("count", "last_year", "why"),
+    [
+        (11, 2025, "glaciers with enough years, the live release 11"),
+        (1, 2026, "ends in 2025, the live release in 2026"),
+    ],
+)
 def test_a_first_version_is_compared_with_the_live_release(
-    data_dir: Path, tmp_path: Path, wgms: Wgms
+    data_dir: Path, tmp_path: Path, wgms: Wgms, count: int, last_year: int, why: str
 ) -> None:
-    live = tmp_path / "live"
-    (live / "glaciers").mkdir(parents=True)
-    glaciers = {"glaciers": [{"id": n} for n in range(11)]}
-    (live / "glaciers" / "BIG.json").write_text(json.dumps(glaciers), "utf-8")
-    manifest = live_manifest(live, hashlib.sha256(wgms.files[URL]).hexdigest())
+    live = live_release(tmp_path / "live", URL, count=count, last_year=last_year)
     newer(wgms, cut())
-    report = run(data_dir=data_dir, cache_dir=tmp_path / "cache", previous=manifest)
-    assert report["version"] == VERSION
-    assert "glaciers with enough years, the live release 11" in report["newer_version_refused"]
+    if last_year == 2026:  # then the version of the live release falls short too
+        with pytest.raises(RunFailed, match=why):
+            run(data_dir=data_dir, cache_dir=tmp_path / "cache", previous=live)
+        return
+    report = run(data_dir=data_dir, cache_dir=tmp_path / "cache", previous=live)
+    assert report["version"] == VERSION and why in report["newer_version_refused"]
+
+
+@pytest.mark.parametrize("by_file", [True, False])
+def test_a_drop_a_person_published_is_not_held_up_by_the_cached_version(
+    data_dir: Path, tmp_path: Path, wgms: Wgms, by_file: bool
+) -> None:
+    cache = tmp_path / "cache"
+    run(data_dir=data_dir, cache_dir=cache)
+    newer(wgms, cut())
+    assert run(data_dir=data_dir, cache_dir=cache)["version"] == VERSION
+    shown = run_zip(data_dir, cut())["qualifying"]["glaciers"]
+    # A run with --file leaves no address in the manifest
+    url = None if by_file else NEXT
+    live = live_release(tmp_path / "live", url, count=shown, last_year=2025)
+    report = run(data_dir=data_dir, cache_dir=cache, previous=live)
+    assert (report["version"], report["newer_version_refused"]) == ("2027-02-09", None)
 
 
 def test_a_version_older_than_the_live_release_is_not_used(
@@ -671,12 +702,10 @@ def test_a_version_older_than_the_live_release_is_not_used(
 ) -> None:
     cache = tmp_path / "cache"
     run(data_dir=data_dir, cache_dir=cache)
-    renamed = database_zip(package=lambda text: text.replace(VERSION, "2027-02-09"))
-    newer(wgms, renamed)
+    newer(wgms, database_zip(package=lambda text: text.replace(VERSION, "2027-02-09")))
     wgms.files[PAGE_URL] = b"<html></html>"
-    manifest = live_manifest(tmp_path, hashlib.sha256(renamed).hexdigest())
-    manifest.write_text(manifest.read_text("utf-8").replace(VERSION, "2027-02-09"), "utf-8")
-    assert run(data_dir=data_dir, cache_dir=cache, previous=manifest)["version"] == "2027-02-09"
+    live = live_manifest(tmp_path, NEXT)
+    assert run(data_dir=data_dir, cache_dir=cache, previous=live)["version"] == "2027-02-09"
 
 
 def test_a_version_without_a_glacier_of_the_site_is_not_accepted(
@@ -699,7 +728,6 @@ def test_without_any_good_version_the_run_fails(
     for previous, message in (
         (None, "holds no accepted version"),
         (empty, "has no glaciers"),
-        (live_manifest(tmp_path, "0" * 64), "not the file the live release was made from"),
     ):
         with pytest.raises(RunFailed, match=message):
             run(data_dir=data_dir, cache_dir=tmp_path / "cache", previous=previous)

@@ -98,7 +98,7 @@ def _stations(countries: dict) -> int:
     return sum(int(country.get("stations") or 0) for country in countries.values())
 
 
-def glaciers_shown(folder: Path) -> int | None:
+def _glaciers(folder: Path) -> int | None:
     """How many glaciers the country files of a set hold; None where it has none."""
     files = sorted((Path(folder) / "glaciers").glob("*.json"))
     return sum(len(read_json(path).get("glaciers") or []) for path in files) if files else None
@@ -132,7 +132,7 @@ def drop_problems(new_dir: Path, old_dir: Path, tolerance: float = TOLERANCE) ->
     if too_low(*stations, tolerance):
         problems.append(f"stations dropped from {stations[1]} to {stations[0]}")
 
-    glaciers, before_them = glaciers_shown(new_dir), glaciers_shown(old_dir)
+    glaciers, before_them = _glaciers(new_dir), _glaciers(old_dir)
     if before_them and too_low(glaciers or 0, before_them, tolerance):
         problems.append(f"glaciers dropped from {before_them} to {glaciers or 0}")
 
@@ -178,7 +178,7 @@ def summary(new_dir: Path, old_dir: Path) -> list[str]:
     )
     if lost := sorted(with_towns[0] - with_towns[1]):
         lines.append(f"  no town has a station any more in {', '.join(lost)}")
-    glaciers = glaciers_shown(new_dir), glaciers_shown(old_dir)
+    glaciers = _glaciers(new_dir), _glaciers(old_dir)
     if glaciers != (None, None):
         lines.append(f"glaciers: {glaciers[1] or 0} -> {glaciers[0] or 0}")
     return lines

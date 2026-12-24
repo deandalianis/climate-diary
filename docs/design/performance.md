@@ -95,6 +95,9 @@ figures for the old page matched CI's (2.33 s against 2.34 s):
 | with `DX70` and `DP1X`, French  | –                       | 175 KB         |
 | with `DX70` and `DP1X`, Greek   | –                       | 185 KB, 2.18 s |
 
+CI's own figures for release 2026.12.24 (median of three): 2.34 s before, and 1.89 s after,
+2.04 s for the Greek page.
+
 The rows with the two measurements (CLIMATEDIARY-39), which release 2026.12.24 does not hold,
 come from a trial set: that release with their series added to Germany, copied from day counts
 as long as theirs. A measurement with a full set of series adds about 8 KB to a country page

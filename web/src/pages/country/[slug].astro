@@ -16,7 +16,7 @@ import { fileTerms } from "../../lib/data/licences";
 import { dataSet } from "../../lib/data/load";
 import { countryDownload } from "../../lib/downloads";
 import { EMISSIONS_SOURCE } from "../../lib/credits";
-import { EMISSIONS_NOTE } from "../../lib/emissions";
+import { EMISSIONS_NOTE, EMISSIONS_PER_PERSON } from "../../lib/emissions";
 import { STATUS_LABELS } from "../../lib/data/site";
 import { countryLd } from "../../lib/jsonld";
 import { nearbyCountries } from "../../lib/nearby";
@@ -277,8 +277,9 @@ const sections = [
                 <p class="muted note">{EMISSIONS_NOTE}</p>
                 <p class="muted note">
                   Data: <a href={EMISSIONS_SOURCE.dataset.href}>Global Carbon Project</a>,{" "}
-                  <a href={EMISSIONS_SOURCE.licence.href}>{EMISSIONS_SOURCE.licence.label}</a>.
-                  Emissions per person are calculated by Climate Diary.
+                  <a href={EMISSIONS_SOURCE.licence.href}>{EMISSIONS_SOURCE.licence.label}</a>.{" "}
+                  {g.charts.some((model) => model.id === EMISSIONS_PER_PERSON) &&
+                    "Emissions per person are calculated by Climate Diary."}
                 </p>
               </>
             )}

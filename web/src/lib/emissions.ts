@@ -7,6 +7,9 @@ export function isEmissions(id: string): boolean {
   return id.startsWith("co2.emissions.");
 }
 
+/** The emissions per person, which Climate Diary calculates; not every country has them. */
+export const EMISSIONS_PER_PERSON = "co2.emissions.fossil_per_person";
+
 /** What a page says beside a country's emissions. */
 export const EMISSIONS_NOTE =
   "CO2 from burning coal, oil and gas and from making cement, counted in the country where it " +

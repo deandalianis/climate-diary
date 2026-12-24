@@ -171,6 +171,8 @@ describe("the built site", () => {
     const niue = text("country/niu");
     expect(niue).toContain("No climate series yet");
     expect(niue).toContain("This data version has no climate series for Niue.");
+    expect(niue).toContain("Data: Global Carbon Project");
+    expect(niue).not.toContain("calculated by Climate Diary"); // it has totals only
     expect(niue).toMatch(/Fossil CO2 emissions 2025 \d\.\d{3} million tonnes – –/);
     expect(niue).not.toContain("Climate records");
     expect(niue).not.toContain("Compared with");

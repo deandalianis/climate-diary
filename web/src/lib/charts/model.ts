@@ -117,8 +117,8 @@ export interface ChartModel {
   summary: string[];
   /**
    * The line of the summary the chart is about, shown under it: the trend, else the latest
-   * decade, else the highest and lowest year, else what is drawn. The rest of the summary
-   * goes into "How this is made".
+   * decade, else the highest and lowest year (the highest and the latest of
+   * emissions), else what is drawn. The rest of the summary goes into "How this is made".
    */
   finding: string;
   table: {

@@ -86,7 +86,8 @@ citations its [README](pipeline/tests/fixtures/reference/README.md) gives.
 CO2 emissions per country are the Global Carbon Project's national fossil CO2 emissions,
 under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Emissions per person are
 calculated by Climate Diary from the emissions and the population of the data set; the
-authors do not endorse Climate Diary. The data page names the edition in use. Cite:
+authors do not endorse Climate Diary. Once the site's data holds them,
+the data page names the edition. Cite:
 
 > Andrew, R. M. & Peters, G. P. (2026). The Global Carbon Project's fossil CO2 emissions
 > dataset [Data set]. Zenodo.

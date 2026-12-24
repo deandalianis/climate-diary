@@ -95,7 +95,7 @@ Every colour is a `light-dark()` pair, so the charts follow the theme without a 
 ## Reading a chart without seeing it
 
 - **Text summary** under every chart: the years shown and not shown, the source, the
-  highest and lowest year, the latest decade with its change from the decade before, the
+  highest and lowest year (for CO2 emissions the highest and the latest), the latest decade with its change from the decade before, the
   trend in words wherever the series has trends (the
   [trend sentence](country-pages.md#the-trend-sentence), with "rose" and "fell" outside
   temperature) and which line is the comparison. One line of it, the chart's finding,

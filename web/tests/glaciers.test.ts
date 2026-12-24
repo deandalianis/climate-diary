@@ -116,7 +116,21 @@ describe("a country's glaciers", () => {
     file.glaciers[0]!.lead = 0;
     const north = countryGlaciers(open(files), "ISL")!.glaciers[0]!;
     expect([north.lead.first_year, north.lead.last_year]).toEqual([1990, 2000]);
-    expect(SECTION.note(10)).toContain("latest stretch of years without a gap that is at least 10");
+    expect(SECTION.note(10)).toContain(
+      "latest stretch of years without a gap that holds at least 10",
+    );
+  });
+
+  it("take the years a glacier needs from the file", () => {
+    const files = sampleFiles();
+    (files["glaciers/ISL.json"] as { min_years: number }).min_years = 12;
+    expect(countryGlaciers(open(files), "ISL")!.minYears).toBe(12);
+  });
+
+  it("are worded for one missing or divided year as for one", () => {
+    const one = [{ first: 1996, last: 1996 }];
+    expect(GLACIER.gaps(one)).not.toMatch(/These years/);
+    expect(GLACIER.spread(one)).not.toMatch(/years were not/);
   });
 
   it("are worded for one glacier as for one", () => {

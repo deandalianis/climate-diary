@@ -964,7 +964,7 @@ describe("glacier pages (docs/design/glaciers.md)", () => {
     expect(markup).toContain('href="/glacier/9002/"');
     expect(page).toContain("Iceland has 3 glaciers with a yearly mass balance");
     expect(page).toContain("They are a sample, not all of the country's ice.");
-    expect(page).toContain("1990–2025");
+    expect(page).toContain("1990–2025 (34 years)");
     expect(page).toContain("None for 2005–2025");
     expect(page).toContain("World Glacier Monitoring Service (WGMS)");
     for (const other of ["country/grc", "country/ken", "country/wld"]) {
@@ -989,6 +989,7 @@ describe("glacier pages (docs/design/glaciers.md)", () => {
     expect(page).toContain("The source calls these years reconstructed: 1990–1991.");
     expect(page).toContain("Running total of the mass balance as reported, 2003–2025:");
     expect(page).toContain("so it is open to change");
+    expect(page).toMatch(/m w\.e\.( from \d{4})? Open to change/);
     expect(page).toContain("does not say whether ice that breaks off (calving) is counted");
     expect(page).toContain("3 glaciers with a yearly mass balance");
     expect(page).toContain("Sample data made up by a formula");

@@ -86,7 +86,7 @@ const reasons = stretches.filter(({ stretch }) => stretch.no_total !== null);
 ---
 
 <Base {...glacierMeta(model)} structuredData={glacierLd(siteUrl(Astro.site), model)}>
-  <nav class="crumbs" aria-label="Breadcrumb">
+  <nav class="crumbs" aria-label={GLACIER.breadcrumb}>
     <a href={COUNTRIES_PATH}>{GLACIER.countries}</a>
     <span aria-hidden="true">/</span>
     {model.hasCountryPage ? (
@@ -302,7 +302,7 @@ const reasons = stretches.filter(({ stretch }) => stretch.no_total !== null);
                   {stretch.total_from !== null && stretch.total_from > stretch.first_year && (
                     <span class="muted"> {GLACIER.stretchFrom(stretch.total_from)}</span>
                   )}
-                  {totalIsOpen(stretch) && <span class="open muted">{GLACIER.stretchOpen}</span>}
+                  {totalIsOpen(stretch) && <span class="open muted"> {GLACIER.stretchOpen}</span>}
                 </td>
                 <td>{GLACIER.calvingShort(stretch.calving)}</td>
               </tr>

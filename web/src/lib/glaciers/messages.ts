@@ -34,6 +34,7 @@ const oneYear = (ranges: readonly Years[]) =>
 
 export const GLACIER = {
   countries: "Countries",
+  breadcrumb: "Breadcrumb",
   title: (name: string, country: string) => `${name} (${country}): glacier mass balance`,
   shortTitle: (name: string, country: string) => `${name}, ${country}`,
   description: (name: string, country: string, measured: Years, count: number) =>
@@ -116,10 +117,11 @@ export const GLACIER = {
 
   unitHeading: "What the numbers mean",
   unit:
-    "Mass balance is the change of a glacier's mass over a year, spread evenly over its area " +
-    "and given as the depth of water it would make, in metres of water equivalent (m w.e.). " +
+    "Mass balance is what a glacier's mass gains and loses over a year, spread evenly over its " +
+    "area and given as the depth of water it would make, in metres of water equivalent (m w.e.). " +
     "A balance of −1 m w.e. is as much as a layer of ice about 1.1 m thick taken from the " +
-    "whole glacier. A positive balance means the glacier gained mass.",
+    "whole glacier. A positive balance means that what the value counts added more than it " +
+    "took away. Not every value counts all of it.",
   hydrological:
     "Each year is a hydrological year, named after the calendar year in which its melt season " +
     "ends, or nearly always so. Do not set it against values of calendar years.",
@@ -130,8 +132,11 @@ export const GLACIER = {
 
   marksHeading: "Gaps and marked years",
   gaps: (ranges: readonly Years[]) =>
-    `No value was reported for ${spans(ranges)}. These years are not zero: nobody published ` +
-    "a measurement.",
+    oneYear(ranges)
+      ? `No value was reported for ${spans(ranges)}. That year is not zero: the database gives ` +
+        "no yearly value for it."
+      : `No value was reported for ${spans(ranges)}. These years are not zero: the database ` +
+        "gives no yearly value for them.",
   noGaps: "No year is missing between the first and the last.",
   preliminary: (ranges: readonly Years[]) =>
     `The source calls ${oneYear(ranges) ? "this year" : "these years"} preliminary: ` +
@@ -143,8 +148,11 @@ export const GLACIER = {
       : `These years are from the newest year of the database version, which later versions ` +
         `often change: ${spans(ranges)}.`,
   spread: (ranges: readonly Years[]) =>
-    `In ${spans(ranges)} a measurement of several years was divided over them: their sum was ` +
-    "measured, the single years were not.",
+    oneYear(ranges)
+      ? `The value of ${spans(ranges)} is part of a measurement of several years that was ` +
+        "divided over them: their sum was measured, the single year was not."
+      : `In ${spans(ranges)} a measurement of several years was divided over them: their sum ` +
+        "was measured, the single years were not.",
   reconstructed: (ranges: readonly Years[]) =>
     `The source calls ${oneYear(ranges) ? "this year" : "these years"} reconstructed: ` +
     `${spans(ranges)}.`,
@@ -183,9 +191,10 @@ export const SECTION = {
   },
   note: (minYears: number) =>
     "The running total is the sum of the mass balance as reported, over the latest stretch of " +
-    `years without a gap that is at least ${minYears} years long; −1 m w.e. is as much as a ` +
-    "layer of ice about 1.1 m thick taken from the whole glacier. Totals of different years " +
-    "cannot be compared and are not added up.",
+    `years without a gap that holds at least ${minYears} years not divided from longer ` +
+    "measurements. It can start later than that stretch, after the years in which the glacier " +
+    "may have ended in water. −1 m w.e. is as much as a layer of ice about 1.1 m thick taken " +
+    "from the whole glacier. Totals of different years cannot be compared and are not added up.",
   glacier: "Glacier",
   measured: "Years measured",
   total: "Running total",
@@ -211,7 +220,7 @@ export const CHART = {
   totalLegend: "Running total",
   balanceLegendLoss: "Negative balance",
   balanceLegendGain: "Positive balance",
-  balanceLegendZero: "Balance of zero (a dot)",
+  balanceLegendZero: "Balance of zero (a mark on the zero line)",
   legend: "Legend",
   gapLegend: "No value",
   openLegend: "Open to change (hollow)",

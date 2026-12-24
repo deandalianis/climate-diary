@@ -3,6 +3,7 @@
 // year with none recorded and a shaded column for a year without data.
 import * as Plot from "@observablehq/plot";
 import type { FireValues, FireYear } from "../fires/section";
+import type { Lang } from "../i18n/lang";
 import { markup, type Drawing } from "./draw";
 import { document } from "./render";
 
@@ -13,9 +14,8 @@ export const FIRE_SIZES = {
 
 const MARGIN = { top: 14, right: 14, bottom: 26, left: 52 } as const;
 
-const compact = new Intl.NumberFormat("en-GB", { notation: "compact" });
-
-export function drawFires(values: FireValues, size: keyof typeof FIRE_SIZES): Drawing {
+export function drawFires(l: Lang, values: FireValues, size: keyof typeof FIRE_SIZES): Drawing {
+  const compact = new Intl.NumberFormat(l.tag, { notation: "compact" });
   const { width, ticks } = FIRE_SIZES[size];
   const { years } = values;
   const first = years[0]!.year;

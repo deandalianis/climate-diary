@@ -1,15 +1,19 @@
 ---
 // The shell every page sits in (docs/design/site-shell.md, "Layout and theme").
 import "../styles/global.css";
-// The one font file every page needs at once (docs/design/site-shell.md, "Fonts"); the
-// same file fonts.css names, so the preload and the font face share one download.
+// The font files every page needs at once, Greek only on a Greek one (docs/design/site-shell.md, "Fonts"); the
+// same files fonts.css names, so the preload and the font face share one download.
+import interGreek400 from "@fontsource/inter/files/inter-greek-400-normal.woff2?url";
 import interLatin400 from "@fontsource/inter/files/inter-latin-400-normal.woff2?url";
 import Analytics from "../components/Analytics.astro";
 import FindCountry from "../components/FindCountry.astro";
+import LanguageSwitch from "../components/LanguageSwitch.astro";
 import PageMeta from "../components/PageMeta.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
 import { mapCredits } from "../lib/credits";
 import { dataSet, isSample } from "../lib/data/load";
+import { splitPath, type Lang } from "../lib/i18n/lang";
+import { pageLang, scriptWords, type ScriptWords } from "../lib/i18n/server";
 import type { JsonLd } from "../lib/jsonld";
 import { hasCompare } from "../lib/compare/page";
 import { hasLifetime } from "../lib/lifetime/page";
@@ -44,6 +48,8 @@ type Props = PageText & {
    * address with a history change or a form (docs/design/analytics.md), so it never loads.
    */
   analytics?: boolean;
+  /** The words the page's scripts need, besides those of the shell's own (`common`). */
+  words?: ScriptWords;
 };
 
 const {
@@ -54,29 +60,35 @@ const {
   structuredData = [],
   home = false,
   analytics = true,
+  words = {},
 } = Astro.props;
+const l: Lang = pageLang(Astro);
 const measurementId = analytics ? GA_MEASUREMENT_ID : "";
 const { manifest } = dataSet();
 const sample = isSample(manifest);
-const pathname = Astro.url.pathname;
+const { path } = splitPath(Astro.url.pathname);
+const namespaces = [...new Set(["common" as const, ...(words.namespaces ?? [])])];
 const pages = navigation(hasLifetime(dataSet()), hasCompare(dataSet()));
 // Each source by its short name; the full credits are on the Data page (visual-design.md,
 // "Header, footer and the other pages").
-const credits = mapCredits(manifest.sources, sample);
+const credits = mapCredits(l, manifest.sources, sample);
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={l.locale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="preload" href={interLatin400} as="font" type="font/woff2" crossorigin />
+    {l.locale === "el" && (
+      <link rel="preload" href={interGreek400} as="font" type="font/woff2" crossorigin />
+    )}
     <PageMeta
       title={title}
       description={description}
       notFound={notFound}
       sample={sample}
-      image={image ?? siteImage(dataSet())}
+      image={image ?? siteImage(l, dataSet())}
       structuredData={structuredData}
     />
     {SITE_VERIFICATION.map(({ name, content }) => (
@@ -97,11 +109,11 @@ const credits = mapCredits(manifest.sources, sample);
   </head>
   <body class:list={[{ home, asks: home && !!measurementId }]}>
     <a class="skip" href="#main">
-      Skip to content
+      {l.t("shell.skip")}
     </a>
     <header class:list={["site-header", "night", { glass: !home }]}>
       <div class="bar">
-        <a class="brand" href="/">
+        <a class="brand" href={l.path("/")}>
           <Fragment
             set:html={markSvg(
               'width="32" height="32" aria-hidden="true" focusable="false"',
@@ -110,12 +122,12 @@ const credits = mapCredits(manifest.sources, sample);
           />
           <span>{SITE_NAME}</span>
         </a>
-        <nav class="nav-wide" aria-label="Main">
+        <nav class="nav-wide" aria-label={l.t("shell.mainNavigation")}>
           <ul>
             {pages.map(({ href, label }) => (
               <li>
-                <a href={href} aria-current={currentOf(href, pathname)}>
-                  {label}
+                <a href={l.path(href)} aria-current={currentOf(href, path)}>
+                  {l.t(label)}
                 </a>
               </li>
             ))}
@@ -124,6 +136,7 @@ const credits = mapCredits(manifest.sources, sample);
         <div class="tools">
           <FindCountry />
           <span class="theme-wide">
+            <LanguageSwitch path={notFound ? "/" : path} />
             <ThemeToggle />
           </span>
           <button
@@ -131,7 +144,7 @@ const credits = mapCredits(manifest.sources, sample);
             class="menu-button"
             popovertarget="site-menu"
             aria-controls="site-menu"
-            aria-label="Menu"
+            aria-label={l.t("shell.menu")}
           >
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
               <path
@@ -145,19 +158,20 @@ const credits = mapCredits(manifest.sources, sample);
         </div>
       </div>
       <div id="site-menu" class="menu" popover>
-        <nav aria-label="Main">
+        <nav aria-label={l.t("shell.mainNavigation")}>
           <ul>
             {pages.map(({ href, label }) => (
               <li>
-                <a href={href} aria-current={currentOf(href, pathname)}>
-                  {label}
+                <a href={l.path(href)} aria-current={currentOf(href, path)}>
+                  {l.t(label)}
                 </a>
               </li>
             ))}
           </ul>
         </nav>
+        <LanguageSwitch path={notFound ? "/" : path} open />
         <div class="menu-theme">
-          <span aria-hidden="true">Theme</span>
+          <span aria-hidden="true">{l.t("shell.theme")}</span>
           <ThemeToggle />
         </div>
       </div>
@@ -165,7 +179,7 @@ const credits = mapCredits(manifest.sources, sample);
 
     {sample && (
       <p class="sample-banner" role="note">
-        This build shows made-up sample data, not climate records.
+        {l.t("shell.sampleBanner")}
       </p>
     )}
     {/* A page may put full-width content above its column (a country page's hero). */}
@@ -186,43 +200,47 @@ const credits = mapCredits(manifest.sources, sample);
       <footer class="site-footer">
         <div class="bar">
           <ul class="footer-links">
-            <li>
-              Data{" "}
-              {sample ? (
-                <span>{manifest.data_version}</span>
-              ) : (
-                <a href={releaseUrl(manifest.data_version)}>{manifest.data_version}</a>
+            <li
+              set:html={l.html(
+                sample ? "shell.dataSample" : "shell.dataVersion",
+                { version: manifest.data_version, day: utcDay(manifest.generated_at) },
+                {
+                  a: { href: releaseUrl(manifest.data_version) },
+                  time: { datetime: manifest.generated_at },
+                },
               )}
-              , last refreshed{" "}
-              <time datetime={manifest.generated_at}>{utcDay(manifest.generated_at)}</time>
+            />
+            <li>
+              <a href={l.path(`${DATA_PATH}#sources`)}>{l.t("shell.sourcesAndLicences")}</a>
             </li>
             <li>
-              <a href={`${DATA_PATH}#sources`}>Sources and licences</a>
-            </li>
-            <li>
-              <a href={PRIVACY_PATH}>Privacy</a>
+              <a href={l.path(PRIVACY_PATH)}>{l.t("shell.privacy")}</a>
             </li>
             {WEB3FORMS_ACCESS_KEY && (
               <li>
-                <a href={CONTACT_PATH}>Contact</a>
+                <a href={l.path(CONTACT_PATH)}>{l.t("shell.contact")}</a>
               </li>
             )}
             {measurementId && (
               <li class="needs-js">
                 <button type="button" class="link-button" data-consent-settings>
-                  Cookie settings
+                  {l.t("shell.cookieSettings")}
                 </button>
               </li>
             )}
-            <li>
-              <a href={REPOSITORY}>Code on GitHub</a> (MIT)
-            </li>
+            <li set:html={l.html("shell.code", {}, { a: { href: REPOSITORY } })} />
           </ul>
-          <p class="credits">Credits: {credits.join(" · ")}.</p>
+          <p class="credits" set:html={l.html("shell.credits", { sources: { html: credits } })} />
         </div>
       </footer>
     )}
     {measurementId && <Analytics measurementId={measurementId} />}
+    <script
+      is:inline
+      type="application/json"
+      id="words"
+      set:html={scriptWords(l, dataSet(), { ...words, namespaces })}
+    />
   </body>
 </html>
 
@@ -479,9 +497,14 @@ const credits = mapCredits(manifest.sources, sample);
   }
 
   @media (min-width: 64rem) {
-    .nav-wide,
-    .theme-wide {
+    .nav-wide {
       display: block;
+    }
+
+    .theme-wide {
+      display: flex;
+      align-items: center;
+      gap: var(--step-2);
     }
 
     .menu-button,

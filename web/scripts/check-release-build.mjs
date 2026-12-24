@@ -1,7 +1,7 @@
 // Checks a site built from a data release, before it is deployed
 // (docs/design/deploy.md, "Data"): not the made-up sample, indexable apart from the 404
-// page, every page naming and linking the release of the set it was built from (DATA_DIR,
-// by default .data/release), and no title or description shared between pages. It also
+// pages, every page naming and linking the release of the set it was built from (DATA_DIR,
+// by default .data/release), and no title or description shared between pages of a language. It also
 // checks the stable download URLs in _redirects.
 // Usage: node scripts/check-release-build.mjs [dist]
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -9,7 +9,9 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPOSITORY = "https://github.com/deandalianis/climate-diary";
-const NOT_FOUND = "404.html";
+const NOT_FOUND = /^(?:[a-z]{2}\/)?404\.html$/;
+/** The folder of a language, before its pages: `fr/about/index.html`; English has none. */
+const languageOf = (path) => /^[a-z]{2}(?=\/)/.exec(path)?.[0] ?? "en";
 
 /** The data version of the set in `DATA_DIR` (relative to web/), the one the build read. */
 export function builtVersion(
@@ -35,17 +37,19 @@ export function releaseBuildProblems(dist, version) {
     const page = readFileSync(join(dist, path), "utf8");
     if (page.includes("made-up sample data")) problems.push(`${path} says it shows sample data`);
     if (!page.includes(release)) problems.push(`${path} does not link the release data-${version}`);
-    if (path === NOT_FOUND) continue;
+    if (NOT_FOUND.test(path)) continue;
     if (/<meta name="robots" content="noindex"/.test(page)) problems.push(`${path} is noindex`);
     const found = {
       title: /<title>([^<]*)<\/title>/.exec(page)?.[1],
       description: /<meta name="description" content="([^"]*)"/.exec(page)?.[1],
     };
     for (const [what, value] of Object.entries(found)) {
-      const first = seen[what].get(value);
+      // Another language may use the same words: a place can have the same name in both.
+      const key = `${languageOf(path)} ${value}`;
+      const first = seen[what].get(key);
       if (!value) problems.push(`${path} has no ${what}`);
       else if (first) problems.push(`${path} and ${first} share a ${what}`);
-      else seen[what].set(value, path);
+      else seen[what].set(key, path);
     }
   }
   const asset = `${REPOSITORY}/releases/download/data-${version}/manifest.json`;

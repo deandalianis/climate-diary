@@ -2,19 +2,13 @@
 // loads the country's stations, and the values of one measurement at a time, when the
 // reader asks for them.
 import type { Stations, StationValues } from "../lib/data/schema";
+import { pageLang } from "../lib/i18n/client";
 import { attempts, type LoadingView } from "../lib/map/loading";
 import { listStations } from "../lib/station-table";
-import {
-  loadStations,
-  loadStationValues,
-  NOT_COMMERCIAL,
-  runOf,
-  type StationMeasurement,
-} from "../lib/stations";
+import { loadStations, loadStationValues, runOf, type StationMeasurement } from "../lib/stations";
 import { yearsFrom } from "../lib/years";
 
 interface Choice extends StationMeasurement {
-  id: string;
   first: number;
   last: number;
 }
@@ -24,6 +18,7 @@ const PAGE = 50;
 export function initStationList(): void {
   const root = document.querySelector<HTMLElement>("[data-stations]");
   if (!root) return;
+  const l = pageLang();
   const part = <T extends HTMLElement>(name: string): T => {
     const element = root.querySelector<T>(`[data-stations-${name}]`);
     if (!element) throw new Error(`The station list's ${name} is missing`);
@@ -76,8 +71,8 @@ export function initStationList(): void {
   const draw = () => {
     if (!shown) return;
     const { stations, values, measurement: m, year: of } = shown;
-    const list = listStations(stations, values, m, of, filter.value);
-    column.textContent = `${m.name}, ${of}`;
+    const list = listStations(l, stations, values, m, of, filter.value);
+    column.textContent = l.t("stations.valueOf", { name: m.name, year: of });
     tableRows.replaceChildren(
       ...list.rows.slice(0, limit).map((row) => {
         const line = document.createElement("tr");
@@ -88,7 +83,7 @@ export function initStationList(): void {
           mark.setAttribute("aria-hidden", "true");
           const words = document.createElement("span");
           words.className = "visually-hidden";
-          words.textContent = `, ${NOT_COMMERCIAL.toLowerCase()}`;
+          words.textContent = l.t("stations.termsMark");
           value.append(mark, words);
         }
         line.append(
@@ -109,7 +104,7 @@ export function initStationList(): void {
   const view: LoadingView = {
     loading() {
       loading = true;
-      status.textContent = "Loading the stations…";
+      status.textContent = l.t("stations.loading");
       retry = null;
     },
     done() {
@@ -120,8 +115,8 @@ export function initStationList(): void {
     },
     failed(error, again) {
       console.error(error);
-      status.textContent = "The stations could not be loaded.";
-      open.textContent = "Try again";
+      status.textContent = l.t("stations.failed");
+      open.textContent = l.t("stations.again");
       open.hidden = false;
       retry = again;
       // The rows no longer fit what is chosen above them; the choices stay, to pick another.

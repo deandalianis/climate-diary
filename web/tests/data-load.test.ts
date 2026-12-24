@@ -5,6 +5,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { DataError, dataDir, isSample, openDataSet } from "../src/lib/data/load";
 import { mapStateOptions, sortedCountries } from "../src/lib/data/site";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const made: string[] = [];
 function write(...args: Parameters<typeof writeOutputSet>) {
@@ -104,7 +107,7 @@ describe("dataDir", () => {
 
 describe("site helpers", () => {
   it("lists regions first, then countries by name", () => {
-    const list = sortedCountries({
+    const list = sortedCountries(en, {
       ZAF: { name: "South Africa", kind: "country", stations: 1, measurements: {} },
       ALA: { name: "Åland", kind: "country", stations: 1, measurements: {} },
       WLD: { name: "World", kind: "region", stations: 0, measurements: {} },

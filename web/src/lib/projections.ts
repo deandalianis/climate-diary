@@ -8,30 +8,22 @@ import { fileTerms, type Licence } from "./data/licences";
 import type { Projections } from "./data/schema";
 import { ERA5 } from "./era5";
 import { formatSigned } from "./format";
+import type { Forms, Lang } from "./i18n/lang";
 
 /**
  * The three scenarios the site shows, from left to right (CLIMATEDIARY-43). The other two
  * of the file are in the downloads only.
  */
-const SCENARIOS = [
-  { id: "ssp126", level: "Low", name: "Low emissions (SSP1-2.6)" },
-  { id: "ssp245", level: "Intermediate", name: "Intermediate emissions (SSP2-4.5)" },
-  { id: "ssp370", level: "High", name: "High emissions (SSP3-7.0)" },
-] as const;
-export type ScenarioId = (typeof SCENARIOS)[number]["id"];
+const SCENARIOS = ["ssp126", "ssp245", "ssp370"] as const;
+export type ScenarioId = (typeof SCENARIOS)[number];
 
 /**
  * Where current policies lead, quoted from UNEP: not a value of this site's data, and the
- * one projected number written in its code (docs/research/projections.md, "Scenarios and
- * words").
+ * one projected number written in its messages (`projections.lead`;
+ * docs/research/projections.md, "Scenarios and words").
  */
-export const CURRENT_POLICIES = {
-  text:
-    "Current policies lead to about 2.8 °C of global warming above pre-industrial levels " +
-    "this century, between the intermediate and high paths",
-  source: "UNEP, Emissions Gap Report 2025",
-  href: "https://www.unep.org/en/publications/report/emissions-gap-report-2025",
-} as const;
+export const CURRENT_POLICIES_SOURCE =
+  "https://www.unep.org/en/publications/report/emissions-gap-report-2025";
 
 export interface Bar {
   firstYear: number;
@@ -46,7 +38,6 @@ export interface Bar {
 
 export interface Scenario {
   id: ScenarioId;
-  level: string;
   name: string;
   bars: Bar[];
 }
@@ -68,7 +59,7 @@ export interface Cell {
 }
 
 export interface ProjectionsModel {
-  country: string;
+  country: Forms;
   axis: string;
   scenarios: Scenario[];
   /** The country's shown mean temperature series, or `null` when the set shows none. */
@@ -90,13 +81,13 @@ const MEASUREMENT = "temperature.mean";
 /** The years CCKP's anomalies are measured from (docs/design/projections.md). */
 const CCKP_BASELINE = "1995–2014";
 
-function observedSeries(data: DataSet, code: string): Observed | null {
+function observedSeries(l: Lang, data: DataSet, code: string): Observed | null {
   const index = data.countries()[code]?.measurements[MEASUREMENT];
   if (index?.status !== "shown") return null;
   const entry = data.series(code)?.measurements[MEASUREMENT];
   const measurement = data.measurements()[MEASUREMENT];
   if (!entry || !measurement) return null;
-  const chart = chartModel(MEASUREMENT, entry, measurement, data.manifest.sources);
+  const chart = chartModel(l, MEASUREMENT, entry, measurement, data.manifest.sources);
   if (!chart) return null;
   const shown = chart.points.filter((p) => p.y !== null);
   const first = shown[0]?.year;
@@ -113,6 +104,7 @@ function observedSeries(data: DataSet, code: string): Observed | null {
 }
 
 function bars(
+  l: Lang,
   document: Projections,
   id: ScenarioId,
   name: string,
@@ -129,15 +121,20 @@ function bars(
       median,
       low,
       high,
-      label:
-        `${name}, ${firstYear}–${lastYear}: median ${value(median)} ${document.unit}, ` +
-        `range across models ${value(low)} to ${value(high)} ${document.unit}`,
+      label: l.t("projections.bar", {
+        scenario: name,
+        period: `${firstYear}–${lastYear}`,
+        median: value(median),
+        low: value(low),
+        high: value(high),
+        unit: l.unit(document.unit),
+      }),
     };
   });
 }
 
 /** The projections of a country, or `null` when the set has none for it. */
-export function projectionsModel(data: DataSet, code: string): ProjectionsModel | null {
+export function projectionsModel(l: Lang, data: DataSet, code: string): ProjectionsModel | null {
   const document = data.projections(code);
   if (!document) return null;
   if (document.code !== code) {
@@ -146,13 +143,13 @@ export function projectionsModel(data: DataSet, code: string): ProjectionsModel 
   const measurement = data.measurements()[MEASUREMENT];
   if (!measurement) throw new Error(`projections/${code}.json, but the set has no ${MEASUREMENT}`);
   const digits = measurement.anomaly_decimals ?? measurement.decimals;
-  const value = (v: number) => formatSigned(v, digits);
-  const { unit } = document;
+  const value = (v: number) => formatSigned(l, v, digits);
+  const unit = l.unit(document.unit);
 
-  const scenarios: Scenario[] = SCENARIOS.map((s) => ({
-    ...s,
-    bars: bars(document, s.id, s.name, value),
-  }));
+  const scenarios: Scenario[] = SCENARIOS.map((id) => {
+    const name = l.t(`projections.${id}`);
+    return { id, name, bars: bars(l, document, id, name, value) };
+  });
   const periods = document.periods.map((p) => `${p.first_year}–${p.last_year}`);
   const rows = periods.map((period, i) => ({
     period,
@@ -160,29 +157,32 @@ export function projectionsModel(data: DataSet, code: string): ProjectionsModel 
       const bar = all[i]!;
       return {
         median: `${value(bar.median)} ${unit}`,
-        range: `${value(bar.low)} to ${value(bar.high)} ${unit}`,
+        range: l.t("charts.rangeOf", { low: value(bar.low), high: value(bar.high), unit }),
       };
     }),
   }));
 
-  const observed = observedSeries(data, code);
+  const observed = observedSeries(l, data, code);
   const { source, value: shift, years } = document.offset;
   const entry = data.series(code)?.measurements[MEASUREMENT];
   const path = `projections/${code}.json`;
   const listed = data.manifest.files.find((f) => f.path === path);
   if (!listed) throw new Error(`The manifest lacks ${path}`);
   return {
-    country: document.name,
-    axis: `${unit} compared with ${document.baseline.join("–")}`,
+    country: l.place(code, document.name),
+    axis: l.t("projections.axis", { unit, base: document.baseline.join("–") }),
     scenarios,
     observed,
     periods,
     rows,
-    offset:
-      `The models give changes against ${CCKP_BASELINE}. To compare them with ${BASE_PERIOD}, ` +
-      `Climate Diary adds the mean anomaly of ${CCKP_BASELINE} of one series, ` +
-      `${sourceLabel(source, data.manifest.sources)}. Here that is ${value(shift)} ${unit}, ` +
-      `from ${years} ${years === 1 ? "year" : "years"}.`,
+    offset: l.t("projections.offset", {
+      models: CCKP_BASELINE,
+      base: BASE_PERIOD,
+      source: sourceLabel(l, source, data.manifest.sources),
+      shift: value(shift),
+      unit,
+      years,
+    }),
     otherOffsetSeries: observed !== null && entry?.source !== source,
     stationArea: observed !== null && !observed.reanalysis,
     nonCommercial: fileTerms(data.manifest)(listed).licences.filter((l) => !l.commercial_use),

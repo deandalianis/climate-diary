@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { PALETTES, scaleFor } from "../src/lib/map/colour";
 import type { MeasurementInfo } from "../src/lib/map/describe";
 import { rampGradient, legendFor } from "../src/lib/map/legend";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const info = (name: string, unit: string, anomalyUnit: string | null): MeasurementInfo => ({
   name,
@@ -15,20 +18,24 @@ const info = (name: string, unit: string, anomalyUnit: string | null): Measureme
 describe("legendFor", () => {
   it("names the measurement's own unit in each view", () => {
     const rain = info("Total precipitation", "mm", "% of normal");
-    const percent = legendFor(scaleFor("precipitation.total", "% of normal", "anomaly"), rain);
+    const percent = legendFor(en, scaleFor("precipitation.total", "% of normal", "anomaly"), rain);
     expect(percent).toEqual({
       title: "Share of the 1991–2020 normal (% of normal)",
       ticks: ["≤ 50", "100", "≥ 150"],
       reanalysis: null,
     });
-    const millimetres = legendFor(scaleFor("precipitation.total", "% of normal", "value"), rain);
+    const millimetres = legendFor(
+      en,
+      scaleFor("precipitation.total", "% of normal", "value"),
+      rain,
+    );
     expect(millimetres).toEqual({
       title: "Total precipitation (mm)",
       ticks: ["0", "1500", "≥ 3000"],
       reanalysis: null,
     });
     const days = info("Days with a minimum of 0 °C or less", "days", "days");
-    expect(legendFor(scaleFor("days.min_at_most_0c", "days", "anomaly"), days).title).toBe(
+    expect(legendFor(en, scaleFor("days.min_at_most_0c", "days", "anomaly"), days).title).toBe(
       "Difference from the 1991–2020 normal (days)",
     );
     for (const { title } of [percent, millimetres]) expect(title).not.toContain("°C");
@@ -37,19 +44,17 @@ describe("legendFor", () => {
   it("explains the dots where a country on the map shows ERA5", () => {
     const temperature = { ...info("Mean temperature", "°C", "°C"), reanalysis: true };
     const legend = (view: "anomaly" | "value") =>
-      legendFor(scaleFor("temperature.mean", "°C", view), temperature).reanalysis;
+      legendFor(en, scaleFor("temperature.mean", "°C", view), temperature).reanalysis;
     expect(legend("anomaly")).toBe("ERA5 reanalysis, a model, not stations");
     expect(legend("value")).toBe("ERA5 reanalysis: only anomalies on this map");
   });
 
   it("signs differences and marks open ends", () => {
     const temperature = info("Mean temperature", "°C", "°C");
-    expect(legendFor(scaleFor("temperature.mean", "°C", "anomaly"), temperature).ticks).toEqual([
-      "≤ −3",
-      "0",
-      "≥ +3",
-    ]);
-    expect(legendFor(scaleFor("temperature.mean", "°C", "value"), temperature).ticks).toEqual([
+    expect(legendFor(en, scaleFor("temperature.mean", "°C", "anomaly"), temperature).ticks).toEqual(
+      ["≤ −3", "0", "≥ +3"],
+    );
+    expect(legendFor(en, scaleFor("temperature.mean", "°C", "value"), temperature).ticks).toEqual([
       "≤ −10",
       "10",
       "≥ 30",
@@ -60,12 +65,14 @@ describe("legendFor", () => {
 describe("the legend of CO2 emissions", () => {
   it("gives the values and says where the scale is logarithmic", () => {
     const total = legendFor(
+      en,
       scaleFor("co2.emissions.fossil", null, "anomaly"),
       info("Fossil CO2 emissions", "million tonnes", null),
     );
     expect(total.title).toBe("Fossil CO2 emissions (million tonnes, logarithmic scale)");
     expect(total.ticks).toEqual(["≤ 1", "100", "≥ 10000"]);
     const perPerson = legendFor(
+      en,
       scaleFor("co2.emissions.fossil_per_person", null, "anomaly"),
       info("Fossil CO2 emissions per person", "tonnes per person", null),
     );

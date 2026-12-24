@@ -1,0 +1,145 @@
+---
+// Compare countries, regions and the world (docs/design/compare.md, "The compare page"). A set
+// without series to compare has no such page, which is why the name comes in as a parameter.
+import "../../styles/content.css";
+import "../../styles/chart.css";
+import "../../styles/compare.css";
+import PageBand from "../../components/PageBand.astro";
+import Base from "../../layouts/Base.astro";
+import {
+  comparedMeasurements,
+  compareOptions,
+  hasCompare,
+  hasRanking,
+  placeGroups,
+} from "../../lib/compare/page";
+import { sourceLabels, WORLD } from "../../lib/country";
+import { dataSet } from "../../lib/data/load";
+import { ERA5 } from "../../lib/era5";
+import { inEveryLanguage, pageLang } from "../../lib/i18n/server";
+import { COUNTRIES_PATH, RANKING_PATH } from "../../lib/paths";
+
+export function getStaticPaths() {
+  return inEveryLanguage(hasCompare(dataSet()) ? [{ params: { compare: "compare" } }] : []);
+}
+
+const l = pageLang(Astro);
+const data = dataSet();
+const measurements = comparedMeasurements(l, data);
+const groups = placeGroups(l, data);
+const { defaultMeasurement, defaultPlaces } = compareOptions(l, data);
+const ranking = hasRanking(data);
+const world = data.compare(WORLD)?.measurements ?? {};
+const fromEra5 = measurements.filter(({ id }) => world[id]?.source === ERA5);
+// The names start the sentence.
+const names = l.list(fromEra5.map(({ id, name }) => l.measurement(id, name)["the"]!));
+const about = [
+  fromEra5.length === 0
+    ? l.t("compare.howStations")
+    : l.t("compare.howEra5", {
+        names: names.charAt(0).toUpperCase() + names.slice(1),
+        count: fromEra5.length,
+      }),
+  l.t("compare.howMeans"),
+  l.t("compare.howNormal"),
+  l.t("compare.howRegions"),
+];
+const GROUPS = {
+  world: "compare.groupWorld",
+  continents: "compare.groupContinents",
+  regions: "compare.groupRegions",
+  countries: "compare.groupCountries",
+} as const;
+const title = l.t("compare.title");
+---
+
+<Base
+  {title}
+  description={l.t("compare.description")}
+  words={{
+    namespaces: ["compare", "charts"],
+    places: Object.values(groups)
+      .flat()
+      .map((place) => place.code),
+    placeForms: ["the"],
+  }}
+>
+  <PageBand slot="top" {title}>
+    <p class="lead">{l.t("compare.lead")}</p>
+  </PageBand>
+
+  <noscript>
+    <p
+      set:html={l.html(
+        ranking ? "compare.noScriptRanking" : "compare.noScript",
+        {},
+        { a: { href: l.path(COUNTRIES_PATH) }, a2: { href: l.path(RANKING_PATH) } },
+      )}
+    />
+  </noscript>
+
+  <div
+    class="compare"
+    data-compare
+    data-version={data.manifest.data_version}
+    data-measurements={JSON.stringify(measurements)}
+    data-sources={JSON.stringify(sourceLabels(l, data.manifest.sources))}
+    data-default-measurement={defaultMeasurement}
+    data-default-places={defaultPlaces.join(",")}
+  >
+    <form class="card choices" data-form autocomplete="off">
+      <div class="field">
+        <label for="compare-measurement">{l.t("compare.measurement")}</label>
+        <select id="compare-measurement" data-measurement>
+          {measurements.map(({ id, name }) => (
+            <option value={id} selected={id === defaultMeasurement}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div class="field">
+        <label for="compare-place">{l.t("compare.place")}</label>
+        <div class="row">
+          <select id="compare-place" data-place aria-describedby="compare-notice">
+            <option value="">{l.t("compare.choosePlace")}</option>
+            {(["world", "continents", "regions", "countries"] as const)
+              .filter((group) => groups[group].length > 0)
+              .map((group) => (
+                <optgroup label={l.t(GROUPS[group])}>
+                  {groups[group].map(({ code, name }) => (
+                    <option value={code}>{name}</option>
+                  ))}
+                </optgroup>
+              ))}
+          </select>
+          <button type="submit">{l.t("compare.add")}</button>
+        </div>
+      </div>
+      <ul class="chosen" aria-label={l.t("compare.chosen")} data-chosen></ul>
+      <p id="compare-notice" class="notice" role="status" data-notice></p>
+    </form>
+    <div data-result></div>
+  </div>
+
+  {ranking && (
+    <p>
+      <a href={l.path(RANKING_PATH)}>{l.t("compare.toRanking")}</a>
+    </p>
+  )}
+
+  <section class="prose" aria-labelledby="how">
+    <h2 id="how">{l.t("compare.how")}</h2>
+    {about.map((text) => (
+      <p>{text}</p>
+    ))}
+    <p>
+      <a href={l.path("/methodology/")}>{l.t("compare.toMethodology")}</a>
+    </p>
+  </section>
+</Base>
+
+<script>
+  import { initCompare } from "../../islands/compare";
+  initCompare();
+</script>

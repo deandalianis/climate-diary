@@ -1,0 +1,17 @@
+---
+// A licence and its conditions, in the words of the data set: English on every page
+// (docs/design/translations.md, "Texts that come with the data").
+import type { Licence } from "../lib/data/licences";
+import { pageLang } from "../lib/i18n/server";
+
+interface Props {
+  licence: Licence;
+}
+
+const l = pageLang(Astro);
+const { licence } = Astro.props;
+---
+
+<span lang={l.english}>
+  <a href={licence.url}>{licence.name}</a>: {licence.conditions}
+</span>

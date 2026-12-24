@@ -1,5 +1,8 @@
 import { parseHTML } from "linkedom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { SAMPLE_DIR } from "../scripts/sample-set.mjs";
+import { openDataSet } from "../src/lib/data/load";
+import { langOf, scriptWords } from "../src/lib/i18n/server";
 import { tableName } from "../src/islands/scroll-tables";
 
 const nameIn = (html: string) =>
@@ -22,6 +25,11 @@ describe("the name of a scrolling table", () => {
   });
 
   it("is a plain word where nothing names it", () => {
+    const words = scriptWords(langOf("en"), openDataSet(SAMPLE_DIR), { namespaces: ["common"] });
+    vi.stubGlobal(
+      "document",
+      parseHTML(`<script type="application/json" id="words">${words}</script>`).document,
+    );
     expect(nameIn(wrap())).toBe("Table");
   });
 });

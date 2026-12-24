@@ -1,9 +1,11 @@
 // The warming stripes as a PNG file (docs/design/warming-stripes.md, "Files"): the SVG's
 // picture, written with Node's zlib, so it needs no image library.
 import { crc32, deflateSync } from "node:zlib";
+import type { Lang } from "../i18n/lang";
 import { MAP_COLOURS, stripeColour } from "../map/colour";
-import { stripesDescription, stripesTitle, type Stripes } from "./model";
+import { stripesTitle, type Stripes } from "./model";
 import { HATCH, HEIGHT, stripeEdges, WIDTH } from "./svg";
+import { stripesDescription } from "./words";
 
 const rgb = (colour: string) => Buffer.from(colour.slice(1), "hex");
 
@@ -24,7 +26,7 @@ function text(keyword: string, value: string): Buffer {
   );
 }
 
-export function stripesPng(s: Stripes): Uint8Array<ArrayBuffer> {
+export function stripesPng(l: Lang, s: Stripes): Uint8Array<ArrayBuffer> {
   const edges = stripeEdges(s.values.length);
   const base = rgb(MAP_COLOURS.light.hatchBase);
   const line = rgb(MAP_COLOURS.light.hatchLine);
@@ -53,8 +55,8 @@ export function stripesPng(s: Stripes): Uint8Array<ArrayBuffer> {
     Buffer.concat([
       Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
       chunk("IHDR", header),
-      text("Title", stripesTitle(s)),
-      text("Description", stripesDescription(s)),
+      text("Title", stripesTitle(l, s)),
+      text("Description", stripesDescription(l, s)),
       chunk("IDAT", deflateSync(pixels, { level: 9 })),
       chunk("IEND", Buffer.alloc(0)),
     ]),

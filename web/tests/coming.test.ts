@@ -6,6 +6,9 @@ import { countryPage } from "../src/lib/country";
 import { openDataSet } from "../src/lib/data/load";
 import { isEmissions } from "../src/lib/emissions";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const made: string[] = [];
 /** The sample without projection files, whatever the sample holds. */
@@ -103,11 +106,11 @@ describe("a set from before the CO2 emissions", () => {
     expect(notYetPublished(data).emissions).toBe(true);
     expect(notYetPublished(open(sampleFiles())).emissions).toBe(false);
     expect(Object.keys(data.measurements()).some(isEmissions)).toBe(false);
-    expect(countryCharts(data, "GRC").map((g) => g.id)).not.toContain("emissions");
-    const greece = countryPage(data, "GRC");
+    expect(countryCharts(en, data, "GRC").map((g) => g.id)).not.toContain("emissions");
+    const greece = countryPage(en, data, "GRC");
     expect(greece.hasData).toBe(true);
     expect(greece.latest.some((row) => isEmissions(row.id))).toBe(false);
-    expect(countryPage(data, "NIU").hasSeries).toBe(false);
+    expect(countryPage(en, data, "NIU").hasSeries).toBe(false);
   });
 });
 
@@ -165,7 +168,7 @@ describe("the further ERA5 series", () => {
 
 describe("comingText", () => {
   it("names everything a set from an older release lacks", () => {
-    const text = comingText({
+    const text = comingText(en, {
       era5Trends: true,
       era5Lines: true,
       era5More: true,
@@ -181,7 +184,7 @@ describe("comingText", () => {
   });
 
   it("names only the smoothed line where the set has the rest", () => {
-    const text = comingText({
+    const text = comingText(en, {
       era5Trends: false,
       era5Lines: false,
       era5More: false,
@@ -197,7 +200,7 @@ describe("comingText", () => {
   });
 
   it("names the ERA5 line as missing data, not as waiting on another", () => {
-    const text = comingText({
+    const text = comingText(en, {
       era5Trends: false,
       era5Lines: true,
       era5More: false,
@@ -212,7 +215,7 @@ describe("comingText", () => {
   });
 
   it("names only the projections where the set has the rest", () => {
-    const text = comingText({
+    const text = comingText(en, {
       era5Trends: false,
       era5Lines: false,
       era5More: false,
@@ -227,7 +230,7 @@ describe("comingText", () => {
   });
 
   it("speaks of the emissions in the plural where the set has the rest", () => {
-    const text = comingText({
+    const text = comingText(en, {
       era5Trends: false,
       era5Lines: false,
       era5More: false,
@@ -243,7 +246,7 @@ describe("comingText", () => {
 
   it("is null where the set lacks nothing", () => {
     expect(
-      comingText({
+      comingText(en, {
         era5Trends: false,
         era5Lines: false,
         era5More: false,

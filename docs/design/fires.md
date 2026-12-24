@@ -243,7 +243,7 @@ without fire values gives no section at all, so the site builds from older relea
 flowchart LR
   series["series/&lt;code&gt;.json"] --> model["lib/fires/section.ts<br/>pick and sort"]
   model --> chart["lib/charts/fires.ts<br/>SVG at build time, two sizes"]
-  model --> words["Sentences<br/>lib/fires/messages.ts"]
+  model --> words["Sentences<br/>messages/(language)/fires.ts"]
   chart --> page["components/Fires.astro"]
   words --> page
 ```
@@ -278,8 +278,8 @@ Fires are no climate record, so they are left out of the latest values, the clim
 years a page covers and the reference period. The series CSV holds them, since the page shows
 them. The map's picker lists the three in a group of their own as "(no map)".
 
-Every sentence of the section is in `lib/fires/messages.ts`, ready to move into message files
-(CLIMATEDIARY-44). The site works out only which years had the most; every number is the
+Every sentence of the section is in the message files (`messages/<locale>/fires.ts`,
+[translations](translations.md)). The site works out only which years had the most; every number is the
 pipeline's.
 
 ## Licence and credit

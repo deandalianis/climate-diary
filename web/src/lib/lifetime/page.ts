@@ -1,10 +1,10 @@
 // What the lifetime page needs from an output set (docs/design/lifetime.md): the pipeline's
 // comparisons, picked and never computed here. Runs at build time; the browser gets it as
 // /files/<version>/lifetime/<code>.json.
-import { sourceLabel } from "../country";
 import type { DataSet } from "../data/load";
 import type { Countries, Lifetime } from "../data/schema";
 import { sortedCountries } from "../data/site";
+import type { Lang } from "../i18n/lang";
 import type { BirthYears } from "./address";
 import { comparableBirths } from "./card";
 import type { TownSettings } from "./towns";
@@ -26,7 +26,7 @@ export type Birth = Comparison["births"][number];
 export interface ShownMeasurement {
   id: LifetimeMeasurement;
   status: "shown";
-  /** The source in words, and whether its values may not be used commercially. */
+  /** The source by its ID, and whether its values may not be used commercially. */
   source: string;
   restricted: boolean;
   unit: string;
@@ -52,6 +52,7 @@ export type LifetimeEntry = ShownMeasurement | MissingMeasurement;
 
 export interface LifetimeData {
   code: string;
+  /** As published. */
   name: string;
   measurements: LifetimeEntry[];
 }
@@ -69,23 +70,19 @@ export function hasComparison(data: DataSet, code: string): boolean {
 }
 
 /** The countries the page offers, by name. The world has no day counts of its own. */
-export function lifetimeCountries(countries: Countries): { code: string; name: string }[] {
-  return sortedCountries(countries)
+export function lifetimeCountries(l: Lang, countries: Countries): { code: string; name: string }[] {
+  return sortedCountries(l, countries)
     .filter((country) => country.kind === "country")
     .map(({ code, name }) => ({ code, name }));
 }
 
 /** What the page needs to offer towns, or null for a set that has none. */
 export function townSettings(data: DataSet): TownSettings | null {
-  const { files, sources } = data.manifest;
+  const { files } = data.manifest;
   const countries = files.flatMap(({ path }) => /^towns\/([A-Z]{3})\.json$/.exec(path)?.[1] ?? []);
   if (countries.length === 0) return null;
-  const used = new Set(
-    files.filter(({ path }) => path.startsWith("town-stations/")).flatMap((file) => file.sources),
-  );
   return {
     countries,
-    sources: Object.fromEntries([...used].map((id) => [id, sourceLabel(id, sources)])),
     decimals: Object.fromEntries(
       LIFETIME_MEASUREMENTS.map((id) => [id, data.measurements()[id]?.decimals ?? 0]),
     ) as TownSettings["decimals"],
@@ -129,7 +126,7 @@ export function lifetimeData(data: DataSet, code: string): LifetimeData {
       return {
         id,
         status: "shown",
-        source: sourceLabel(entry.source, data.manifest.sources),
+        source: entry.source,
         restricted: file?.restricted.includes(entry.source) ?? false,
         unit: entry.unit,
         decimals: data.measurements()[id]!.decimals,

@@ -1,19 +1,19 @@
 // Which group of a country page's charts a measurement belongs to
 // (docs/design/country-charts.md, "Groups"). Picked by measurement ID only.
 
-import { FIRES } from "../fires/messages";
+import type { Lang, MessageKey } from "../i18n/lang";
 
 export type ChartGroupId =
   "temperature" | "precipitation" | "snow" | "other" | "fires" | "emissions";
 
-export const CHART_GROUPS: readonly { id: ChartGroupId; name: string }[] = [
-  { id: "temperature", name: "Temperature" },
-  { id: "precipitation", name: "Precipitation" },
-  { id: "snow", name: "Snow" },
-  { id: "other", name: "Other" },
+export const CHART_GROUPS: readonly { id: ChartGroupId; name: MessageKey }[] = [
+  { id: "temperature", name: "charts.groupTemperature" },
+  { id: "precipitation", name: "charts.groupPrecipitation" },
+  { id: "snow", name: "charts.groupSnow" },
+  { id: "other", name: "charts.groupOther" },
   // Only the map picker: the country pages show fires in a section of their own.
-  { id: "fires", name: FIRES.group },
-  { id: "emissions", name: "CO2 emissions" },
+  { id: "fires", name: "charts.groupFires" },
+  { id: "emissions", name: "charts.groupEmissions" },
 ];
 
 // In page order: within a group, charts follow the order of the first rule they match,
@@ -48,13 +48,14 @@ export function groupOf(id: string): ChartGroupId {
 
 /** Sorts measurements into page order: by rule, then by name. */
 export function compareMeasurements(
+  l: Lang,
   a: { id: string; name: string },
   b: { id: string; name: string },
 ): number {
-  return rule(a.id) - rule(b.id) || a.name.localeCompare(b.name, "en");
+  return rule(a.id) - rule(b.id) || l.compare(a.name, b.name);
 }
 
-/** Whether a rise in the measurement is warming, so the trend sentence can say "warmed". */
+/** Whether a rise in the measurement is warming, so a trend can be called "warmed". */
 export function isTemperature(id: string): boolean {
   return id.startsWith("temperature.");
 }

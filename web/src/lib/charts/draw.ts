@@ -4,6 +4,7 @@
 // every mark has a class, and src/styles/chart.css colours it for the light and dark theme.
 import * as Plot from "@observablehq/plot";
 import { formatNumber } from "../format";
+import type { Lang } from "../i18n/lang";
 import type { ChartModel } from "./model";
 
 /**
@@ -19,10 +20,10 @@ export type Size = keyof typeof SIZES;
 const MARGIN = { top: 14, right: 14, bottom: 26, left: 52 } as const;
 
 /** A tick label: as few decimals as the tick needs, a true minus, a plus where signed. */
-export function tickLabel(value: number, signed: boolean): string {
+export function tickLabel(l: Lang, value: number, signed: boolean): string {
   let decimals = 0;
   while (decimals < 3 && Math.abs(Number(value.toFixed(decimals)) - value) > 1e-9) decimals++;
-  const text = formatNumber(value, decimals);
+  const text = formatNumber(l, value, decimals);
   return signed && value > 0 ? `+${text}` : text;
 }
 
@@ -57,7 +58,7 @@ export function markup(plot: Element, size: Size): string {
  * One chart at one size, as SVG markup without the `<style>` Plot adds (the CSP has none),
  * built in `doc`.
  */
-export function drawChart(model: ChartModel, size: Size, doc: Document): Drawing {
+export function drawChart(l: Lang, model: ChartModel, size: Size, doc: Document): Drawing {
   const { width, height, ticks } = SIZES[size];
   const marks: Plot.Markish[] = [];
   if (model.baseline !== null) marks.push(Plot.ruleY([model.baseline], { className: "c-base" }));
@@ -127,7 +128,7 @@ export function drawChart(model: ChartModel, size: Size, doc: Document): Drawing
       grid: true,
       nice: true,
       ticks: size === "wide" ? 6 : 5,
-      tickFormat: (d: number) => tickLabel(d, model.signed),
+      tickFormat: (d: number) => tickLabel(l, d, model.signed),
       label: null,
     },
     marks,

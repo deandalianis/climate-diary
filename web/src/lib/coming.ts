@@ -1,5 +1,6 @@
 // What the Methodology page names as computed by the pipeline but absent from the set the
 // site is built from ("Not on the site yet"). A set from an older release lacks more.
+import type { Lang } from "./i18n/lang";
 import type { DataSet } from "./data/load";
 import { isEmissions } from "./emissions";
 import { ERA5 } from "./era5";
@@ -37,7 +38,7 @@ export function notYetPublished(data: DataSet): Coming {
         [entry, ...(entry.comparison ?? [])].some(({ source }) => source === ERA5),
     ),
   );
-  const lines = entries.flatMap((e) => (e.comparison ?? []).filter((l) => l.source === ERA5));
+  const lines = entries.flatMap((e) => (e.comparison ?? []).filter((line) => line.source === ERA5));
   const headlines = entries.filter((e) => e.source === ERA5);
   return {
     era5Trends: ![...headlines, ...lines].some((series) => !!series.trends?.length),
@@ -49,43 +50,30 @@ export function notYetPublished(data: DataSet): Coming {
   };
 }
 
-const list = new Intl.ListFormat("en-GB", { type: "conjunction" });
-
 /**
  * The paragraph of "Not on the site yet": what the pipeline computes and the set lacks, or
  * `null` when the set lacks none of it.
  */
-export function comingText(coming: Coming): string | null {
+export function comingText(l: Lang, coming: Coming): string | null {
   const absent = [
-    ...(coming.era5Trends ? ["the trends of the ERA5 series"] : []),
-    ...(coming.era5Lines ? ["an ERA5 comparison line beside each station series"] : []),
-    ...(coming.era5More
-      ? ["ERA5's maximum and minimum temperature, and its precipitation beside the stations'"]
-      : []),
-    ...(coming.smooth ? ["the smoothed line"] : []),
-    ...(coming.projections
-      ? [
-          "temperature projections (from the CMIP6 climate models, under five scenarios of " +
-            "future emissions)",
-        ]
-      : []),
-    ...(coming.emissions ? ["each country's fossil CO2 emissions"] : []),
+    ...(coming.era5Trends ? [l.t("methodology.comingEra5Trends")] : []),
+    ...(coming.era5Lines ? [l.t("methodology.comingEra5Lines")] : []),
+    ...(coming.era5More ? [l.t("methodology.comingEra5More")] : []),
+    ...(coming.smooth ? [l.t("methodology.comingSmooth")] : []),
+    ...(coming.projections ? [l.t("methodology.comingProjections")] : []),
+    ...(coming.emissions ? [l.t("methodology.comingEmissions")] : []),
   ];
   const undrawn = [
-    ...(coming.smooth ? ["no smoothed line"] : []),
-    ...(coming.era5Lines ? ["no ERA5 line beside the station series"] : []),
+    ...(coming.smooth ? [l.t("methodology.comingNoSmooth")] : []),
+    ...(coming.era5Lines ? [l.t("methodology.comingNoLine")] : []),
   ];
   // Every chart line not drawn is in `absent`, so "Until it does" always has its subject.
   if (absent.length === 0) return null;
+  // The emissions and the further ERA5 series are plural even when nothing else is absent.
+  const them = absent.length > 1 || coming.emissions || coming.era5More;
   return [
-    // The emissions and the further ERA5 series are plural even when nothing else is absent.
-    `The pipeline already works out ${list.format(absent)}, but the data this site ` +
-      `reads does not carry ${absent.length === 1 && !coming.emissions && !coming.era5More ? "it" : "them"} yet.`,
-    ...(undrawn.length > 0
-      ? [`Until it does, the country charts draw ` + `${list.format(undrawn)}.`]
-      : []),
-    ...(coming.projections
-      ? ["Projections are model results about the future, not observations."]
-      : []),
+    l.t("methodology.coming", { absent: l.list(absent), them: them ? "yes" : "no" }),
+    ...(undrawn.length > 0 ? [l.t("methodology.comingUndrawn", { undrawn: l.list(undrawn) })] : []),
+    ...(coming.projections ? [l.t("methodology.comingModels")] : []),
   ].join(" ");
 }

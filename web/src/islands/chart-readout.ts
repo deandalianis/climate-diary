@@ -3,6 +3,9 @@
 // text is the year's row of the chart's table, so the readout and the table never differ.
 // The charts themselves are SVG drawn at build time; this adds only the cursor line.
 
+import { pageLang } from "../lib/i18n/client";
+import type { Lang } from "../lib/i18n/lang";
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 function numbers(text: string | undefined): [number, number] | null {
@@ -33,7 +36,7 @@ function text(element: Element): string {
  * −0.93 °C, Stations 24". Empty cells ("–") are left out; a cell across several columns
  * (why a year is not shown) is read without a header.
  */
-export function readoutOf(row: HTMLTableRowElement, headers: readonly string[]): string {
+export function readoutOf(l: Lang, row: HTMLTableRowElement, headers: readonly string[]): string {
   const [year, ...cells] = [...row.children];
   const parts: string[] = [];
   let column = 1;
@@ -45,10 +48,10 @@ export function readoutOf(row: HTMLTableRowElement, headers: readonly string[]):
     }
     column += span;
   }
-  return `${year ? text(year) : ""}: ${parts.join(", ")}`;
+  return l.t("charts.readout", { year: year ? text(year) : "", values: parts.join(", ") });
 }
 
-function setUp(plot: HTMLElement): void {
+function setUp(l: Lang, plot: HTMLElement): void {
   const figure = plot.closest("figure");
   const readout = figure?.querySelector<HTMLElement>(".chart-readout");
   if (!figure || !readout) return;
@@ -60,7 +63,7 @@ function setUp(plot: HTMLElement): void {
   const headers = [...(table?.querySelectorAll("thead th") ?? [])].map((th) => text(th));
   const rows = new Map<number, string>();
   for (const row of table?.querySelectorAll<HTMLTableRowElement>("tr[data-year]") ?? []) {
-    rows.set(Number(row.dataset.year), readoutOf(row, headers));
+    rows.set(Number(row.dataset.year), readoutOf(l, row, headers));
   }
 
   const drawings = [...plot.querySelectorAll<SVGSVGElement>("svg.chart-svg")].flatMap((svg) => {
@@ -78,15 +81,15 @@ function setUp(plot: HTMLElement): void {
   });
   if (drawings.length === 0) return;
 
-  const prompt = "Point at the chart, or focus it and use the arrow keys, for a year's values.";
+  const prompt = l.t("charts.prompt");
   readout.hidden = false;
   readout.textContent = prompt;
   plot.tabIndex = 0;
   plot.setAttribute("role", "group");
-  plot.setAttribute("aria-roledescription", "chart");
+  plot.setAttribute("aria-roledescription", l.t("charts.roleDescription"));
   plot.setAttribute(
     "aria-label",
-    `${figure.querySelector("figcaption :is(h2, h3, h4)")?.textContent ?? "Chart"}`,
+    `${figure.querySelector("figcaption :is(h2, h3, h4)")?.textContent ?? l.t("charts.chart")}`,
   );
 
   let current: number | null = null;
@@ -105,7 +108,8 @@ function setUp(plot: HTMLElement): void {
       d.cursor.setAttribute("x2", x);
       d.cursor.setAttribute("visibility", "visible");
     }
-    readout.textContent = year === null ? prompt : (rows.get(year) ?? `${year}: no value`);
+    readout.textContent =
+      year === null ? prompt : (rows.get(year) ?? l.t("charts.readoutNone", { year }));
   };
 
   const point = (event: PointerEvent) => {
@@ -147,8 +151,9 @@ function setUp(plot: HTMLElement): void {
 
 /** Adds the readout to every chart on the page that does not have it yet. */
 export function initChartReadouts(): void {
-  for (const plot of document.querySelectorAll<HTMLElement>("[data-chart]:not([data-ready])")) {
+  const plots = document.querySelectorAll<HTMLElement>("[data-chart]:not([data-ready])");
+  for (const plot of plots) {
     plot.dataset.ready = "";
-    setUp(plot);
+    setUp(pageLang(), plot);
   }
 }

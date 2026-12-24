@@ -1,0 +1,632 @@
+---
+// The Data page (docs/design/data-downloads.md, "The Data page"): every download with its
+// terms and URLs, the columns of every table, and how to cite the data.
+import { statSync } from "node:fs";
+import { join } from "node:path";
+import "../../../styles/content.css";
+import Base from "../../../layouts/Base.astro";
+import { anyRestricted, fileTerms } from "../../../lib/data/licences";
+import { dataSet, isSample } from "../../../lib/data/load";
+import {
+  COUNTRY_CSV,
+  TABLES,
+  bytesOf,
+  contentsOf,
+  countryDownload,
+  formatOf,
+  inLanguage,
+  isZip,
+  tableFile,
+  type ColumnDoc,
+} from "../../../lib/downloads";
+import { escapeHtml, type MessageKey } from "../../../lib/i18n/lang";
+import { inEveryLanguage, pageLang } from "../../../lib/i18n/server";
+import { dataVersionLd } from "../../../lib/jsonld";
+import {
+  DATA_PATH,
+  REPOSITORY,
+  countryPath,
+  latestAssetPath,
+  releaseUrl,
+} from "../../../lib/paths";
+import { releaseAssets } from "../../../lib/release";
+import { dataMeta, siteUrl } from "../../../lib/seo";
+import { utcDay } from "../../../lib/years";
+import PageBand from "../../../components/PageBand.astro";
+
+export const getStaticPaths = () => inEveryLanguage([{ params: {} }]);
+
+const l = pageLang(Astro);
+const data = dataSet();
+const { manifest } = data;
+const version = manifest.data_version;
+const commit = manifest.pipeline.commit;
+const sample = isSample(manifest);
+const restricted = anyRestricted(manifest);
+const termsOf = fileTerms(manifest);
+const published = utcDay(manifest.generated_at);
+const year = manifest.generated_at.slice(0, 4);
+const assets = releaseAssets(manifest);
+const manifestBytes = statSync(join(data.dir, "manifest.json")).size;
+const site = siteUrl(Astro.site);
+
+type FileEntry = (typeof manifest.files)[number];
+
+/** The terms of an asset: every licence of the files it holds, and whether all allow commerce. */
+function assetTerms(files: FileEntry[]) {
+  const all = files.map(termsOf);
+  const licences = [
+    ...new Map(all.flatMap((t) => t.licences).map((one) => [one.id, one])).values(),
+  ];
+  return { licences, commercialUse: all.every((t) => t.commercialUse) };
+}
+
+const countries = data.countries();
+const countryCsvs = Object.keys(countries)
+  .flatMap((code) => {
+    const download = countryDownload(data, code);
+    return download ? [{ code, name: l.place(code, countries[code]!.name).name, download }] : [];
+  })
+  .sort((a, b) => l.compare(a.name, b.name));
+
+// The schemas and the contract at the commit that made the set.
+const ref = commit ?? "main";
+const schemaUrl = (name: string) => `${REPOSITORY}/blob/${ref}/pipeline/schema/${name}`;
+const JSON_FILES = [
+  ["manifest.json", "manifest.schema.json", "data.jsonManifest"],
+  ["measurements.json", "measurements.schema.json", "data.jsonMeasurements"],
+  ["countries.json", "countries.schema.json", "data.jsonCountries"],
+  ["series/<CODE>.json", "series.schema.json", "data.jsonSeries"],
+  ["map/<measurement>.json", "map.schema.json", "data.jsonMap"],
+] as const;
+/** Sets from before CLIMATEDIARY-35 have none (docs/design/stations.md). */
+const STATION_FILES = [
+  ["stations/<CODE>.json", "stations.schema.json", "data.jsonStations"],
+  [
+    "stations/<CODE>/<measurement>/<first year>.json",
+    "station-values.schema.json",
+    "data.jsonStationValues",
+  ],
+  ["station-counts/<measurement>.json", "station-counts.schema.json", "data.jsonStationCounts"],
+] as const;
+
+function size(bytes: number): string {
+  const units = ["data.sizeB", "data.sizeKB", "data.sizeMB", "data.sizeGB"] as const;
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000;
+    unit += 1;
+  }
+  return l.t(units[unit]!, { n: l.decimal(value.toFixed(unit === 0 ? 0 : 1)) });
+}
+
+/** The columns that hold a row's unit. */
+const UNIT_COLUMNS = ["unit", "anomaly_unit"];
+const PER_DECADE = " per decade";
+const UNITS: Readonly<Record<string, MessageKey>> = {
+  year: "data.unitYear",
+  years: "data.unitYears",
+  stations: "data.unitStations",
+  "grid boxes": "data.unitBoxes",
+  fraction: "data.unitFraction",
+  "degrees north": "data.unitNorth",
+  "degrees east": "data.unitEast",
+  month: "data.unitMonth",
+  "day of month": "data.unitDay",
+};
+const TYPES: Readonly<Record<string, MessageKey>> = {
+  string: "data.typeString",
+  integer: "data.typeInteger",
+  number: "data.typeNumber",
+  boolean: "data.typeBoolean",
+  "list of strings": "data.typeList",
+};
+
+/** A unit given by a column (`unit`, `anomaly_unit per decade`) shows that column as code. */
+function unitHtml(unit: string | null, columns: readonly ColumnDoc[]): string {
+  if (unit === null) return "";
+  const perDecade = unit.endsWith(PER_DECADE);
+  const column = perDecade ? unit.slice(0, -PER_DECADE.length) : unit;
+  if (UNIT_COLUMNS.includes(column) && columns.some((c) => c.name === column)) {
+    return l.html(perDecade ? "data.unitInPerDecade" : "data.unitIn", { column });
+  }
+  const key = UNITS[unit];
+  return key ? l.html(key) : escapeHtml(unit);
+}
+const tableFiles = assets.map((asset) => ({
+  name: asset.name.replace(/\.[a-z]+$/, ""),
+  file: tableFile(asset.name),
+}));
+/** Whether this release has a file per source (releases before CLIMATEDIARY-74 had not). */
+const perSource = tableFiles.some(
+  ({ file }) => file?.table.stem === "country-series" && file.source !== null,
+);
+/** The names of a table's files in this release; a sample build has none. */
+const filesOf = (stem: string) => [
+  ...new Set(tableFiles.filter((t) => t.file?.table.stem === stem).map((t) => t.name)),
+];
+
+const columnTables = [
+  ...TABLES.map((table) => ({ ...inLanguage(l, table), files: filesOf(table.stem) })),
+  { ...inLanguage(l, COUNTRY_CSV), files: ["<code>"] },
+].map((table) => ({
+  ...table,
+  id: table.name,
+  formats: table.formats.map((format) => formatOf(l, `x.${format}`)),
+}));
+
+const citation = `Climate Diary (${year}). Climate Diary data, version ${version}. ${releaseUrl(version)}`;
+---
+
+<Base {...dataMeta(l, data)} structuredData={[dataVersionLd(l, data, site, DATA_PATH)]}>
+  <PageBand slot="top" title={l.t("data.title")}>
+    <p class="lead">{l.t("data.lead")}</p>
+  </PageBand>
+
+  <dl class="facts card">
+    <div>
+      <dt>{l.t("data.version")}</dt>
+      <dd class="num">{sample ? version : <a href={releaseUrl(version)}>{version}</a>}</dd>
+    </div>
+    <div>
+      <dt>{l.t("data.published")}</dt>
+      <dd
+        set:html={l.html(
+          "data.publishedAt",
+          { day: published },
+          { time: { datetime: manifest.generated_at } },
+        )}
+      />
+    </div>
+    <div>
+      <dt>{l.t("data.pipeline")}</dt>
+      {commit ? (
+        <dd
+          set:html={l.html(
+            "data.pipelineAt",
+            { version: manifest.pipeline.version, commit: commit.slice(0, 7) },
+            {
+              span: { class: "num" },
+              a: { class: "num", href: `${REPOSITORY}/tree/${commit}` },
+            },
+          )}
+        />
+      ) : (
+        <dd class="num">{manifest.pipeline.version}</dd>
+      )}
+    </div>
+  </dl>
+
+  <h2 id="use">{l.t("data.useTitle")}</h2>
+  <p>
+    <Fragment set:html={l.html("data.use", {}, { a: { href: l.path("/methodology/") } })} />
+    {restricted && <strong> {l.t("data.someRestricted")}</strong>}
+  </p>
+  <h3 id="cite">{l.t("data.citeTitle")}</h3>
+  {sample ? (
+    <p class="muted">{l.t("data.citeSample")}</p>
+  ) : (
+    <blockquote class="card citation">
+      <p lang={l.english}>{citation}</p>
+    </blockquote>
+  )}
+  <p set:html={l.html("data.citeSources", {}, { a: { href: "#sources" } })} />
+
+  <h2 id="downloads">{l.t("data.downloadsTitle")}</h2>
+  {sample ? (
+    <p class="muted">{l.t("data.downloadsSample")}</p>
+  ) : (
+    <>
+      <p
+        set:html={l.html(
+          "data.downloads",
+          {
+            version,
+            address: `${site.origin}${latestAssetPath(`<${l.t("data.latestExample")}>`)}`,
+          },
+          {
+            span: { class: "num" },
+            a: { href: releaseUrl(version) },
+            a2: { href: latestAssetPath("manifest.json") },
+          },
+        )}
+      />
+      {perSource && <p set:html={l.html("data.perSource", { pattern: "<source>-<table>" })} />}
+      <div class="table-wrap">
+        <table>
+          <caption
+            set:html={l.html(
+              "data.caption",
+              { version, day: published },
+              { span: { class: "num" } },
+            )}
+          />
+          <thead>
+            <tr>
+              <th scope="col">{l.t("data.columnFile")}</th>
+              <th scope="col">{l.t("data.columnFormat")}</th>
+              <th scope="col">{l.t("data.columnHolds")}</th>
+              <th scope="col">{l.t("data.columnSize")}</th>
+              <th scope="col">{l.t("data.columnLicences")}</th>
+              <th scope="col">{l.t("data.columnLatest")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {assets.map((asset) => {
+              const terms = assetTerms(asset.files);
+              return (
+                <tr>
+                  <td>
+                    <a href={asset.url}>
+                      {asset.name.split(/(?<=[-.])/).map((part, i) => (
+                        <>
+                          {i > 0 && <wbr />}
+                          {part}
+                        </>
+                      ))}
+                    </a>
+                  </td>
+                  <td>{formatOf(l, asset.name)}</td>
+                  <td>{contentsOf(l, asset)}</td>
+                  <td
+                    class="num value"
+                    set:html={
+                      isZip(asset)
+                        ? l.html(
+                            "data.unzipped",
+                            { size: size(bytesOf(asset, manifestBytes)) },
+                            { span: { class: "muted" } },
+                          )
+                        : escapeHtml(size(bytesOf(asset, manifestBytes)))
+                    }
+                  />
+                  <td>
+                    {asset.files.length === 0 && <span class="muted">–</span>}
+                    {!terms.commercialUse && (
+                      <strong class="flag">{l.t("country.notCommercialSentence")}</strong>
+                    )}
+                    <ul class="licences">
+                      {terms.licences.map((licence) => (
+                        <li>
+                          <a href={`#licence-${licence.id}`} lang={l.english}>
+                            {licence.name}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                  <td>
+                    <a
+                      href={latestAssetPath(asset.name)}
+                      aria-label={l.t("data.latestOf", { file: asset.name })}
+                    >
+                      {l.t("data.latest")}
+                    </a>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {!assets.some((asset) => asset.name.endsWith(".csv")) && (
+        <p class="muted">{l.t("data.noCsvYet")}</p>
+      )}
+    </>
+  )}
+
+  <h3 id="country-csv">{l.t("data.countryTitle")}</h3>
+  <p set:html={l.html("data.country", {}, { a: { href: l.path("/about/#suppliers") } })} />
+  <details class="countries">
+    <summary>{l.t("data.countryList", { count: countryCsvs.length })}</summary>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{l.t("data.columnPlace")}</th>
+            <th scope="col">{formatOf(l, "x.csv")}</th>
+            <th scope="col">{l.t("data.columnSize")}</th>
+            <th scope="col">{l.t("data.columnLicences")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {countryCsvs.map(({ code, name, download }) => {
+            const terms = termsOf(download.file);
+            return (
+              <tr>
+                <th scope="row">
+                  <a href={l.path(countryPath(code))}>{name}</a>
+                </th>
+                <td>
+                  <a href={download.path}>{download.path.split("/").at(-1)}</a>
+                </td>
+                <td class="num value">{size(download.bytes)}</td>
+                <td class="terms-list">
+                  {!terms.commercialUse && (
+                    <strong class="flag">{l.t("country.notCommercialSentence")} </strong>
+                  )}
+                  {terms.licences.map((licence, i) => (
+                    <>
+                      {i > 0 && "; "}
+                      <a href={`#licence-${licence.id}`} lang={l.english}>
+                        {licence.name}
+                      </a>
+                    </>
+                  ))}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </details>
+
+  <h2 id="columns">{l.t("data.columnsTitle")}</h2>
+  <p set:html={l.html("data.columns")} />
+  {columnTables.map((table) => (
+    <section class="table-doc" aria-labelledby={`table-${table.id}`}>
+      <h3 id={`table-${table.id}`}>{table.title}</h3>
+      <p>
+        {table.rows}{" "}
+        <Fragment
+          set:html={
+            table.files.length === 0
+              ? l.html("data.noFile")
+              : l.html("data.files", {
+                  files: {
+                    html: table.files.map((file) => `<code>${escapeHtml(file)}</code>`).join(", "),
+                  },
+                  formats: l.list(table.formats),
+                })
+          }
+        />{" "}
+        <Fragment set:html={l.html("data.key", { key: table.key.join(", ") })} />
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">{l.t("data.columnColumn")}</th>
+              <th scope="col">{l.t("data.columnType")}</th>
+              <th scope="col">{l.t("data.columnUnit")}</th>
+              <th scope="col">{l.t("data.columnMeaning")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {table.columns.map((column) => (
+              <tr>
+                <th scope="row">
+                  <code>{column.name}</code>
+                </th>
+                <td>{TYPES[column.type] ? l.t(TYPES[column.type]!) : column.type}</td>
+                <td set:html={unitHtml(column.unit, table.columns)} />
+                <td>{column.description}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  ))}
+
+  <h3 id="measurements">{l.t("data.measurementsTitle")}</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">ID</th>
+          <th scope="col">{l.t("data.columnMeasurement")}</th>
+          <th scope="col">{l.t("data.columnUnit")}</th>
+          <th scope="col">{l.t("data.columnAnomalyUnit")}</th>
+          <th scope="col">{l.t("data.columnDecimals")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {manifest.measurements.map((m) => (
+          <tr>
+            <th scope="row">
+              <code>{m.id}</code>
+            </th>
+            <td>{l.measurement(m.id, m.name).name}</td>
+            <td>{l.unit(m.unit)}</td>
+            <td>{m.anomaly_unit ? l.unit(m.anomaly_unit) : "–"}</td>
+            <td class="num">
+              {m.decimals}
+              {m.anomaly_unit !== null && ` / ${m.anomaly_decimals} / ${m.trend_decimals}`}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted note">{l.t("data.decimals")}</p>
+
+  <h3 id="json">{l.t("data.jsonTitle")}</h3>
+  <p
+    set:html={l.html(
+      "data.json",
+      {},
+      { a: { href: `${REPOSITORY}/blob/${ref}/docs/design/published-outputs.md` } },
+    )}
+  />
+  <ul class="json">
+    {[...JSON_FILES, ...(data.stationFiles().length > 0 ? STATION_FILES : [])].map(
+      ([file, schema, holds]) => (
+        <li
+          set:html={l.html(
+            "data.jsonFile",
+            { file, holds: l.t(holds), schema },
+            { a: { href: schemaUrl(schema) } },
+          )}
+        />
+      ),
+    )}
+  </ul>
+
+  <h2 id="sources">{l.t("data.sourcesTitle")}</h2>
+  <div class="sources">
+    {manifest.sources.map((source) => (
+      <article class="card source">
+        <h3 lang={l.english}>{source.name}</h3>
+        <dl>
+          <dt>{l.t("data.credit")}</dt>
+          <dd lang={l.english}>{source.credit}</dd>
+          <dt>{l.t("data.licence")}</dt>
+          <dd lang={l.english}>{source.licence}</dd>
+          {source.citation && (
+            <>
+              <dt>{l.t("data.citation")}</dt>
+              <dd lang={l.english}>{source.citation}</dd>
+            </>
+          )}
+          {source.date && (
+            <>
+              <dt>{l.t("data.newestFile")}</dt>
+              <dd>{source.date}</dd>
+            </>
+          )}
+        </dl>
+      </article>
+    ))}
+  </div>
+
+  <h2 id="licences">{l.t("data.licencesTitle")}</h2>
+  <p>
+    {l.t("data.licences")}
+    {restricted && <strong> {l.t("data.someRestricted")}</strong>}
+  </p>
+  <div class="sources">
+    {manifest.licences.map((licence) => (
+      <article class="card source" id={`licence-${licence.id}`}>
+        <h3 lang={l.english}>
+          <a href={licence.url}>{licence.name}</a>
+        </h3>
+        <p class="terms" lang={l.english}>
+          {licence.conditions}
+        </p>
+        {!licence.commercial_use && (
+          <p class="restricted">{l.t("country.notCommercialSentence")}</p>
+        )}
+      </article>
+    ))}
+  </div>
+</Base>
+
+<style>
+  /* Prose keeps its width; the tables and source cards use the whole page. */
+  p,
+  .facts,
+  .citation,
+  .json {
+    max-width: var(--prose);
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--step-4) var(--step-7);
+    margin: 0;
+  }
+
+  .facts dt,
+  .source dt {
+    font-size: var(--type-label);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+
+  .facts dd {
+    margin: var(--step-1) 0 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  .citation {
+    margin: 0 0 var(--step-4);
+    overflow-wrap: anywhere;
+  }
+
+  .citation p {
+    margin: 0;
+  }
+
+  caption {
+    caption-side: top;
+    padding: 0 0 0.5rem;
+    text-align: left;
+    font-size: var(--type-small);
+    color: var(--muted);
+  }
+
+  .value {
+    white-space: nowrap;
+  }
+
+  .countries .table-wrap {
+    margin-top: 0.75rem;
+  }
+
+  .terms-list {
+    font-size: var(--type-small);
+  }
+
+  .table-doc h3 {
+    margin-top: 2rem;
+  }
+
+  tbody th {
+    font-size: inherit;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .note {
+    font-size: var(--type-small);
+  }
+
+  .json {
+    padding-left: 1.1rem;
+  }
+
+  .sources {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  }
+
+  .source dl {
+    margin: 0;
+    font-size: 0.9375rem;
+  }
+
+  .source dd {
+    margin: 0.1rem 0 0.75rem;
+    overflow-wrap: anywhere;
+  }
+
+  .terms {
+    margin: 0;
+    font-size: 0.9375rem;
+  }
+
+  .restricted {
+    margin: 0.5rem 0 0;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .flag {
+    color: var(--accent);
+  }
+
+  .licences {
+    margin: 0.25rem 0 0;
+    padding-left: 1.1rem;
+    font-size: var(--type-small);
+  }
+</style>

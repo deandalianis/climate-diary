@@ -4,10 +4,13 @@
 // region, which below 1024 px a button opens over the header.
 import { dataSet } from "../lib/data/load";
 import { sortedCountries } from "../lib/data/site";
+import { pageLang } from "../lib/i18n/server";
 import { COUNTRIES_PATH } from "../lib/paths";
 import { encodeCountries } from "../lib/search";
 
-const countries = encodeCountries(sortedCountries(dataSet().countries()));
+const l = pageLang(Astro);
+const find = l.t("shell.findCountry");
+const countries = encodeCountries(sortedCountries(l, dataSet().countries()));
 const glass = {
   viewBox: "0 0 24 24",
   width: "18",
@@ -32,17 +35,17 @@ const handle = {
 ---
 
 <div class="finder" data-finder data-countries={countries}>
-  <a class="find" href={COUNTRIES_PATH}>
+  <a class="find" href={l.path(COUNTRIES_PATH)}>
     <svg {...glass}>
       <circle {...ring}></circle>
       <path {...handle}></path>
     </svg>
-    <span class="find-text">Find a country</span>
+    <span class="find-text">{find}</span>
   </a>
   <button
     type="button"
     class="opener"
-    aria-label="Find a country"
+    aria-label={find}
     aria-expanded="false"
     aria-controls="find-box"
     data-find-open
@@ -52,7 +55,7 @@ const handle = {
       <path {...handle}></path>
     </svg>
   </button>
-  <div id="find-box" class="box" role="search" aria-label="Find a country">
+  <div id="find-box" class="box" role="search" aria-label={find}>
     <div class="field">
       <svg {...glass}>
         <circle {...ring}></circle>
@@ -61,12 +64,12 @@ const handle = {
       <input
         type="text"
         role="combobox"
-        aria-label="Find a country"
+        aria-label={find}
         aria-autocomplete="list"
         aria-expanded="false"
         aria-controls="find-list"
         aria-keyshortcuts="/"
-        placeholder="Find a country"
+        placeholder={find}
         autocomplete="off"
         autocapitalize="off"
         autocorrect="off"
@@ -75,7 +78,7 @@ const handle = {
       />
       <kbd aria-hidden="true">/</kbd>
     </div>
-    <button type="button" class="close" aria-label="Close search" data-find-close>
+    <button type="button" class="close" aria-label={l.t("shell.closeSearch")} data-find-close>
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
         <path
           d="M6 6l12 12M18 6 6 18"
@@ -87,9 +90,14 @@ const handle = {
     </button>
     <div class="popup" data-find-popup hidden>
       <!-- A list that scrolls would otherwise be a stop for Tab, where no key works. -->
-      <ul id="find-list" role="listbox" aria-label="Countries and regions" tabindex="-1"></ul>
+      <ul
+        id="find-list"
+        role="listbox"
+        aria-label={l.t("shell.countriesAndRegions")}
+        tabindex="-1"
+      ></ul>
       <p aria-hidden="true" data-find-none hidden>
-        Nothing matches.
+        {l.t("shell.nothingMatches")}
       </p>
     </div>
     <p class="visually-hidden" role="status" data-find-status></p>

@@ -4,7 +4,6 @@ import { parseHTML } from "linkedom";
 import { afterEach, describe, expect, it } from "vitest";
 import { DataError, openDataSet } from "../src/lib/data/load";
 import { drawBalances, drawTotals, totalPoints } from "../src/lib/glaciers/chart";
-import { GLACIER, SECTION, spans } from "../src/lib/glaciers/messages";
 import {
   countryGlaciers,
   glacierEntries,
@@ -14,6 +13,10 @@ import {
 } from "../src/lib/glaciers/model";
 import { glacierMeta, pagePaths } from "../src/lib/seo";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
+import { spansText } from "../src/lib/years";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const made: string[] = [];
 function open(files: Record<string, unknown> = sampleFiles()) {
@@ -57,7 +60,7 @@ describe("the glacier files", () => {
 
 describe("a glacier's model", () => {
   it("names the gaps and the marked years as ranges", () => {
-    const model = glacierModel(open(), 9001);
+    const model = glacierModel(en, open(), 9001);
     expect(model.measured).toEqual({ first: 1990, last: 2025 });
     expect(model.gaps).toEqual([{ first: 2001, last: 2002 }]);
     expect(model.preliminary).toEqual([{ first: 2024, last: 2024 }]);
@@ -71,12 +74,15 @@ describe("a glacier's model", () => {
   });
 
   it("links a parent glacier only where it has a page", () => {
-    expect(glacierModel(open(), 9002).parent).toEqual({ name: "Sample Glacier North", id: 9001 });
+    expect(glacierModel(en, open(), 9002).parent).toEqual({
+      name: "Sample Glacier North",
+      id: 9001,
+    });
   });
 
   it("has a title and description of its own", () => {
     const data = open();
-    const [north, south] = [9001, 9002].map((id) => glacierMeta(glacierModel(data, id)));
+    const [north, south] = [9001, 9002].map((id) => glacierMeta(en, glacierModel(en, data, id)));
     expect(north!.title).toBe("Sample Glacier North (Iceland): glacier mass balance");
     expect(north!.description).not.toBe(south!.description);
   });
@@ -87,7 +93,7 @@ describe("a glacier's model", () => {
       { first: 2010, last: 2010 },
     ]);
     expect(
-      spans([
+      spansText(en, [
         { first: 1910, last: 1913 },
         { first: 1915, last: 1915 },
         { first: 1920, last: 1925 },
@@ -98,8 +104,8 @@ describe("a glacier's model", () => {
 
 describe("a country's glaciers", () => {
   it("are listed with their years, total and calving", () => {
-    const section = countryGlaciers(open(), "ISL")!;
-    expect(section.name).toBe("Iceland");
+    const section = countryGlaciers(en, open(), "ISL")!;
+    expect(section.name.name).toBe("Iceland");
     expect(section.measured).toBe(3);
     expect(section.glaciers.map((g) => [g.id, g.measured, g.open])).toEqual([
       [9001, { first: 1990, last: 2025 }, true],
@@ -114,9 +120,9 @@ describe("a country's glaciers", () => {
       glaciers: { lead: number; stretches: unknown[] }[];
     };
     file.glaciers[0]!.lead = 0;
-    const north = countryGlaciers(open(files), "ISL")!.glaciers[0]!;
+    const north = countryGlaciers(en, open(files), "ISL")!.glaciers[0]!;
     expect([north.lead.first_year, north.lead.last_year]).toEqual([1990, 2000]);
-    expect(SECTION.note(10)).toContain(
+    expect(en.t("glacier.sectionNote", { minYears: 10 })).toContain(
       "latest stretch of years without a gap that holds at least 10",
     );
   });
@@ -124,42 +130,43 @@ describe("a country's glaciers", () => {
   it("take the years a glacier needs from the file", () => {
     const files = sampleFiles();
     (files["glaciers/ISL.json"] as { min_years: number }).min_years = 12;
-    expect(countryGlaciers(open(files), "ISL")!.minYears).toBe(12);
+    expect(countryGlaciers(en, open(files), "ISL")!.minYears).toBe(12);
   });
 
   it("are worded for one missing or divided year as for one", () => {
-    const one = [{ first: 1996, last: 1996 }];
-    expect(GLACIER.gaps(one)).not.toMatch(/These years/);
-    expect(GLACIER.spread(one)).not.toMatch(/years were not/);
+    const one = { spans: "1996", count: 1 };
+    expect(en.t("glacier.gaps", one)).not.toMatch(/These years/);
+    expect(en.t("glacier.spread", one)).not.toMatch(/years were not/);
   });
 
   it("are worded for one glacier as for one", () => {
-    expect(SECTION.lead("Kenya", 1, 1, 10)).not.toMatch(/of them|They/);
-    expect(GLACIER.sample("Kenya", 1, 1)).not.toMatch(/of them|They/);
+    const sample = { place: en.place("KEN", "Kenya"), measured: 1, published: 1 };
+    expect(en.t("glacier.sectionLeadOne", { ...sample, minYears: 10 })).not.toMatch(/of them|They/);
+    expect(en.t("glacier.sample", sample)).not.toMatch(/of them|They/);
   });
 
   it("are none for a country without a glacier file", () => {
-    expect(countryGlaciers(open(), "GRC")).toBeNull();
+    expect(countryGlaciers(en, open(), "GRC")).toBeNull();
   });
 });
 
 describe("the glacier charts", () => {
   it("mark a balance of zero, whose bar has no height, with a dot", () => {
-    const model = glacierModel(open(), 9002);
+    const model = glacierModel(en, open(), 9002);
     const dots = (years: typeof model.years) =>
-      (drawBalances(years, model.gaps, "wide", doc()).svg.match(/c-mark/g) ?? []).length;
+      (drawBalances(en, years, model.gaps, "wide", doc()).svg.match(/c-mark/g) ?? []).length;
     const zeroed = model.years.map((y, i) => (i === 3 ? { ...y, balance: 0 } : y));
     expect(dots(zeroed)).toBeGreaterThan(dots(model.years));
   });
 
   it("start each stretch's total at zero and never join two stretches", () => {
-    const model = glacierModel(open(), 9001);
+    const model = glacierModel(en, open(), 9001);
     const points = totalPoints(model.glacier, model.years);
     expect(points.filter((p) => p.of === null).map((p) => [p.year, p.y, p.line])).toEqual([
       [1989, 0, 0],
       [2002, 0, 1],
     ]);
-    const { drawing, first, last } = drawTotals(points, model.gaps, "wide", doc());
+    const { drawing, first, last } = drawTotals(en, points, model.gaps, "wide", doc());
     expect([first, last]).toEqual([1990, 2025]);
     expect(drawing.svg).toContain('class="c-gap"');
     expect(drawing.svg).toContain('class="c-open"');
@@ -167,9 +174,9 @@ describe("the glacier charts", () => {
   });
 
   it("draws every year's balance, open ones hollow", () => {
-    const model = glacierModel(open(), 9002);
+    const model = glacierModel(en, open(), 9002);
     expect(totalPoints(model.glacier, model.years)).toEqual([]);
-    const { svg } = drawBalances(model.years, model.gaps, "narrow", doc());
+    const { svg } = drawBalances(en, model.years, model.gaps, "narrow", doc());
     expect(svg).toContain("c-loss");
     expect(svg).toContain("c-hollow");
   });

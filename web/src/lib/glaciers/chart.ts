@@ -4,8 +4,9 @@
 // square. Colours are in styles/chart.css and styles/glacier.css.
 import * as Plot from "@observablehq/plot";
 import { markup, SIZES, tickLabel, type Drawing, type Size } from "../charts/draw";
+import type { Lang } from "../i18n/lang";
+import type { YearRange } from "../years";
 import { stretchSpan, type Glacier, type GlacierYear } from "./model";
-import type { Years } from "./messages";
 
 const MARGIN = { top: 14, right: 14, bottom: 26, left: 52 } as const;
 
@@ -36,15 +37,16 @@ export function totalPoints(glacier: Glacier, years: readonly GlacierYear[]): To
   });
 }
 
-const gapRects = (gaps: readonly Years[], from: number, to: number) =>
+const gapRects = (gaps: readonly YearRange[], from: number, to: number) =>
   gaps
     .filter((g) => g.last >= from && g.first <= to)
     .map((g) => ({ x1: Math.max(g.first, from) - 0.5, x2: Math.min(g.last, to) + 0.5 }));
 
 function plot(
+  l: Lang,
   doc: Document,
   size: Size,
-  domain: Years,
+  domain: YearRange,
   marks: Plot.Markish[],
 ): { drawing: (first: number, last: number) => Drawing } {
   const { width, height, ticks } = SIZES[size];
@@ -68,7 +70,7 @@ function plot(
       grid: true,
       nice: true,
       ticks: size === "wide" ? 6 : 5,
-      tickFormat: (d: number) => tickLabel(d, true),
+      tickFormat: (d: number) => tickLabel(l, d, true),
       label: null,
     },
     marks,
@@ -110,8 +112,9 @@ function dots<T>(
 
 /** The running total from `first` to `last`, the years its total covers. */
 export function drawTotals(
+  l: Lang,
   points: readonly TotalPoint[],
-  gaps: readonly Years[],
+  gaps: readonly YearRange[],
   size: Size,
   doc: Document,
 ): { drawing: Drawing; first: number; last: number } {
@@ -134,13 +137,14 @@ export function drawTotals(
       (p) => p.y,
     ),
   ];
-  return { drawing: plot(doc, size, domain, marks).drawing(first, last), first, last };
+  return { drawing: plot(l, doc, size, domain, marks).drawing(first, last), first, last };
 }
 
 /** The yearly balances as bars, over every year from the first to the last. */
 export function drawBalances(
+  l: Lang,
   years: readonly GlacierYear[],
-  gaps: readonly Years[],
+  gaps: readonly YearRange[],
   size: Size,
   doc: Document,
 ): Drawing {
@@ -179,5 +183,5 @@ export function drawBalances(
       ["c-mark", "c-mark c-open"],
     ),
   ];
-  return plot(doc, size, domain, marks).drawing(domain.first, domain.last);
+  return plot(l, doc, size, domain, marks).drawing(domain.first, domain.last);
 }

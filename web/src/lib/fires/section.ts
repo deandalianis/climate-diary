@@ -5,13 +5,22 @@ import type { SeriesEntry } from "../country";
 import type { DataSet } from "../data/load";
 import { BURNED_AREA, CROPLAND_BURNED, FIRE_SEASON } from "../fires";
 import { formatNumber } from "../format";
+import type { Forms, Lang, MessageKey } from "../i18n/lang";
 import { valueIn, yearsFrom } from "../years";
-import { FIRES, type YearArea } from "./messages";
 
 /** How many years the sentence of the worst years names, ties aside. */
 const WORST = 3;
 /** The most it names where years tie with the last of them. */
 const WORST_TIED = 5;
+
+/** What an area holds more, or less, than its name says. */
+const PARTS: Readonly<Record<string, MessageKey>> = {
+  SRB: "fires.partsSRB",
+  CYP: "fires.partsCYP",
+  SYR: "fires.partsSYR",
+  ISR: "fires.partsISR",
+  GRL: "fires.partsGRL",
+};
 
 export interface FireYear {
   year: number;
@@ -41,64 +50,75 @@ export interface FireValues {
 
 export interface FiresSection {
   code: string;
-  name: string;
+  name: Forms;
   /** `null` for a country the source gives no values of. */
   values: FireValues | null;
   /** What this country's area holds besides its name, where that differs. */
   parts: string | null;
 }
 
-/** Hectares with thousands separators. */
-export const hectares = (value: number): string => value.toLocaleString("en-GB");
-
 /** The sentence about the years with the most burned area. */
-export function worstSentence(name: string, years: readonly FireYear[]): string {
+export function worstSentence(l: Lang, place: Forms, years: readonly FireYear[]): string {
   const burned = years
     .filter((y): y is FireYear & { area: number } => y.area !== null && y.area > 0)
     .sort((a, b) => b.area - a.area || a.year - b.year);
   const given = years.filter((y) => y.area !== null);
   if (burned.length === 0) {
-    return FIRES.nothing(name, given[0]!.year, given.at(-1)!.year);
+    return l.t("fires.nothing", {
+      place,
+      first: given[0]!.year,
+      last: given.at(-1)!.year,
+    });
   }
-  const named = (list: typeof burned): YearArea[] =>
-    list.map((y) => ({ year: y.year, area: hectares(y.area) }));
-  if (burned.length <= WORST) return FIRES.onlyYears(named(burned));
+  const named = (list: typeof burned) =>
+    l.list(list.map((y) => l.t("fires.yearArea", { year: y.year, area: l.count(y.area) })));
+  if (burned.length <= WORST) {
+    return l.t("fires.onlyYears", { count: burned.length, years: named(burned) });
+  }
   const least = burned[WORST - 1]!.area;
   let worst = burned.filter((y) => y.area >= least);
   if (worst.length > WORST_TIED) {
     worst = burned.filter((y) => y.area > least);
     if (worst.length === 0) {
       const tied = burned.filter((y) => y.area === least);
-      return FIRES.tied(tied.length, hectares(least));
+      return l.t("fires.tied", { count: tied.length, area: l.count(least) });
     }
   }
-  return FIRES.worst(named(worst));
+  return l.t("fires.worst", { years: named(worst) });
 }
 
 /** What the section says of the months, from the latest year's published season. */
-function seasonSentence(years: readonly FireYear[]): string | null {
+function seasonSentence(l: Lang, years: readonly FireYear[]): string | null {
   const latest = years.filter((y) => y.area !== null).at(-1);
   if (!latest || !years.some((y) => y.area! > 0)) return null;
-  if (latest.season !== null) return FIRES.seasonLatest(latest.year, latest.season);
-  if (years.every((y) => y.season === null)) return FIRES.seasonNever;
-  return latest.area! > 0 ? FIRES.seasonLatestTooLittle(latest.year) : null;
+  if (latest.season !== null) {
+    return l.t("fires.seasonLatest", { year: latest.year, months: latest.season });
+  }
+  if (years.every((y) => y.season === null)) return l.t("fires.seasonNever");
+  return latest.area! > 0 ? l.t("fires.seasonLatestTooLittle", { year: latest.year }) : null;
 }
 
-function row({ year, area, cropland, season }: FireYear): FireRow {
+function row(l: Lang, { year, area, cropland, season }: FireYear): FireRow {
   if (area === null) return { year, cells: null };
-  const amount = (v: number | null) => (v === null ? "–" : v === 0 ? FIRES.none : hectares(v));
+  const amount = (v: number | null) =>
+    v === null ? "–" : v === 0 ? l.t("fires.none") : l.count(v);
   return {
     year,
     cells: {
       area: amount(area),
       cropland: amount(cropland),
-      season: season !== null ? formatNumber(season, 0) : area > 0 ? FIRES.seasonTooLittle : "–",
+      season:
+        season !== null
+          ? formatNumber(l, season, 0)
+          : area > 0
+            ? l.t("fires.seasonTooLittle")
+            : "–",
     },
   };
 }
 
 /** The values of a country's fire series, or `null` when it has none. */
-function fireValues(data: DataSet, code: string, name: string): FireValues | null {
+function fireValues(l: Lang, data: DataSet, code: string, place: Forms): FireValues | null {
   const entries: Partial<Record<string, SeriesEntry>> = data.series(code)?.measurements ?? {};
   const burned = entries[BURNED_AREA];
   if (!burned || burned.status !== "shown") return null;
@@ -119,10 +139,10 @@ function fireValues(data: DataSet, code: string, name: string): FireValues | nul
     first: given[0]!.year,
     last: given.at(-1)!.year,
     years,
-    rows: years.map(row),
+    rows: years.map((year) => row(l, year)),
     hasSeason,
-    worst: worstSentence(name, years),
-    season: hasSeason ? seasonSentence(years) : null,
+    worst: worstSentence(l, place, years),
+    season: hasSeason ? seasonSentence(l, years) : null,
     source: burned.source,
   };
 }
@@ -131,15 +151,17 @@ function fireValues(data: DataSet, code: string, name: string): FireValues | nul
  * The Fires section of a country, or `null` where there is none: for a region or the world,
  * which the source has no total of, and for a set without fire values.
  */
-export function firesSection(data: DataSet, code: string): FiresSection | null {
+export function firesSection(l: Lang, data: DataSet, code: string): FiresSection | null {
   const country = data.countries()[code];
   if (!country || country.kind !== "country") return null;
   if (!data.manifest.measurements.some((m) => m.id === BURNED_AREA)) return null;
-  const values = fireValues(data, code, country.name);
+  const name = l.place(code, country.name);
+  const values = fireValues(l, data, code, name);
+  const parts = Object.hasOwn(PARTS, code) ? PARTS[code] : undefined;
   return {
     code,
-    name: country.name,
+    name,
     values,
-    parts: values ? (FIRES.parts[code] ?? null) : null,
+    parts: values && parts ? l.t(parts) : null,
   };
 }

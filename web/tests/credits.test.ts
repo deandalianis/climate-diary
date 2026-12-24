@@ -5,6 +5,9 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { mapCredits, SOURCE_CREDITS, SUPPLIER_CREDITS } from "../src/lib/credits";
 import { shippedLibraries } from "../src/lib/software";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const pipeline = fileURLToPath(new URL("../../pipeline/src/climate_diary/", import.meta.url));
 
@@ -34,8 +37,11 @@ describe("source credits on the About page", () => {
   });
 
   it("link the licence wherever the terms are CC BY 4.0", () => {
-    const licensed = [...SOURCE_CREDITS, ...SUPPLIER_CREDITS].filter((credit) =>
-      credit.terms.includes("CC BY 4.0"),
+    const licensed = [...SOURCE_CREDITS, ...SUPPLIER_CREDITS].filter(({ terms, ...credit }) =>
+      (typeof terms === "string"
+        ? en.t(terms, { quote: ("quote" in credit && credit.quote) || "" })
+        : (terms?.quote ?? "")
+      ).includes("CC BY 4.0"),
     );
     expect(licensed.length).toBeGreaterThan(0);
     for (const credit of licensed) {
@@ -148,37 +154,41 @@ describe("the home map's credits line", () => {
   ];
 
   it("names each source once, keeping the Copernicus notice word for word", () => {
-    expect(mapCredits(released, false)).toEqual([
-      "NOAA NCEI",
-      "Contains modified Copernicus Climate Change Service information 2026 (ERA5 through the World Bank)",
-      "NOAA GML and Scripps",
-      "NSIDC",
-      "Made with Natural Earth",
-    ]);
+    expect(mapCredits(en, released, false)).toBe(
+      [
+        "NOAA NCEI",
+        "Contains modified Copernicus Climate Change Service information 2026 (ERA5 through the World Bank)",
+        "NOAA GML and Scripps",
+        "NSIDC",
+        "Made with Natural Earth",
+      ].join(" · "),
+    );
   });
 
   it("keeps a whole credit it has no short name for, or that lacks the notice", () => {
     expect(
       mapCredits(
+        en,
         [
           { id: "cckp_era5", credit: "ERA5 from ECMWF." },
           { id: "new_source", credit: "A new source." },
         ],
         false,
       ),
-    ).toEqual(["ERA5 from ECMWF", "A new source", "Made with Natural Earth"]);
+    ).toBe("ERA5 from ECMWF · A new source · Made with Natural Earth");
   });
 
   it("keeps the sample set's own words, and credits the boundaries every set draws", () => {
     const sample = "Sample data made up by a formula; these are not climate records";
     expect(
       mapCredits(
+        en,
         [
           { id: "sample", credit: sample },
           { id: "cckp_era5", credit: sample },
         ],
         true,
       ),
-    ).toEqual([sample, "Made with Natural Earth"]);
+    ).toBe(`${sample} · Made with Natural Earth`);
   });
 });

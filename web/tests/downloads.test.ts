@@ -13,6 +13,9 @@ import {
 } from "../src/lib/downloads";
 import { countryCsvPath, latestAssetPath } from "../src/lib/paths";
 import { releaseAssets } from "../src/lib/release";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 type Entry = Series["measurements"][string];
 
@@ -146,17 +149,17 @@ describe("the downloads of a release", () => {
   it("names the format, the contents and the size of each asset", () => {
     const assets = new Map(releaseAssets(manifest).map((asset) => [asset.name, asset]));
     expect(assets.get("country-series.csv")!.mediaType).toBe("text/csv");
-    expect(formatOf("country-series.csv")).toBe("CSV");
-    expect(formatOf("site-data.zip")).toBe("ZIP of JSON files");
-    expect(contentsOf(assets.get("country-series-restricted.csv")!)).toBe(
+    expect(formatOf(en, "country-series.csv")).toBe("CSV");
+    expect(formatOf(en, "site-data.zip")).toBe("ZIP of JSON files");
+    expect(contentsOf(en, assets.get("country-series-restricted.csv")!)).toBe(
       "Country series (restricted rows)",
     );
-    expect(contentsOf(assets.get("cckp_era5-country-trends.csv")!)).toBe("Trends of cckp_era5");
-    expect(contentsOf(assets.get("cckp_cmip6-warming-levels.parquet")!)).toBe(
+    expect(contentsOf(en, assets.get("cckp_era5-country-trends.csv")!)).toBe("Trends of cckp_era5");
+    expect(contentsOf(en, assets.get("cckp_cmip6-warming-levels.parquet")!)).toBe(
       "Projections at global warming levels of cckp_cmip6",
     );
-    expect(contentsOf(assets.get("country-series.csv")!)).toBe("Country series");
-    expect(contentsOf(assets.get("site-data.zip")!)).toBe(
+    expect(contentsOf(en, assets.get("country-series.csv")!)).toBe("Country series");
+    expect(contentsOf(en, assets.get("site-data.zip")!)).toBe(
       "1 JSON file the site reads, without restricted values",
     );
     expect(bytesOf(assets.get("site-data-restricted.zip")!, 0)).toBe(200);

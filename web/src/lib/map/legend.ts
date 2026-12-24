@@ -1,6 +1,7 @@
 // What the legend says about a scale (docs/design/map-controls.md, "Legend"). The unit is
 // the measurement's own (review F8).
 import { formatNumber, formatSigned } from "../format";
+import type { Lang } from "../i18n/lang";
 import { PALETTES, PERCENT_OF_NORMAL, type ColourScale, type PaletteName } from "./colour";
 import type { MeasurementInfo } from "./describe";
 import { DEFAULT_PERIOD, periodLabel, type Period } from "../reference";
@@ -19,30 +20,32 @@ function digits(x: number): number {
 }
 
 export function legendFor(
+  l: Lang,
   scale: ColourScale,
   info: MeasurementInfo,
   period: Period = DEFAULT_PERIOD,
 ): Legend {
   const anomaly = scale.field === "anomaly" ? info.anomaly_unit : null;
   const percent = anomaly === PERCENT_OF_NORMAL;
-  const unit = anomaly ?? info.unit;
-  const years = periodLabel(period);
+  const words = {
+    name: info.name,
+    unit: l.unit(anomaly ?? info.unit),
+    period: periodLabel(period),
+  };
   const title = percent
-    ? `Share of the ${years} normal (${unit})`
+    ? l.t("map.legendShare", words)
     : anomaly !== null
-      ? `Difference from the ${years} normal (${unit})`
-      : `${info.name} (${unit}${scale.log ? ", logarithmic scale" : ""})`;
+      ? l.t("map.legendDifference", words)
+      : l.t(scale.log ? "map.legendValueLog" : "map.legendValue", words);
   const label = (x: number): string =>
-    anomaly !== null && !percent ? formatSigned(x, digits(x)) : formatNumber(x, digits(x));
+    anomaly !== null && !percent ? formatSigned(l, x, digits(x)) : formatNumber(l, x, digits(x));
   // Values past an end take its colour. Nothing lies below a value of 0 that is a floor.
   const floor = scale.field === "value" && scale.low === 0;
   return {
     title,
     reanalysis: !info.reanalysis
       ? null
-      : scale.field === "value"
-        ? "ERA5 reanalysis: only anomalies on this map"
-        : "ERA5 reanalysis, a model, not stations",
+      : l.t(scale.field === "value" ? "map.legendEra5Value" : "map.legendEra5"),
     ticks: [
       floor ? label(scale.low) : `≤ ${label(scale.low)}`,
       label(scale.centre),

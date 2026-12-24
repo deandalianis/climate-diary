@@ -3,30 +3,26 @@
 // of the text summary under "How this is made" and the same numbers as a table. One
 // function for the build and for the browser, which redraws a chart against another
 // reference period (docs/design/reference-period.md).
+import { escapeHtml, type Lang } from "../i18n/lang";
 import type { Drawing } from "./draw";
 import type { ChartModel } from "./model";
-
-/** Text and attribute values escaped for HTML. */
-export function escapeHtml(text: string | number): string {
-  return String(text)
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
 
 /** The id the chart's title and readout are named by. */
 export function chartKey(id: string): string {
   return `chart-${id.replaceAll(/[^a-z0-9]+/gi, "-")}`;
 }
 
-function legend(model: ChartModel): string {
+function legend(l: Lang, model: ChartModel): string {
   const items = [
     `<li><span class="key key-line"></span>${escapeHtml(model.source)}</li>`,
-    model.hasBand ? `<li><span class="key key-band"></span>95 % range</li>` : "",
-    model.decades.length > 0 ? `<li><span class="key key-decade"></span>Decade mean</li>` : "",
+    model.hasBand
+      ? `<li><span class="key key-band"></span>${escapeHtml(l.t("charts.range"))}</li>`
+      : "",
+    model.decades.length > 0
+      ? `<li><span class="key key-decade"></span>${escapeHtml(l.t("charts.decadeMean"))}</li>`
+      : "",
     model.trend
-      ? `<li><span class="key key-trend"></span>${escapeHtml(model.trend.label)}, with its 95 % interval</li>`
+      ? `<li><span class="key key-trend"></span>${escapeHtml(l.t("charts.trendInterval", { trend: model.trend.label }))}</li>`
       : "",
     model.smooth
       ? `<li><span class="key key-smooth"></span>${escapeHtml(model.smooth.label)}</li>`
@@ -36,18 +32,18 @@ function legend(model: ChartModel): string {
         `<li><span class="${c.era5 ? "key key-era5" : "key key-compare"}"></span>${escapeHtml(c.label)}</li>`,
     ),
   ];
-  return `<ul class="chart-legend" aria-label="Legend">${items.join("")}</ul>`;
+  return `<ul class="chart-legend" aria-label="${escapeHtml(l.t("charts.legend"))}">${items.join("")}</ul>`;
 }
 
-function yearTable(model: ChartModel): string {
+function yearTable(l: Lang, model: ChartModel): string {
   const { columns, comparisons, rows } = model.table;
   const th = (text: string) => `<th scope="col">${escapeHtml(text)}</th>`;
   const head = [
-    th("Year"),
+    th(l.t("charts.columnYear")),
     th(columns.value),
     columns.anomaly ? th(columns.anomaly) : "",
-    columns.band ? th("95 % range") : "",
-    columns.stations ? th("Stations") : "",
+    columns.band ? th(l.t("charts.range")) : "",
+    columns.stations ? th(l.t("charts.columnStations")) : "",
     ...comparisons.map(th),
   ].join("");
   const span =
@@ -71,12 +67,12 @@ function yearTable(model: ChartModel): string {
     .join("");
   return (
     `<div class="table-wrap"><table><caption class="visually-hidden">` +
-    `${escapeHtml(model.title)}, year by year</caption><thead><tr>${head}</tr></thead>` +
+    `${escapeHtml(l.t("charts.caption", { title: model.title }))}</caption><thead><tr>${head}</tr></thead>` +
     `<tbody>${body}</tbody></table></div>`
   );
 }
 
-function decadeTable(model: ChartModel): string {
+function decadeTable(l: Lang, model: ChartModel): string {
   if (model.decadeRows.length === 0) return "";
   const anomaly = model.table.columns.anomaly;
   const rows = model.decadeRows
@@ -89,18 +85,20 @@ function decadeTable(model: ChartModel): string {
     )
     .join("");
   return (
-    `<div class="table-wrap"><table><caption>Decades with at least 7 of their 10 years shown` +
-    `</caption><thead><tr><th scope="col">Decade</th><th scope="col">Years shown</th>` +
+    `<div class="table-wrap"><table><caption>${escapeHtml(l.t("charts.decades"))}` +
+    `</caption><thead><tr><th scope="col">${escapeHtml(l.t("charts.columnDecade"))}</th>` +
+    `<th scope="col">${escapeHtml(l.t("charts.columnYearsShown"))}</th>` +
     `<th scope="col">${escapeHtml(model.table.columns.value)}</th>` +
     (anomaly
-      ? `<th scope="col">${escapeHtml(anomaly)}</th><th scope="col">Against the decade before</th>`
+      ? `<th scope="col">${escapeHtml(anomaly)}</th>` +
+        `<th scope="col">${escapeHtml(l.t("charts.columnChange"))}</th>`
       : "") +
     `</tr></thead><tbody>${rows}</tbody></table></div>`
   );
 }
 
 /** The inside of a chart's `<figure>`, the figure's attributes being `chartAttributes`. */
-export function chartInner(model: ChartModel, wide: Drawing, narrow: Drawing): string {
+export function chartInner(l: Lang, model: ChartModel, wide: Drawing, narrow: Drawing): string {
   const key = chartKey(model.id);
   // The summary but its finding, which stays in view.
   const method = model.summary.filter((line) => line !== model.finding);
@@ -112,18 +110,18 @@ export function chartInner(model: ChartModel, wide: Drawing, narrow: Drawing): s
   return [
     `<figcaption><h4 id="${key}-title">${escapeHtml(model.title)}</h4>`,
     `<p class="chart-axis muted">${escapeHtml(model.axis)}</p></figcaption>`,
-    legend(model),
+    legend(l, model),
     plot,
     `<p class="chart-readout" id="${key}-readout" aria-live="polite" hidden></p>`,
     `<p class="chart-finding">${escapeHtml(model.finding)}</p>`,
     method.length > 0
-      ? `<details class="chart-more"><summary>How this is made</summary><div class="chart-summary">` +
+      ? `<details class="chart-more"><summary>${escapeHtml(l.t("charts.howMade"))}</summary><div class="chart-summary">` +
         method.map((line) => `<p>${escapeHtml(line)}</p>`).join("") +
         `</div></details>`
       : "",
-    `<details class="chart-table"><summary>Show as table</summary>`,
-    yearTable(model),
-    decadeTable(model),
+    `<details class="chart-table"><summary>${escapeHtml(l.t("charts.showTable"))}</summary>`,
+    yearTable(l, model),
+    decadeTable(l, model),
     `</details>`,
   ].join("");
 }

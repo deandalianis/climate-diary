@@ -5,7 +5,6 @@ import { parseHTML } from "linkedom";
 import { afterEach, describe, expect, it } from "vitest";
 import { droppedWords, freeSlot } from "../src/islands/compare";
 import { comparePath, readChoice, writeChoice, type Options } from "../src/lib/compare/address";
-import { HOW } from "../src/lib/compare/messages";
 import { drawChart, runs, smoothRuns, spread, type Line } from "../src/lib/compare/chart";
 import { percent } from "../src/lib/compare/numbers";
 import {
@@ -20,10 +19,14 @@ import { hasStationTrend, rankedCountries, rankingRegions } from "../src/lib/com
 import { resultHtml } from "../src/lib/compare/result";
 import { comparedSection, regionLine, regionSection } from "../src/lib/compare/section";
 import { verdict } from "../src/lib/compare/verdict";
+import { sourceLabels } from "../src/lib/country";
 import { openDataSet } from "../src/lib/data/load";
 import { COMPARE_PATH, NAVIGATION, navigation, RANKING_PATH } from "../src/lib/paths";
 import { pagePaths } from "../src/lib/seo";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const made: string[] = [];
 afterEach(() => {
@@ -73,12 +76,12 @@ describe("the address", () => {
       repeated: true,
       extra: true,
     });
-    const words = droppedWords(read.dropped);
+    const words = droppedWords(en, read.dropped);
     expect(words).toContain("no such place: zzz, <b>.");
     expect(words).toContain("no such measurement");
     expect(words).toContain("named twice");
     expect(words).toContain("first 5 places");
-    expect(droppedWords(nothing)).toBe("");
+    expect(droppedWords(en, nothing)).toBe("");
   });
 
   it("gives a new place the first colour that is free", () => {
@@ -88,22 +91,11 @@ describe("the address", () => {
   });
 });
 
-describe("where the lines come from", () => {
-  it("names the measurements that are from ERA5", () => {
-    expect(HOW.sources([])).toBe("Every measurement is from weather stations.");
-    expect(HOW.sources(["Mean temperature"])).toMatch(/^Mean temperature is from the ERA5/);
-    const three = HOW.sources(["Mean temperature", "Maximum temperature", "Minimum temperature"]);
-    expect(three).toMatch(
-      /^Mean temperature, maximum temperature and minimum temperature are from the ERA5/,
-    );
-    expect(three).toContain("Small islands");
-  });
-});
-
 describe("the words of a comparison", () => {
   const say = (id: string, result: "higher" | "lower", rate: number, other_rate: number) => {
     const words = verdict(id, { result, rate, other_rate });
-    return [words.short, words.sentence("Greece", "the world")];
+    const [a, b] = [en.place("GRC", "Greece"), en.place("WLD", "World")];
+    return [en.t(words.short), en.t(words.sentence, { a, b })];
   };
 
   it("choose the verb by the direction of both trends", () => {
@@ -130,7 +122,7 @@ describe("the words of a comparison", () => {
 
   it("claim nothing without a clear result", () => {
     const short = (result: "unclear" | "alone" | "no_series" | "no_trend") =>
-      verdict(TEMPERATURE, { result, rate: 0.5, other_rate: 0.1 }).short;
+      en.t(verdict(TEMPERATURE, { result, rate: 0.5, other_rate: 0.1 }).short);
     expect(short("unclear")).toBe("No clear difference");
     expect(short("alone")).toBe("Nothing to compare");
     expect(short("no_series")).toBe("No series to compare with");
@@ -139,15 +131,9 @@ describe("the words of a comparison", () => {
   });
 
   it("write a share of land without rounding it away", () => {
-    expect([0.914, 0.0095, 0.006, 0.0005, 0.0004, 0, 1].map(percent)).toEqual([
-      "91 %",
-      "1 %",
-      "0.6 %",
-      "0.1 %",
-      "under 0.1 %",
-      "0 %",
-      "100 %",
-    ]);
+    expect([0.914, 0.0095, 0.006, 0.0005, 0.0004, 0, 1].map((share) => percent(en, share))).toEqual(
+      ["91 %", "1 %", "0.6 %", "0.1 %", "under 0.1 %", "0 %", "100 %"],
+    );
   });
 });
 
@@ -176,7 +162,7 @@ describe("the chart", () => {
   });
 
   it("numbers every line and names it where there is room", () => {
-    const chart = drawChart([line(), line({ slot: 3, name: "A & B" })], 0)!;
+    const chart = drawChart(en, [line(), line({ slot: 3, name: "A & B" })], 0)!;
     expect([chart.first, chart.last]).toEqual([2000, 2003]);
     const { wide, narrow } = chart.drawings;
     expect(wide.svg).toContain(">1 Greece</text>");
@@ -190,18 +176,20 @@ describe("the chart", () => {
 
   it("draws nothing without a value", () => {
     expect(
-      drawChart([line({ anomaly: [null], smooth: [null], smoothLine: [null] })], 0),
+      drawChart(en, [line({ anomaly: [null], smooth: [null], smoothLine: [null] })], 0),
     ).toBeNull();
-    expect(drawChart([], 0)).toBeNull();
+    expect(drawChart(en, [], 0)).toBeNull();
   });
 });
 
 describe("the compare page's result", () => {
   const show = (id: string, codes: string[]) => {
     const data = open();
-    const m = comparedMeasurements(data).find((found) => found.id === id)!;
+    const m = comparedMeasurements(en, data).find((found) => found.id === id)!;
     const places = codes.map((code, slot) => ({ slot, data: placeData(data, code) }));
-    return parseHTML(`<body>${resultHtml(places, m)}</body>`).document;
+    return parseHTML(
+      `<body>${resultHtml(en, places, m, sourceLabels(en, data.manifest.sources))}</body>`,
+    ).document;
   };
   const words = (node: { textContent: string | null }) =>
     node.textContent!.replace(/\s+/g, " ").trim();
@@ -246,8 +234,8 @@ describe("the compare page's result", () => {
     const files = sampleFiles();
     files["compare/GRC.json"].name = "<i>G</i>";
     const data = open(files);
-    const [m] = comparedMeasurements(data);
-    const html = resultHtml([{ slot: 0, data: placeData(data, "GRC") }], m!);
+    const [m] = comparedMeasurements(en, data);
+    const html = resultHtml(en, [{ slot: 0, data: placeData(data, "GRC") }], m!, {});
     expect(html).not.toContain("<i>");
   });
 });
@@ -255,7 +243,7 @@ describe("the compare page's result", () => {
 describe("what the page offers", () => {
   it("lists the world, continents, regions and the countries with a file", () => {
     const names = Object.fromEntries(
-      Object.entries(placeGroups(open())).map(([group, places]) => [
+      Object.entries(placeGroups(en, open())).map(([group, places]) => [
         group,
         (places as { code: string }[]).map(({ code }) => code),
       ]),
@@ -269,27 +257,27 @@ describe("what the page offers", () => {
   });
 
   it("opens on the continents' mean temperature", () => {
-    const { defaultMeasurement, defaultPlaces, measurements } = compareOptions(open());
+    const { defaultMeasurement, defaultPlaces, measurements } = compareOptions(en, open());
     expect(defaultMeasurement).toBe(TEMPERATURE);
     expect(defaultPlaces).toEqual(["XAF", "XEU"]);
     expect(measurements).toEqual([TEMPERATURE, RAIN]);
   });
 
-  it("sends a place's series without its comparisons, with its source in words", () => {
+  it("sends a place's series without its comparisons, with its source", () => {
     const { measurements } = placeData(open(), "ISL");
     expect(measurements[TEMPERATURE]).not.toHaveProperty("comparisons");
-    expect(measurements[TEMPERATURE]!.source).toMatch(/ERA5/);
+    expect(measurements[TEMPERATURE]!.source).toBe("cckp_era5");
     expect(measurements[RAIN]!.restricted).toBe(true);
     // Its file is marked for the world's series beside it, which is not sent.
     expect(placeData(open(), "GRC").measurements[RAIN]!.restricted).toBe(false);
-    expect(placeData(open(), "XMF").most).toEqual({ name: "Chad", share: 0.6 });
+    expect(placeData(open(), "XMF").most).toEqual({ code: "TCD", name: "Chad", share: 0.6 });
   });
 });
 
 describe("the section of a country page", () => {
   it("puts the country's trend beside its region's and the world's", () => {
     const files = sampleFiles();
-    const section = comparedSection(open(files), "GRC")!;
+    const section = comparedSection(en, open(files), "GRC")!;
     expect(section.others.map(({ name }) => name)).toEqual(["Southern Europe", "World"]);
     const { temperature } = section;
     expect(temperature!.sentences).toHaveLength(2);
@@ -310,7 +298,7 @@ describe("the section of a country page", () => {
 
   it("marks another measurement compared by ERA5 and gives the stations' trend beside it", () => {
     const files = sampleFiles();
-    expect(comparedSection(open(files), "GRC")!.othersTitle).toContain("from weather stations");
+    expect(comparedSection(en, open(files), "GRC")!.othersTitle).toContain("from weather stations");
     const MAXIMUM = "temperature.max";
     files["measurements.json"][MAXIMUM] = {
       ...files["measurements.json"][TEMPERATURE],
@@ -322,7 +310,7 @@ describe("the section of a country page", () => {
     }
     const { measurements } = files["series/GRC.json"];
     measurements[MAXIMUM] = measurements[TEMPERATURE];
-    const section = comparedSection(open(files), "GRC")!;
+    const section = comparedSection(en, open(files), "GRC")!;
     expect(section.othersTitle).toContain("unless marked ERA5");
     const row = section.measurements.find(({ name }) => name === "Maximum temperature, ERA5")!;
     expect(row.stations).toMatch(/^Its weather stations: [+−]\d\.\d+ °C per decade, \d{4}–\d{4}$/);
@@ -332,7 +320,7 @@ describe("the section of a country page", () => {
   });
 
   it("does not compare a country with a region that is that country alone", () => {
-    const [rain] = comparedSection(open(), "GRC")!.measurements;
+    const [rain] = comparedSection(en, open(), "GRC")!.measurements;
     expect(rain!.cells[0]).toEqual({ short: "Nothing to compare", details: [] });
     expect(rain!.cells[1]!.details).toHaveLength(2);
   });
@@ -341,37 +329,37 @@ describe("the section of a country page", () => {
     const files = sampleFiles();
     files["regions.json"].regions.XEF.countries = { KEN: 0.08, TCD: 0.9 };
     delete files["regions.json"].regions.XMF;
-    const notes = comparedSection(open(files), "KEN")!.notes.join(" ");
+    const notes = comparedSection(en, open(files), "KEN")!.notes.join(" ");
     expect(notes).toContain("Chad is 90 % of the land of Eastern Africa");
-    expect(comparedSection(open(), "TCD")!.notes.join(" ")).not.toContain("mostly");
+    expect(comparedSection(en, open(), "TCD")!.notes.join(" ")).not.toContain("mostly");
   });
 
   it("compares a country without a region with the world alone", () => {
     const files = sampleFiles();
     delete files["regions.json"].regions.XUE;
-    const section = comparedSection(open(files), "GRC")!;
+    const section = comparedSection(en, open(files), "GRC")!;
     expect(section.title).toBe("Compared with the world");
-    expect(section.others.map(({ code }) => code)).toEqual(["WLD"]);
+    expect(section.others.map(({ name }) => name)).toEqual(["World"]);
     expect(section.notes.join(" ")).toContain("part of the world's mean");
   });
 
   it("is absent for a region and for a country without series", () => {
-    expect(comparedSection(open(), "XUE")).toBeNull();
-    expect(comparedSection(open(), "NIU")).toBeNull();
-    expect(comparedSection(open(), "ATA")).toBeNull();
+    expect(comparedSection(en, open(), "XUE")).toBeNull();
+    expect(comparedSection(en, open(), "NIU")).toBeNull();
+    expect(comparedSection(en, open(), "ATA")).toBeNull();
   });
 
   it("lists what a region is made of", () => {
     const data = open();
-    expect(regionSection(data, "XUE")).toMatchObject({
+    expect(regionSection(en, data, "XUE")).toMatchObject({
       regions: [],
       countries: [{ code: "GRC", share: "10 %" }],
       chart: "/compare/?m=temperature.mean&places=xue,xeu,wld",
     });
-    expect(regionSection(data, "XEU")!.regions.map(({ code }) => code)).toEqual(["XNE", "XUE"]);
-    expect(regionSection(data, "WLD")).toBeNull();
-    expect(regionLine(data, "XUE")).toBe("Region of Europe");
-    expect(regionLine(data, "XEU")).toBe("Continent, with its regions");
+    expect(regionSection(en, data, "XEU")!.regions.map(({ code }) => code)).toEqual(["XNE", "XUE"]);
+    expect(regionSection(en, data, "WLD")).toBeNull();
+    expect(regionLine(en, data, "XUE")).toBe("Region of Europe");
+    expect(regionLine(en, data, "XEU")).toBe("Continent, with its regions");
   });
 });
 
@@ -379,7 +367,7 @@ describe("the ranking", () => {
   it("keeps the file's order, places and ranges, with the stations beside them", () => {
     const files = sampleFiles();
     const data = open(files);
-    const rows = rankedCountries(data, data.ranking()!);
+    const rows = rankedCountries(en, data, data.ranking()!);
     const published = files["ranking.json"].rows as Record<string, number>[];
     expect(rows.map(({ code, place, best, worst }) => ({ code, place, best, worst }))).toEqual(
       published.map(({ code, place, best, worst }) => ({ code, place, best, worst })),
@@ -413,7 +401,7 @@ describe("the ranking", () => {
       },
     };
     const data = open(files);
-    const rows = rankedCountries(data, data.ranking()!);
+    const rows = rankedCountries(en, data, data.ranking()!);
     expect(rows.slice(0, 3).map((row) => row.station)).toEqual([
       { why: "no station series" },
       { why: "not enough data for a series" },
@@ -429,7 +417,7 @@ describe("the ranking", () => {
 
   it("offers each continent with its regions", () => {
     expect(
-      rankingRegions(open()).map(({ code, regions }) => [code, regions.map((r) => r.code)]),
+      rankingRegions(en, open()).map(({ code, regions }) => [code, regions.map((r) => r.code)]),
     ).toEqual([
       ["XAF", ["XEF", "XMF"]],
       ["XEU", ["XNE", "XUE"]],
@@ -446,14 +434,14 @@ describe("a set without comparisons", () => {
     const data = open(files);
     expect(hasCompare(data)).toBe(false);
     expect(hasRanking(data)).toBe(false);
-    expect(comparedSection(data, "GRC")).toBeNull();
-    expect(regionSection(data, "XUE")).toBeNull();
+    expect(comparedSection(en, data, "GRC")).toBeNull();
+    expect(regionSection(en, data, "XUE")).toBeNull();
     expect(pagePaths(data)).not.toContain(COMPARE_PATH);
     expect(pagePaths(data)).not.toContain(RANKING_PATH);
     expect(navigation(false, false)).toEqual(NAVIGATION);
 
     expect(pagePaths(open())).toEqual(expect.arrayContaining([COMPARE_PATH, RANKING_PATH]));
-    expect(navigation(true, true).map((entry) => entry.label)).toEqual([
+    expect(navigation(true, true).map((entry) => en.t(entry.label))).toEqual([
       "Map",
       "Countries",
       "Compare",

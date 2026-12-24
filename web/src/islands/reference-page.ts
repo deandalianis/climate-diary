@@ -8,11 +8,13 @@ import { chartInner, chartMissing } from "../lib/charts/figure";
 import { chartModel } from "../lib/charts/model";
 import { latestTile, sourceLabel } from "../lib/country";
 import { formatAnomaly } from "../lib/format";
+import { pageLang } from "../lib/i18n/client";
 import { stripeColour } from "../lib/map/colour";
 import { pageFilePath } from "../lib/paths";
 import {
   isDefaultPeriod,
   noReference,
+  noReferenceReason,
   periodFromSearch,
   periodLabel,
   rebaseEntry,
@@ -104,6 +106,7 @@ function setMapLinks(period: Period): void {
 type Draw = typeof import("../lib/charts/draw").drawChart;
 
 function redrawCharts(page: PageData, period: Period, drawChart: Draw): void {
+  const l = pageLang();
   for (const figure of document.querySelectorAll<HTMLElement>("figure[data-chart-id]")) {
     const id = figure.dataset.chartId ?? "";
     const series = page.series[id];
@@ -112,10 +115,11 @@ function redrawCharts(page: PageData, period: Period, drawChart: Draw): void {
     const title = figure.querySelector("h4")?.textContent ?? series.measurement.name;
     const rebased = rebaseEntry(series.entry, period);
     if ("missing" in rebased) {
-      figure.innerHTML = chartMissing(id, title, rebased.missing);
+      figure.innerHTML = chartMissing(id, title, noReferenceReason(l, period));
       continue;
     }
     const model = chartModel(
+      l,
       id,
       rebased.entry,
       series.measurement,
@@ -126,14 +130,17 @@ function redrawCharts(page: PageData, period: Period, drawChart: Draw): void {
     if (!model) continue;
     for (const source of rebased.dropped) {
       model.summary.push(
-        `${sourceLabel(source, page.sources)} has no reference for ${periodLabel(period)}, ` +
-          "so its line is left out.",
+        l.t("reference.lineLeftOut", {
+          source: sourceLabel(l, source, page.sources),
+          period: periodLabel(period),
+        }),
       );
     }
     figure.innerHTML = chartInner(
+      l,
       model,
-      drawChart(model, "wide", document),
-      drawChart(model, "narrow", document),
+      drawChart(l, model, "wide", document),
+      drawChart(l, model, "narrow", document),
     );
   }
   initChartReadouts();
@@ -178,7 +185,7 @@ function redrawStripes(page: PageData, period: Period, text: string | null): voi
       keepInner(missing);
       section.hidden = true;
       missing.hidden = false;
-      missing.textContent = `${rebased.missing.replace(/\.$/, "")}, so there are no warming stripes against these years.`;
+      missing.textContent = noReferenceReason(pageLang(), period, true);
     }
     return;
   }
@@ -204,6 +211,7 @@ function redrawStripes(page: PageData, period: Period, text: string | null): voi
 
 /** The latest year's tile and the "Against …" column of the latest values. */
 function redrawLatest(page: PageData, period: Period): void {
+  const l = pageLang();
   for (const row of document.querySelectorAll<HTMLElement>("tr[data-latest]")) {
     const series = page.series[row.dataset.latest ?? ""];
     const cell = row.querySelector("[data-latest-anomaly]");
@@ -211,12 +219,13 @@ function redrawLatest(page: PageData, period: Period): void {
     keepInner(cell);
     const rebased = rebaseEntry(series.entry, period);
     if ("missing" in rebased) {
-      cell.textContent = noReference(period);
+      cell.textContent = noReference(l, period);
       continue;
     }
     const { entry, measurement } = { entry: rebased.entry, measurement: series.measurement };
     const anomaly = valueIn(entry.anomaly, entry.first_year, Number(row.dataset.year));
     cell.textContent = formatAnomaly(
+      l,
       anomaly,
       entry.anomaly_unit!,
       entry.unit,
@@ -235,11 +244,11 @@ function redrawLatest(page: PageData, period: Period): void {
   // The tile's label is its year ("2025", or "2025, ERA5").
   const year = Number.parseInt(tile.querySelector(".label")?.textContent ?? "", 10);
   const made =
-    "entry" in rebased ? latestTile(rebased.entry, series.measurement, year, period) : null;
+    "entry" in rebased ? latestTile(l, rebased.entry, series.measurement, year, period) : null;
   figure.classList.remove("tone-rise", "tone-fall");
   if (!made) {
     figure.textContent = "–";
-    if (note) note.textContent = noReference(period);
+    if (note) note.textContent = noReference(l, period);
     return;
   }
   figure.textContent = made.figure;
@@ -257,13 +266,15 @@ let drawn = 0;
  */
 async function apply(root: HTMLElement, period: Period): Promise<void> {
   const turn = ++drawn;
+  const l = pageLang();
+  const words = { period: periodLabel(period) };
   const status = root.querySelector<HTMLElement>("[data-reference-status]");
   if (isDefaultPeriod(period)) {
     restore();
     if (status) status.textContent = "";
     return;
   }
-  if (status) status.textContent = `Redrawing against ${periodLabel(period)}…`;
+  if (status) status.textContent = l.t("reference.redrawing", words);
   try {
     const [page, draw, stripes] = await Promise.all([
       loadData(root.dataset.version ?? "", root.dataset.code ?? ""),
@@ -277,11 +288,10 @@ async function apply(root: HTMLElement, period: Period): Promise<void> {
     redrawLatest(page, period);
     redrawCharts(page, period, draw.drawChart);
     redrawStripes(page, period, stripes);
-    if (status) status.textContent = `The page is drawn against ${periodLabel(period)}.`;
+    if (status) status.textContent = l.t("reference.redrawn", words);
   } catch (error) {
     console.error(error);
-    if (turn === drawn && status)
-      status.textContent = `The page could not be drawn against ${periodLabel(period)}. Try again.`;
+    if (turn === drawn && status) status.textContent = l.t("reference.failed", words);
   }
 }
 

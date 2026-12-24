@@ -5,6 +5,7 @@ import { sourceLabel, trendDigits } from "./country";
 import type { DataSet } from "./data/load";
 import type { Comparison } from "./data/schema";
 import { formatNumber, formatSigned } from "./format";
+import type { Forms, Lang } from "./i18n/lang";
 import { countryPath } from "./paths";
 
 type Country = Comparison["countries"][number];
@@ -34,7 +35,7 @@ export interface ComparisonTable {
   window: string | null;
   firstYear: number;
   /** The countries whose two trends differ, and whether any country has both trends. */
-  differing: string[];
+  differing: Forms[];
   bothGiven: boolean;
   credits: string[];
   commercialUse: boolean;
@@ -44,7 +45,7 @@ const FILE = "comparison-era5.json";
 const STATISTIC_DECIMALS = 2; // as the methodology note gives them; the file has 3
 
 /** `null` when the set holds no comparison. */
-export function comparisonTable(data: DataSet): ComparisonTable | null {
+export function comparisonTable(l: Lang, data: DataSet): ComparisonTable | null {
   const comparison = data.comparison();
   if (!comparison) return null;
   const { sources, files } = data.manifest;
@@ -54,7 +55,9 @@ export function comparisonTable(data: DataSet): ComparisonTable | null {
     throw new Error(`${FILE} compares ${comparison.measurement}, which the set does not list`);
   }
   const window = (end: number | null) =>
-    end === null ? `since ${comparison.trend_first_year}` : `${comparison.trend_first_year}–${end}`;
+    end === null
+      ? l.t("comparison.since", { first: comparison.trend_first_year })
+      : `${comparison.trend_first_year}–${end}`;
 
   const rows = comparison.countries.map((country): ComparisonRow => {
     const { station, era5 } = country.trend_since_1971;
@@ -68,17 +71,24 @@ export function comparisonTable(data: DataSet): ComparisonTable | null {
     );
     const text = (t: Trend | null) =>
       t &&
-      `${formatSigned(t.per_decade, digits)} ` +
-        `(${formatSigned(t.low, digits)} to ${formatSigned(t.high, digits)})`;
+      l.t("comparison.trend", {
+        rate: formatSigned(l, t.per_decade, digits),
+        low: formatSigned(l, t.low, digits),
+        high: formatSigned(l, t.high, digits),
+      });
     const all = country.all_years;
     return {
-      name: country.name,
-      href: data.series(country.code) ? countryPath(country.code) : null,
-      source: sourceLabel(country.station_source, sources),
-      years: `${all.years} (${all.first_year}–${all.last_year})`,
+      name: l.place(country.code, country.name).name,
+      href: data.series(country.code) ? l.path(countryPath(country.code)) : null,
+      source: sourceLabel(l, country.station_source, sources),
+      years: l.t("comparison.years", {
+        years: all.years,
+        first: all.first_year,
+        last: all.last_year,
+      }),
       correlation:
-        all.correlation === null ? "–" : formatNumber(all.correlation, STATISTIC_DECIMALS),
-      difference: formatNumber(all.rms_difference, STATISTIC_DECIMALS),
+        all.correlation === null ? "–" : formatNumber(l, all.correlation, STATISTIC_DECIMALS),
+      difference: formatNumber(l, all.rms_difference, STATISTIC_DECIMALS),
       window: window(country.trend_end_year),
       station: text(station),
       reanalysis: text(era5),
@@ -89,11 +99,13 @@ export function comparisonTable(data: DataSet): ComparisonTable | null {
   const compared = new Set(rows.map((row) => row.source));
   return {
     rows,
-    unit: comparison.unit,
+    unit: l.unit(comparison.unit),
     source: compared.size === 1 ? rows[0]!.source : null,
     window: windows.size === 1 ? rows[0]!.window : null,
     firstYear: comparison.trend_first_year,
-    differing: comparison.countries.filter((c) => c.trends_differ).map((c) => c.name),
+    differing: comparison.countries
+      .filter((c) => c.trends_differ)
+      .map((c) => l.place(c.code, c.name)),
     bothGiven: comparison.countries.some((c) => c.trends_differ !== null),
     // Each a sentence of its own, since a credit may hold semicolons.
     credits: file.sources.flatMap((id) => {

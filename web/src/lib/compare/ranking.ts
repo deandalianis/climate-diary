@@ -3,8 +3,8 @@
 import type { DataSet } from "../data/load";
 import type { Ranking } from "../data/schema";
 import { DEFAULT_MEASUREMENT } from "../data/site";
-import { CHART, RANKING } from "./messages";
-import { given, percent, rate } from "./numbers";
+import type { Lang } from "../i18n/lang";
+import { given, interval, percent, rate } from "./numbers";
 import { regionsOf, type Place, type RankingRow } from "./page";
 
 export interface RankedCountry {
@@ -28,19 +28,25 @@ export interface RankedCountry {
 /** Whether the row stands on a station trend too. */
 export const hasStationTrend = (row: RankedCountry): boolean => "rate" in row.station;
 
-function stationOf({ station }: RankingRow, digits: number): RankedCountry["station"] {
+const WHY = {
+  no_stations: "ranking.whyNoStations",
+  not_enough_data: "ranking.whyNotEnoughData",
+  not_applicable: "ranking.whyNotApplicable",
+} as const;
+
+function stationOf(l: Lang, { station }: RankingRow, digits: number): RankedCountry["station"] {
   const trend = given(station.trend);
   if (trend) {
     return {
-      rate: rate(trend.rate, digits),
-      interval: RANKING.interval(rate(trend.low, digits), rate(trend.high, digits)),
+      rate: rate(l, trend.rate, digits),
+      interval: interval(l, trend.low, trend.high, digits),
     };
   }
-  if (station.status !== "shown") return { why: RANKING.why[station.status] };
-  return { why: station.trend?.reason ?? RANKING.why.not_enough_data };
+  if (station.status !== "shown") return { why: l.t(WHY[station.status]) };
+  return { why: station.trend?.reason ? l.reason(station.trend.reason) : l.t(WHY.not_enough_data) };
 }
 
-export function rankedCountries(data: DataSet, ranking: Ranking): RankedCountry[] {
+export function rankedCountries(l: Lang, data: DataSet, ranking: Ranking): RankedCountry[] {
   const digits = data.measurements()[ranking.measurement ?? DEFAULT_MEASUREMENT]?.trend_decimals;
   if (digits == null) throw new Error(`ranking.json ranks ${ranking.measurement}, not in the set`);
   const regions = data.regions() ?? {};
@@ -48,39 +54,39 @@ export function rankedCountries(data: DataSet, ranking: Ranking): RankedCountry[
     const less = row.station.less_era5;
     return {
       code: row.code,
-      name: row.name,
+      name: l.place(row.code, row.name).name,
       region: row.region,
       continent: (row.region && regions[row.region]?.continent) ?? null,
       place: row.place,
       best: row.best,
       worst: row.worst,
-      rate: rate(row.rate, digits),
-      interval: CHART.interval(rate(row.rate_low, digits), rate(row.rate_high, digits)),
-      range: RANKING.range(row.best, row.worst),
-      station: stationOf(row, digits),
+      rate: rate(l, row.rate, digits),
+      interval: interval(l, row.rate_low, row.rate_high, digits),
+      range: row.best === row.worst ? `${row.best}` : `${row.best}–${row.worst}`,
+      station: stationOf(l, row, digits),
       less:
         less?.difference == null || less.low === null || less.high === null
           ? null
           : {
-              rate: rate(less.difference, digits),
-              interval: RANKING.interval(rate(less.low, digits), rate(less.high, digits)),
+              rate: rate(l, less.difference, digits),
+              interval: interval(l, less.low, less.high, digits),
             },
       records:
         row.station.stations === 0
-          ? RANKING.noRecords(row.station.years)
-          : RANKING.records(
-              row.station.stations,
-              row.station.years,
-              percent(row.station.land_share),
-            ),
+          ? l.t("ranking.noRecords", { years: row.station.years })
+          : l.t("ranking.records", {
+              stations: row.station.stations,
+              years: row.station.years,
+              land: percent(l, row.station.land_share),
+            }),
     };
   });
 }
 
 /** The regions a reader can narrow the list to: each continent with its regions. */
-export function rankingRegions(data: DataSet): (Place & { regions: Place[] })[] {
-  return regionsOf(data, "continent").map((continent) => ({
+export function rankingRegions(l: Lang, data: DataSet): (Place & { regions: Place[] })[] {
+  return regionsOf(l, data, "continent").map((continent) => ({
     ...continent,
-    regions: regionsOf(data, "subregion", continent.code),
+    regions: regionsOf(l, data, "subregion", continent.code),
   }));
 }

@@ -1,0 +1,245 @@
+---
+// The method in plain words, from docs/design/methodology.md. The method's numbers are read
+// from the pipeline's method files where those hold them; the 30 shown years a country series
+// needs is typed here. No climate value is written here.
+import aggregate from "../../../../pipeline/src/climate_diary/aggregate/method.json";
+import era5 from "../../../../pipeline/src/climate_diary/sources/cckp_era5/variables.json";
+import trends from "../../../../pipeline/src/climate_diary/trends/method.json";
+import Era5Comparison from "../../components/Era5Comparison.astro";
+import StripesKey from "../../components/StripesKey.astro";
+import Base from "../../layouts/Base.astro";
+import "../../styles/content.css";
+import { comingText, notYetPublished } from "../../lib/coming";
+import { comparisonTable } from "../../lib/comparison";
+import { dataSet } from "../../lib/data/load";
+import type { MessageKey } from "../../lib/i18n/lang";
+import { inEveryLanguage, pageLang } from "../../lib/i18n/server";
+import { STRIPE_SPREAD } from "../../lib/map/colour";
+import { DATA_PATH, REPOSITORY } from "../../lib/paths";
+import { CONCEPT_URL } from "../../lib/stripes/model";
+import { spanText } from "../../lib/years";
+import PageBand from "../../components/PageBand.astro";
+
+export const getStaticPaths = () => inEveryLanguage([{ params: {} }]);
+
+const l = pageLang(Astro);
+const doc = (path: string) => ({ href: `${REPOSITORY}/blob/main/docs/${path}` });
+const base = spanText(aggregate.base_period);
+const early = trends.normals[0];
+if (!early) throw new Error("trends/method.json lists no normal periods");
+const percent = (share: number) => l.t("common.percent", { share: Math.round(share * 100) });
+const decimal = (n: number) => l.decimal(String(n));
+const suppliers = { href: l.path("/about/#suppliers") };
+const comparison = comparisonTable(l, dataSet());
+const coming = notYetPublished(dataSet());
+const comingParagraph = comingText(l, coming);
+/** Whether the set has the ERA5 series beyond the mean temperature. */
+const more = coming.era5More ? "no" : "yes";
+const READING = [
+  ["methodology.readTemperature", "methodology.readTemperatureHow"],
+  ["methodology.readExtremes", "methodology.readExtremesHow"],
+  ["methodology.readRain", "methodology.readRainHow"],
+  ["methodology.readDays", "methodology.readDaysHow"],
+  ["methodology.readDegreeDays", "methodology.readDegreeDaysHow"],
+  ["methodology.readSnow", "methodology.readSnowHow"],
+  ["methodology.readEmissions", "methodology.readEmissionsHow"],
+] as const satisfies readonly (readonly [MessageKey, MessageKey])[];
+---
+
+<Base title={l.t("methodology.title")} description={l.t("methodology.description")}>
+  <PageBand slot="top" title={l.t("methodology.title")}>
+    <p class="lead">{l.t("methodology.lead")}</p>
+  </PageBand>
+  <div class="prose">
+    <p set:html={l.html("methodology.short", {}, { a: doc("design/methodology.md") })} />
+
+    <h2 id="sources">{l.t("methodology.sourcesTitle")}</h2>
+    <ul>
+      <li set:html={l.html("methodology.sourceMean")} />
+      <li set:html={l.html("methodology.sourceOthers")} />
+      <li set:html={l.html("methodology.sourceEra5", { more })} />
+      <li set:html={l.html("methodology.sourceGlobal")} />
+      <li set:html={l.html("methodology.sourceEmissions")} />
+      <li set:html={l.html("methodology.sourceShapes")} />
+    </ul>
+    <p
+      set:html={l.html(
+        "methodology.sourcesMore",
+        {},
+        { a: { href: l.path("/about/") }, a2: { href: l.path(DATA_PATH) } },
+      )}
+    />
+
+    <h2 id="station-years">{l.t("methodology.countTitle")}</h2>
+    <p>{l.t("methodology.count")}</p>
+    <p set:html={l.html("methodology.dropped", {}, { a: doc("design/quality-rules.md") })} />
+
+    <h2 id="anomalies">{l.t("methodology.anomaliesTitle")}</h2>
+    <p set:html={l.html("methodology.anomalies")} />
+    <p set:html={l.html("methodology.baseline", { base })} />
+    <p>
+      {l.t("methodology.normals", {
+        years: aggregate.record_min_years,
+        gap: aggregate.gap_split_years,
+      })}
+    </p>
+
+    <h2 id="countries">{l.t("methodology.countryTitle")}</h2>
+    <ol>
+      <li>{l.t("methodology.countryBoxes", { degrees: decimal(aggregate.box_degrees) })}</li>
+      <li>{l.t("methodology.countryMeans")}</li>
+      <li>{l.t("methodology.countryWeights")}</li>
+      <li>{l.t("methodology.countryValue")}</li>
+    </ol>
+
+    <h2 id="coverage">{l.t("methodology.coverageTitle")}</h2>
+    <p>{l.t("methodology.coverage")}</p>
+    <ul>
+      <li>{l.t("methodology.coverageBoxes", { share: percent(aggregate.coverage_min_share) })}</li>
+      <li>
+        {l.t("methodology.coverageStations", {
+          stations: aggregate.min_stations,
+          few: aggregate.min_stations_small_country,
+          area: l.count(aggregate.small_country_km2),
+        })}
+      </li>
+    </ul>
+    <p>{l.t("methodology.coverageGap", { years: aggregate.baseline_min_years })}</p>
+    <p
+      set:html={l.html("methodology.band", {
+        share: percent(aggregate.bootstrap.interval),
+        times: aggregate.bootstrap.resamples,
+      })}
+    />
+
+    <h2 id="trends">{l.t("methodology.trendsTitle")}</h2>
+    <ul>
+      <li
+        set:html={l.html("methodology.trendsDecade", {
+          shown: trends.decade.min_shown,
+          years: trends.decade.years,
+        })}
+      />
+      <li set:html={l.html("methodology.trendsTrend", { share: percent(trends.trend.interval) })} />
+      <li>
+        {l.t("methodology.trendsSince", {
+          since: trends.trend.since,
+          share: percent(trends.trend.min_share),
+          years: trends.trend.min_years,
+        })}
+      </li>
+      <li
+        set:html={l.html("methodology.trendsNormals", {
+          base,
+          early: spanText(early),
+          years: trends.normal_min_shown,
+        })}
+      />
+      <li>{l.t("methodology.trendsZero")}</li>
+      <li>{l.t("methodology.trendsTheilSen")}</li>
+      <li>
+        {l.t("methodology.trendsSmooth", {
+          years: trends.smooth.span,
+          drawn: coming.smooth ? "no" : "yes",
+        })}
+      </li>
+    </ul>
+
+    <h2 id="two-sources">{l.t("methodology.chosenTitle")}</h2>
+    <ul>
+      <li>{l.t("methodology.chosenMean")}</li>
+      <li>{l.t("methodology.chosenOthers", { more })}</li>
+      <li>{l.t("methodology.chosenEra5", { more })}</li>
+      {!coming.era5More && (
+        <>
+          <li>{l.t("methodology.era5Extremes")}</li>
+          <li>{l.t("methodology.era5Islands", { degrees: decimal(era5.sea_air.min_range) })}</li>
+          <li>{l.t("methodology.era5Rain")}</li>
+        </>
+      )}
+      {!coming.era5Lines && <li>{l.t("methodology.era5Lines")}</li>}
+      <li>{l.t("methodology.era5Map")}</li>
+      <li>{l.t("methodology.era5Anomalies")}</li>
+    </ul>
+    <p
+      set:html={l.html(
+        "methodology.era5Agree",
+        {},
+        { a: doc("design/methodology.md#mean-temperature-from-era5") },
+      )}
+    />
+    <p
+      set:html={l.html(
+        "methodology.berkeley",
+        {},
+        { a: doc("design/methodology.md#how-the-test-came-out") },
+      )}
+    />
+    {comparison && <Era5Comparison table={comparison} />}
+
+    <h2 id="world">{l.t("methodology.worldTitle")}</h2>
+    <ul>
+      <li>{l.t("methodology.worldEra5", { more })}</li>
+      <li>{l.t("methodology.worldOthers", { share: percent(aggregate.world.min_land_share) })}</li>
+    </ul>
+    <p set:html={l.html("methodology.worldWhy", {}, { a: doc("design/world-series.md") })} />
+
+    <h2 id="stripes">{l.t("methodology.stripesTitle")}</h2>
+    <p
+      set:html={l.html(
+        "methodology.stripes",
+        { base, author: l.t("stripes.author") },
+        {
+          a: { href: CONCEPT_URL },
+          a2: { href: "https://creativecommons.org/licenses/by/4.0/" },
+        },
+      )}
+    />
+    <ul>
+      <li set:html={l.html("methodology.stripesScale", { degrees: STRIPE_SPREAD })} />
+      <li>{l.t("methodology.stripesDiffer")}</li>
+      <li set:html={l.html("methodology.stripesGap", {}, { a: { href: "#coverage" } })} />
+    </ul>
+    <p>
+      <StripesKey />
+    </p>
+
+    <h2 id="measurements">{l.t("methodology.readTitle")}</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{l.t("methodology.readMeasurement")}</th>
+            <th scope="col">{l.t("methodology.readHow")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {READING.map(([name, how]) => (
+            <tr>
+              <td>{l.t(name)}</td>
+              <td>
+                {l.t(how, { note: l.t("country.emissionsNote"), days: aggregate.count_max_normal })}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="limits">{l.t("methodology.limitsTitle")}</h2>
+    <ul>
+      <li>{l.t("methodology.limitsAdjusted")}</li>
+      <li>{l.t("methodology.limitsCities")}</li>
+      <li>{l.t("methodology.limitsFew")}</li>
+      <li>{l.t("methodology.limitsMissed")}</li>
+      <li set:html={l.html("methodology.limitsTerms", {}, { a: suppliers })} />
+    </ul>
+
+    {comingParagraph && (
+      <>
+        <h2 id="coming">{l.t("methodology.comingTitle")}</h2>
+        <p>{comingParagraph}</p>
+      </>
+    )}
+  </div>
+</Base>

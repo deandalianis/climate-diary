@@ -2,6 +2,8 @@
 // also down. While one has something to scroll it is a stop for the Tab key with a name, so
 // the arrow keys move it (docs/design/visual-design.md, "Accessibility"); one that fits is not.
 
+import { pageLang } from "../lib/i18n/client";
+
 /** What a scrolling table is called: its caption, else the heading or summary before it. */
 export function tableName(wrap: Element): string {
   const words = (element: Element | null | undefined) =>
@@ -11,7 +13,7 @@ export function tableName(wrap: Element): string {
   for (let around: Element | null = wrap; around; around = around.parentElement)
     for (let e = around.previousElementSibling; e; e = e.previousElementSibling)
       if (e.matches("h2, h3, h4, summary")) return words(e);
-  return "Table";
+  return pageLang().t("common.table");
 }
 
 export function initScrollTables(): void {

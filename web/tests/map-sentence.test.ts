@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { yearCounts, yearSentence } from "../src/lib/map/sentence";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const map = (anomaly_unit: string | null, countries: Record<string, (number | null)[]>) => ({
   anomaly_unit,
@@ -56,19 +59,19 @@ describe("yearSentence", () => {
   );
 
   it("words a year's counts", () => {
-    expect(yearSentence(counts, 2000)).toBe(
+    expect(yearSentence(en, counts, 2000)).toBe(
       "2000: 2 of 3 countries with data were warmer than their 1991–2020 normal.",
     );
-    expect(yearSentence(counts, 2002)).toBe(
+    expect(yearSentence(en, counts, 2002)).toBe(
       "2002: 1 of 1 country with data was warmer than its 1991–2020 normal.",
     );
   });
 
   it("is left out for a year outside the file, or one without any anomaly", () => {
-    expect(yearSentence(counts, 1999)).toBeNull();
-    expect(yearSentence(counts, 2003)).toBeNull();
-    expect(yearSentence(null, 2000)).toBeNull();
+    expect(yearSentence(en, counts, 1999)).toBeNull();
+    expect(yearSentence(en, counts, 2003)).toBeNull();
+    expect(yearSentence(en, null, 2000)).toBeNull();
     const empty = yearCounts("temperature.mean", map("°C", { AAA: [null, null, null] }));
-    expect(yearSentence(empty, 2001)).toBeNull();
+    expect(yearSentence(en, empty, 2001)).toBeNull();
   });
 });

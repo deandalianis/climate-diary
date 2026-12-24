@@ -2,45 +2,52 @@
 // The projections of a country page (docs/design/country-projections.md): what they are,
 // the chart at two sizes, a table with the three scenarios side by side, how to read it
 // and the credit.
+import Licence from "./Licence.astro";
 import { drawProjections } from "../lib/charts/projections";
-import { CURRENT_POLICIES, type ProjectionsModel } from "../lib/projections";
+import { pageLang } from "../lib/i18n/server";
+import { DATA_PATH } from "../lib/paths";
+import { CURRENT_POLICIES_SOURCE, type ProjectionsModel } from "../lib/projections";
 import "../styles/chart.css";
 
 interface Props {
   model: ProjectionsModel;
 }
 
+const l = pageLang(Astro);
 const { model } = Astro.props;
 const { country, observed, scenarios, rows } = model;
 ---
 
 <section id="projections" aria-labelledby="projections-heading">
-  <h2 id="projections-heading">Projections: what models show under different emission paths</h2>
-  <p class="text">
-    These are not forecasts. For {country}, they show how mean temperature changes in climate models
-    (CMIP6) if the world follows one of three emission paths. {CURRENT_POLICIES.text} (
-    <a href={CURRENT_POLICIES.href}>{CURRENT_POLICIES.source}</a>). That figure is a world average
-    measured from another baseline, so it cannot be read off the values below, which compare{" "}
-    {country} with 1991–2020.
-  </p>
+  <h2 id="projections-heading">{l.t("projections.heading")}</h2>
+  <p
+    class="text"
+    set:html={l.html(
+      "projections.lead",
+      { place: country },
+      { a: { href: CURRENT_POLICIES_SOURCE } },
+    )}
+  />
 
   <figure class="chart chart--projections" aria-labelledby="projections-title">
     <figcaption>
-      <h3 id="projections-title">Mean temperature, past and projected</h3>
+      <h3 id="projections-title">{l.t("projections.title")}</h3>
       <p class="chart-axis muted">{model.axis}</p>
     </figcaption>
 
-    <ul class="chart-legend" aria-label="Legend">
+    <ul class="chart-legend" aria-label={l.t("charts.legend")}>
       {observed && (
         <li>
           <span class="key key-line" />
-          {observed.reanalysis ? observed.source : `Observed: ${observed.source}`}
+          {observed.reanalysis
+            ? observed.source
+            : l.t("projections.observedFrom", { source: observed.source })}
         </li>
       )}
       {observed?.trend && (
         <li>
           <span class="key key-trend" />
-          {observed.trend.label}, with its 95 % interval
+          {l.t("charts.trendInterval", { trend: observed.trend.label })}
         </li>
       )}
       {scenarios.map((s) => (
@@ -51,29 +58,23 @@ const { country, observed, scenarios, rows } = model;
       ))}
       <li>
         <span class="key key-median" />
-        Bar: range across models (10th to 90th percentile); tick: median
+        {l.t("projections.legendBar")}
       </li>
     </ul>
 
     <div class="chart-plot">
-      <Fragment set:html={drawProjections(model, "wide")} />
-      <Fragment set:html={drawProjections(model, "narrow")} />
+      <Fragment set:html={drawProjections(l, model, "wide")} />
+      <Fragment set:html={drawProjections(l, model, "narrow")} />
     </div>
 
-    {!observed && (
-      <p class="chart-summary">
-        This data version shows no observed mean temperature series for {country}.
-      </p>
-    )}
+    {!observed && <p class="chart-summary">{l.t("projections.noObserved", { place: country })}</p>}
 
     <div class="table-wrap">
       <table class="projection-table">
-        <caption>
-          {`Median of the models, ${model.axis}, and the range across models (10th to 90th percentile)`}
-        </caption>
+        <caption>{l.t("projections.caption", { axis: model.axis })}</caption>
         <thead>
           <tr>
-            <th scope="col">Period</th>
+            <th scope="col">{l.t("projections.columnPeriod")}</th>
             {scenarios.map((s) => (
               <th scope="col">{s.name}</th>
             ))}
@@ -97,48 +98,41 @@ const { country, observed, scenarios, rows } = model;
   </figure>
 
   <div class="text">
-    <p>
-      The upper end of each range comes partly from models that warm faster than other evidence
-      supports, so it is less likely than the lower end (IPCC, 2021).
-    </p>
+    <p>{l.t("projections.upperEnd")}</p>
     <details class="chart-more">
-      <summary>How this is made</summary>
+      <summary>{l.t("charts.howMade")}</summary>
       <div class="chart-summary">
         <p>
           {model.offset}
-          {model.otherOffsetSeries &&
-            " That is not the series drawn here, which has too few years in that period."}
+          {model.otherOffsetSeries && ` ${l.t("projections.otherSeries")}`}
         </p>
-        {model.stationArea && (
-          <p>
-            The observed series covers the parts of the country that have weather stations; the
-            projections average the whole country.
-          </p>
-        )}
+        {model.stationArea && <p>{l.t("projections.stationArea")}</p>}
       </div>
     </details>
     {model.nonCommercial.length > 0 && (
       <>
-        <p>
-          <strong>These projected values may not be used commercially.</strong> The terms of the
-          series that moves them to 1991–2020 apply to them too; these forbid it:
-        </p>
+        <p set:html={l.html("projections.restricted")} />
         <ul class="credit">
           {model.nonCommercial.map((licence) => (
             <li>
-              <a href={licence.url}>{licence.name}</a>: {licence.conditions}
+              <Licence licence={licence} />
             </li>
           ))}
         </ul>
       </>
     )}
-    <p class="muted credit">
-      Projections: World Bank Climate Change Knowledge Portal, from NASA NEX-GDDP-CMIP6 and the
-      CMIP6 models (WCRP); <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
-      Re-based to 1991–2020 by Climate Diary.{" "}
-      <a href="/about/#cckp_cmip6">Full credit and acknowledgements</a>. The{" "}
-      <a href="/data/">Data page</a> has the downloads.
-    </p>
+    <p
+      class="muted credit"
+      set:html={l.html(
+        "projections.credit",
+        {},
+        {
+          a: { href: "https://creativecommons.org/licenses/by/4.0/" },
+          a2: { href: l.path("/about/#cckp_cmip6") },
+          a3: { href: l.path(DATA_PATH) },
+        },
+      )}
+    />
   </div>
 </section>
 

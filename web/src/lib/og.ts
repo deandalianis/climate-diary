@@ -6,7 +6,7 @@ import { countryPage, type SeriesEntry } from "./country";
 import { isSample, type DataSet } from "./data/load";
 import { mapStateOptions } from "./data/site";
 import { ERA5 } from "./era5";
-import { inSentence } from "./format";
+import { type Lang } from "./i18n/lang";
 import { MARK_INSET, markSvg, WORDMARK } from "./logo";
 import {
   colourStops,
@@ -18,17 +18,11 @@ import {
 } from "./map/colour";
 import { legendFor, type Legend } from "./map/legend";
 import { globeSvg, type GlobeFill } from "./og-globe";
-import { countryImagePath, SITE_IMAGE_PATH } from "./paths";
+import { countryImagePath, siteImagePath } from "./paths";
 import { FONT_FAMILY, textWidth, xml, type Weight } from "./png";
 import { homeMeta, SITE_NAME, siteUrl } from "./seo";
-import {
-  BASELINE,
-  commercialUseOf,
-  CONCEPT_AUTHOR,
-  CONCEPT_URL,
-  stripesPage,
-} from "./stripes/model";
-import { valueIn } from "./years";
+import { BASELINE, commercialUseOf, CONCEPT_URL, stripesPage } from "./stripes/model";
+import { spanText, valueIn } from "./years";
 
 export const OG_WIDTH = 1200;
 export const OG_HEIGHT = 630;
@@ -77,9 +71,6 @@ const STARS: readonly [x: number, y: number, r: number][] = [
   [610, 142, 1],
   [1178, 486, 0.9],
 ];
-const SAMPLE_MARK = "Sample data: made up, not climate records";
-const NOT_COMMERCIAL = "Not for commercial use";
-const BOUNDARY_CREDIT = "Country shapes: Natural Earth.";
 
 export interface Years {
   first: number;
@@ -91,14 +82,15 @@ export interface Years {
 /** A stripe per year's anomaly, or, for a series without anomalies, a line of its values. */
 export type SeriesGraphic = Years & {
   kind: "stripes" | "line";
-  /** The measurement drawn. */
-  of: string;
+  /** The ID of the measurement drawn. */
+  id: string;
 };
 
 /** The globe of the home page's image: one year of the measurement the map opens on. */
 export interface GlobeGraphic {
   kind: "globe";
-  /** The measurement drawn. */
+  /** The ID of the measurement drawn, and its name. */
+  id: string;
   of: string;
   year: number;
   /** The countries of the map file, by code. */
@@ -134,32 +126,31 @@ const withVersion = (data: DataSet, path: string) => `${path}?v=${data.manifest.
 function yearly(
   entry: SeriesEntry,
   shown: { first: number; last: number },
-  of: string,
+  id: string,
 ): SeriesGraphic {
   const values = Array.from(
     { length: shown.last - shown.first + 1 },
     (_, i) => entry.value[shown.first - entry.first_year + i] ?? null,
   );
-  return { ...shown, of, kind: "line", values };
+  return { ...shown, id, kind: "line", values };
 }
 
 /**
  * The country's warming stripes as its page draws them (to the series' last year, with the
  * years that fail hatched), or `null` where it has none.
  */
-function stripesGraphic(data: DataSet, code: string, of: string): SeriesGraphic | null {
-  const page = stripesPage(data, code);
+function stripesGraphic(l: Lang, data: DataSet, code: string, id: string): SeriesGraphic | null {
+  const page = stripesPage(l, data, code);
   if (!page || !("stripes" in page)) return null;
   const { first, last, values } = page.stripes;
-  return { kind: "stripes", of, first, last, values };
+  return { kind: "stripes", id, first, last, values };
 }
 
-export function countryCard(data: DataSet, code: string): Card {
-  const page = countryPage(data, code);
+export function countryCard(l: Lang, data: DataSet, code: string): Card {
+  const page = countryPage(l, data, code);
   const { temperature, name, years, latest } = page;
-  const span = (y: { first: number; last: number } | null) => (y ? `${y.first}–${y.last}` : null);
   const blank: Card = {
-    title: name,
+    title: name.name,
     label: null,
     headline: null,
     text: null,
@@ -171,7 +162,7 @@ export function countryCard(data: DataSet, code: string): Card {
   };
   // Mean temperature where the page has it, else the first series it shows.
   const row = latest[0];
-  if (!row || !page.hasData) return { ...blank, headline: "No climate series yet" };
+  if (!row || !page.hasData) return { ...blank, headline: l.t("country.lineNone") };
   const entry = data.series(code)!.measurements[row.id]!;
   const index = data.countries()[code]!.measurements[row.id]!;
   const shown =
@@ -179,28 +170,34 @@ export function countryCard(data: DataSet, code: string): Card {
       ? { first: index.first_year, last: index.last_year }
       : null;
   const graphic =
-    (temperature && stripesGraphic(data, code, row.name)) ??
-    (shown && yearly(entry, shown, row.name));
-  const gaps = graphic?.values.includes(null) ? " Hatched: no value." : "";
+    (temperature && stripesGraphic(l, data, code, row.id)) ??
+    (shown && yearly(entry, shown, row.id));
+  const gaps = graphic?.values.includes(null) ? ` ${l.t("meta.imageHatched")}` : "";
   const drawn =
     graphic?.kind === "stripes"
-      ? `One stripe per year, ${graphic.first}–${graphic.last}, against the ${BASELINE} mean.${gaps}`
-      : `Line: ${row.name}, one value per year.`;
+      ? l.t("meta.imageStripes", {
+          first: graphic.first,
+          last: graphic.last,
+          base: BASELINE,
+        }) + gaps
+      : l.t("meta.imageLine", { name: row.name });
   const terms = {
     graphic,
-    caption: [graphic && drawn, `Source: ${row.source}.`].filter(Boolean).join(" "),
-    notice: sourceNotice(data, entry.source),
+    caption: [graphic && drawn, l.t("meta.placeSource", { source: row.source })]
+      .filter(Boolean)
+      .join(" "),
+    notice: sourceNotice(l, data, entry.source),
     commercialUse: commercialUseOf(data.manifest, `series/${code}.json`, entry.source),
   };
   if (temperature) {
     // Every number from the reanalysis says so (docs/design/methodology.md).
     const subject = temperature.reanalysis
-      ? `ERA5 reanalysis ${temperature.name.toLowerCase()}`
+      ? l.t("meta.imageEra5", { name: l.measurement(row.id, row.name) })
       : temperature.name;
     return {
       ...blank,
       ...terms,
-      label: [subject, span(shown)].filter(Boolean).join(", "),
+      label: [subject, shown && spanText(shown)].filter(Boolean).join(", "),
       // Without a rate, the page's own sentence says why.
       headline: temperature.summary
         ? capitalised(temperature.summary)
@@ -210,7 +207,9 @@ export function countryCard(data: DataSet, code: string): Card {
   return {
     ...blank,
     ...terms,
-    headline: ["Climate records", span(years)].filter(Boolean).join(" "),
+    headline: l
+      .t("country.lineRecords", { first: years?.first ?? "", last: years?.last ?? "" })
+      .replace(/ –$/, ""),
   };
 }
 
@@ -219,7 +218,7 @@ export function countryCard(data: DataSet, code: string): Card {
  * for ERA5 are the Copernicus notice and disclaimer), the DOI of its citation and, where
  * the source has a single licence, that licence's name.
  */
-function sourceNotice(data: DataSet, id: string): string {
+function sourceNotice(l: Lang, data: DataSet, id: string): string {
   const source = data.manifest.sources.find((s) => s.id === id);
   if (!source) throw new Error(`The manifest lacks the source ${id}`);
   const sentence = (text: string) => `${text.replace(/\.$/, "")}.`;
@@ -230,7 +229,11 @@ function sourceNotice(data: DataSet, id: string): string {
   const doi = /doi:\s?(10\.\S*[^\s.,;])/.exec(source.citation ?? "")?.[1];
   const [only, ...others] = source.licences;
   const licence = others.length ? undefined : data.manifest.licences.find((l) => l.id === only);
-  return [sentence(credit), doi && `doi:${doi}.`, licence && sentence(`Licence: ${licence.name}`)]
+  return [
+    sentence(credit),
+    doi && `doi:${doi}.`,
+    licence && l.t("meta.imageLicence", { licence: licence.name.replace(/\.$/, "") }),
+  ]
     .filter(Boolean)
     .join(" ");
 }
@@ -239,12 +242,13 @@ function sourceNotice(data: DataSet, id: string): string {
  * The latest year of the measurement the map opens on: every country of its map file in
  * the night map's colour, with the credits of the sources whose values are coloured.
  */
-export function siteCard(data: DataSet): Card {
-  const { title, description } = homeMeta(data);
+export function siteCard(l: Lang, data: DataSet): Card {
+  const { title, description } = homeMeta(l, data);
   const { spans, defaultMeasurement: id } = mapStateOptions(data);
   const year = spans[id]!.last;
   const file = data.map(id)!;
   const measurement = data.measurements()[id]!;
+  const { name } = l.measurement(id, measurement.name);
   const scale = scaleFor(id, file.anomaly_unit, "anomaly");
   const stops = colourStops(scale, true);
   const sources = new Set<string>();
@@ -259,7 +263,7 @@ export function siteCard(data: DataSet): Card {
     if (value !== null) sources.add(entry.source);
   }
   const drawn = [...sources].sort();
-  const legend = legendFor(scale, { ...measurement, reanalysis: sources.has(ERA5) });
+  const legend = legendFor(l, scale, { ...measurement, name, reanalysis: sources.has(ERA5) });
   return {
     title,
     label: null,
@@ -267,14 +271,17 @@ export function siteCard(data: DataSet): Card {
     text: description,
     graphic: {
       kind: "globe",
-      of: measurement.name,
+      id,
+      of: name,
       year,
       fills,
       legend,
       ramp: stops.map(([, colour]) => colour),
     },
     caption: null,
-    notice: [...drawn.map((source) => sourceNotice(data, source)), BOUNDARY_CREDIT].join(" "),
+    notice: [...drawn.map((source) => sourceNotice(l, data, source)), l.t("meta.imageShapes")].join(
+      " ",
+    ),
     commercialUse: drawn.every((source) =>
       commercialUseOf(data.manifest, `map/${id}.json`, source),
     ),
@@ -300,40 +307,40 @@ export function colourAt(stops: readonly [number, string][], value: number): str
 }
 
 /** The preview image a country page names. */
-export function countryImage(data: DataSet, code: string): PreviewImage {
-  const card = countryCard(data, code);
+export function countryImage(l: Lang, data: DataSet, code: string): PreviewImage {
+  const card = countryCard(l, data, code);
   const said = [card.label, card.headline].filter(Boolean).join(": ");
   return {
-    path: withVersion(data, countryImagePath(code)),
-    alt: `${card.title}. ${said}.${graphicAlt(card.graphic)}${marksAlt(card)}`,
+    path: withVersion(data, countryImagePath(l.locale, code)),
+    alt: `${card.title}. ${said}.${graphicAlt(l, data, card.graphic)}${marksAlt(l, card)}`,
   };
 }
 
 /** The preview image of every other page. */
-export function siteImage(data: DataSet): PreviewImage {
-  const card = siteCard(data);
+export function siteImage(l: Lang, data: DataSet): PreviewImage {
+  const card = siteCard(l, data);
   return {
-    path: withVersion(data, SITE_IMAGE_PATH),
-    alt: `${SITE_NAME}: ${card.title}.${graphicAlt(card.graphic)}${marksAlt(card)}`,
+    path: withVersion(data, siteImagePath(l.locale)),
+    alt: `${SITE_NAME}: ${card.title}.${graphicAlt(l, data, card.graphic)}${marksAlt(l, card)}`,
   };
 }
 
-function graphicAlt(graphic: Graphic | null): string {
-  switch (graphic?.kind) {
+function graphicAlt(l: Lang, data: DataSet, graphic: Graphic | null): string {
+  if (!graphic) return "";
+  const name = l.measurement(graphic.id, data.measurements()[graphic.id]?.name);
+  switch (graphic.kind) {
     case "stripes":
-      return ` A stripe per year shows its difference from the ${BASELINE} mean, blue below and red above.`;
+      return ` ${l.t("meta.altStripes", { base: BASELINE })}`;
     case "line":
-      return ` A line shows ${inSentence(graphic.of)}, year by year.`;
+      return ` ${l.t("meta.altLine", { name })}`;
     case "globe":
-      return ` A globe coloured by each country's ${inSentence(graphic.of)} in ${graphic.year}.`;
-    default:
-      return "";
+      return ` ${l.t("meta.altGlobe", { name, year: graphic.year })}`;
   }
 }
 
-function marksAlt(card: Card): string {
-  const terms = card.commercialUse ? "" : ` ${NOT_COMMERCIAL}.`;
-  return card.sample ? `${terms} ${SAMPLE_MARK}.` : terms;
+function marksAlt(l: Lang, card: Card): string {
+  const terms = card.commercialUse ? "" : ` ${l.t("common.notCommercial")}.`;
+  return card.sample ? `${terms} ${l.t("meta.imageSample")}.` : terms;
 }
 
 interface Line {
@@ -476,7 +483,7 @@ function brand(): string[] {
 }
 
 /** A country's name and figures under its stripes, or under the line of its values. */
-function countryParts(card: Card): string[] {
+function countryParts(l: Lang, card: Card): string[] {
   const parts = [`<rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="${NIGHT.background}"/>`];
   if (card.graphic?.kind === "stripes") {
     parts.push(
@@ -489,7 +496,7 @@ function countryParts(card: Card): string[] {
   parts.push(...brand());
   if (card.sample) {
     parts.push(
-      line(SAMPLE_MARK, {
+      line(l.t("meta.imageSample"), {
         x: OG_WIDTH - MARGIN,
         y: 62,
         size: 24,
@@ -513,7 +520,7 @@ function countryParts(card: Card): string[] {
 }
 
 /** The legend of the globe's colours, on a panel over its lower right. */
-function legendSvg({ legend, ramp }: GlobeGraphic): string {
+function legendSvg(l: Lang, { legend, ramp }: GlobeGraphic): string {
   const width = 320;
   const x = OG_WIDTH - 24 - width;
   const height = legend.reanalysis ? 142 : 118;
@@ -540,7 +547,7 @@ function legendSvg({ legend, ramp }: GlobeGraphic): string {
     small(low, { x: left, y: y + 72 }),
     small(middle, { x: left + bar / 2, y: y + 72, anchor: "middle" }),
     small(high, { x: left + bar, y: y + 72, anchor: "end" }),
-    key("none", "No records for this year", y + 86),
+    key("none", l.t("map.noRecords"), y + 86),
     legend.reanalysis
       ? // The dots are shown on the tone of a normal year.
         `<rect x="${left}" y="${y + 110}" width="24" height="14" rx="3" ` +
@@ -551,7 +558,7 @@ function legendSvg({ legend, ramp }: GlobeGraphic): string {
 }
 
 /** The home page's image: the globe in space, the year large, the page's words beside it. */
-function globeParts(card: Card, globe: GlobeGraphic): string[] {
+function globeParts(l: Lang, card: Card, globe: GlobeGraphic): string[] {
   const parts = [
     `<defs><radialGradient id="space" gradientUnits="userSpaceOnUse" cx="${GLOBE.x}" ` +
       `cy="${GLOBE.y}" r="880"><stop offset="0" stop-color="${NIGHT.spaceCentre}"/>` +
@@ -564,7 +571,13 @@ function globeParts(card: Card, globe: GlobeGraphic): string[] {
     ...brand(),
   ];
   if (card.sample) {
-    parts.push(fitted(SAMPLE_MARK, { y: 104, size: 20, weight: 600, fill: NIGHT.accent }, COLUMN));
+    parts.push(
+      fitted(
+        l.t("meta.imageSample"),
+        { y: 104, size: 20, weight: 600, fill: NIGHT.accent },
+        COLUMN,
+      ),
+    );
   }
   wrap(card.title, 48, 2, COLUMN, 800).forEach((text, i) => {
     parts.push(fitted(text, { y: 166 + i * 52, size: 48, weight: 800, tracking: -0.03 }, COLUMN));
@@ -576,25 +589,28 @@ function globeParts(card: Card, globe: GlobeGraphic): string[] {
   }
   parts.push(
     fitted(
-      globe.of.toUpperCase(),
+      globe.of.toLocaleUpperCase(l.tag),
       { y: 411, size: 18, weight: 600, tracking: 0.06, fill: NIGHT.muted },
       COLUMN,
     ),
     line(String(globe.year), { x: MARGIN - 5, y: 512, size: 128, weight: 800, tracking: -0.05 }),
-    legendSvg(globe),
+    legendSvg(l, globe),
   );
   return parts;
 }
 
 /** The SVG of a card, 1200×630. `site` and `version` are named in its foot. */
-export function cardSvg(card: Card, site: URL | undefined, version: string): string {
+export function cardSvg(l: Lang, card: Card, site: URL | undefined, version: string): string {
   const parts =
-    card.graphic?.kind === "globe" ? globeParts(card, card.graphic) : countryParts(card);
+    card.graphic?.kind === "globe" ? globeParts(l, card, card.graphic) : countryParts(l, card);
   // An image goes where the page does not, so it points to the terms itself and credits
   // the idea of the stripes (docs/design/warming-stripes.md, "Credit").
   const concept =
     card.graphic?.kind === "stripes"
-      ? `Stripes concept: ${CONCEPT_AUTHOR}, ${new URL(CONCEPT_URL).host}, CC BY 4.0.`
+      ? l.t("meta.imageConcept", {
+          author: l.t("stripes.author"),
+          address: new URL(CONCEPT_URL).host,
+        })
       : null;
   const credits = [card.notice, concept].filter(Boolean).join(" ");
   if (credits) {
@@ -603,9 +619,9 @@ export function cardSvg(card: Card, site: URL | undefined, version: string): str
     });
   }
   const foot = [
-    card.commercialUse ? null : NOT_COMMERCIAL,
-    `Data terms: ${siteUrl(site).host}/data/`,
-    `data version ${version}`,
+    card.commercialUse ? null : l.t("common.notCommercial"),
+    l.t("meta.imageTerms", { address: siteUrl(site).host + l.path("/data/") }),
+    l.t("meta.imageVersion", { version }),
   ]
     .filter(Boolean)
     .join(" · ");

@@ -1,7 +1,7 @@
 // The ranking's two choices (docs/design/compare.md, "The ranking"): one region, and only
 // countries with a station trend. They hide rows and never renumber them, and are kept in the
 // address: `/ranking/?region=xue&stations=1`.
-import { RANKING } from "../lib/compare/messages";
+import { pageLang } from "../lib/i18n/client";
 
 export function initRanking(): void {
   const root = document.querySelector<HTMLElement>("[data-ranking]");
@@ -9,6 +9,7 @@ export function initRanking(): void {
   const hide = root?.querySelector<HTMLInputElement>("[data-hide]");
   const showing = root?.querySelector<HTMLElement>("[data-showing]");
   if (!root || !region || !hide || !showing) return;
+  const l = pageLang();
   const rows = [...root.querySelectorAll<HTMLTableRowElement>("tbody tr")];
 
   function filter(): void {
@@ -19,7 +20,11 @@ export function initRanking(): void {
       if (!row.hidden) shown++;
     }
     showing!.textContent =
-      shown === rows.length ? "" : shown === 0 ? RANKING.none : RANKING.showing(shown, rows.length);
+      shown === rows.length
+        ? ""
+        : shown === 0
+          ? l.t("ranking.none")
+          : l.t("ranking.showing", { shown, total: rows.length });
   }
 
   /** Sets both choices from the address, whatever a browser restored in the fields. */

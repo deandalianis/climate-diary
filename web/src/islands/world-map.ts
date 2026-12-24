@@ -18,7 +18,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { Feature, FeatureCollection, Position } from "geojson";
 import type { MapState, Projection } from "../lib/map-state";
 import { HATCH_TILE, MAP_COLOURS, scaleFor, type ColourScale } from "../lib/map/colour";
-import { formatNumber } from "../lib/format";
+import { formatNumber, unitOf } from "../lib/format";
 import { describeValue, formatAnomaly, type MeasurementInfo } from "../lib/map/describe";
 import {
   loadMeasurementFiles,
@@ -27,6 +27,7 @@ import {
   type ShownMap,
 } from "../lib/map/files";
 import { countryState, fillColour, REANALYSIS_OPACITY, VALUE_OPACITY } from "../lib/map/paint";
+import { pageLang, pagePlaces } from "../lib/i18n/client";
 import { tooltipPosition, tooltipSide, type Side } from "../lib/map/tooltip";
 import { countryPath } from "../lib/paths";
 import type { StationHit, StationLayer } from "./station-layer";
@@ -82,8 +83,6 @@ export interface WorldMapOptions {
   boundaries: FeatureCollection;
   dataVersion: string;
   measurements: Readonly<Record<string, MeasurementInfo>>;
-  /** Name of every code that has a page, from countries.json. */
-  countryNames: Readonly<Record<string, string>>;
   /** The part of the container's height the card may take, in pixels from its top. */
   cardRoom: () => { top: number; bottom: number };
   /** The country card, shown on hover, focus or tap, with the parts below. */
@@ -230,6 +229,8 @@ function loadStyles(): Promise<void> {
 
 export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap> {
   const { container, card, live } = options;
+  const l = pageLang();
+  const places = pagePlaces();
   await loadStyles();
   const stillness = matchMedia("(prefers-reduced-motion: reduce)");
   const wide = matchMedia(WIDE);
@@ -426,7 +427,8 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   let files: { map: ShownMap; support: MeasurementFiles["support"] } | null = null;
   const periodOf = (s: MapState | null): Period => s?.reference ?? DEFAULT_PERIOD;
   // A country's page against the period the map shows.
-  const pageOf = (code: string): string => countryPath(code) + withPeriod("", periodOf(state));
+  const pageOf = (code: string): string =>
+    l.path(countryPath(code)) + withPeriod("", periodOf(state));
   const stationsPageOf = (code: string): string => `${pageOf(code)}#stations`;
   let scale: ColourScale | null = null;
   let state: MapState | null = null;
@@ -461,8 +463,9 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
 
   const info = (): MeasurementInfo | undefined =>
     state ? options.measurements[state.measurement] : undefined;
-  const hasPage = (code: string) => Object.hasOwn(options.countryNames, code);
-  const nameOf = (code: string) => options.countryNames[code] ?? code;
+  const hasPage = (code: string) => Object.hasOwn(places, code);
+  const nameOf = (code: string) => places[code]?.name ?? code;
+  const formsOf = (code: string) => places[code] ?? { name: code };
 
   /** The tooltip's words: `Kenya, 2025: 21.3 °C, +0.8 °C against 1991–2020, 12 stations`. */
   const describe = (code: string): string => {
@@ -470,6 +473,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     const first = files?.map.first_year;
     if (!state || !files || !scale || first == null || !measurement) return nameOf(code);
     const text = describeValue(
+      l,
       files.map.countries[code],
       files.support.countries[code],
       first,
@@ -478,7 +482,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       scale.field,
       periodOf(state),
     );
-    return `${nameOf(code)}, ${state.year}: ${text}`;
+    return l.t("map.placeYear", { place: nameOf(code), year: state.year, text });
   };
 
   const setState = (code: string, values: Record<string, unknown>) =>
@@ -509,19 +513,23 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     card.figure.textContent =
       anomaly !== null && measurement?.anomaly_unit
         ? formatAnomaly(
+            l,
             anomaly,
             measurement.anomaly_unit,
             measurement.anomaly_decimals ?? measurement.decimals,
           )
         : value !== null && measurement
-          ? formatNumber(value, measurement.decimals)
+          ? formatNumber(l, value, measurement.decimals)
           : "";
     card.figure.hidden = card.figure.textContent === "";
     // A value is all there is to say of a measurement without anomalies: only its unit is left.
-    card.text.textContent = value !== null && measurement ? measurement.unit : describe(code);
+    card.text.textContent =
+      value !== null && measurement
+        ? unitOf(l, value, measurement.unit, measurement.decimals)
+        : describe(code);
     card.open.hidden = !hasPage(code);
     card.open.href = hasPage(code) ? pageOf(code) : "";
-    card.open.textContent = `Open ${nameOf(code)}'s diary`;
+    card.open.textContent = l.t("map.openPlace", { place: formsOf(code) });
   };
   const fillStationCard = (hit: StationHit) => {
     card.name.textContent = hit.title;
@@ -532,7 +540,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     const code = hit.code;
     card.open.hidden = code === null || !hasPage(code);
     card.open.href = code !== null && hasPage(code) ? stationsPageOf(code) : "";
-    card.open.textContent = code === null ? "" : `All stations in ${nameOf(code)}`;
+    card.open.textContent = code === null ? "" : l.t("map.allStations", { place: formsOf(code) });
   };
   const showCard = (
     subject: string | StationHit,
@@ -735,11 +743,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   const labelCanvas = () =>
     canvas.setAttribute(
       "aria-label",
-      `World map. Arrow keys ${projection === "globe" ? "turn the globe" : "move the map"}, plus and minus zoom. ${
-        stations
-          ? "The station or group at the centre is selected, or else the country; Enter opens its page or zooms in on the group."
-          : "The country at the centre is selected; Enter opens its page."
-      }`,
+      l.t(stations ? "map.canvasStations" : "map.canvas", { projection }),
     );
   labelCanvas();
   const centrePoint = () => map.project(map.getCenter());
@@ -763,11 +767,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     } else {
       card.box.hidden = true;
     }
-    const text = hit
-      ? stationWordsOf(hit)
-      : selected
-        ? describe(selected)
-        : "No country at the centre of the map.";
+    const text = hit ? stationWordsOf(hit) : selected ? describe(selected) : l.t("map.noCountry");
     if (live.textContent !== text) live.textContent = text;
     tell();
   };
@@ -895,7 +895,9 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
         if (!stationsWanted) return;
         stations ??= addStationLayer(map, {
           dataVersion: options.dataVersion,
-          measurements: options.measurements,
+          measurements: Object.fromEntries(
+            Object.entries(options.measurements).map(([id, m]) => [id, { ...m, id }]),
+          ),
           nameOf,
           middleOf: (code) => {
             const middle = middleOf(features.get(code));

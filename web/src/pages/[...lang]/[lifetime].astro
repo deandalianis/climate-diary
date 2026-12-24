@@ -1,0 +1,161 @@
+---
+// Weather in your lifetime (docs/design/lifetime.md). A set without comparisons has no such
+// page, which is why the name comes in as a parameter.
+import "../../styles/content.css";
+import "../../styles/chart.css";
+import "../../styles/lifetime.css";
+import PageBand from "../../components/PageBand.astro";
+import Base from "../../layouts/Base.astro";
+import { dataSet } from "../../lib/data/load";
+import { CC_BY_4, GEONAMES } from "../../lib/credits";
+import { birthYears, hasLifetime, lifetimeCountries, townSettings } from "../../lib/lifetime/page";
+import { sourceLabels } from "../../lib/country";
+import { inEveryLanguage, pageLang } from "../../lib/i18n/server";
+import { COUNTRIES_PATH } from "../../lib/paths";
+
+export function getStaticPaths() {
+  return inEveryLanguage(hasLifetime(dataSet()) ? [{ params: { lifetime: "lifetime" } }] : []);
+}
+
+const l = pageLang(Astro);
+const data = dataSet();
+const years = birthYears(data);
+const towns = townSettings(data); // null for a set without the files
+const countries = lifetimeCountries(l, data.countries());
+const how = [
+  l.t("lifetime.howSides"),
+  l.t("lifetime.howInterval"),
+  l.t("lifetime.howTests"),
+  l.t("lifetime.howStations"),
+  l.t("lifetime.howTrends"),
+  ...(towns ? [l.t("lifetime.howTowns")] : []),
+];
+const title = l.t("lifetime.title");
+---
+
+{/* Without analytics: the address holds the birth year. */}
+<Base
+  {title}
+  description={l.t("lifetime.description")}
+  analytics={false}
+  words={{ namespaces: ["lifetime"], places: Object.keys(data.countries()) }}
+>
+  <PageBand slot="top" {title}>
+    <p class="lead">{l.t("lifetime.lead")}</p>
+  </PageBand>
+
+  <noscript>
+    <p set:html={l.html("lifetime.noScript", {}, { a: { href: l.path(COUNTRIES_PATH) } })} />
+  </noscript>
+
+  <div
+    class="lifetime"
+    data-lifetime
+    data-version={data.manifest.data_version}
+    data-first={years.first}
+    data-last={years.last}
+    data-sources={JSON.stringify(sourceLabels(l, data.manifest.sources))}
+    data-towns={towns && JSON.stringify(towns)}
+  >
+    {/* The fields have no name, so nothing is sent even if the form is submitted before the
+        script runs. */}
+    <form class="card" data-form novalidate autocomplete="off">
+      <div class="field">
+        <label for="lifetime-country">{l.t("lifetime.country")}</label>
+        <select
+          id="lifetime-country"
+          data-country
+          aria-describedby="lifetime-country-note lifetime-country-error"
+        >
+          <option value="">{l.t("lifetime.chooseCountry")}</option>
+          {countries.map(({ code, name }) => (
+            <option value={code}>{name}</option>
+          ))}
+        </select>
+        <p id="lifetime-country-note" class="note muted small" data-country-note></p>
+        <p id="lifetime-country-error" class="error" role="alert" data-country-error></p>
+      </div>
+      {towns && (
+        <div class="field town" data-town-field hidden>
+          <label for="lifetime-town">{l.t("lifetime.town")}</label>
+          <input
+            id="lifetime-town"
+            type="text"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="lifetime-towns"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            data-town
+            aria-describedby="lifetime-town-hint lifetime-town-error"
+          />
+          <div class="popup" data-town-popup hidden>
+            <ul
+              id="lifetime-towns"
+              role="listbox"
+              aria-label={l.t("lifetime.townList")}
+              tabindex="-1"
+            />
+            <p aria-hidden="true" data-town-note />
+          </div>
+          <p class="visually-hidden" role="status" data-town-status />
+          <p id="lifetime-town-hint" class="muted small">
+            {l.t("lifetime.townHint")}
+          </p>
+          <p id="lifetime-town-error" class="error" role="alert" data-town-error />
+        </div>
+      )}
+      <div class="field">
+        <label for="lifetime-born">{l.t("lifetime.born")}</label>
+        <input
+          id="lifetime-born"
+          type="text"
+          inputmode="numeric"
+          maxlength="4"
+          size="6"
+          data-born
+          aria-describedby="lifetime-born-hint lifetime-born-error"
+        />
+        <p id="lifetime-born-hint" class="muted small">
+          {l.t("lifetime.bornHint", { ...years })}
+        </p>
+        <p id="lifetime-born-error" class="error" role="alert" data-born-error></p>
+      </div>
+      <button type="submit">{l.t("lifetime.submit")}</button>
+      <p class="private muted small">{l.t(towns ? "lifetime.privateTown" : "lifetime.private")}</p>
+      {towns && (
+        <p
+          class="private muted small"
+          set:html={l.html(
+            "lifetime.townCredit",
+            {},
+            { a: { href: GEONAMES.href }, a2: { href: CC_BY_4.href } },
+          )}
+        />
+      )}
+    </form>
+    <p class="status" role="status" data-status></p>
+
+    <section data-result aria-labelledby="lifetime-result" hidden>
+      <h2 id="lifetime-result" tabindex="-1" data-result-heading></h2>
+      <div data-result-body></div>
+    </section>
+  </div>
+
+  <section class="prose" aria-labelledby="how">
+    <h2 id="how">{l.t("lifetime.how")}</h2>
+    {how.map((text) => (
+      <p>{text}</p>
+    ))}
+    <p>
+      <a href={l.path("/methodology/")}>{l.t("lifetime.toMethodology")}</a>
+    </p>
+  </section>
+</Base>
+
+<script>
+  import { initLifetime } from "../../islands/lifetime";
+  initLifetime();
+</script>

@@ -102,7 +102,7 @@ an answer the window is whole again.
 - The year menu, which lies over everything, opens above the banner.
 - With the sample data's note on screen and the "i" open, the note steps aside.
 
-The styles are in `web/src/pages/index.astro`: where the window ends above the banner, `main`
+The styles are in `web/src/pages/[...lang]/index.astro`: where the window ends above the banner, `main`
 is that window (`contain: layout` places what is fixed inside it within it).
 
 ## What is measured

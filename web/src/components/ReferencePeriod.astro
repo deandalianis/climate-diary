@@ -3,6 +3,7 @@
 // a list of the presets and "Custom period…", which opens two year fields. The map panel
 // and the country pages each wire it to what they redraw (islands/reference-control.ts).
 // Without a script it shows the default and changes nothing.
+import { pageLang } from "../lib/i18n/server";
 import { DEFAULT_PERIOD, EARLIEST_YEAR, PRESETS, periodLabel, writePeriod } from "../lib/reference";
 
 interface Props {
@@ -12,24 +13,27 @@ interface Props {
   id: string;
 }
 
+const l = pageLang(Astro);
 const { latest, id } = Astro.props;
 ---
 
 <div class="reference" data-reference data-latest={latest}>
   <label class="pick">
-    <span class="label">Compared with</span>
+    <span class="label">{l.t("reference.comparedWith")}</span>
     <select data-reference-select aria-describedby={`${id}-note`}>
-      {PRESETS.map(({ period, note }) => (
+      {PRESETS.map((period) => (
         <option value={writePeriod(period)} selected={period === DEFAULT_PERIOD}>
-          {note ? `${periodLabel(period)} · ${note}` : periodLabel(period)}
+          {period === DEFAULT_PERIOD
+            ? l.t("reference.presetWmo", { period: periodLabel(period) })
+            : periodLabel(period)}
         </option>
       ))}
-      <option value="custom">Custom period…</option>
+      <option value="custom">{l.t("reference.custom")}</option>
     </select>
   </label>
   <div class="custom" data-reference-custom hidden>
     <label>
-      <span class="label">From</span>
+      <span class="label">{l.t("reference.from")}</span>
       <input
         id={`${id}-from`}
         class="num"
@@ -42,7 +46,7 @@ const { latest, id } = Astro.props;
       />
     </label>
     <label>
-      <span class="label">To</span>
+      <span class="label">{l.t("reference.to")}</span>
       <input
         id={`${id}-to`}
         class="num"
@@ -55,12 +59,12 @@ const { latest, id } = Astro.props;
       />
     </label>
     <button type="button" data-reference-apply>
-      Apply
+      {l.t("reference.apply")}
     </button>
     <p class="error" role="alert" data-reference-error></p>
   </div>
   <p class="note muted" id={`${id}-note`} data-reference-note>
-    At least 20 years. Each country is compared with its own mean over these years.
+    {l.t("reference.note")}
   </p>
   <p class="note" role="status" data-reference-status></p>
 </div>

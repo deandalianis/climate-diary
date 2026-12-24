@@ -2,6 +2,7 @@
 // "2025: 89 of 92 countries with data were warmer than their 1991–2020 normal." The
 // numbers are counted at build time from the map file, so the sentence only rearranges
 // published values; the page's script picks the year's pair and words it.
+import type { Lang } from "../i18n/lang";
 import type { MapEntry } from "./describe";
 import { paletteFor, PERCENT_OF_NORMAL } from "./colour";
 import { DEFAULT_PERIOD, periodLabel, type Period } from "../reference";
@@ -24,7 +25,11 @@ interface CountedMap {
   countries: Readonly<Record<string, MapEntry>>;
 }
 
-const WORDS = { warmer: "warmer", colder: "colder", wetter: "wetter" } as const;
+const SENTENCES = {
+  warmer: "map.sentenceWarmer",
+  colder: "map.sentenceColder",
+  wetter: "map.sentenceWetter",
+} as const;
 
 /**
  * The counts of a measurement's map file, or null for one without anomalies, which has no
@@ -46,11 +51,12 @@ export function yearCounts(measurement: string, map: CountedMap): YearCounts | n
     }
     counts.push([shown, above]);
   }
-  return { first, counts, word: WORDS[paletteFor(measurement)] };
+  return { first, counts, word: paletteFor(measurement) };
 }
 
 /** The sentence of a year, or null where the year has no country with an anomaly. */
 export function yearSentence(
+  l: Lang,
   counts: YearCounts | null | undefined,
   year: number,
   period: Period = DEFAULT_PERIOD,
@@ -58,7 +64,5 @@ export function yearSentence(
   const pair = counts?.counts[year - counts.first];
   if (!counts || !pair || pair[0] === 0) return null;
   const [shown, above] = pair;
-  const countries = shown === 1 ? "country" : "countries";
-  const [verb, their] = shown === 1 ? ["was", "its"] : ["were", "their"];
-  return `${year}: ${above} of ${shown} ${countries} with data ${verb} ${counts.word} than ${their} ${periodLabel(period)} normal.`;
+  return l.t(SENTENCES[counts.word], { year, above, shown, period: periodLabel(period) });
 }

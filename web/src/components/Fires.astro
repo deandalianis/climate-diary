@@ -3,27 +3,28 @@
 // years in a sentence, the area burned year by year as a chart and a table, what the
 // record cannot say and the credit.
 import { drawFires } from "../lib/charts/fires";
-import { FIRES_SOURCE } from "../lib/credits";
-import { FIRES } from "../lib/fires/messages";
+import { FIRES_SOURCE, linkText } from "../lib/credits";
 import type { FiresSection } from "../lib/fires/section";
+import { pageLang } from "../lib/i18n/server";
 import "../styles/chart.css";
 
 interface Props {
   section: FiresSection;
 }
 
+const l = pageLang(Astro);
 const { section } = Astro.props;
 const { name, values, parts } = section;
-const wide = values && drawFires(values, "wide");
-const narrow = values && drawFires(values, "narrow");
+const wide = values && drawFires(l, values, "wide");
+const narrow = values && drawFires(l, values, "narrow");
 ---
 
 <section id="fires" aria-labelledby="fires-heading">
-  <h2 id="fires-heading">{FIRES.heading}</h2>
-  {!values && <p class="text">{FIRES.noData(name)}</p>}
+  <h2 id="fires-heading">{l.t("fires.heading")}</h2>
+  {!values && <p class="text">{l.t("fires.noData", { place: name })}</p>}
   {values && wide && narrow && (
     <>
-      <p class="text">{FIRES.lead(values.first, values.last)}</p>
+      <p class="text">{l.t("fires.lead", { first: values.first, last: values.last })}</p>
       {parts && (
         <p class="text" data-fire-parts>
           {parts}
@@ -31,32 +32,32 @@ const narrow = values && drawFires(values, "narrow");
       )}
       <figure class="chart chart--sequential" aria-labelledby="fires-title">
         <figcaption>
-          <h3 id="fires-title">{FIRES.chartTitle}</h3>
-          <p class="chart-axis muted">{FIRES.axis}</p>
+          <h3 id="fires-title">{l.t("fires.chartTitle")}</h3>
+          <p class="chart-axis muted">{l.t("fires.axis")}</p>
         </figcaption>
-        <ul class="chart-legend" aria-label="Legend">
+        <ul class="chart-legend" aria-label={l.t("charts.legend")}>
           {values.years.some((y) => y.area! > 0) && (
             <li>
               <span class="key key-burned" />
-              {FIRES.legendArea}
+              {l.t("fires.legendArea")}
             </li>
           )}
           {values.years.some((y) => y.cropland! > 0) && (
             <li>
               <span class="key key-cropland" />
-              {FIRES.legendCropland}
+              {l.t("fires.legendCropland")}
             </li>
           )}
           {values.years.some((y) => y.area === 0) && (
             <li>
               <span class="key key-none" />
-              {FIRES.legendNone}
+              {l.t("fires.legendNone")}
             </li>
           )}
           {values.years.some((y) => y.area === null) && (
             <li>
               <span class="key key-nodata" />
-              {FIRES.legendNoData}
+              {l.t("fires.legendNoData")}
             </li>
           )}
         </ul>
@@ -79,16 +80,16 @@ const narrow = values && drawFires(values, "narrow");
         </p>
         {values.season && <p class="chart-summary">{values.season}</p>}
         <details class="chart-table">
-          <summary>{FIRES.table}</summary>
+          <summary>{l.t("charts.showTable")}</summary>
           <div class="table-wrap">
             <table>
-              <caption class="visually-hidden">{FIRES.caption}</caption>
+              <caption class="visually-hidden">{l.t("fires.caption")}</caption>
               <thead>
                 <tr>
-                  <th scope="col">{FIRES.year}</th>
-                  <th scope="col">{FIRES.area}</th>
-                  <th scope="col">{FIRES.cropland}</th>
-                  {values.hasSeason && <th scope="col">{FIRES.season}</th>}
+                  <th scope="col">{l.t("fires.year")}</th>
+                  <th scope="col">{l.t("fires.area")}</th>
+                  <th scope="col">{l.t("fires.cropland")}</th>
+                  {values.hasSeason && <th scope="col">{l.t("fires.season")}</th>}
                 </tr>
               </thead>
               <tbody>
@@ -103,7 +104,7 @@ const narrow = values && drawFires(values, "narrow");
                       </>
                     ) : (
                       <td class="muted" colspan={values.hasSeason ? 3 : 2}>
-                        {FIRES.rowNoData}
+                        {l.t("fires.rowNoData")}
                       </td>
                     )}
                   </tr>
@@ -113,16 +114,20 @@ const narrow = values && drawFires(values, "narrow");
           </div>
         </details>
       </figure>
-      <p class="text">{FIRES.limits(values.first)}</p>
-      <p class="text muted note">
-        {FIRES.end(values.last)} {FIRES.cropLimit}
-      </p>
-      <p class="muted note">
-        {FIRES.creditLead} <a href={FIRES_SOURCE.dataset.href}>{FIRES.creditSource}</a>,{" "}
-        {values.hasSeason ? FIRES.creditRestSeason : FIRES.creditRest}{" "}
-        <a href={FIRES_SOURCE.licence.href}>{FIRES_SOURCE.licence.label}</a>.{" "}
-        <a href={FIRES_SOURCE.about}>{FIRES.creditFull}</a>.
-      </p>
+      <p class="text">{l.t("fires.limits", { first: values.first })}</p>
+      <p class="text muted note">{l.t("fires.end", { last: values.last })}</p>
+      <p
+        class="muted note"
+        set:html={l.html(
+          values.hasSeason ? "fires.creditSeason" : "fires.credit",
+          { licence: linkText(l, FIRES_SOURCE.licence) },
+          {
+            a: { href: FIRES_SOURCE.dataset.href },
+            a2: { href: FIRES_SOURCE.licence.href },
+            a3: { href: l.path(FIRES_SOURCE.about) },
+          },
+        )}
+      />
     </>
   )}
 </section>

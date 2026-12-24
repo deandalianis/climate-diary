@@ -1,0 +1,26 @@
+---
+import Base from "../../layouts/Base.astro";
+import PageBand from "../../components/PageBand.astro";
+import { inEveryLanguage, pageLang } from "../../lib/i18n/server";
+import { COUNTRIES_PATH } from "../../lib/paths";
+
+export const getStaticPaths = () => inEveryLanguage([{ params: {} }]);
+
+const l = pageLang(Astro);
+const title = l.t("contact.notFoundTitle");
+---
+
+<Base {title} description={l.t("contact.notFoundDescription")} notFound>
+  <PageBand slot="top" {title}>
+    <p class="lead">{l.t("contact.notFoundLead")}</p>
+  </PageBand>
+  <div class="prose">
+    <p
+      set:html={l.html(
+        "contact.notFoundTry",
+        {},
+        { a: { href: l.path("/") }, a2: { href: l.path(COUNTRIES_PATH) } },
+      )}
+    />
+  </div>
+</Base>

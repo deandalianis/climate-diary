@@ -346,8 +346,8 @@ is computed by the site: the values and running totals are the pipeline's.
 - **Titles and sitemap.** The title names the glacier and its country, the description also its
   years. Every glacier page is in the sitemap. They share the site's preview image; an image per
   glacier would add 223 drawings to every build.
-- **Words.** All of them are in `web/src/lib/glaciers/messages.ts`, ready to move into message
-  files (CLIMATEDIARY-44).
+- **Words.** All of them are in the message files (`web/src/messages/<locale>/glacier.ts`,
+  [translations](translations.md)).
 
 ## Licence and credit
 

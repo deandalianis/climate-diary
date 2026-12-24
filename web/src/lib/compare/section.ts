@@ -6,9 +6,10 @@ import { WORLD } from "../country";
 import type { DataSet } from "../data/load";
 import { DEFAULT_MEASUREMENT } from "../data/site";
 import { ERA5 } from "../era5";
+import { unitOf } from "../format";
+import type { Forms, Lang } from "../i18n/lang";
 import { comparePath } from "./address";
-import { CHART, inText, REGION, SECTION } from "./messages";
-import { given, percent, rate, type Given } from "./numbers";
+import { given, interval, percent, rate, rateOf, type Given } from "./numbers";
 import {
   hasCompare,
   hasRanking,
@@ -39,10 +40,10 @@ export interface MeasurementRow {
 }
 
 export interface ComparedSection {
-  country: string;
+  country: Forms;
   title: string;
   /** What the country is compared with. */
-  others: Place[];
+  others: Forms[];
   temperature: { intro: string; sentences: string[]; rows: TrendRow[] } | null;
   /** The heading over `measurements`: what they are and, where it is one, their source. */
   othersTitle: string;
@@ -52,38 +53,61 @@ export interface ComparedSection {
   chart: string;
 }
 
-function trendCells(trend: Given | null, unit: string, digits: number, reason: string | null) {
-  return trend
-    ? {
-        trend: `${rate(trend.rate, digits)} ${unit}`,
-        interval: CHART.interval(rate(trend.low, digits), rate(trend.high, digits)),
-      }
-    : { trend: CHART.noTrend(reason), interval: null };
+function trendCells(
+  l: Lang,
+  trend: Given | null,
+  unit: string,
+  digits: number,
+  reason: string | null,
+) {
+  if (trend) {
+    return {
+      trend: rateOf(l, trend.rate, unit, digits),
+      interval: interval(l, trend.low, trend.high, digits),
+    };
+  }
+  const none = reason
+    ? l.t("compare.noTrendWhy", { reason: l.reason(reason) })
+    : l.t("compare.noTrend");
+  return { trend: none, interval: null };
 }
 
-function details(c: Comparison, unit: string, digits: number, country: string): string[] {
-  if (c.rate == null || c.other_rate == null) return c.reason ? [c.reason] : [];
-  if (c.difference == null || c.low == null || c.high == null) return c.reason ? [c.reason] : [];
+function details(l: Lang, c: Comparison, unit: string, digits: number, country: Forms): string[] {
+  if (
+    c.rate == null ||
+    c.other_rate == null ||
+    c.difference == null ||
+    c.low == null ||
+    c.high == null
+  ) {
+    return c.reason ? [l.reason(c.reason)] : [];
+  }
   return [
-    SECTION.detail(
-      rate(c.rate, digits),
-      rate(c.other_rate, digits),
-      unit,
-      c.first_year!,
-      c.last_year!,
-    ),
-    SECTION.detailDifference(rate(c.difference, digits), rate(c.low, digits), rate(c.high, digits)),
-    ...(c.years_alone ? [SECTION.yearsAlone(c.years_alone, country)] : []),
+    l.t("compared.detail", {
+      rate: rate(l, c.rate, digits),
+      other: rate(l, c.other_rate, digits),
+      unit: unitOf(l, c.other_rate, unit, digits),
+      first: c.first_year!,
+      last: c.last_year!,
+    }),
+    l.t("compared.detailDifference", {
+      difference: rate(l, c.difference, digits),
+      low: rate(l, c.low, digits),
+      high: rate(l, c.high, digits),
+    }),
+    ...(c.years_alone
+      ? [l.t("compared.yearsAlone", { years: c.years_alone, place: country })]
+      : []),
   ];
 }
 
 /** The section of a country, or null where the set has nothing to compare it with. */
-export function comparedSection(data: DataSet, code: string): ComparedSection | null {
+export function comparedSection(l: Lang, data: DataSet, code: string): ComparedSection | null {
   const country = data.countries()[code];
   if (!hasCompare(data) || country?.kind !== "country") return null;
   const file = data.compare(code);
   if (!file) return null;
-  const { name } = country;
+  const place = l.place(code, country.name);
   const measurements = data.measurements();
   const entries = Object.entries(file.measurements)
     .filter(([, entry]) => entry.status === "shown")
@@ -91,17 +115,18 @@ export function comparedSection(data: DataSet, code: string): ComparedSection | 
       id,
       entry,
       measurement: measurements[id]!,
-      name: measurements[id]!.name,
+      name: l.measurement(id, measurements[id]!.name).name,
     }))
-    .sort(compareMeasurements);
+    .sort((a, b) => compareMeasurements(l, a, b));
   if (entries.length === 0) return null;
 
   const region = regionOf(data, code);
-  const others: Place[] = [
-    ...(region ? [{ code: region.code, name: region.region.name }] : []),
-    { code: WORLD, name: data.compare(WORLD)!.name },
+  const others = [
+    ...(region ? [{ code: region.code, forms: l.place(region.code, region.region.name) }] : []),
+    { code: WORLD, forms: l.place(WORLD, data.compare(WORLD)!.name) },
   ];
-  const against = (comparisons: readonly Comparison[] | undefined, other: Place): Comparison =>
+  type Other = (typeof others)[number];
+  const against = (comparisons: readonly Comparison[] | undefined, other: Other): Comparison =>
     comparisons?.find((c) => c.with === other.code) ??
     ({ with: other.code, result: "no_series" } as Comparison);
 
@@ -109,7 +134,7 @@ export function comparedSection(data: DataSet, code: string): ComparedSection | 
   const rows: MeasurementRow[] = [];
   let share: number | null = null;
   const restricted = restrictedIn(data, code);
-  for (const { id, entry, measurement } of entries) {
+  for (const { id, entry, measurement, name } of entries) {
     const digits = measurement.trend_decimals ?? measurement.decimals;
     const unit = entry.anomaly_unit!;
     const compared = others.map((other) => ({ other, c: against(entry.comparisons, other) }));
@@ -121,19 +146,19 @@ export function comparedSection(data: DataSet, code: string): ComparedSection | 
     if (id !== DEFAULT_MEASUREMENT || entry.source !== ERA5) {
       const own = given(stations);
       rows.push({
-        name: entry.source === ERA5 ? SECTION.era5(measurement.name) : measurement.name,
+        name: entry.source === ERA5 ? l.t("compared.ofEra5", { name }) : name,
         stations: own
-          ? SECTION.stationTrend(
-              rate(own.rate, digits),
-              unit,
-              stations!.first_year!,
-              stations!.last_year!,
-            )
+          ? l.t("compared.stationTrend", {
+              rate: rate(l, own.rate, digits),
+              unit: unitOf(l, own.rate, unit, digits),
+              first: stations!.first_year!,
+              last: stations!.last_year!,
+            })
           : null,
         restricted: restricted.includes(entry.source),
         cells: compared.map(({ c }) => ({
-          short: verdict(id, c).short,
-          details: details(c, unit, digits, name),
+          short: l.t(verdict(id, c).short),
+          details: details(l, c, unit, digits, place),
         })),
       });
       continue;
@@ -143,38 +168,38 @@ export function comparedSection(data: DataSet, code: string): ComparedSection | 
     const inRegion = compared.find(({ other }) => other.code === region?.code);
     share = inRegion?.c.share ?? null;
     temperature = {
-      intro: SECTION.temperature(own.first_year, own.last_year),
+      intro: l.t("compared.temperature", { first: own.first_year, last: own.last_year }),
       sentences: compared.map(({ other, c }) =>
-        verdict(id, c).sentence(name, inText(other.code, other.name)),
+        l.t(verdict(id, c).sentence, { a: place, b: other.forms }),
       ),
       rows: [
         ...(stations
           ? [
               {
-                label: SECTION.stations(name),
-                ...trendCells(given(stations), unit, digits, stations.reason),
+                label: l.t("compared.ofStations", { place }),
+                ...trendCells(l, given(stations), unit, digits, stations.reason),
                 difference: null,
               },
             ]
           : []),
         {
-          label: SECTION.era5(name),
-          ...trendCells(given(own), unit, digits, own.reason),
+          label: l.t("compared.ofEra5", { name: place }),
+          ...trendCells(l, given(own), unit, digits, own.reason),
           difference: null,
         },
         ...compared.map(({ other, c }) => {
           const trend = data.compare(other.code)?.measurements[id]?.trend;
           return {
-            label: SECTION.era5(other.name),
-            ...trendCells(given(trend), unit, digits, trend?.reason ?? null),
+            label: l.t("compared.ofEra5", { name: other.forms }),
+            ...trendCells(l, given(trend), unit, digits, trend?.reason ?? null),
             difference:
               c.difference == null || c.low == null || c.high == null
                 ? null
-                : SECTION.difference(
-                    rate(c.difference, digits),
-                    rate(c.low, digits),
-                    rate(c.high, digits),
-                  ),
+                : l.t("compared.difference", {
+                    difference: rate(l, c.difference, digits),
+                    low: rate(l, c.low, digits),
+                    high: rate(l, c.high, digits),
+                  }),
           };
         }),
       ],
@@ -183,43 +208,56 @@ export function comparedSection(data: DataSet, code: string): ComparedSection | 
   if (!temperature && rows.length === 0) return null;
 
   const most = region && mostOfRegion(data, region.code);
-  const regionText = region && inText(region.code, region.region.name);
+  const area = region && l.place(region.code, region.region.name);
+  const noSeries = l.t(verdict("", { result: "no_series" }).short);
   const notes = [
-    SECTION.notes.tested,
-    ...(regionText && share !== null
-      ? [SECTION.notes.part(name, regionText, percent(share))]
-      : [SECTION.notes.partWorld(name)]),
-    ...(regionText && most && most.code !== code
-      ? [SECTION.notes.most(most.name, regionText, percent(most.share))]
+    l.t("compared.noteTested"),
+    area && share !== null
+      ? l.t("compared.notePart", { place, region: area, share: percent(l, share) })
+      : l.t("compared.notePartWorld", { place }),
+    ...(area && most && most.code !== code
+      ? [
+          l.t("compared.noteMost", {
+            place: l.place(most.code, most.name),
+            region: area,
+            share: percent(l, most.share),
+          }),
+        ]
       : []),
-    ...(rows.some((row) =>
-      row.cells.some((cell) => cell.short === verdict("", { result: "no_series" }).short),
-    )
-      ? [SECTION.notes.noSeries]
+    ...(rows.some((row) => row.cells.some((cell) => cell.short === noSeries))
+      ? [l.t("compared.noteNoSeries")]
       : []),
   ];
   const ranking = hasRanking(data) ? data.ranking()! : null;
-  const place = ranking?.rows.find((row) => row.code === code);
+  const ranked = ranking?.rows.find((row) => row.code === code);
   return {
-    country: name,
-    title: region ? SECTION.title : SECTION.titleWorld,
-    others,
+    country: place,
+    title: l.t(region ? "compared.title" : "compared.titleWorld"),
+    others: others.map((other) => other.forms),
     temperature,
-    othersTitle: entries.some(
-      ({ id, entry }) => id !== DEFAULT_MEASUREMENT && entry.source === ERA5,
-    )
-      ? SECTION.othersMixed
-      : SECTION.others,
+    othersTitle: l.t(
+      entries.some(({ id, entry }) => id !== DEFAULT_MEASUREMENT && entry.source === ERA5)
+        ? "compared.othersMixed"
+        : "compared.others",
+    ),
     measurements: rows,
     notes,
     ranking:
-      ranking && place
-        ? SECTION.ranking(name, place.place, ranking.rows.length, place.best, place.worst)
+      ranking && ranked
+        ? l.t("compared.ranking", {
+            place,
+            rank: ranked.place,
+            total: ranking.rows.length,
+            best: ranked.best,
+            worst: ranked.worst,
+          })
         : null,
-    chart: comparePath(temperature ? DEFAULT_MEASUREMENT : entries[0]!.id, [
-      code,
-      ...others.map((other) => other.code),
-    ]),
+    chart: l.path(
+      comparePath(temperature ? DEFAULT_MEASUREMENT : entries[0]!.id, [
+        code,
+        ...others.map((other) => other.code),
+      ]),
+    ),
   };
 }
 
@@ -228,39 +266,44 @@ export interface RegionSection {
   regions: Place[];
   /** The countries of a finest region with their share of its land; empty for a continent. */
   countries: (Place & { share: string })[];
-  most: { name: string; share: string } | null;
+  most: { place: Forms; share: string } | null;
   chart: string;
 }
 
 /** What a region's page says it is made of, or null for anything that is no M49 region. */
-export function regionSection(data: DataSet, code: string): RegionSection | null {
+export function regionSection(l: Lang, data: DataSet, code: string): RegionSection | null {
   const region = data.regions()?.[code];
   if (!region || !hasCompare(data)) return null;
   const all = data.countries();
   const continent = region.level === "continent";
   const most = mostOfRegion(data, code);
-  const collator = new Intl.Collator("en", { sensitivity: "base" });
   return {
-    regions: continent ? regionsOf(data, "subregion", code) : [],
+    regions: continent ? regionsOf(l, data, "subregion", code) : [],
     countries: continent
       ? []
       : Object.entries(region.countries)
           .flatMap(([own, share]) =>
-            all[own] ? [{ code: own, name: all[own].name, share: percent(share) }] : [],
+            all[own]
+              ? [{ code: own, name: l.place(own, all[own].name).name, share: percent(l, share) }]
+              : [],
           )
-          .sort((a, b) => collator.compare(a.name, b.name)),
-    most: most && { name: most.name, share: percent(most.share) },
-    chart: comparePath(
-      DEFAULT_MEASUREMENT,
-      continent || region.continent === null ? [code, WORLD] : [code, region.continent, WORLD],
+          .sort((a, b) => l.compare(a.name, b.name)),
+    most: most && { place: l.place(most.code, most.name), share: percent(l, most.share) },
+    chart: l.path(
+      comparePath(
+        DEFAULT_MEASUREMENT,
+        continent || region.continent === null ? [code, WORLD] : [code, region.continent, WORLD],
+      ),
     ),
   };
 }
 
 /** The line at the top of a region's page: what kind of region it is. */
-export function regionLine(data: DataSet, code: string): string {
+export function regionLine(l: Lang, data: DataSet, code: string): string {
   const region = data.regions()?.[code];
-  if (!region) return REGION.own;
-  const continent = region.continent && data.regions()?.[region.continent]?.name;
-  return continent ? REGION.regionOf(continent) : REGION.continent;
+  if (!region) return l.t("region.own");
+  const { continent } = region;
+  return continent && data.regions()?.[continent]
+    ? l.t("region.regionOf", { place: l.place(continent, data.regions()![continent]!.name) })
+    : l.t("region.continent");
 }

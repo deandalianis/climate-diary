@@ -1,8 +1,8 @@
 // The chart of the compare page (docs/design/compare.md, "The compare page"): a thin line of
 // yearly anomalies and a thick smoothed one for each place, which ends in the place's number
 // and name. Its marks come from published numbers only; src/styles/compare.css colours them.
-import { escapeHtml } from "../charts/figure";
 import { formatNumber, formatSigned } from "../format";
+import { escapeHtml, type Lang } from "../i18n/lang";
 import { ticks, yearTicks } from "../lifetime/chart";
 import { yearAt } from "../years";
 
@@ -96,7 +96,7 @@ export interface Chart {
 }
 
 /** The chart of lines whose normal is at `baseline` (0, or 100 % of normal), or null. */
-export function drawChart(lines: readonly Line[], baseline: number): Chart | null {
+export function drawChart(l: Lang, lines: readonly Line[], baseline: number): Chart | null {
   const points = lines.flatMap((line) => runs(line).flat());
   if (points.length === 0) return null;
   const allYears = points.map((p) => p.year);
@@ -111,7 +111,7 @@ export function drawChart(lines: readonly Line[], baseline: number): Chart | nul
   const [low, high] = [steps[0]!, steps.at(-1)!];
   const decimals = Math.max(...steps.map((t) => (String(t).split(".")[1] ?? "").length));
   const tick = (value: number) =>
-    baseline === 0 ? formatSigned(value, decimals) : formatNumber(value, decimals);
+    baseline === 0 ? formatSigned(l, value, decimals) : formatNumber(l, value, decimals);
 
   const draw = (size: Size): Drawing => {
     const { width, height, right } = SIZES[size];

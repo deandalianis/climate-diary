@@ -8,6 +8,9 @@ import { openDataSet, type DataSet } from "../src/lib/data/load";
 import type { Projections } from "../src/lib/data/schema";
 import { projectionsModel } from "../src/lib/projections";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const made: string[] = [];
 function open(files: Record<string, unknown> = sampleFiles()): DataSet {
@@ -23,7 +26,7 @@ const sample = sampleFiles();
 const data = open(sample);
 const file = (code: string) => sample[`projections/${code}.json`] as Projections;
 const model = (code: string, set = data) => {
-  const result = projectionsModel(set, code);
+  const result = projectionsModel(en, set, code);
   if (!result) throw new Error(`no projections for ${code}`);
   return result;
 };
@@ -132,14 +135,14 @@ describe("the projections of a country", () => {
   });
 
   it("gives nothing to a country without a file", () => {
-    expect(projectionsModel(data, "KEN")).toBeNull();
-    expect(projectionsModel(data, "WLD")).toBeNull();
+    expect(projectionsModel(en, data, "KEN")).toBeNull();
+    expect(projectionsModel(en, data, "WLD")).toBeNull();
   });
 
   it("refuses a file made for another country", () => {
     const files = sampleFiles();
     files["projections/KEN.json"] = file("GRC");
-    expect(() => projectionsModel(open(files), "KEN")).toThrow(/KEN/);
+    expect(() => projectionsModel(en, open(files), "KEN")).toThrow(/KEN/);
   });
 });
 
@@ -148,7 +151,7 @@ const attribute = (element: Element, name: string) => Number(element.getAttribut
 describe("the projections chart", () => {
   for (const size of ["wide", "narrow"] as const) {
     it(`draws a bar and a median per scenario and period, apart from the observed (${size})`, () => {
-      const { document } = parseHTML(`<body>${drawProjections(model("GRC"), size)}</body>`);
+      const { document } = parseHTML(`<body>${drawProjections(en, model("GRC"), size)}</body>`);
       const svg = document.querySelector("svg")!;
       expect(svg.getAttribute("aria-hidden")).toBe("true");
       expect(svg.outerHTML).not.toMatch(/<style|\sstyle=/);
@@ -186,7 +189,7 @@ describe("the projections chart", () => {
   }
 
   it("names a reanalysis, not an observation, over an ERA5 series", () => {
-    const svg = drawProjections(model("TCD"), "wide");
+    const svg = drawProjections(en, model("TCD"), "wide");
     expect(svg).toContain("ERA5 reanalysis");
     expect(svg).not.toContain("Observed");
   });
@@ -194,7 +197,7 @@ describe("the projections chart", () => {
   it("draws the bars alone without an observed series", () => {
     const files = sampleFiles();
     files["projections/ATA.json"] = { ...file("TCD"), code: "ATA", name: "Antarctica" };
-    const svg = drawProjections(model("ATA", open(files)), "wide");
+    const svg = drawProjections(en, model("ATA", open(files)), "wide");
     expect(svg).not.toContain("c-dot");
     expect(svg).not.toContain("Observed");
     expect(svg).toContain("c-median");

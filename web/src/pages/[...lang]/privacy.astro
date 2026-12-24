@@ -1,0 +1,160 @@
+---
+// What this build stores and sends (docs/design/analytics.md, "Privacy page"). The text
+// about analytics appears only in builds that have it.
+import "../../styles/content.css";
+import Base from "../../layouts/Base.astro";
+import { dataSet } from "../../lib/data/load";
+import type { MessageKey } from "../../lib/i18n/lang";
+import { inEveryLanguage, pageLang } from "../../lib/i18n/server";
+import { hasLifetime, townSettings } from "../../lib/lifetime/page";
+import { CONTACT_PATH, LIFETIME_PATH, PRIVACY_PATH, REPOSITORY } from "../../lib/paths";
+import { CONSENT_KEY } from "../../lib/consent";
+import { GA_MEASUREMENT_ID, WEB3FORMS_ACCESS_KEY } from "../../lib/settings";
+import { THEME_KEY } from "../../lib/theme";
+import PageBand from "../../components/PageBand.astro";
+
+export const getStaticPaths = () => inEveryLanguage([{ params: {} }]);
+
+const l = pageLang(Astro);
+const measurementId = GA_MEASUREMENT_ID;
+const streamCookie = `_ga_${measurementId.replace(/^G-/, "")}`;
+const contactForm = WEB3FORMS_ACCESS_KEY !== "";
+const hasTowns = townSettings(dataSet()) !== null;
+const SENT = [
+  "privacy.sentAddress",
+  "privacy.sentDevice",
+  "privacy.sentVisit",
+  "privacy.sentIp",
+] as const satisfies readonly MessageKey[];
+const ACTIONS = [
+  "privacy.actionScroll",
+  "privacy.actionLink",
+  "privacy.actionDownload",
+  "privacy.actionSearch",
+  "privacy.actionForm",
+  "privacy.actionView",
+] as const satisfies readonly MessageKey[];
+---
+
+<Base title={l.t("privacy.title")} description={l.t("privacy.description")}>
+  <PageBand slot="top" title={l.t("privacy.title")}>
+    <p class="lead">
+      {l.t(measurementId ? "privacy.leadCounted" : "privacy.leadNotCounted")}{" "}
+      {l.t(contactForm ? "privacy.leadForm" : "privacy.leadNoForm")}
+    </p>
+  </PageBand>
+  <div class="prose">
+    {l.english && (
+      <p
+        set:html={l.html("privacy.translated", {}, { a: { href: PRIVACY_PATH, hreflang: "en" } })}
+      />
+    )}
+    <p
+      set:html={
+        contactForm
+          ? l.html("privacy.who", {}, { a: { href: l.path(CONTACT_PATH) } })
+          : l.html("privacy.whoIssues", {}, { a: { href: `${REPOSITORY}/issues` } })
+      }
+    />
+
+    <h2>{l.t("privacy.hostingTitle")}</h2>
+    <p
+      set:html={l.html(
+        "privacy.hosting",
+        {},
+        { a: { href: "https://www.cloudflare.com/privacypolicy/" } },
+      )}
+    />
+
+    <h2>{l.t("privacy.storedTitle")}</h2>
+    <ul>
+      <li set:html={l.html("privacy.storedTheme", { key: THEME_KEY })} />
+      {measurementId && (
+        <>
+          <li set:html={l.html("privacy.storedConsent", { key: CONSENT_KEY })} />
+          <li set:html={l.html("privacy.storedVisitor")} />
+          <li set:html={l.html("privacy.storedVisit", { key: streamCookie })} />
+        </>
+      )}
+    </ul>
+    <p>{l.t(measurementId ? "privacy.storedSooner" : "privacy.storedNone")}</p>
+
+    {contactForm && (
+      <section>
+        <h2 id="contact-form">{l.t("privacy.formTitle")}</h2>
+        <p
+          set:html={l.html(
+            "privacy.form",
+            {},
+            {
+              a: { href: l.path(CONTACT_PATH) },
+              a2: { href: "https://web3forms.com/privacy" },
+              a3: { href: "https://policies.google.com/privacy" },
+            },
+          )}
+        />
+        <p
+          set:html={l.html(
+            "privacy.formTransfer",
+            {},
+            { a: { href: "https://web3forms.com/dpa" } },
+          )}
+        />
+        <p>{l.t("privacy.formUse", { days: l.count(1095) })}</p>
+        <p>{l.t("privacy.formRights")}</p>
+      </section>
+    )}
+
+    {measurementId && (
+      <section>
+        <h2>{l.t("privacy.analyticsTitle")}</h2>
+        <p>{l.t("privacy.analytics")}</p>
+        <p>{l.t("privacy.sent")}</p>
+        <ul>
+          {SENT.map((key) => (
+            <li set:html={l.html(key)} />
+          ))}
+        </ul>
+        <p>{l.t("privacy.actions")}</p>
+        <ul>
+          {ACTIONS.map((key) => (
+            <li set:html={l.html(key, { share: l.t("common.percent", { share: 90 }) })} />
+          ))}
+        </ul>
+        <p set:html={l.html("privacy.whole")} />
+        {hasLifetime(dataSet()) && (
+          <p
+            set:html={l.html(
+              hasTowns ? "privacy.lifetimeTowns" : "privacy.lifetime",
+              {},
+              { a: { href: l.path(LIFETIME_PATH) } },
+            )}
+          />
+        )}
+        <p>{l.t("privacy.signals")}</p>
+        <p
+          set:html={l.html(
+            "privacy.processing",
+            {},
+            {
+              a: { href: "https://business.safety.google/adsprocessorterms/" },
+              a2: { href: "https://policies.google.com/privacy/frameworks" },
+              a3: { href: "https://policies.google.com/technologies/partner-sites" },
+            },
+          )}
+        />
+        <p>{l.t("privacy.kept")}</p>
+
+        <h2>{l.t("privacy.rightsTitle")}</h2>
+        <p set:html={l.html("privacy.choice", { settings: l.t("shell.cookieSettings") })} />
+        <p set:html={l.html("privacy.rights")} />
+      </section>
+    )}
+  </div>
+</Base>
+
+<style is:global>
+  .prose code {
+    overflow-wrap: anywhere;
+  }
+</style>

@@ -2,39 +2,44 @@
 // "How the stations and ERA5 compare" on the Methodology page: the station and ERA5 figures of the
 // reference countries, from the set the site is built from.
 import type { ComparisonTable } from "../lib/comparison";
+import { pageLang } from "../lib/i18n/server";
 import { DATA_PATH } from "../lib/paths";
 
 interface Props {
   table: ComparisonTable;
 }
 
+const l = pageLang(Astro);
 const { table } = Astro.props;
 const { rows, unit, source, window, firstYear, differing, bothGiven, credits, commercialUse } =
   table;
-const names = new Intl.ListFormat("en-GB", { type: "conjunction" }).format(differing);
-const trendHeading = `Trend ${window ?? `since ${firstYear}`}`;
+const columns = {
+  years: window ?? l.t("comparison.since", { first: firstYear }),
+  unit,
+};
+const trend = (row: (typeof rows)[number], given: string | null) => {
+  const text = given ?? l.t("comparison.notEnough");
+  return window ? text : l.t("comparison.trendYears", { trend: text, years: row.window });
+};
+const places = l.list(differing.map((place) => place["in"] ?? place.name));
 ---
 
-<h3 id="comparison">How the stations and ERA5 compare</h3>
+<h3 id="comparison">{l.t("comparison.heading")}</h3>
 <p>
-  The countries the method was tested on, with each country's station series beside ERA5, as this
-  data version has them.{source ? ` The station series of each is: ${source}.` : ""}
+  {l.t("comparison.lead")}
+  {source && ` ${l.t("comparison.sameSource", { source })}`}
 </p>
 <div class="table-wrap">
   <table>
     <thead>
       <tr>
-        <th scope="col">Country</th>
-        {!source && <th scope="col">Station series</th>}
-        <th scope="col">Years compared</th>
-        <th scope="col">Correlation</th>
-        <th scope="col">RMS difference ({unit})</th>
-        <th scope="col">
-          {trendHeading}, stations ({unit} per decade)
-        </th>
-        <th scope="col">
-          {trendHeading}, ERA5 ({unit} per decade)
-        </th>
+        <th scope="col">{l.t("comparison.columnCountry")}</th>
+        {!source && <th scope="col">{l.t("comparison.columnSource")}</th>}
+        <th scope="col">{l.t("comparison.columnYears")}</th>
+        <th scope="col">{l.t("comparison.columnCorrelation")}</th>
+        <th scope="col">{l.t("comparison.columnDifference", { unit })}</th>
+        <th scope="col">{l.t("comparison.columnStations", columns)}</th>
+        <th scope="col">{l.t("comparison.columnEra5", columns)}</th>
       </tr>
     </thead>
     <tbody>
@@ -45,48 +50,29 @@ const trendHeading = `Trend ${window ?? `since ${firstYear}`}`;
           <td class="num">{row.years}</td>
           <td class="num">{row.correlation}</td>
           <td class="num">{row.difference}</td>
-          <td class="num">
-            {row.station ?? "not enough data"}
-            {!window && ` (${row.window})`}
-          </td>
-          <td class="num">
-            {row.reanalysis ?? "not enough data"}
-            {!window && ` (${row.window})`}
-          </td>
+          <td class="num">{trend(row, row.station)}</td>
+          <td class="num">{trend(row, row.reanalysis)}</td>
         </tr>
       ))}
     </tbody>
   </table>
 </div>
 <ul>
+  <li set:html={l.html("comparison.aboutYears")} />
+  <li set:html={l.html("comparison.aboutCorrelation")} />
+  <li set:html={l.html("comparison.aboutDifference")} />
   <li>
-    <strong>Years compared</strong> are those where both series have a value, whether or not the
-    station year is shown.
-  </li>
-  <li>
-    The <strong>correlation</strong> says how closely the two rise and fall together; 1 is perfectly
-    in step.
-  </li>
-  <li>
-    The <strong>RMS difference</strong> is the typical gap between the two in a year, after each has
-    its own mean over the compared years taken away, so a constant offset does not count.
-  </li>
-  <li>
-    A <strong>trend</strong> is the change per decade, with its 95 % interval in brackets.
+    <Fragment set:html={l.html("comparison.aboutTrend")} />
     {differing.length > 0
-      ? ` In ${names} the gap between the two is larger than their two 95 % margins of error added together.`
-      : bothGiven
-        ? " Where both are given, the gap between the two is no larger than their two 95 % margins of error added together."
-        : ""}
+      ? ` ${l.t("comparison.differ", { places })}`
+      : bothGiven && ` ${l.t("comparison.noneDiffers")}`}
   </li>
 </ul>
 <p>
-  Data: {credits.join(" ")}
+  {l.t("comparison.data")} <span lang={l.english}>{credits.join(" ")}</span>
   {!commercialUse && (
-    <>
-      {" "}
-      These figures are not for commercial use; the <a href={DATA_PATH}>data page</a> gives the
-      terms.
-    </>
+    <Fragment
+      set:html={` ${l.html("comparison.restricted", {}, { a: { href: l.path(DATA_PATH) } })}`}
+    />
   )}
 </p>

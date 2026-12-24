@@ -1,8 +1,9 @@
 // The lifetime page's form and result (docs/design/lifetime.md, "Where it sits"). The choice
 // is kept after the # of the address, so the birth year never leaves the browser.
+import type { SourceLabels } from "../lib/country";
+import { pageLang } from "../lib/i18n/client";
 import { birthYear, readChoice, writeChoice, type BirthYears } from "../lib/lifetime/address";
 import { resultHtml, townResultHtml } from "../lib/lifetime/card";
-import { ERRORS, PAGE, RESULT, TOWN, TOWN_FIELD } from "../lib/lifetime/messages";
 import { LIFETIME_MEASUREMENTS, type LifetimeData } from "../lib/lifetime/page";
 import { readTowns, townEntry, type Town, type TownSettings } from "../lib/lifetime/towns";
 import type { TownStations, Towns } from "../lib/data/schema";
@@ -20,6 +21,7 @@ interface Choice {
 export function initLifetime(): void {
   const root = document.querySelector<HTMLElement>("[data-lifetime]");
   if (!root) return;
+  const l = pageLang();
   const find = <T extends Element>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
   const form = find<HTMLFormElement>("form");
   const country = find<HTMLSelectElement>("country");
@@ -37,6 +39,7 @@ export function initLifetime(): void {
 
   // Null for a set made before the towns were added.
   const settings = JSON.parse(root.dataset["towns"] ?? "null") as TownSettings | null;
+  const sources = JSON.parse(root.dataset["sources"]!) as SourceLabels;
   const field = root.querySelector<HTMLElement>("[data-town-field]");
   const note = find("country-note");
   const towns =
@@ -47,16 +50,14 @@ export function initLifetime(): void {
       : null;
 
   const load = (code: string) => kept<LifetimeData>(lifetimeFilePath(version, code));
-  const countryName = (code: string): string =>
-    [...country.options].find((option) => option.value === code)?.text.trim() ?? code;
-
   /** The town field for the chosen country, emptied. */
   function offerTowns(): void {
     if (!settings || !towns) return;
     const code = country.value;
     const has = settings.countries.includes(code);
     towns.offer(has ? code : null);
-    note.textContent = code && !has ? TOWN_FIELD.noTowns(countryName(code)) : "";
+    note.textContent =
+      code && !has ? l.t("lifetime.townNone", { place: l.place(code, undefined) }) : "";
   }
 
   function say(field: HTMLElement, place: Element, message: string): void {
@@ -69,8 +70,8 @@ export function initLifetime(): void {
   async function checked(): Promise<Choice | { wrong: { focus(): void } }> {
     const code = country.value;
     const year = birthYear(born.value, allowed);
-    say(country, errors.country, code ? "" : ERRORS.country);
-    say(born, errors.born, year === null ? ERRORS.born(allowed) : "");
+    say(country, errors.country, code ? "" : l.t("lifetime.errorCountry"));
+    say(born, errors.born, year === null ? l.t("lifetime.errorBorn", { ...allowed }) : "");
     const town = towns ? await towns.chosen() : null;
     if (town === "changed") return { wrong: { focus() {} } }; // the reader is busy elsewhere
     if (!code) return { wrong: country };
@@ -85,12 +86,16 @@ export function initLifetime(): void {
       load(code),
       !town ? null : kept<TownStations>(townStationsPath(version, code, town.part)),
     ]);
-    if (!town || !settings) return [RESULT.title(data.name, year), resultHtml(data, year)];
+    const place = l.place(code, data.name);
+    if (!town || !settings) {
+      return [l.t("lifetime.result", { place, born: year }), resultHtml(l, data, year, sources)];
+    }
     const answered = file && String(town.id) in file.towns ? file : null;
     const latest = answered && Object.values(answered.measurements)[0]!;
     return [
-      TOWN.title(town.name, data.name, year),
+      l.t("lifetime.townResult", { town: town.name, place, born: year }),
       townResultHtml(
+        l,
         {
           town,
           country: data,
@@ -98,9 +103,9 @@ export function initLifetime(): void {
             ? LIFETIME_MEASUREMENTS.map((id) => townEntry(answered, town, id, year, settings))
             : [],
           latest: latest && { first: latest.first_year, last: latest.last_year },
-          countryName,
         },
         year,
+        sources,
       ),
     ];
   }
@@ -120,7 +125,7 @@ export function initLifetime(): void {
   async function show(choice: Choice, focus: boolean): Promise<void> {
     const request = ++latest;
     shownAddress = addressOf(choice);
-    status.textContent = PAGE.loading;
+    status.textContent = l.t("lifetime.loading");
     try {
       const [title, html] = await resultOf(choice);
       if (request !== latest) return; // a later choice is on its way
@@ -132,7 +137,7 @@ export function initLifetime(): void {
     } catch {
       if (request !== latest) return;
       result.hidden = true;
-      status.textContent = ERRORS.load;
+      status.textContent = l.t("lifetime.errorLoad");
     }
   }
 
@@ -153,8 +158,8 @@ export function initLifetime(): void {
     const request = ++latest;
     if (known && towns && choice.town !== null && settings!.countries.includes(choice.code!)) {
       const problem = await towns.fill(choice.town).then(
-        (found) => (found === "changed" ? "" : found ? null : ERRORS.townGone),
-        () => ERRORS.towns,
+        (found) => (found === "changed" ? "" : found ? null : l.t("lifetime.errorTownGone")),
+        () => l.t("lifetime.errorTowns"),
       );
       if (request !== latest) return;
       if (problem !== null) {

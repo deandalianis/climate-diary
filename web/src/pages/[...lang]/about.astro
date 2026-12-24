@@ -1,0 +1,186 @@
+---
+import "../../styles/content.css";
+import Base from "../../layouts/Base.astro";
+import {
+  linkText,
+  SOURCE_CREDITS,
+  SUPPLIER_CREDITS,
+  UNSETTLED_GHCNM_SUPPLIERS,
+  UNSETTLED_SUPPLIERS,
+  type Link,
+  type SourceCredit,
+} from "../../lib/credits";
+import { quoted } from "../../lib/i18n/lang";
+import { inEveryLanguage, pageLang } from "../../lib/i18n/server";
+import { DATA_PATH, PRIVACY_PATH, REPOSITORY } from "../../lib/paths";
+import { shippedLibraries } from "../../lib/software";
+import PageBand from "../../components/PageBand.astro";
+
+export const getStaticPaths = () => inEveryLanguage([{ params: {} }]);
+
+const l = pageLang(Astro);
+const libraries = shippedLibraries();
+const file = (path: string) => ({ href: `${REPOSITORY}/blob/main/${path}` });
+
+/** The terms of a source and how to cite it: its own words are English on every page. */
+const termsOf = ({ terms }: SourceCredit) =>
+  typeof terms === "string" ? l.t(terms) : quoted(l, terms.quote);
+const citationOf = ({ citation, citationAs, citationNote }: SourceCredit) => {
+  const words = quoted(l, citation!);
+  return {
+    html: [
+      citationAs ? l.html(citationAs, { citation: words }) : words.html,
+      ...(citationNote ? [l.html(citationNote)] : []),
+    ].join(" "),
+  };
+};
+/** The `lang` of a link: a name is English, a message in the language of the page. */
+const langOfLink = (link: Link) => ("key" in link ? undefined : l.english);
+---
+
+<Base title={l.t("about.title")} description={l.t("about.description")}>
+  <PageBand slot="top" title={l.t("about.heading")}>
+    <p class="lead">{l.t("about.lead")}</p>
+  </PageBand>
+  <div class="prose">
+    <p
+      set:html={l.html(
+        "about.what",
+        {},
+        { a: { href: l.path("/methodology/") }, a2: { href: l.path(DATA_PATH) } },
+      )}
+    />
+
+    <h2>{l.t("about.whoTitle")}</h2>
+    <p>{l.t("about.who")}</p>
+
+    <h2>{l.t("about.checkTitle")}</h2>
+    <p
+      set:html={l.html(
+        "about.check",
+        {},
+        {
+          a: { href: REPOSITORY },
+          a2: { href: `${REPOSITORY}/issues` },
+          a3: file("CONTRIBUTING.md"),
+          a4: file("CODE_OF_CONDUCT.md"),
+          a5: file("SECURITY.md"),
+        },
+      )}
+    />
+
+    <h2>{l.t("about.privacyTitle")}</h2>
+    <p set:html={l.html("about.privacy", {}, { a: { href: l.path(PRIVACY_PATH) } })} />
+
+    <h2>{l.t("about.sourcesTitle")}</h2>
+    <p>{l.t("about.sources")}</p>
+    {SOURCE_CREDITS.map((source) => (
+      <section class="credit card">
+        <h3 id={source.id} lang={l.english}>
+          {source.name}
+        </h3>
+        <p>{l.t(source.use)}</p>
+        <p>
+          <Fragment set:html={quoted(l, source.credit).html} />
+          {source.note && ` ${l.t(source.note)}`}
+        </p>
+        <p set:html={l.html("credits.terms", { terms: termsOf(source) })} />
+        {source.citation && (
+          <p set:html={l.html("credits.cite", { citation: citationOf(source) })} />
+        )}
+        <ul class="links">
+          {source.links.map((link) => (
+            <li>
+              <a href={link.href} lang={langOfLink(link)}>
+                {linkText(l, link)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+
+    <h2 id="suppliers">{l.t("about.suppliersTitle")}</h2>
+    <p
+      set:html={l.html(
+        "about.suppliers",
+        {},
+        {
+          a: { href: l.path(DATA_PATH) },
+          a2: file("docs/research/station-source-terms.md"),
+          a3: file("docs/research/ghcnm-source-terms.md"),
+        },
+      )}
+    />
+    {SUPPLIER_CREDITS.map(({ name = "", nameAs, terms, quote = "", links }) => (
+      <section class="credit card">
+        <h3 set:html={nameAs ? l.html(nameAs, { name: quoted(l, name) }) : quoted(l, name).html} />
+        <p set:html={terms ? l.html(terms, { quote: quoted(l, quote) }) : quoted(l, quote).html} />
+        <ul class="links">
+          {links.map((link) => (
+            <li>
+              <a href={link.href} lang={langOfLink(link)}>
+                {linkText(l, link)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+    <p>{l.t("about.unsettled")}</p>
+    <ul>
+      {UNSETTLED_SUPPLIERS.map((name) => (
+        <li>{l.t(name)}</li>
+      ))}
+    </ul>
+    <p>{l.t("about.unsettledMonthly")}</p>
+    <ul>
+      {UNSETTLED_GHCNM_SUPPLIERS.map((name) => (
+        <li>{l.t(name)}</li>
+      ))}
+    </ul>
+
+    <h2>{l.t("about.softwareTitle")}</h2>
+    <p
+      set:html={l.html(
+        "about.software",
+        { count: libraries.length },
+        { a: { href: "https://astro.build" } },
+      )}
+    />
+    {libraries.map((library) => (
+      <details class="library" lang={l.english}>
+        <summary>
+          {library.name} {library.version} ({library.licence.replace(/^\((.*)\)$/, "$1")})
+        </summary>
+        <pre>{library.text}</pre>
+      </details>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .credit {
+    margin-top: var(--step-4);
+    overflow-wrap: anywhere;
+  }
+
+  .credit p {
+    margin: var(--step-2) 0;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    list-style: none;
+    margin: 0.4rem 0 0;
+    padding: 0;
+  }
+
+  .library pre {
+    font-size: var(--type-label);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+</style>

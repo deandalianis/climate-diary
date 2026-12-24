@@ -1,5 +1,6 @@
 // What the pages need from an output set, derived only by picking and sorting, never by
 // computing a climate number.
+import type { Lang } from "../i18n/lang";
 import type { MapStateOptions, YearSpan } from "../map-state";
 import type { DataSet } from "./load";
 import type { Countries } from "./schema";
@@ -28,21 +29,18 @@ export function mapStateOptions(data: DataSet): MapStateOptions {
   return { spans, defaultMeasurement: DEFAULT_MEASUREMENT in spans ? DEFAULT_MEASUREMENT : first };
 }
 
-export type CountryEntry = Countries[string] & { code: string };
+export type CountryEntry = Countries[string] & {
+  code: string;
+  /** The English name, where the language has another. */
+  english?: string;
+};
 
-/** Every country and region, regions first, then by name in English collation. */
-export function sortedCountries(countries: Countries): CountryEntry[] {
-  const collator = new Intl.Collator("en", { sensitivity: "base" });
+/** Every country and region by its name in a language, regions first, then by name. */
+export function sortedCountries(l: Lang, countries: Countries): CountryEntry[] {
   return Object.entries(countries)
-    .map(([code, entry]) => ({ ...entry, code }))
-    .sort((a, b) =>
-      a.kind === b.kind ? collator.compare(a.name, b.name) : a.kind === "region" ? -1 : 1,
-    );
+    .map(([code, entry]) => {
+      const { name } = l.place(code, entry.name);
+      return { ...entry, code, name, ...(name !== entry.name && { english: entry.name }) };
+    })
+    .sort((a, b) => (a.kind === b.kind ? l.compare(a.name, b.name) : a.kind === "region" ? -1 : 1));
 }
-
-/** What a series status means to a reader. */
-export const STATUS_LABELS = {
-  shown: "Shown",
-  not_enough_data: "Not enough data",
-  not_applicable: "Not applicable",
-} as const;

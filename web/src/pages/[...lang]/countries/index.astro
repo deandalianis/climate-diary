@@ -1,0 +1,310 @@
+---
+import "../../../styles/content.css";
+import Base from "../../../layouts/Base.astro";
+import { dataSet } from "../../../lib/data/load";
+import { hasCompare, hasRanking, regionsOf } from "../../../lib/compare/page";
+import { sortedCountries } from "../../../lib/data/site";
+import { isEmissions } from "../../../lib/emissions";
+import { isFires } from "../../../lib/fires";
+import { inEveryLanguage, pageLang } from "../../../lib/i18n/server";
+import {
+  COMPARE_PATH,
+  countryPath,
+  countrySlug,
+  RANKING_PATH,
+  stripesPath,
+} from "../../../lib/paths";
+import { countriesMeta } from "../../../lib/seo";
+import { stripesPaths } from "../../../lib/stripes/paths";
+import type { CountryEntry } from "../../../lib/data/site";
+import PageBand from "../../../components/PageBand.astro";
+
+export const getStaticPaths = () => inEveryLanguage([{ params: {} }]);
+
+const l = pageLang(Astro);
+const all = sortedCountries(l, dataSet().countries());
+const regions = all.filter((c) => c.kind === "region");
+// The world and the polar regions, then each continent followed by its regions.
+const known = dataSet().regions() ?? {};
+const byCode = new Map(regions.map((r) => [r.code, r]));
+const listed = (code: string) => byCode.get(code) ?? [];
+const regionGroups = [
+  {
+    id: "regions-world",
+    name: l.t("region.worldAndPoles"),
+    list: regions.filter((r) => !known[r.code]),
+  },
+  ...regionsOf(l, dataSet(), "continent").map((continent) => ({
+    id: `regions-${countrySlug(continent.code)}`,
+    name: continent.name,
+    list: [
+      ...[listed(continent.code)].flat(),
+      ...regionsOf(l, dataSet(), "subregion", continent.code).flatMap((r) => listed(r.code)),
+    ],
+  })),
+].filter(({ list }) => list.length > 0);
+const compare = hasCompare(dataSet());
+const countries = all.filter((c) => c.kind === "country");
+/** What a country without a climate series is marked with; null for one that has some. */
+const missing = (entry: CountryEntry): string | null => {
+  const shown = Object.entries(entry.measurements).filter(
+    ([, m]) => m.status === "shown" && m.shown_years > 0,
+  );
+  if (shown.some(([id]) => !isEmissions(id) && !isFires(id))) return null;
+  if (shown.some(([id]) => isEmissions(id))) {
+    return shown.some(([id]) => isFires(id))
+      ? l.t("fires.emissionsAndFires")
+      : l.t("countries.emissionsOnly");
+  }
+  return shown.length > 0 ? l.t("fires.onlyFires") : l.t("countries.noDataYet");
+};
+
+// The countries and regions whose warming stripes are published as files.
+const striped = new Set(stripesPaths().map(({ params }) => params.slug));
+const thumbnail = (code: string) =>
+  striped.has(countrySlug(code)) ? stripesPath(code, "svg") : null;
+
+// Group countries by the first letter of their name, without accents (Åland under A).
+const groups = new Map<string, typeof countries>();
+for (const country of countries) {
+  const letter = country.name.normalize("NFD").charAt(0).toLocaleUpperCase(l.tag);
+  groups.set(letter, [...(groups.get(letter) ?? []), country]);
+}
+---
+
+<Base {...countriesMeta(l, dataSet())}>
+  <PageBand slot="top" title={l.t("countries.title")}>
+    <p class="lead">{l.t("countries.lead")}</p>
+  </PageBand>
+
+  <div class="search" role="search" aria-label={l.t("countries.title")}>
+    <label for="country-search">{l.t("countries.search")}</label>
+    <input id="country-search" type="search" autocomplete="off" spellcheck="false" />
+    <p class="muted" data-search-result role="status"></p>
+  </div>
+
+  {compare && (
+    <p>
+      <a href={l.path(COMPARE_PATH)}>{l.t("compare.title")}</a>
+      {hasRanking(dataSet()) && (
+        <>
+          {" · "}
+          <a href={l.path(RANKING_PATH)}>{l.t("compare.toRanking")}</a>
+        </>
+      )}
+    </p>
+  )}
+
+  <h2 id="regions" data-regions-heading>
+    {l.t("region.regions")}
+  </h2>
+  {regionGroups.map(({ id, name, list }) => (
+    <section aria-labelledby={id} class="region-group" data-group>
+      <h3 id={id}>{name}</h3>
+      <ul class="tiles">
+        {list.map((r) => (
+          <li data-name={r.name} data-english={r.english} data-code={r.code}>
+            <span class="name">
+              <a href={l.path(countryPath(r.code))}>{r.name}</a>
+            </span>
+            {thumbnail(r.code) && (
+              <img src={thumbnail(r.code)} width="64" height="24" alt="" loading="lazy" />
+            )}
+            <span class="muted num code">{r.code}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  {regionGroups.length > 1 && <p class="muted small">{l.t("region.m49")}</p>}
+
+  <h2 data-countries-heading>{l.t("countries.countries")}</h2>
+  <nav aria-label={l.t("countries.letters")} class="letters">
+    {[...groups.keys()].map((letter) => (
+      <a href={`#letter-${letter}`}>{letter}</a>
+    ))}
+  </nav>
+  {[...groups].map(([letter, list]) => (
+    <section aria-labelledby={`letter-${letter}`} class="group" data-group>
+      <h3 id={`letter-${letter}`}>{letter}</h3>
+      <ul class="tiles">
+        {list.map((c) => (
+          <li data-name={c.name} data-english={c.english} data-code={c.code}>
+            <span class="name">
+              <a href={l.path(countryPath(c.code))}>{c.name}</a>
+              {missing(c) && <small class="muted"> {missing(c)}</small>}
+            </span>
+            {thumbnail(c.code) && (
+              <img src={thumbnail(c.code)} width="64" height="24" alt="" loading="lazy" />
+            )}
+            <span class="muted num code">{c.code}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</Base>
+
+<script>
+  import { pageLang } from "../../../lib/i18n/client";
+  import { matchCount, matchesSearch } from "../../../lib/search";
+
+  const l = pageLang();
+
+  const input = document.querySelector<HTMLInputElement>("#country-search");
+  const result = document.querySelector<HTMLElement>("[data-search-result]");
+  const letters = document.querySelector<HTMLElement>(".letters");
+  const heading = document.querySelector<HTMLElement>("[data-countries-heading]");
+  const regionsHeading = document.querySelector<HTMLElement>("[data-regions-heading]");
+  const groups = [...document.querySelectorAll<HTMLElement>("[data-group]")];
+
+  const filter = (): void => {
+    if (!input) return;
+    const query = input.value;
+    const searching = query.trim() !== "";
+    let found = 0;
+    let countriesFound = false;
+    let regionsFound = false;
+    for (const group of groups) {
+      let any = false;
+      for (const item of group.querySelectorAll<HTMLElement>("li[data-code]")) {
+        const match = matchesSearch(
+          {
+            code: item.dataset["code"] ?? "",
+            name: item.dataset["name"] ?? "",
+            ...(item.dataset["english"] && { english: item.dataset["english"] }),
+          },
+          query,
+        );
+        item.hidden = !match;
+        if (match) {
+          any = true;
+          found += 1;
+        }
+      }
+      group.hidden = !any;
+      if (any && group.classList.contains("group")) countriesFound = true;
+      if (any && group.classList.contains("region-group")) regionsFound = true;
+    }
+    if (letters) letters.hidden = searching;
+    if (heading) heading.hidden = !countriesFound;
+    if (regionsHeading) regionsHeading.hidden = !regionsFound;
+    if (result) {
+      result.textContent = searching ? matchCount(l, found) : "";
+    }
+  };
+
+  input?.addEventListener("input", filter);
+  // A browser that restores the typed text on "back" filters again.
+  window.addEventListener("pageshow", filter);
+  // Enter opens the only match.
+  input?.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
+    const shown = document.querySelectorAll<HTMLAnchorElement>(
+      "[data-group]:not([hidden]) li:not([hidden]) a",
+    );
+    if (shown.length === 1) shown[0]?.click();
+  });
+</script>
+
+<style>
+  .search {
+    margin: 0 0 1rem;
+    max-width: 28rem;
+  }
+
+  /* The search needs scripts; without them the letters lead through the list. */
+  :global(html:not(.js)) .search {
+    display: none;
+  }
+
+  .search label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+  }
+
+  .search input {
+    font: inherit;
+    width: 100%;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--control);
+    border-radius: var(--radius);
+    padding: var(--step-3) var(--step-4);
+  }
+
+  .search p {
+    margin: 0.35rem 0 0;
+    min-height: 1.6em;
+  }
+
+  .tiles li[hidden],
+  .letters[hidden] {
+    display: none;
+  }
+
+  .tiles small {
+    font-size: var(--type-label);
+  }
+
+  .tiles {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: 0 var(--step-5);
+  }
+
+  .tiles li {
+    display: flex;
+    align-items: center;
+    gap: var(--step-3);
+    min-height: 2.75rem;
+    padding: var(--step-2) 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tiles .name {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* The country's warming stripes; the file stretches to any box. */
+  .tiles img {
+    flex: none;
+    border-radius: 4px;
+  }
+
+  .tiles .code {
+    flex: none;
+    min-width: 2.25rem;
+    text-align: right;
+    font-size: var(--type-small);
+  }
+
+  .letters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .letters a {
+    display: inline-grid;
+    place-items: center;
+    min-width: 2rem;
+    height: 2rem;
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  :is(.group, .region-group) h3 {
+    margin: 1.5rem 0 0.5rem;
+    color: var(--accent);
+  }
+</style>

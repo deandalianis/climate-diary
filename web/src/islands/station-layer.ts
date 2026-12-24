@@ -10,12 +10,12 @@ import {
   type CountryDetail,
   type StationPoint,
 } from "../lib/map/stations";
+import { pageLang } from "../lib/i18n/client";
 import {
   isRestricted,
   loadStationCounts,
   loadStations,
   loadStationValues,
-  NOT_COMMERCIAL,
   runOf,
   stationValue,
   stationWords,
@@ -83,6 +83,7 @@ export interface StationLayerOptions {
 }
 
 export function addStationLayer(map: MapLibreMap, options: StationLayerOptions): StationLayer {
+  const l = pageLang();
   const empty = { type: "FeatureCollection" as const, features: [] };
   map.addSource(SOURCE, {
     type: "geojson",
@@ -126,7 +127,7 @@ export function addStationLayer(map: MapLibreMap, options: StationLayerOptions):
     source: SOURCE,
     filter: ["!", ["has", "i"]],
     layout: {
-      "text-field": ["number-format", ["get", "n"], { locale: "en" }],
+      "text-field": ["number-format", ["get", "n"], { locale: l.tag }],
       // Drawn by the browser: the style names no font files.
       "text-font": ["Inter", "sans-serif"],
       "text-size": 11,
@@ -263,9 +264,9 @@ export function addStationLayer(map: MapLibreMap, options: StationLayerOptions):
     const detail = details.get(code);
     const m = shown && options.measurements[shown.measurement];
     if (!detail || !m) return null;
-    const words = stationWords(detail.stations, index);
+    const words = stationWords(l, detail.stations, index);
     const value = stationValue(detail.values, index, detail.year);
-    const terms = value !== null && isRestricted(detail.values, index) ? ` ${NOT_COMMERCIAL}.` : "";
+    const restricted = value !== null && isRestricted(detail.values, index);
     return {
       code,
       group: false,
@@ -276,8 +277,12 @@ export function addStationLayer(map: MapLibreMap, options: StationLayerOptions):
       measurement: m.name,
       year: detail.year,
       title: words.name,
-      figure: valueWords(value, m),
-      text: `${options.nameOf(code)}. Elevation: ${words.elevation}. Years with data: ${words.years}.${terms}`,
+      figure: valueWords(l, value, m),
+      text: l.t(restricted ? "map.stationTextRestricted" : "map.stationText", {
+        place: options.nameOf(code),
+        elevation: words.elevation,
+        years: words.years,
+      }),
     };
   };
 
@@ -339,7 +344,7 @@ export function addStationLayer(map: MapLibreMap, options: StationLayerOptions):
           hit: () => {
             if (c !== undefined && i !== undefined) return stationHit(c, i, lng, lat);
             const code = c ?? null;
-            const words = `${groupWords(n, stale ? null : r, year)}.`;
+            const words = groupWords(l, n, stale ? null : r, year);
             const missing = code !== null && failed.has(code);
             return {
               code,
@@ -350,11 +355,9 @@ export function addStationLayer(map: MapLibreMap, options: StationLayerOptions):
               lat,
               measurement: options.measurements[measurement]?.name ?? "",
               year,
-              title: code ? options.nameOf(code) : "Weather stations",
+              title: code ? options.nameOf(code) : l.t("map.stations"),
               figure: "",
-              text: missing
-                ? `${words} They could not be loaded one by one; move the map to try again.`
-                : `${words} Zoom in to see them one by one.`,
+              text: `${words} ${l.t(missing ? "map.groupFailed" : "map.groupZoom")}`,
             };
           },
         };

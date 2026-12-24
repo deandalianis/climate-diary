@@ -1,12 +1,12 @@
 // The compare page's chart and tables as markup, from the files of the chosen places
 // (docs/design/compare.md, "The compare page"). No number is worked out here.
-import { escapeHtml } from "../charts/figure";
 import { formatNumber, formatSigned } from "../format";
+import { escapeHtml, type Lang, type MessageKey } from "../i18n/lang";
+import type { SourceLabels } from "../country";
 import { countryPath, DATA_PATH } from "../paths";
 import { valueIn, yearAt } from "../years";
 import { drawChart, type Drawing, type Line } from "./chart";
-import { CHART, inText, NOTICES, RESTRICTED } from "./messages";
-import { given, percent, rate } from "./numbers";
+import { given, interval, percent, rateOf } from "./numbers";
 import type { ComparedMeasurement, PlaceData, PlaceSeries } from "./page";
 
 export interface ChosenPlace {
@@ -20,10 +20,16 @@ const shownSeries = (place: PlaceData, id: string): PlaceSeries | null => {
   return series?.status === "shown" ? series : null;
 };
 
-function missing({ kind, measurements }: PlaceData, id: string): string {
+const MISSING: Record<PlaceData["kind"], MessageKey> = {
+  country: "compare.missingCountry",
+  region: "compare.missingRegion",
+  world: "compare.missingWorld",
+};
+
+function missing({ kind, measurements }: PlaceData, id: string): MessageKey {
   const status = measurements[id]?.status;
-  if (status === undefined) return CHART.missing.absent;
-  return status === "not_applicable" ? CHART.missing.notApplicable : CHART.missing[kind];
+  if (status === undefined) return "compare.missingAbsent";
+  return status === "not_applicable" ? "compare.missingNotApplicable" : MISSING[kind];
 }
 
 /** The land behind a mean of countries in its last year with a value. */
@@ -39,29 +45,47 @@ function land(series: PlaceSeries): { share: number; year: number } | null {
 
 const swatch = (slot: number) => `<span class="swatch slot-${slot}" aria-hidden="true"></span>`;
 
-function trendRow({ slot, data }: ChosenPlace, m: ComparedMeasurement): string {
+function trendRow(
+  l: Lang,
+  { slot, data }: ChosenPlace,
+  m: ComparedMeasurement,
+  sources: SourceLabels,
+): string {
   const series = shownSeries(data, m.id);
   const head =
     `<th scope="row">${swatch(slot)}${slot + 1} ` +
-    `<a href="${countryPath(data.code)}">${escapeHtml(data.name)}</a></th>`;
-  if (!series) return `<tr>${head}<td colspan="4">${escapeHtml(missing(data, m.id))}</td></tr>`;
+    `<a href="${l.path(countryPath(data.code))}">` +
+    `${escapeHtml(l.place(data.code, data.name).name)}</a></th>`;
+  if (!series) {
+    return `<tr>${head}<td colspan="4">${escapeHtml(l.t(missing(data, m.id)))}</td></tr>`;
+  }
   const { trend } = series;
   const numbers = given(trend);
   const digits = m.trendDecimals;
+  const none = trend?.reason
+    ? l.t("compare.noTrendWhy", { reason: l.reason(trend.reason) })
+    : l.t("compare.noTrend");
   const cells = numbers
-    ? `<td class="num">${rate(numbers.rate, digits)} ${escapeHtml(m.unit)}` +
-      (numbers.low <= 0 && numbers.high >= 0 ? ` <small>${CHART.noClearTrend}</small>` : "") +
-      `</td><td class="num">${CHART.interval(rate(numbers.low, digits), rate(numbers.high, digits))}</td>` +
+    ? `<td class="num">${escapeHtml(rateOf(l, numbers.rate, m.unit, digits))}` +
+      (numbers.low <= 0 && numbers.high >= 0
+        ? ` <small>${escapeHtml(l.t("compare.noClearTrend"))}</small>`
+        : "") +
+      `</td><td class="num">${interval(l, numbers.low, numbers.high, digits)}</td>` +
       `<td class="num">${trend!.first_year}–${trend!.last_year}</td>`
-    : `<td colspan="3">${escapeHtml(CHART.noTrend(trend?.reason ?? null))}</td>`;
+    : `<td colspan="3">${escapeHtml(none)}</td>`;
   const covered = land(series);
   const about = [
-    series.source,
-    covered && CHART.land(percent(covered.share), covered.year),
-    data.most && CHART.most(data.most.name, percent(data.most.share)),
+    sources[series.source] ?? series.source,
+    covered && l.t("compare.land", { share: percent(l, covered.share), year: covered.year }),
+    data.most &&
+      l.t("compare.most", {
+        place: l.place(data.most.code, data.most.name),
+        share: percent(l, data.most.share),
+      }),
   ].filter((text): text is string => Boolean(text));
   const flag = series.restricted
-    ? ` <a class="flag" href="${DATA_PATH}#licences">${RESTRICTED}</a>`
+    ? ` <a class="flag" href="${l.path(DATA_PATH)}#licences">` +
+      `${escapeHtml(l.t("common.notCommercial"))}</a>`
     : "";
   return (
     `<tr>${head}${cells}<td class="about">` +
@@ -70,20 +94,31 @@ function trendRow({ slot, data }: ChosenPlace, m: ComparedMeasurement): string {
   );
 }
 
-function trendTable(places: readonly ChosenPlace[], m: ComparedMeasurement): string {
-  const { columns } = CHART;
+function trendTable(
+  l: Lang,
+  places: readonly ChosenPlace[],
+  m: ComparedMeasurement,
+  sources: SourceLabels,
+): string {
+  const columns: MessageKey[] = [
+    "compare.columnPlace",
+    "compare.columnTrend",
+    "compare.columnInterval",
+    "compare.columnYears",
+    "compare.columnAbout",
+  ];
   return (
-    `<h3 id="compare-trends">${CHART.trends}</h3>` +
+    `<h3 id="compare-trends">${escapeHtml(l.t("compare.trends"))}</h3>` +
     `<div class="table-wrap"><table class="trends" aria-labelledby="compare-trends"><thead><tr>` +
-    [columns.place, columns.trend, columns.interval, columns.years, columns.about]
-      .map((name) => `<th scope="col">${name}</th>`)
-      .join("") +
-    `</tr></thead><tbody>${places.map((place) => trendRow(place, m)).join("")}</tbody></table></div>` +
-    `<p class="muted small">${CHART.untested}</p>`
+    columns.map((key) => `<th scope="col">${escapeHtml(l.t(key))}</th>`).join("") +
+    `</tr></thead><tbody>${places.map((place) => trendRow(l, place, m, sources)).join("")}` +
+    `</tbody></table></div>` +
+    `<p class="muted small">${escapeHtml(l.t("compare.untested"))}</p>`
   );
 }
 
 function valueTable(
+  l: Lang,
   drawn: readonly { place: ChosenPlace; series: PlaceSeries }[],
   m: ComparedMeasurement,
   first: number,
@@ -93,8 +128,8 @@ function valueTable(
     value === null
       ? "–"
       : m.ratio
-        ? formatNumber(value, m.decimals)
-        : formatSigned(value, m.decimals);
+        ? formatNumber(l, value, m.decimals)
+        : formatSigned(l, value, m.decimals);
   const rows: string[] = [];
   for (let year = first; year <= last; year++) {
     const cells = drawn.map(
@@ -104,10 +139,15 @@ function valueTable(
     rows.push(`<tr data-year="${year}"><th scope="row">${year}</th>${cells.join("")}</tr>`);
   }
   return (
-    `<details class="chart-table"><summary>${CHART.values}</summary><div class="table-wrap"><table>` +
-    `<caption>${escapeHtml(CHART.caption(m.name, m.unit))}</caption>` +
-    `<thead><tr><th scope="col">${CHART.year}</th>` +
-    drawn.map(({ place }) => `<th scope="col">${escapeHtml(place.data.name)}</th>`).join("") +
+    `<details class="chart-table"><summary>${escapeHtml(l.t("compare.values"))}</summary><div class="table-wrap"><table>` +
+    `<caption>${escapeHtml(l.t("compare.caption", { name: m.name, unit: l.unit(m.unit) }))}</caption>` +
+    `<thead><tr><th scope="col">${escapeHtml(l.t("compare.year"))}</th>` +
+    drawn
+      .map(
+        ({ place }) =>
+          `<th scope="col">${escapeHtml(l.place(place.data.code, place.data.name).name)}</th>`,
+      )
+      .join("") +
     `</tr></thead><tbody>${rows.join("")}</tbody></table></div></details>`
   );
 }
@@ -117,15 +157,21 @@ const range = (size: string, { xs, ys }: Drawing) =>
   ` data-${size}-x="${numbers(xs)}" data-${size}-y="${numbers(ys)}"`;
 
 /** The chart of the chosen places with its tables. */
-export function resultHtml(places: readonly ChosenPlace[], m: ComparedMeasurement): string {
+export function resultHtml(
+  l: Lang,
+  places: readonly ChosenPlace[],
+  m: ComparedMeasurement,
+  sources: SourceLabels,
+): string {
   const drawn = places.flatMap((place) => {
     const series = shownSeries(place.data, m.id);
     return series ? [{ place, series }] : [];
   });
   const chart = drawChart(
+    l,
     drawn.map(({ place, series }): Line => ({
       slot: place.slot,
-      name: place.data.name,
+      name: l.place(place.data.code, place.data.name).name,
       firstYear: series.first_year!,
       anomaly: series.anomaly ?? [],
       smooth: series.anomaly_smooth ?? [],
@@ -133,19 +179,29 @@ export function resultHtml(places: readonly ChosenPlace[], m: ComparedMeasuremen
     })),
     m.ratio ? 100 : 0,
   );
-  if (!chart) return `<p>${escapeHtml(NOTICES.none(m.name))}</p>${trendTable(places, m)}`;
+  const trends = trendTable(l, places, m, sources);
+  if (!chart) {
+    return `<p>${escapeHtml(l.t("compare.noticeNone", { name: m.name }))}</p>${trends}`;
+  }
   const { first, last, drawings } = chart;
-  const title = `${m.name}: ${drawn.map(({ place }) => inText(place.data.code, place.data.name)).join(", ")}`;
+  const title = l.t("compare.figure", {
+    name: m.name,
+    places: drawn.map(({ place }) => l.place(place.data.code, place.data.name)["the"]).join(", "),
+  });
+  const axis = l.t(m.ratio ? "compare.axisRatio" : "compare.axis", {
+    name: m.name,
+    unit: l.unit(m.unit),
+  });
   return [
     `<figure class="chart compare-chart"><figcaption><h2>${escapeHtml(title)}</h2>`,
-    `<p class="chart-axis muted">${escapeHtml(m.ratio ? CHART.axisRatio(m.name) : CHART.axis(m.name, m.unit))}</p></figcaption>`,
+    `<p class="chart-axis muted">${escapeHtml(axis)}</p></figcaption>`,
     `<div class="chart-plot" data-chart data-first="${first}" data-last="${last}"`,
     `${range("wide", drawings.wide)}${range("narrow", drawings.narrow)}>`,
     `${drawings.wide.svg}${drawings.narrow.svg}</div>`,
     `<p class="chart-readout" aria-live="polite" hidden></p>`,
-    `<p class="muted small">${CHART.lines}</p>`,
-    valueTable(drawn, m, first, last),
+    `<p class="muted small">${escapeHtml(l.t("compare.lines"))}</p>`,
+    valueTable(l, drawn, m, first, last),
     `</figure>`,
-    trendTable(places, m),
+    trends,
   ].join("");
 }

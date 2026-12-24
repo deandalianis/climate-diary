@@ -1,4 +1,6 @@
-// Site URLs (docs/design/site-shell.md, "URLs"): lower case, ending in a slash.
+// Site URLs (docs/design/site-shell.md, "URLs"): lower case, ending in a slash. Those of
+// pages are the English ones; `l.path()` gives a language's.
+import { DEFAULT_LOCALE, type Locale, type MessageKey } from "./i18n/lang";
 
 /** The slug of a country or region code: `GRC` → `grc`. */
 export function countrySlug(code: string): string {
@@ -16,12 +18,17 @@ export function countryPath(code: string): string {
 }
 
 /** The social preview image of a country or region (docs/design/structured-data.md). */
-export function countryImagePath(code: string): string {
-  return `/og/country/${countrySlug(code)}.png`;
+export function countryImagePath(locale: Locale, code: string): string {
+  return `${imageFolder(locale)}/country/${countrySlug(code)}.png`;
 }
 
 /** The preview image of every other page. */
-export const SITE_IMAGE_PATH = "/og/site.png";
+export function siteImagePath(locale: Locale): string {
+  return `${imageFolder(locale)}/site.png`;
+}
+
+/** The images have words, so each language has its own; the English ones keep their place. */
+const imageFolder = (locale: Locale) => (locale === DEFAULT_LOCALE ? "/og" : `/og/${locale}`);
 
 /** The data page. */
 export const DATA_PATH = "/data/";
@@ -150,24 +157,24 @@ export function releaseAssetUrl(dataVersion: string, name: string): string {
 
 interface NavigationEntry {
   href: string;
-  label: string;
+  label: MessageKey;
 }
 
 /** The navigation of the site shell, in order, with the pages every set has. */
 export const NAVIGATION: readonly NavigationEntry[] = [
-  { href: "/", label: "Map" },
-  { href: COUNTRIES_PATH, label: "Countries" },
-  { href: "/methodology/", label: "Methodology" },
-  { href: DATA_PATH, label: "Data" },
-  { href: "/about/", label: "About" },
+  { href: "/", label: "shell.map" },
+  { href: COUNTRIES_PATH, label: "shell.countries" },
+  { href: "/methodology/", label: "shell.methodology" },
+  { href: DATA_PATH, label: "shell.data" },
+  { href: "/about/", label: "shell.about" },
 ];
 
 /** The navigation with the pages only some sets have after Countries, where this one does. */
 export function navigation(lifetime: boolean, compare = false): readonly NavigationEntry[] {
   if (!lifetime && !compare) return NAVIGATION;
-  const more = [
-    ...(compare ? [{ href: COMPARE_PATH, label: "Compare" }] : []),
-    ...(lifetime ? [{ href: LIFETIME_PATH, label: "Lifetime" }] : []),
+  const more: NavigationEntry[] = [
+    ...(compare ? [{ href: COMPARE_PATH, label: "shell.compare" } as const] : []),
+    ...(lifetime ? [{ href: LIFETIME_PATH, label: "shell.lifetime" } as const] : []),
   ];
   return NAVIGATION.flatMap((entry) =>
     entry.href === COUNTRIES_PATH ? [entry, ...more] : [entry],
@@ -176,7 +183,7 @@ export function navigation(lifetime: boolean, compare = false): readonly Navigat
 
 /**
  * The `aria-current` of a navigation entry: `page` on its own page, `true` on a page under
- * it (a country under Countries), else nothing.
+ * it (a country under Countries), else nothing. Both are English addresses.
  */
 export function currentOf(href: string, pathname: string): "page" | "true" | undefined {
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;

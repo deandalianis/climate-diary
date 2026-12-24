@@ -129,12 +129,14 @@ describe("the headers file", () => {
   });
 });
 
-describe("structured data", () => {
-  it("needs no hash, being data the browser never runs", () => {
+describe("data blocks", () => {
+  it("need no hash, being data the browser never runs", () => {
     const html =
       '<script type="application/ld+json">{"a":1}</script><script type="module">b()</script>' +
       "<script>c()</script>";
     expect(inlineScripts(html)).toEqual(["b()", "c()"]);
+    const words = '<script type="application/json" id="words">{"a":1}</script><script>d()</script>';
+    expect(inlineScripts(words)).toEqual(["d()"]);
   });
 });
 

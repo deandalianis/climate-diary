@@ -3,6 +3,7 @@
 // are against 1991–2020; a series is moved to another period by its own mean over that
 // period's years: subtracted from a difference, divided into a share of the normal.
 import type { Series } from "./data/schema";
+import type { Lang } from "./i18n/lang";
 import { PERCENT_OF_NORMAL } from "./map/colour";
 import { valueIn } from "./years";
 
@@ -15,10 +16,10 @@ export interface Period {
 export const DEFAULT_PERIOD: Readonly<Period> = { first: 1991, last: 2020 };
 
 /** The periods offered by name, the default first. */
-export const PRESETS: readonly { period: Readonly<Period>; note: string | null }[] = [
-  { period: DEFAULT_PERIOD, note: "WMO standard" },
-  { period: { first: 1961, last: 1990 }, note: null },
-  { period: { first: 1951, last: 1980 }, note: null },
+export const PRESETS: readonly Readonly<Period>[] = [
+  DEFAULT_PERIOD,
+  { first: 1961, last: 1990 },
+  { first: 1951, last: 1980 },
 ];
 
 /** The shortest period a reader may choose, in years. */
@@ -58,8 +59,8 @@ export function requiredYears(period: Period): number {
   return Math.ceil(years * COVERAGE - 1e-9);
 }
 
-/** A period the reader asked for, or why it is refused, in words for the reader. */
-export type Checked = { period: Period } | { error: string };
+/** A period the reader asked for, or why it is refused, in the reader's language. */
+export type Checked = { period: Period } | { error: (l: Lang) => string };
 
 /**
  * Checks a period against the rules: whole years from `EARLIEST_YEAR` to `latest`, in
@@ -67,19 +68,15 @@ export type Checked = { period: Period } | { error: string };
  */
 export function checkPeriod(first: number, last: number, latest: number): Checked {
   if (!Number.isInteger(first) || !Number.isInteger(last)) {
-    return { error: "Enter a start year and an end year, such as 1971 and 2000." };
+    return { error: (l) => l.t("reference.enterYears") };
   }
   if (first > last) [first, last] = [last, first];
   if (first < EARLIEST_YEAR || last > latest) {
-    return { error: `Choose years from ${EARLIEST_YEAR} to ${latest}.` };
+    return { error: (l) => l.t("reference.chooseYears", { first: EARLIEST_YEAR, latest }) };
   }
   const years = last - first + 1;
   if (years < MIN_YEARS) {
-    return {
-      error:
-        `Choose at least ${MIN_YEARS} years: ${years} ${years === 1 ? "year is" : "years are"} ` +
-        "too short for a stable reference.",
-    };
+    return { error: (l) => l.t("reference.tooShort", { least: MIN_YEARS, years }) };
   }
   return { period: { first, last } };
 }
@@ -183,17 +180,17 @@ export function rebaseValues(
 }
 
 /** The words of a series without a reference: "No reference for 1961–1990". */
-export function noReference(period: Period): string {
-  return `No reference for ${periodLabel(period)}`;
+export function noReference(l: Lang, period: Period): string {
+  return l.t("reference.none", { period: periodLabel(period) });
 }
 
-/** Why a series has no reference, in a sentence. */
-export function noReferenceReason(period: Period): string {
-  const years = period.last - period.first + 1;
-  return (
-    `${noReference(period)}: fewer than ${requiredYears(period)} of its ${years} years ` +
-    "have values."
-  );
+/** Why a series has no reference, in a sentence; `stripes` for the page's warming stripes. */
+export function noReferenceReason(l: Lang, period: Period, stripes = false): string {
+  return l.t(stripes ? "reference.noStripes" : "reference.noneWhy", {
+    period: periodLabel(period),
+    least: requiredYears(period),
+    years: period.last - period.first + 1,
+  });
 }
 
 type SeriesEntry = Series["measurements"][string];
@@ -221,14 +218,14 @@ function rebaseTrends(trends: readonly Trend[], rebase: Rebase): Trend[] {
   }));
 }
 
-/** A series entry re-based, or why it cannot be. */
+/** A series entry re-based, or that it has no reference for the period. */
 export type RebasedEntry =
   | {
       entry: SeriesEntry;
       /** The sources of comparison lines left out for want of a reference. */
       dropped: string[];
     }
-  | { missing: string };
+  | { missing: true };
 
 /**
  * A series entry of a series file moved to `period`: its anomalies, band, smoothed line,
@@ -239,7 +236,7 @@ export function rebaseEntry(entry: SeriesEntry, period: Period): RebasedEntry {
   if (entry.anomaly_unit === null || isDefaultPeriod(period)) return { entry, dropped: [] };
   const unit = entry.anomaly_unit;
   const rebase = rebaseFor(entry.anomaly, entry.first_year, unit, period);
-  if (!rebase) return { missing: noReferenceReason(period) };
+  if (!rebase) return { missing: true };
   const dropped: string[] = [];
   const comparison = (entry.comparison ?? []).flatMap((c): Comparison[] => {
     const own = rebaseFor(c.anomaly, c.first_year, unit, period);

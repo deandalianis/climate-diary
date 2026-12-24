@@ -4,7 +4,7 @@
 import type { Drawing } from "../lib/charts/draw";
 import "../styles/chart.css";
 import "../styles/glacier.css";
-import { CHART } from "../lib/glaciers/messages";
+import { pageLang } from "../lib/i18n/server";
 
 interface Props {
   id: string;
@@ -18,6 +18,7 @@ interface Props {
   narrow: Drawing;
 }
 
+const l = pageLang(Astro);
 const { id, title, axis, legend, first, last, wide, narrow } = Astro.props;
 ---
 
@@ -26,7 +27,7 @@ const { id, title, axis, legend, first, last, wide, narrow } = Astro.props;
     <h3 id={`${id}-title`}>{title}</h3>
     <p class="chart-axis muted">{axis}</p>
   </figcaption>
-  <ul class="chart-legend" aria-label={CHART.legend}>
+  <ul class="chart-legend" aria-label={l.t("charts.legend")}>
     {legend.map((item) => (
       <li>
         <span class={`key ${item.key}`} />
@@ -48,7 +49,7 @@ const { id, title, axis, legend, first, last, wide, narrow } = Astro.props;
   </div>
   <p class="chart-readout" aria-live="polite" hidden></p>
   <details class="chart-table">
-    <summary>{CHART.table}</summary>
+    <summary>{l.t("charts.showTable")}</summary>
     <slot />
   </details>
 </figure>

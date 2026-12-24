@@ -142,7 +142,7 @@ Lists are sorted with `Intl.Collator` of the page's language.
 
 French and Greek need an article and a case around a name: *en Grèce, au Canada, aux
 États-Unis, à Cuba*; *της Ελλάδας, του Καναδά, των Ηνωμένων Πολιτειών*. So
-`messages/<locale>/places.ts` holds, by code, each place's name and what its forms are made
+`messages/<locale>/names.ts` holds, by code, each place's name and what its forms are made
 from, and `lib/i18n/names.ts` makes the forms.
 
 | Form | English | French | Greek |

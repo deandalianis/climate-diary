@@ -3,15 +3,17 @@
 // count, and a list that loads when the reader asks for it.
 import type { Stations } from "../lib/data/schema";
 import { dataSet } from "../lib/data/load";
-import { formatNumber } from "../lib/format";
+import type { Forms } from "../lib/i18n/lang";
+import { pageLang } from "../lib/i18n/server";
 import { DATA_PATH } from "../lib/paths";
 
 interface Props {
   code: string;
-  name: string;
+  name: Forms;
   stations: Stations;
 }
 
+const l = pageLang(Astro);
 const { code, name, stations } = Astro.props;
 const data = dataSet();
 const total = stations.stations.id.length;
@@ -21,7 +23,7 @@ const measurements = stations.measurements.flatMap(({ id, files }) => {
     ? [
         {
           id,
-          name: m.name,
+          name: l.measurement(id, m.name).name,
           unit: m.unit,
           decimals: m.decimals,
           first: files[0][0],
@@ -34,16 +36,19 @@ const first = measurements.find((m) => m.id === "temperature.mean") ?? measureme
 ---
 
 <section id="stations" aria-labelledby="stations-heading">
-  <h2 id="stations-heading">Weather stations</h2>
+  <h2 id="stations-heading">{l.t("stations.heading")}</h2>
   <p>
-    This data version lists <span class="num">{formatNumber(total, 0)}</span> weather{" "}
-    {total === 1 ? "station" : "stations"} in {name}.
-    {!first && " None has a value of a measurement on the map."}
+    <Fragment
+      set:html={l.html(
+        "stations.lead",
+        { count: l.count(total), total, place: name },
+        { span: { class: "num" } },
+      )}
+    />
+    {!first && l.t("stations.noneMeasured")}
   </p>
   <noscript>
-    <p>
-      The list needs JavaScript. The stations table is among the <a href={DATA_PATH}>downloads</a>.
-    </p>
+    <p set:html={l.html("stations.needsScript", {}, { a: { href: l.path(DATA_PATH) } })} />
   </noscript>
   {first && (
     <div
@@ -53,13 +58,13 @@ const first = measurements.find((m) => m.id === "temperature.mean") ?? measureme
       data-code={code}
     >
       <button type="button" class="action" data-stations-open>
-        Show the stations
+        {l.t("stations.show")}
       </button>
       <p class="muted" role="status" data-stations-status></p>
       <div data-stations-body hidden>
         <div class="choices">
           <label>
-            <span class="label">Measurement</span>
+            <span class="label">{l.t("stations.measurement")}</span>
             <select data-stations-measurement>
               {measurements.map((m) => (
                 <option value={m.id} selected={m === first}>
@@ -69,11 +74,11 @@ const first = measurements.find((m) => m.id === "temperature.mean") ?? measureme
             </select>
           </label>
           <label>
-            <span class="label">Year</span>
+            <span class="label">{l.t("stations.year")}</span>
             <select class="num" data-stations-year></select>
           </label>
           <label>
-            <span class="label">Station name</span>
+            <span class="label">{l.t("stations.name")}</span>
             <input type="search" autocomplete="off" spellcheck="false" data-stations-filter />
           </label>
         </div>
@@ -81,11 +86,11 @@ const first = measurements.find((m) => m.id === "temperature.mean") ?? measureme
           <table aria-labelledby="stations-heading">
             <thead>
               <tr>
-                <th scope="col">Station</th>
-                <th scope="col">Elevation</th>
-                <th scope="col">Years with data</th>
+                <th scope="col">{l.t("stations.station")}</th>
+                <th scope="col">{l.t("stations.elevation")}</th>
+                <th scope="col">{l.t("stations.yearsWithData")}</th>
                 <th scope="col" data-stations-column>
-                  Value
+                  {l.t("stations.value")}
                 </th>
               </tr>
             </thead>
@@ -93,16 +98,18 @@ const first = measurements.find((m) => m.id === "temperature.mean") ?? measureme
           </table>
         </div>
         <p class="muted terms" data-stations-terms hidden>
-          <span aria-hidden="true">†</span> Not for commercial use: the value comes from a{" "}
-          <a href="/about/#suppliers">supplier</a> whose terms forbid it.
+          <span aria-hidden="true">†</span>
+          <Fragment
+            set:html={l.html("stations.terms", {}, { a: { href: l.path("/about/#suppliers") } })}
+          />
         </p>
         <button type="button" class="action" data-stations-more hidden>
-          Show more
+          {l.t("stations.more")}
         </button>
-        <p class="muted terms">
-          Years with data count any measurement. Values that failed the{" "}
-          <a href="/methodology/">quality checks</a> are left out.
-        </p>
+        <p
+          class="muted terms"
+          set:html={l.html("stations.about", {}, { a: { href: l.path("/methodology/") } })}
+        />
       </div>
     </div>
   )}

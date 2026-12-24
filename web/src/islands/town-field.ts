@@ -1,7 +1,7 @@
 // The town field of the lifetime page (docs/design/lifetime.md, "How a town is found"): an
 // ARIA combobox with a list popup, like Find a country in the header. The towns of a country
 // are fetched when the field is first used, and searched in the browser.
-import { ERRORS, TOWN_FIELD } from "../lib/lifetime/messages";
+import { pageLang } from "../lib/i18n/client";
 import {
   searchTowns,
   townById,
@@ -38,6 +38,7 @@ export function mountTownField(
   root: HTMLElement,
   load: (code: string) => Promise<TownList>,
 ): TownField {
+  const l = pageLang();
   const find = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
   const input = find<HTMLInputElement>("[data-town]");
   const popup = find<HTMLElement>("[data-town-popup]");
@@ -91,7 +92,9 @@ export function mountTownField(
     main.textContent = other ?? name;
     const rest = document.createElement("span");
     rest.className = "where";
-    rest.textContent = [other === null ? null : name, townPlace(match)].filter(Boolean).join(", ");
+    rest.textContent = [other === null ? null : name, townPlace(l, match)]
+      .filter(Boolean)
+      .join(", ");
     item.append(main, " ", rest);
     return item;
   };
@@ -111,7 +114,7 @@ export function mountTownField(
     const waiting = setTimeout(() => {
       if (!current() || document.activeElement !== input) return;
       fillList([]);
-      tell(TOWN_FIELD.loading);
+      tell(l.t("lifetime.townLoading"));
       popup.hidden = false;
     }, 150);
     try {
@@ -119,7 +122,7 @@ export function mountTownField(
     } catch {
       if (!current()) return;
       hide();
-      return say(ERRORS.towns);
+      return say(l.t("lifetime.errorTowns"));
     } finally {
       clearTimeout(waiting);
     }
@@ -128,13 +131,19 @@ export function mountTownField(
     fillList(all.slice(0, SHOWN));
     list.scrollTop = 0;
     popup.hidden = false;
-    tell(all.length === 0 ? TOWN_FIELD.noMatch : TOWN_FIELD.matches(found.length, all.length));
+    tell(
+      all.length === 0
+        ? l.t("lifetime.townNoMatch")
+        : all.length > found.length
+          ? l.t("lifetime.townMatchesMore", { shown: found.length, found: all.length })
+          : l.t("lifetime.townMatches", { found: all.length }),
+    );
     if (first) mark(found.length > 0 ? 0 : -1);
   };
 
   const choose = (next: Town): void => {
     town = next;
-    input.value = townLabel(next);
+    input.value = townLabel(l, next);
     say("");
     status.textContent = "";
     hide();
@@ -215,16 +224,20 @@ export function mountTownField(
       if (code === null || text === "") return null;
       if (town) return town;
       try {
-        const named = townsNamed(await load(code), text);
+        const named = townsNamed(l, await load(code), text);
         // The field has changed since: it is not for this to fill or judge.
         if (code !== country || text !== input.value.trim()) return "changed";
         if (named.length === 1) {
           choose(named[0]!.town);
           return named[0]!.town;
         }
-        say(named.length > 1 ? ERRORS.townSeveral(text) : ERRORS.townUnknown(text));
+        say(
+          l.t(named.length > 1 ? "lifetime.errorTownSeveral" : "lifetime.errorTownUnknown", {
+            typed: text,
+          }),
+        );
       } catch {
-        if (code === country) say(ERRORS.towns);
+        if (code === country) say(l.t("lifetime.errorTowns"));
       }
       return undefined;
     },

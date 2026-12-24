@@ -7,7 +7,6 @@ import { openDataSet } from "../src/lib/data/load";
 import { birthYear, lifetimePath, readChoice, writeChoice } from "../src/lib/lifetime/address";
 import { cardWords, comparableBirths, resultHtml, townResultHtml } from "../src/lib/lifetime/card";
 import { chartSvg, ticks, yearTicks } from "../src/lib/lifetime/chart";
-import { HOW, PAGE, TOWN } from "../src/lib/lifetime/messages";
 import {
   birthYears,
   hasComparison,
@@ -33,6 +32,10 @@ import type { TownStations, Towns } from "../src/lib/data/schema";
 import { LIFETIME_PATH, NAVIGATION, navigation } from "../src/lib/paths";
 import { pagePaths } from "../src/lib/seo";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
+import { createLang, type LangParts } from "../src/lib/i18n/lang";
+import { langOf, scriptWords } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const made: string[] = [];
 afterEach(() => {
@@ -92,8 +95,10 @@ function shown(
     },
   };
 }
-const said = (entry: Parameters<typeof cardWords>[0], born = 1980) => {
-  const { heading, sentences } = cardWords(entry, born);
+/** Names for the sources of the made-up entries. */
+const labels = { gsoy: "NOAA GSOY" };
+const said = (entry: Parameters<typeof cardWords>[1], born = 1980) => {
+  const { heading, sentences } = cardWords(en, entry, born);
   return [heading, ...sentences];
 };
 const text = (html: string) =>
@@ -249,7 +254,7 @@ describe("the result", () => {
       ...shown([row(1980, { years: 9, last_shown: 1988 })], { years: 7, last_shown: 2022 }),
       restricted: true,
     };
-    const html = resultHtml(data([entry]), 1980);
+    const html = resultHtml(en, data([entry]), 1980, labels);
     const words = text(html);
     expect(words).toContain("A hot day reaches 32.2 °C (90 °F) or more.");
     expect(words).toContain("1980–1989: 9 of 10 years have a value, for 1980–1988 only");
@@ -263,31 +268,39 @@ describe("the result", () => {
   });
 
   it("does not limit a side that has values at both of its ends", () => {
-    expect(text(resultHtml(data([shown([row(1980, { years: 8 })])]), 1980))).toContain(
+    expect(text(resultHtml(en, data([shown([row(1980, { years: 8 })])]), 1980, labels))).toContain(
       "1980–1989: 8 of 10 years have a value2016",
     );
   });
 
   it("says once that a late birth year overlaps the latest ten years", () => {
-    const words = text(resultHtml(data([shown([row(2006)]), shown([row(1990)], {}, RAIN)]), 2007));
+    const words = text(
+      resultHtml(en, data([shown([row(2006)]), shown([row(1990)], {}, RAIN)]), 2007, labels),
+    );
     expect(words).toMatch(/^Your first ten years, 2007–2016, share years with the latest ten/);
     expect(words).toContain("A comparison needs a birth year of 2006 or earlier.");
     expect(words).not.toContain("no comparison");
-    expect(text(resultHtml(data([shown([row(2006)])]), 2006))).toContain("More hot days");
+    expect(text(resultHtml(en, data([shown([row(2006)])]), 2006, labels))).toContain(
+      "More hot days",
+    );
   });
 
   it("says that a country has none of the three", () => {
     const absent = { shownYears: 0, noBaseline: false, neverReached: 0 };
-    const words = text(resultHtml(data([{ id: HOT, status: "absent", ...absent }]), 1980));
+    const words = text(
+      resultHtml(en, data([{ id: HOT, status: "absent", ...absent }]), 1980, labels),
+    );
     expect(words).toContain("has no comparison for any birth year");
     const late = row(1980, { ...none, value: 23.3, result: "few_latest_years" });
-    const ended = text(resultHtml(data([shown([late], { value: null, years: 2 })]), 1980));
+    const ended = text(
+      resultHtml(en, data([shown([late], { value: null, years: 2 })]), 1980, labels),
+    );
     expect(ended).toContain("has no comparison for any birth year");
     expect(ended).not.toContain("your town may differ");
   });
 
   it("does not speak of averages where this birth year has none", () => {
-    const words = text(resultHtml(data([shown([row(1980)])]), 1950));
+    const words = text(resultHtml(en, data([shown([row(1980)])]), 1950, labels));
     expect(words).not.toContain("your town may differ");
     expect(words).not.toContain("any birth year");
   });
@@ -304,7 +317,7 @@ describe("the chart", () => {
   };
 
   it("draws a dot for each value, both spans, and the means there are", () => {
-    const { document } = parseHTML(chartSvg(input)!);
+    const { document } = parseHTML(chartSvg(en, input)!);
     expect(document.querySelectorAll("circle")).toHaveLength(2);
     expect(document.querySelectorAll("circle.in")).toHaveLength(2);
     expect(document.querySelectorAll(".l-span")).toHaveLength(2);
@@ -312,14 +325,14 @@ describe("the chart", () => {
   });
 
   it("puts a value of zero on the axis, also where all are zero", () => {
-    const { document } = parseHTML(chartSvg({ ...input, values: [0, 0, 0] })!);
+    const { document } = parseHTML(chartSvg(en, { ...input, values: [0, 0, 0] })!);
     const dots = [...document.querySelectorAll("circle")].map((dot) => dot.getAttribute("cy"));
     expect(dots).toEqual(["146", "146", "146"]);
   });
 
   it("draws nothing without a value, or with values outside its years only", () => {
-    expect(chartSvg({ ...input, values: [null] })).toBeNull();
-    expect(chartSvg({ ...input, firstYear: 1900 })).toBeNull();
+    expect(chartSvg(en, { ...input, values: [null] })).toBeNull();
+    expect(chartSvg(en, { ...input, firstYear: 1900 })).toBeNull();
   });
 
   it("has round steps", () => {
@@ -352,7 +365,7 @@ describe("the data of the page", () => {
 
   it("has every country, with a reason where there is no series", () => {
     const data = open();
-    const codes = lifetimeCountries(data.countries()).map((c) => c.code);
+    const codes = lifetimeCountries(en, data.countries()).map((c) => c.code);
     expect(codes).toContain("ATA");
     expect(codes).not.toContain("WLD");
     expect(lifetimeData(data, "ATA").measurements.map((m) => m.status)).toEqual(
@@ -395,7 +408,7 @@ describe("a set without comparisons", () => {
 
     expect(hasLifetime(open())).toBe(true);
     expect(pagePaths(open())).toContain(LIFETIME_PATH);
-    expect(navigation(true).map((entry) => entry.label)).toEqual([
+    expect(navigation(true).map((entry) => en.t(entry.label))).toEqual([
       "Map",
       "Countries",
       "Lifetime",
@@ -449,12 +462,14 @@ describe("the towns of a country", () => {
   });
 
   it("are taken as typed only where one has that name", () => {
-    expect(names(townsNamed(list, "port example"))).toEqual([[102]]);
-    expect(names(townsNamed(list, "Twinham"))).toEqual([[103], [104]]);
+    expect(names(townsNamed(en, list, "port example"))).toEqual([[102]]);
+    expect(names(townsNamed(en, list, "Twinham"))).toEqual([[103], [104]]);
     // Both lie in one region, so a larger town near each tells them apart.
-    expect(names(townsNamed(list, "Twinham, South Sample"))).toEqual([[103], [104]]);
-    expect(names(townsNamed(list, "Twinham, South Sample, near Port Example"))).toEqual([[104]]);
-    expect(names(townsNamed(list, "Sample"))).toEqual([]);
+    expect(names(townsNamed(en, list, "Twinham, South Sample"))).toEqual([[103], [104]]);
+    expect(names(townsNamed(en, list, "Twinham, South Sample, near Port Example"))).toEqual([
+      [104],
+    ]);
+    expect(names(townsNamed(en, list, "Sample"))).toEqual([]);
     expect(townById(list, 105)?.name).toBe("Farbury");
     expect(townById(list, 1)).toBeNull();
   });
@@ -479,15 +494,22 @@ describe("the result of a town", () => {
     );
   const html = (id: number, year: number, of = country) =>
     townResultHtml(
+      browser,
       {
         town: townById(list, id)!,
         country: of,
         entries: entries(id, year),
         latest: String(id) in file.towns ? { first: 2016, last: 2025 } : null,
-        countryName: (code) => (code === "TCD" ? "Chad" : code),
       },
       year,
+      labels,
     );
+  // The page carries the names of the places its scripts write.
+  const words = {
+    namespaces: ["common", "lifetime"],
+    places: Object.keys(data.countries()),
+  } as const;
+  const browser = createLang(JSON.parse(scriptWords(en, data, words)) as LangParts);
   const station = (id: number, year: number) =>
     entries(id, year).map((e) => (e.status === "station" ? e.station.name : e.births.length));
 
@@ -536,11 +558,15 @@ describe("the result of a town", () => {
       readFileSync("../pipeline/src/climate_diary/publish/town-rules.json", "utf8"),
     ) as Record<string, number>;
     const limits = `within ${rules["max_km"]} km and ${rules["max_height_difference_m"]} m of`;
-    for (const words of [TOWN.none("X"), TOWN.noneForThis, HOW.towns])
+    for (const words of [
+      en.t("lifetime.townNoStation", { town: "X" }),
+      en.t("lifetime.townNoneForThis"),
+      en.t("lifetime.howTowns"),
+    ])
       expect(words).toContain(limits);
-    for (const words of [TOWN.none("X"), HOW.towns])
+    for (const words of [en.t("lifetime.townNoStation", { town: "X" }), en.t("lifetime.howTowns")])
       expect(words).toContain(`${rules["min_values"]} years of records`);
-    expect(PAGE.privateTown).toContain(`at least ${rules["min_part_towns"]} towns`);
+    expect(en.t("lifetime.privateTown")).toContain(`at least ${rules["min_part_towns"]} towns`);
   });
 
   it("says why there is none, and links to the country only where that has a result", () => {

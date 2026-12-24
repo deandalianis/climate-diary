@@ -2,15 +2,18 @@
 // The section bar of a country page (docs/design/country-pages.md, "The top"): a sticky
 // list of the page's sections that marks the one in view. Without scripts it is a plain
 // list of links.
+import { pageLang } from "../lib/i18n/server";
+
 interface Props {
   sections: { id: string; label: string }[];
 }
 
+const l = pageLang(Astro);
 const { sections } = Astro.props;
 ---
 
 {sections.length > 1 && (
-  <nav class="section-bar glass" aria-label="On this page" data-section-bar>
+  <nav class="section-bar glass" aria-label={l.t("country.onThisPage")} data-section-bar>
     <ul>
       {sections.map((s) => (
         <li>

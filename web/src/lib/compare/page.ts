@@ -2,10 +2,11 @@
 // set (docs/design/compare.md): the pipeline's numbers, picked and never computed here. Runs
 // at build time; the browser gets a place as /files/<version>/compare/<code>.json.
 import { compareMeasurements } from "../charts/groups";
-import { sourceLabel, WORLD } from "../country";
+import { WORLD } from "../country";
 import type { DataSet } from "../data/load";
 import type { Compare, Ranking, Regions } from "../data/schema";
 import { DEFAULT_MEASUREMENT, sortedCountries } from "../data/site";
+import type { Lang } from "../i18n/lang";
 import { MOST_PLACES, type Options } from "./address";
 
 export type Region = Regions["regions"][string];
@@ -52,19 +53,17 @@ export interface Place {
   name: string;
 }
 
-const collator = new Intl.Collator("en", { sensitivity: "base" });
-const byName = (a: Place, b: Place) => collator.compare(a.name, b.name);
-
 /** The regions of a level, by name; those of one continent where it is given. */
 export function regionsOf(
+  l: Lang,
   data: DataSet,
   level: Region["level"],
   continent: string | null = null,
 ): Place[] {
   return Object.entries(data.regions() ?? {})
     .filter(([, r]) => r.level === level && (continent === null || r.continent === continent))
-    .map(([code, { name }]) => ({ code, name }))
-    .sort(byName);
+    .map(([code, { name }]) => ({ code, name: l.place(code, name).name }))
+    .sort((a, b) => l.compare(a.name, b.name));
 }
 
 export interface PlaceGroups {
@@ -75,14 +74,14 @@ export interface PlaceGroups {
 }
 
 /** Every place with a file to compare, in the groups of the page's list. */
-export function placeGroups(data: DataSet): PlaceGroups {
+export function placeGroups(l: Lang, data: DataSet): PlaceGroups {
   const has = ({ code }: Place) => lists(data, `compare/${code}.json`);
   const world = data.compare(WORLD);
   return {
-    world: world ? [{ code: WORLD, name: world.name }] : [],
-    continents: regionsOf(data, "continent").filter(has),
-    regions: regionsOf(data, "subregion").filter(has),
-    countries: sortedCountries(data.countries())
+    world: world ? [{ code: WORLD, name: l.place(WORLD, world.name).name }] : [],
+    continents: regionsOf(l, data, "continent").filter(has),
+    regions: regionsOf(l, data, "subregion").filter(has),
+    countries: sortedCountries(l, data.countries())
       .filter((c) => c.kind === "country" && has(c))
       .map(({ code, name }) => ({ code, name })),
   };
@@ -90,8 +89,9 @@ export function placeGroups(data: DataSet): PlaceGroups {
 
 export interface ComparedMeasurement {
   id: string;
+  /** In the language of the page. */
   name: string;
-  /** The unit of the anomalies, and whether they are a share of the normal. */
+  /** The published unit of the anomalies, and whether they are a share of the normal. */
   unit: string;
   ratio: boolean;
   decimals: number;
@@ -99,7 +99,7 @@ export interface ComparedMeasurement {
 }
 
 /** The measurements the world can be compared in, mean temperature first. */
-export function comparedMeasurements(data: DataSet): ComparedMeasurement[] {
+export function comparedMeasurements(l: Lang, data: DataSet): ComparedMeasurement[] {
   const measurements = data.measurements();
   return Object.keys(data.compare(WORLD)?.measurements ?? {})
     .map((id): ComparedMeasurement => {
@@ -108,20 +108,20 @@ export function comparedMeasurements(data: DataSet): ComparedMeasurement[] {
       const decimals = m.anomaly_decimals ?? m.decimals;
       return {
         id,
-        name: m.name,
+        name: l.measurement(id, m.name).name,
         unit: m.anomaly_unit,
         ratio: m.anomaly_unit !== m.unit,
         decimals,
         trendDecimals: m.trend_decimals ?? decimals,
       };
     })
-    .sort(compareMeasurements);
+    .sort((a, b) => compareMeasurements(l, a, b));
 }
 
 /** What the compare page can show, and what it opens on: the continents' mean temperature. */
-export function compareOptions(data: DataSet): Options {
-  const groups = placeGroups(data);
-  const measurements = comparedMeasurements(data).map(({ id }) => id);
+export function compareOptions(l: Lang, data: DataSet): Options {
+  const groups = placeGroups(l, data);
+  const measurements = comparedMeasurements(l, data).map(({ id }) => id);
   const start = groups.continents.length > 0 ? groups.continents : groups.world;
   return {
     measurements,
@@ -140,14 +140,15 @@ export type PlaceSeries = Omit<Entry, "comparisons"> & {
   restricted: boolean;
 };
 
-/** What the compare page fetches of a place. */
+/** What the compare page fetches of a place: the same file for every language. */
 export interface PlaceData {
   code: string;
+  /** As published. */
   name: string;
   kind: Compare["kind"];
   /** The country that is most of a region's land, where one is. */
-  most: { name: string; share: number } | null;
-  /** By measurement ID; `source` is in words. */
+  most: { code: string; name: string; share: number } | null;
+  /** By measurement ID. */
   measurements: Record<string, PlaceSeries>;
 }
 
@@ -168,7 +169,7 @@ export function placeData(data: DataSet, code: string): PlaceData {
     code,
     name: file.name,
     kind: file.kind,
-    most: most && { name: most.name, share: most.share },
+    most,
     measurements: Object.fromEntries(
       Object.entries(file.measurements).map(([id, entry]) => {
         const own: Partial<Entry> & Pick<Entry, "source" | "status"> = { ...entry };
@@ -177,7 +178,6 @@ export function placeData(data: DataSet, code: string): PlaceData {
           id,
           {
             ...own,
-            source: sourceLabel(entry.source, data.manifest.sources),
             restricted: entry.status === "shown" && restricted.includes(entry.source),
           },
         ];

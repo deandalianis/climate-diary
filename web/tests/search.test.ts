@@ -7,6 +7,9 @@ import {
   stepOption,
   takesTyping,
 } from "../src/lib/search";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const list = [
   { code: "WLD", name: "World" },
@@ -60,9 +63,9 @@ describe("the list a page carries", () => {
 
 describe("matchCount", () => {
   it("says how many", () => {
-    expect(matchCount(0)).toBe("Nothing matches.");
-    expect(matchCount(1)).toBe("1 match.");
-    expect(matchCount(12)).toBe("12 matches.");
+    expect(matchCount(en, 0)).toBe("Nothing matches.");
+    expect(matchCount(en, 1)).toBe("1 match.");
+    expect(matchCount(en, 12)).toBe("12 matches.");
   });
 });
 

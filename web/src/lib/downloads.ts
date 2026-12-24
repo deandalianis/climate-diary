@@ -2,8 +2,11 @@
 // the CSV of each country page (docs/design/data-downloads.md). Every number in a CSV
 // written here is a number of the published series file, reshaped, never computed.
 import tablesDoc from "../../../pipeline/schema/tables.json";
+import countryCsvTexts from "../messages/en/columns";
 import type { DataSet } from "./data/load";
 import type { Manifest, Series } from "./data/schema";
+import type { Lang } from "./i18n/lang";
+import { tableTexts } from "./i18n/server";
 import { countryCsvPath, latestAssetPath } from "./paths";
 import { releaseAssets, type ReleaseAsset } from "./release";
 
@@ -52,6 +55,21 @@ export interface TableDoc {
 /** The download tables and their columns, as `pipeline/schema/tables.json` describes them. */
 export const TABLES: readonly TableDoc[] = tablesDoc.tables;
 
+/** A table with its texts in a language; one that has no translation keeps the published. */
+export function inLanguage(l: Lang, table: TableDoc): TableDoc {
+  const texts = tableTexts(l, table.name);
+  if (!texts) return table;
+  return {
+    ...table,
+    title: texts.title,
+    rows: texts.rows,
+    columns: table.columns.map((column) => ({
+      ...column,
+      description: texts.columns[column.name] ?? column.description,
+    })),
+  };
+}
+
 const RESTRICTED = "-restricted";
 const SITE_ZIP = "site-data.zip";
 const RESTRICTED_ZIP = "site-data-restricted.zip";
@@ -82,33 +100,33 @@ export const tableOf = (name: string): TableDoc | undefined => tableFile(name)?.
 
 const FORMATS: Record<string, string> = {
   json: "JSON",
-  zip: "ZIP of JSON files",
   parquet: "Parquet",
   csv: "CSV",
 };
 
 /** The format of a release asset, as the Data page names it. */
-export function formatOf(name: string): string {
+export function formatOf(l: Lang, name: string): string {
   const extension = /\.([a-z]+)$/.exec(name)?.[1] ?? "";
+  if (extension === "zip") return l.t("data.formatZip");
   return FORMATS[extension] ?? extension.toUpperCase();
 }
 
 /** What a release asset holds, in a few words. */
-export function contentsOf(asset: ReleaseAsset): string {
-  if (asset.name === MANIFEST) {
-    return "The version, sources and licences, and every file with its size and SHA-256";
-  }
+export function contentsOf(l: Lang, asset: ReleaseAsset): string {
+  if (asset.name === MANIFEST) return l.t("data.holdsManifest");
   if (asset.name === SITE_ZIP || asset.name === RESTRICTED_ZIP) {
-    const count = asset.files.length;
-    const which = asset.name === SITE_ZIP ? "without" : "with";
-    return `${count} JSON ${count === 1 ? "file" : "files"} the site reads, ${which} restricted values`;
+    return l.t("data.holdsFiles", {
+      count: asset.files.length,
+      restricted: asset.name === SITE_ZIP ? "no" : "yes",
+    });
   }
   const file = tableFile(asset.name);
   if (!file) return "";
-  const parts = [file.table.title];
-  if (file.source) parts.push(`of ${file.source}`);
-  if (file.restricted) parts.push("(restricted rows)");
-  return parts.join(" ");
+  return l.t("data.holdsTable", {
+    table: inLanguage(l, file.table).title,
+    source: file.source ?? "none",
+    restricted: file.restricted ? "yes" : "no",
+  });
 }
 
 /**
@@ -134,81 +152,38 @@ export function redirectRules(manifest: Manifest): string {
 }
 
 /** The columns of a country CSV (docs/design/data-downloads.md, "Country CSV"). */
-export const COUNTRY_CSV_COLUMNS: readonly ColumnDoc[] = [
-  {
-    name: "country",
-    type: "string",
-    unit: null,
-    description: "ISO 3166-1 alpha-3 code, a region's code (regions.json), or WLD, XAR, XAN.",
-  },
-  { name: "measurement", type: "string", unit: null, description: "Measurement ID." },
-  {
-    name: "line",
-    type: "string",
-    unit: null,
-    description: "shown for the series the page shows; comparison for a line drawn beside it.",
-  },
-  { name: "source", type: "string", unit: null, description: "Source ID of the line." },
-  { name: "year", type: "integer", unit: "year", description: "Year." },
-  {
-    name: "value",
-    type: "number",
-    unit: "unit",
-    description: "The country value; empty on comparison lines and where the year is not shown.",
-  },
-  { name: "unit", type: "string", unit: null, description: "Unit of value." },
-  {
-    name: "anomaly",
-    type: "number",
-    unit: "anomaly_unit",
-    description: "Against the 1991–2020 normal (each line against its own).",
-  },
-  {
-    name: "anomaly_low",
-    type: "number",
-    unit: "anomaly_unit",
-    description: "Lower end of the 95 % band of the anomaly.",
-  },
-  {
-    name: "anomaly_high",
-    type: "number",
-    unit: "anomaly_unit",
-    description: "Upper end of the 95 % band of the anomaly.",
-  },
-  { name: "anomaly_unit", type: "string", unit: null, description: "Unit of the anomaly." },
-  {
-    name: "uncertainty",
-    type: "number",
-    unit: "unit",
-    description: "The source's own uncertainty (NOAA GML); else empty.",
-  },
-  {
-    name: "stations",
-    type: "integer",
-    unit: "stations",
-    description: "Stations behind the value (station series).",
-  },
-  {
-    name: "boxes",
-    type: "integer",
-    unit: "grid boxes",
-    description: "Grid boxes behind the value (station series).",
-  },
-  {
-    name: "reason",
-    type: "string",
-    unit: null,
-    description: "Why a year of a station series is not shown; empty where shown.",
-  },
-  {
-    name: "land_share",
-    type: "number",
-    unit: "fraction",
-    description:
-      "The world's mean of the countries with records only: the share of the world's land " +
-      "those countries cover (docs/design/world-series.md); empty otherwise.",
-  },
-];
+const CSV_TEXTS = countryCsvTexts["country-csv"];
+export const COUNTRY_CSV_COLUMNS: readonly ColumnDoc[] = (
+  [
+    ["country", "string", null],
+    ["measurement", "string", null],
+    ["line", "string", null],
+    ["source", "string", null],
+    ["year", "integer", "year"],
+    ["value", "number", "unit"],
+    ["unit", "string", null],
+    ["anomaly", "number", "anomaly_unit"],
+    ["anomaly_low", "number", "anomaly_unit"],
+    ["anomaly_high", "number", "anomaly_unit"],
+    ["anomaly_unit", "string", null],
+    ["uncertainty", "number", "unit"],
+    ["stations", "integer", "stations"],
+    ["boxes", "integer", "grid boxes"],
+    ["reason", "string", null],
+    ["land_share", "number", "fraction"],
+  ] as const
+).map(([name, type, unit]) => ({ name, type, unit, description: CSV_TEXTS.columns[name] }));
+
+/** The country CSV as a table, for its description on the Data page. */
+export const COUNTRY_CSV: TableDoc = {
+  name: "country-csv",
+  title: CSV_TEXTS.title,
+  stem: "country-csv",
+  formats: ["csv"],
+  rows: CSV_TEXTS.rows,
+  key: ["measurement", "line", "source", "year"],
+  columns: [...COUNTRY_CSV_COLUMNS],
+};
 
 type Cell = string | number | null | undefined;
 

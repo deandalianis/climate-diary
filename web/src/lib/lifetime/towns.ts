@@ -1,14 +1,14 @@
 // The towns of the lifetime page (docs/design/lifetime.md, "Towns"): finding one by name, and
 // its stations' records of a birth year, chosen by the pipeline and picked here.
 import type { TownStations, Towns } from "../data/schema";
+import type { Lang } from "../i18n/lang";
 import type { LifetimeMeasurement, ShownMeasurement } from "./page";
 
 /** What the page knows of the set's towns before a country is chosen. */
 export interface TownSettings {
   /** The countries that have a town with a station. */
   countries: string[];
-  /** The label of each source and the decimals of each measurement. */
-  sources: Record<string, string>;
+  /** The decimals of each measurement. */
   decimals: Record<LifetimeMeasurement, number>;
 }
 
@@ -88,12 +88,14 @@ export const townById = (list: TownList, id: number): Town | null =>
   list.find((entry) => entry.town.id === id)?.town ?? null;
 
 /** What follows a town's name to tell it apart: `Iowa`, or `England, near Weymouth`. */
-export const townPlace = ({ region, near }: Town): string =>
-  [region, near === null ? null : `near ${near}`].filter(Boolean).join(", ");
+export const townPlace = (l: Lang, { region, near }: Town): string =>
+  [region, near === null ? null : l.t("lifetime.townNear", { town: near })]
+    .filter(Boolean)
+    .join(", ");
 
 /** `Clinton, Iowa`, as the field shows a chosen town. */
-export const townLabel = (town: Town): string =>
-  [town.name, townPlace(town)].filter(Boolean).join(", ");
+export const townLabel = (l: Lang, town: Town): string =>
+  [town.name, townPlace(l, town)].filter(Boolean).join(", ");
 
 const matchOf = ({ town, names }: Entry, at: number): Match => ({
   town,
@@ -101,12 +103,12 @@ const matchOf = ({ town, names }: Entry, at: number): Match => ({
 });
 
 /** The towns with exactly this name, with or without what tells them apart. */
-export function townsNamed(list: TownList, text: string): Match[] {
+export function townsNamed(l: Lang, list: TownList, text: string): Match[] {
   const wanted = foldTown(text);
   if (wanted === "") return [];
   return list.flatMap((entry) => {
     const { town } = entry;
-    const labels = [townLabel(town), townLabel({ ...town, near: null })];
+    const labels = [townLabel(l, town), townLabel(l, { ...town, near: null })];
     if (labels.some((label) => foldTown(label) === wanted)) return [matchOf(entry, 0)];
     const at = entry.folded.indexOf(wanted);
     return at < 0 ? [] : [matchOf(entry, at)];
@@ -209,7 +211,7 @@ export function townEntry(
       shown: {
         id,
         status: "shown",
-        source: settings.sources[source] ?? source,
+        source,
         restricted: record.restricted,
         unit,
         decimals: settings.decimals[id],

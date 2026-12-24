@@ -4,10 +4,14 @@
 import type { DataSet } from "../data/load";
 import type { Glaciers, Manifest } from "../data/schema";
 import { formatSigned } from "../format";
-import type { Calving, Years } from "./messages";
+import type { Forms, Lang, MessageKey } from "../i18n/lang";
+import { spanText, type YearRange } from "../years";
 
 export type Glacier = Glaciers["glaciers"][number];
 export type Stretch = Glacier["stretches"][number];
+export type Calving = Glacier["calving"];
+export type Front = NonNullable<Glacier["front"]>;
+export type NoTotal = NonNullable<Stretch["no_total"]>;
 type Status = NonNullable<Glacier["status"][number]>;
 type Method = NonNullable<Glacier["method"][number]>;
 
@@ -37,16 +41,76 @@ export function glacierEntries(data: DataSet): GlacierEntry[] {
 }
 
 /** A value as published, at most three decimals, with its sign. */
-export function balanceText(value: number, decimals = 3): string {
-  return formatSigned(value, decimals);
+export function balanceText(l: Lang, value: number, decimals = 3): string {
+  return formatSigned(l, value, decimals);
 }
 
 /** A total in words and lists: two decimals. */
-export const totalText = (value: number) => `${formatSigned(value, 2)} m w.e.`;
+export const totalText = (l: Lang, value: number) =>
+  l.t("glacier.metres", { total: formatSigned(l, value, 2) });
+
+/** Whether calving is counted, in a word, and in a sentence. */
+export const CALVING = {
+  included: "glacier.calvingIncluded",
+  left_out: "glacier.calvingLeftOut",
+  not_stated: "glacier.calvingNotStated",
+} as const satisfies Record<Calving, MessageKey>;
+export const CALVING_LONG = {
+  included: "glacier.calvingIncludedLong",
+  left_out: "glacier.calvingLeftOutLong",
+  not_stated: "glacier.calvingNotStatedLong",
+} as const satisfies Record<Calving, MessageKey>;
+
+/** Why a stretch has no running total, on the glacier's page and in a country's list. */
+export const NO_TOTAL = {
+  calving_left_out: "glacier.noTotalCalving",
+  ends_in_water: "glacier.noTotalWater",
+} as const satisfies Record<NoTotal, MessageKey>;
+export const NO_TOTAL_SHORT = {
+  calving_left_out: "glacier.noneCalving",
+  ends_in_water: "glacier.noneWater",
+} as const satisfies Record<NoTotal, MessageKey>;
+
+const FRONTS = {
+  land: "glacier.frontLand",
+  cliff: "glacier.frontCliff",
+  lake: "glacier.frontLake",
+  marine: "glacier.frontMarine",
+  shelf: "glacier.frontShelf",
+} as const satisfies Record<Front, MessageKey>;
+
+/** Where a glacier ends and, where it is given, the year that was recorded. */
+export function frontText(
+  l: Lang,
+  front: Front,
+  year: number | null = null,
+  uncertainty: number | null = null,
+): string {
+  const ends = l.t(FRONTS[front]);
+  if (year === null) return ends;
+  return uncertainty
+    ? l.t("glacier.frontRecordedAbout", { front: ends, year, margin: uncertainty })
+    : l.t("glacier.frontRecorded", { front: ends, year });
+}
+
+/** `46.80° N, 10.75° E`. */
+export function positionText(l: Lang, latitude: number, longitude: number): string {
+  const degrees = (value: number) => l.decimal(Math.abs(value).toFixed(2));
+  return l.t("glacier.position", {
+    latitude: degrees(latitude),
+    longitude: degrees(longitude),
+    north: latitude < 0 ? "no" : "yes",
+    east: longitude < 0 ? "no" : "yes",
+  });
+}
+
+/** `1953–2024 (72 years)`: the first and last year measured, and how many have a value. */
+export const measuredText = (l: Lang, measured: YearRange, years: number) =>
+  l.t("glacier.measuredValue", { span: spanText(measured), years });
 
 /** Runs of consecutive years of a list of years. */
-export function yearRanges(list: readonly number[]): Years[] {
-  const ranges: Years[] = [];
+export function yearRanges(list: readonly number[]): YearRange[] {
+  const ranges: YearRange[] = [];
   for (const year of [...list].sort((a, b) => a - b)) {
     const last = ranges.at(-1);
     if (last && year === last.last + 1) last.last = year;
@@ -79,7 +143,7 @@ export function glacierYears(glacier: Glacier): GlacierYear[] {
 export const lastYear = (glacier: Glacier) => glacier.first_year + glacier.balance.length - 1;
 
 /** The years of a stretch that its running total sums, or the whole stretch without one. */
-export const stretchSpan = (stretch: Stretch): Years => ({
+export const stretchSpan = (stretch: Stretch): YearRange => ({
   first: stretch.total_from ?? stretch.first_year,
   last: stretch.last_year,
 });
@@ -95,17 +159,17 @@ export function totalIsOpen(stretch: Stretch): boolean {
 
 export interface GlacierModel {
   code: string;
-  /** The country's name as its page gives it, and whether it has one. */
-  country: string;
+  /** The country's name, and whether it has a page. */
+  country: Forms;
   hasCountryPage: boolean;
   glacier: Glacier;
-  measured: Years;
+  measured: YearRange;
   years: GlacierYear[];
-  gaps: Years[];
-  preliminary: Years[];
-  recent: Years[];
-  spread: Years[];
-  reconstructed: Years[];
+  gaps: YearRange[];
+  preliminary: YearRange[];
+  recent: YearRange[];
+  spread: YearRange[];
+  reconstructed: YearRange[];
   /** Whether calving differs between the years, so the table says it for each. */
   calvingMixed: boolean;
   lead: Stretch;
@@ -118,7 +182,7 @@ export interface GlacierModel {
   source: Manifest["sources"][number];
 }
 
-export function glacierModel(data: DataSet, id: number): GlacierModel {
+export function glacierModel(l: Lang, data: DataSet, id: number): GlacierModel {
   const all = glacierEntries(data);
   const entry = all.find((e) => e.glacier.id === id);
   if (!entry) throw new Error(`The set has no glacier ${id}`);
@@ -136,7 +200,7 @@ export function glacierModel(data: DataSet, id: number): GlacierModel {
   const name = glacier.name;
   return {
     code,
-    country: country?.name ?? file.name,
+    country: l.place(code, country?.name ?? file.name),
     hasCountryPage: country !== undefined,
     glacier,
     measured: { first: glacier.first_year, last: lastYear(glacier) },
@@ -162,7 +226,7 @@ export function glacierModel(data: DataSet, id: number): GlacierModel {
 export interface CountryGlacier {
   id: number;
   name: string;
-  measured: Years;
+  measured: YearRange;
   years: number;
   /** The latest qualifying stretch: what its total covers, or why it has none. */
   lead: Stretch;
@@ -173,7 +237,7 @@ export interface CountryGlacier {
 
 export interface CountryGlaciers {
   /** The country's name. */
-  name: string;
+  name: Forms;
   /** How many glaciers have a value, listed or not. */
   measured: number;
   /** The years without a gap a glacier needs to be listed. */
@@ -182,11 +246,11 @@ export interface CountryGlaciers {
 }
 
 /** What the Glaciers section of a country lists, or `null` where the set has none. */
-export function countryGlaciers(data: DataSet, code: string): CountryGlaciers | null {
+export function countryGlaciers(l: Lang, data: DataSet, code: string): CountryGlaciers | null {
   const file = data.glaciers(code);
   if (!file) return null;
   return {
-    name: data.countries()[code]?.name ?? file.name,
+    name: l.place(code, data.countries()[code]?.name ?? file.name),
     measured: file.measured,
     minYears: file.min_years,
     glaciers: file.glaciers.map((glacier) => {

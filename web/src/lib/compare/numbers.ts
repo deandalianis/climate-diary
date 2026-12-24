@@ -1,13 +1,25 @@
 // How the compare page, the ranking and the country section write the pipeline's numbers.
-import { formatNumber, formatSigned } from "../format";
+import { formatNumber, formatSigned, unitOf } from "../format";
+import type { Lang } from "../i18n/lang";
 
 /** A rate per decade or its bounds: with its sign, to the pipeline's trend decimals. */
-export const rate = (value: number, decimals: number) => formatSigned(value, decimals);
+export const rate = (l: Lang, value: number, decimals: number) => formatSigned(l, value, decimals);
+
+/** The same with its unit. */
+export const rateOf = (l: Lang, value: number, unit: string, decimals: number) =>
+  `${rate(l, value, decimals)} ${unitOf(l, value, unit, decimals)}`;
+
+/** The ends of a trend's interval. */
+export const interval = (l: Lang, low: number, high: number, decimals: number) =>
+  l.t("common.range", { low: rate(l, low, decimals), high: rate(l, high, decimals) });
 
 /** A share of land: whole percents, a decimal below 1 %, and "under 0.1 %" for less. */
-export function percent(share: number): string {
-  if (share > 0 && share < 0.0005) return "under 0.1 %";
-  return `${formatNumber(share * 100, share > 0 && share < 0.0095 ? 1 : 0)} %`;
+export function percent(l: Lang, share: number): string {
+  if (share > 0 && share < 0.0005) {
+    return l.t("common.percentUnder", { share: formatNumber(l, 0.1, 1) });
+  }
+  const digits = share > 0 && share < 0.0095 ? 1 : 0;
+  return l.t("common.percent", { share: formatNumber(l, share * 100, digits) });
 }
 
 /** A trend that was given, its three numbers no longer null. */

@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
+import notFoundPages from "./scripts/not-found-pages.mjs";
 import securityHeaders from "./scripts/security-headers.mjs";
 import { siteSettings } from "./scripts/site-settings.mjs";
 
@@ -17,6 +18,8 @@ export default defineConfig({
   // dist/_headers is written after the build (docs/design/deploy.md).
   build: { format: "directory", inlineStylesheets: "never" },
   integrations: [
+    // First: the headers are made from the pages where they end up.
+    notFoundPages(),
     securityHeaders({ analytics: gaMeasurementId !== "", contactForm: web3formsKey !== "" }),
   ],
   vite: {

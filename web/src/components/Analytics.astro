@@ -3,12 +3,14 @@
 // only in builds with a measurement ID; the footer's "Cookie settings" button is in
 // Base.astro.
 import { CONSENT_KEY } from "../lib/consent";
+import { pageLang } from "../lib/i18n/server";
 import { PRIVACY_PATH } from "../lib/paths";
 
 interface Props {
   measurementId: string;
 }
 
+const l = pageLang(Astro);
 const { measurementId } = Astro.props;
 ---
 
@@ -22,20 +24,16 @@ const { measurementId } = Astro.props;
 >
   <div class="consent-text">
     <h2 id="consent-heading" tabindex="-1">
-      May we count your visit?
+      {l.t("privacy.askTitle")}
     </h2>
-    <p>
-      With your permission, Google Analytics counts visits and records what is read and done here,
-      such as scrolling, links followed and map choices, using cookies. Until you accept, nothing is
-      sent to Google. <a href={PRIVACY_PATH}>Privacy and cookies</a>
-    </p>
+    <p set:html={l.html("privacy.ask", {}, { a: { href: l.path(PRIVACY_PATH) } })} />
   </div>
   <div class="consent-actions">
     <button type="button" class="consent-button" data-consent-choice="denied">
-      Reject
+      {l.t("privacy.reject")}
     </button>
     <button type="button" class="consent-button" data-consent-choice="granted">
-      Accept
+      {l.t("privacy.accept")}
     </button>
   </div>
 </section>

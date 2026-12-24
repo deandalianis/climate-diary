@@ -11,6 +11,9 @@ import { matchesSearch } from "../src/lib/search";
 import { countryMeta } from "../src/lib/seo";
 import { openDataSet } from "../src/lib/data/load";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const made: string[] = [];
 afterEach(() => {
@@ -40,19 +43,20 @@ function trend(period: Trend["period"], rate: number | null, low = 0, high = 0):
     reason: given ? null : "fewer than 30 shown years",
   };
 }
-const withTrends = (trends: Trend[]) => trendText({ ...greece, trends }, measurement);
+const withTrends = (trends: Trend[]) =>
+  trendText(en, "temperature.mean", { ...greece, trends }, measurement);
 
 describe("a page's restricted values", () => {
   it("names the licences and the shown series they apply to", () => {
     const data = open();
-    const { restriction } = countryPage(data, "ISL");
+    const { restriction } = countryPage(en, data, "ISL");
     expect(restriction?.licences.map((l) => l.id)).toEqual(["sample-noncommercial"]);
     expect(restriction?.measurements.sort()).toEqual([
       "days.min_at_most_0c",
       "precipitation.total",
       "temperature.mean",
     ]);
-    expect(countryPage(data, "GRC").restriction).toBeNull();
+    expect(countryPage(en, data, "GRC").restriction).toBeNull();
   });
 
   it("marks the chart, not the latest value, where only a comparison line is restricted", () => {
@@ -62,7 +66,7 @@ describe("a page's restricted values", () => {
       "sample-noncommercial",
     ];
     manifest.files.find((f) => f.path === "series/GRC.json")!.restricted = ["cckp_era5"];
-    const { restriction } = countryPage({ ...data, manifest }, "GRC");
+    const { restriction } = countryPage(en, { ...data, manifest }, "GRC");
     expect(restriction?.measurements).toEqual([]);
     expect(restriction?.charts).toEqual(["precipitation.total", "temperature.mean"]);
   });
@@ -88,11 +92,12 @@ describe("trendText", () => {
   });
 
   it("lowers only the first letter of a name, so units keep their case", () => {
-    const frost = { ...measurement, name: "Days with a maximum of 0 °C or less" };
-    const text = trendText({ ...greece, trends: [trend("since_1971", 0.05, -0.02, 0.11)] }, frost, [
-      "rose",
-      "fell",
-    ]);
+    const text = trendText(
+      en,
+      "days.max_at_most_0c",
+      { ...greece, trends: [trend("since_1971", 0.05, -0.02, 0.11)] },
+      { ...measurement, name: "Days with a maximum of 0 °C or less" },
+    );
     expect(text).toMatch(/^No clear trend in days with a maximum of 0 °C or less since 1971/);
   });
 
@@ -121,7 +126,8 @@ describe("trendText", () => {
 });
 
 describe("the fact tiles", () => {
-  const tileOf = (trends: Trend[]) => trendTile({ ...greece, trends, normals: [] }, measurement);
+  const tileOf = (trends: Trend[]) =>
+    trendTile(en, { ...greece, trends, normals: [] }, measurement);
 
   it("gives a clear rise since 1971 as warming, with its interval", () => {
     expect(tileOf([trend("since_1971", 0.346, 0.282, 0.41)])).toEqual({
@@ -153,7 +159,7 @@ describe("the fact tiles", () => {
   });
 
   it("adds the change between the normals to the trend tile", () => {
-    const tile = trendTile(greece, measurement);
+    const tile = trendTile(en, greece, measurement);
     expect(tile?.note).toMatch(
       / The 1991–2020 mean is \d\.\d\d °C (higher|lower) than the 1961–1990 mean\.$/,
     );
@@ -163,7 +169,7 @@ describe("the fact tiles", () => {
     const at = (value: number) => {
       const anomaly = greece.anomaly.map(() => null as number | null);
       anomaly[anomaly.length - 1] = value;
-      return latestTile({ ...greece, anomaly }, measurement, 2025);
+      return latestTile(en, { ...greece, anomaly }, measurement, 2025);
     };
     expect(at(1.2)).toEqual({
       id: "latest",
@@ -183,12 +189,12 @@ describe("the fact tiles", () => {
 
   it("has no latest tile for a share of the normal or a year without an anomaly", () => {
     const rain = sample["series/GRC.json"].measurements["precipitation.total"] as SeriesEntry;
-    expect(latestTile(rain, measurement, 2025)).toBeNull();
-    expect(latestTile(greece, measurement, 1900)).toBeNull();
+    expect(latestTile(en, rain, measurement, 2025)).toBeNull();
+    expect(latestTile(en, greece, measurement, 1900)).toBeNull();
   });
 
   it("puts a country's tiles in order, each only where the set has its value", () => {
-    const page = countryPage(open(), "GRC");
+    const page = countryPage(en, open(), "GRC");
     expect(page.facts.map((f) => f.id)).toEqual(["trend", "latest", "years", "stations"]);
     expect(page.facts.slice(2)).toEqual([
       {
@@ -208,15 +214,15 @@ describe("the fact tiles", () => {
         tone: null,
       },
     ]);
-    expect(countryPage(open(), "ATA").facts.map((f) => f.id)).toEqual(["stations"]);
-    expect(countryPage(open(), "WLD").facts.map((f) => f.id)).toEqual(["years"]);
+    expect(countryPage(en, open(), "ATA").facts.map((f) => f.id)).toEqual(["stations"]);
+    expect(countryPage(en, open(), "WLD").facts.map((f) => f.id)).toEqual(["years"]);
   });
 
   it("names ERA5 on the tiles of an ERA5 headline, and no source under the stations", () => {
     const files = sampleFiles();
     files["series/GRC.json"].measurements["temperature.mean"].source = "cckp_era5";
     files["countries.json"]["GRC"].measurements["temperature.mean"].source = "cckp_era5";
-    const page = countryPage(open(files), "GRC");
+    const page = countryPage(en, open(files), "GRC");
     expect(page.facts.map((f) => f.label)).toEqual([
       "Warming since 1971, ERA5",
       "2025, ERA5",
@@ -229,8 +235,8 @@ describe("the fact tiles", () => {
 
 describe("countryPage", () => {
   it("collects a country's facts, latest values and map link", () => {
-    const page = countryPage(open(), "GRC");
-    expect(page.name).toBe("Greece");
+    const page = countryPage(en, open(), "GRC");
+    expect(page.name.name).toBe("Greece");
     expect(page.stations).toBe(32);
     expect(page.years).toEqual({ first: 1950 + 9, last: 2025 });
     expect(page.hasData).toBe(true);
@@ -256,18 +262,18 @@ describe("countryPage", () => {
     const files = sampleFiles();
     const entry = files["series/GRC.json"].measurements["temperature.mean"];
     entry.value[entry.value.length - 1] = null;
-    expect(countryPage(open(files), "GRC").mapHref).toBe("/?year=2024&country=grc");
+    expect(countryPage(en, open(files), "GRC").mapHref).toBe("/?year=2024&country=grc");
   });
 
   it("links to a map that holds the country", () => {
     const files = sampleFiles();
     delete files["map/temperature.mean.json"].countries["GRC"];
-    expect(countryPage(open(files), "GRC").mapHref).toBe("/?m=precipitation.total&country=grc");
+    expect(countryPage(en, open(files), "GRC").mapHref).toBe("/?m=precipitation.total&country=grc");
   });
 
   it("asks for the degree-day and day-count notes only where such values are shown", () => {
-    expect(countryPage(open(), "TCD").notes).toEqual({ degreeDays: false, dayCounts: false });
-    expect(countryPage(open(), "GRC").notes).toEqual({ degreeDays: false, dayCounts: true });
+    expect(countryPage(en, open(), "TCD").notes).toEqual({ degreeDays: false, dayCounts: false });
+    expect(countryPage(en, open(), "GRC").notes).toEqual({ degreeDays: false, dayCounts: true });
     const files = sampleFiles();
     const series = files["series/GRC.json"].measurements;
     const id = "degree_days.heating";
@@ -276,11 +282,14 @@ describe("countryPage", () => {
     series[id] = series["temperature.mean"];
     files["countries.json"]["GRC"].measurements[id] =
       files["countries.json"]["GRC"].measurements["temperature.mean"];
-    expect(countryPage(open(files), "GRC").notes).toEqual({ degreeDays: true, dayCounts: true });
+    expect(countryPage(en, open(files), "GRC").notes).toEqual({
+      degreeDays: true,
+      dayCounts: true,
+    });
   });
 
   it("says why a series is not shown", () => {
-    const page = countryPage(open(), "KEN");
+    const page = countryPage(en, open(), "KEN");
     expect(page.notShown).toEqual([
       {
         name: "Days with a minimum of 0 °C or less",
@@ -296,12 +305,14 @@ describe("countryPage", () => {
     const files = sampleFiles();
     const entry = files["series/KEN.json"].measurements["precipitation.total"];
     entry.reason[entry.reason.length - 1] = "no 1991–2020 baseline";
-    const rain = countryPage(open(files), "KEN").notShown.find((row) => /precip/.test(row.name));
+    const rain = countryPage(en, open(files), "KEN").notShown.find((row) =>
+      /precip/.test(row.name),
+    );
     expect(rain?.noBaseline).toBe(true);
   });
 
   it("has a page without data for a country with no series", () => {
-    const page = countryPage(open(), "ATA");
+    const page = countryPage(en, open(), "ATA");
     expect(page).toMatchObject({
       hasData: false,
       years: null,
@@ -313,7 +324,7 @@ describe("countryPage", () => {
   });
 
   it("does not count CO2 emissions as a climate series", () => {
-    const page = countryPage(open(), "NIU");
+    const page = countryPage(en, open(), "NIU");
     expect(page).toMatchObject({
       hasData: false,
       hasSeries: true,
@@ -329,13 +340,13 @@ describe("countryPage", () => {
     // Nor in the years a country's records cover, however far back they reach.
     const files = sampleFiles();
     files["countries.json"]["GRC"].measurements["co2.emissions.fossil"].first_year = 1830;
-    expect(countryPage(open(files), "GRC").years).toEqual({ first: 1959, last: 2025 });
+    expect(countryPage(en, open(files), "GRC").years).toEqual({ first: 1959, last: 2025 });
   });
 
   it("puts the emissions after every climate series, whatever their names", () => {
     const files = sampleFiles();
     files["measurements.json"]["precipitation.total"].name = "Total rain";
-    expect(countryPage(open(files), "ISL").latest.map((row) => row.id)).toEqual([
+    expect(countryPage(en, open(files), "ISL").latest.map((row) => row.id)).toEqual([
       "temperature.mean",
       "days.min_at_most_0c",
       "precipitation.total",
@@ -345,7 +356,7 @@ describe("countryPage", () => {
   });
 
   it("gives a region no map link and no station count", () => {
-    const page = countryPage(open(), "WLD");
+    const page = countryPage(en, open(), "WLD");
     expect(page.mapHref).toBeNull();
     expect(page.stations).toBeNull();
     expect(page.temperature).toBeNull();
@@ -365,11 +376,11 @@ describe("countryPage", () => {
       trends: [],
       normals: [],
     });
-    const page = countryPage(open(files), "KEN");
+    const page = countryPage(en, open(files), "KEN");
     expect(page.temperature?.source).toBe("ERA5 reanalysis (Copernicus, via the World Bank)");
     expect(page.temperature?.note).toMatch(/station records here do not make a country series/);
     expect(page.latest[0]).toMatchObject({ stations: null, anomaly: null });
-    expect(countryMeta(page).description).toContain("ERA5 reanalysis");
+    expect(countryMeta(en, page).description).toContain("ERA5 reanalysis");
   });
 
   it("says what the world's ERA5 series is, not why it stands in for stations", () => {
@@ -383,14 +394,14 @@ describe("countryPage", () => {
       files["countries.json"]["KEN"].measurements["temperature.mean"],
     );
     files["countries.json"]["WLD"].measurements["temperature.mean"].source = "cckp_era5";
-    const page = countryPage(open(files), "WLD");
+    const page = countryPage(en, open(files), "WLD");
     expect(page.temperature?.note).toMatch(/averaged over all land, Antarctica included/);
     expect(page.temperature?.note).not.toMatch(/country series/);
     expect(page.temperature?.stationRecords).toBeNull();
   });
 
   it("gives both trends where the station and ERA5 trends differ", () => {
-    const differs = countryPage(open(), "GRC").temperature?.differs;
+    const differs = countryPage(en, open(), "GRC").temperature?.differs;
     expect(differs?.trends.map((s) => s.source)).toEqual([
       expect.stringContaining("Sample data"),
       "ERA5 reanalysis (Copernicus, via the World Bank)",
@@ -406,11 +417,11 @@ describe("countryPage", () => {
   });
 
   it("says when the two rates shown end in different years", () => {
-    expect(countryPage(open(), "GRC").temperature?.differs?.unequalYears).toBe(false);
+    expect(countryPage(en, open(), "GRC").temperature?.differs?.unequalYears).toBe(false);
     const files = sampleFiles();
     const line = files["series/GRC.json"].measurements["temperature.mean"].comparison[0];
     line.trends.find((t: Trend) => t.period === "since_1971").last_year = 2024;
-    expect(countryPage(open(files), "GRC").temperature?.differs?.unequalYears).toBe(true);
+    expect(countryPage(en, open(files), "GRC").temperature?.differs?.unequalYears).toBe(true);
   });
 
   it("says nothing of two trends the set does not call different", () => {
@@ -418,16 +429,16 @@ describe("countryPage", () => {
       const files = sampleFiles();
       const entry = files["series/GRC.json"].measurements["temperature.mean"];
       entry.comparison[0].trends_differ = differ;
-      expect(countryPage(open(files), "GRC").temperature?.differs).toBeNull();
+      expect(countryPage(en, open(files), "GRC").temperature?.differs).toBeNull();
     }
-    expect(countryPage(open(), "ISL").temperature).toMatchObject({
+    expect(countryPage(en, open(), "ISL").temperature).toMatchObject({
       differs: null,
       stationRecords: null,
     });
   });
 
   it("says which station years an ERA5 headline stands in for, and why they are not shown", () => {
-    const temperature = countryPage(open(), "TCD").temperature!;
+    const temperature = countryPage(en, open(), "TCD").temperature!;
     expect(temperature.reanalysis).toBe(true);
     expect(temperature.stationRecords?.text).toBe(
       "Sample data, made up for development and tests have values in 43 years: " +
@@ -449,14 +460,16 @@ describe("countryPage", () => {
       [20, "only 20 of these years meet the rules"],
     ] as const) {
       facts.shown_years = shown;
-      expect(countryPage(open(files), "TCD").temperature?.stationRecords?.text).toContain(words);
+      expect(countryPage(en, open(files), "TCD").temperature?.stationRecords?.text).toContain(
+        words,
+      );
     }
   });
 
   it("says when an ERA5 headline has no station values at all", () => {
     const files = sampleFiles();
     delete files["series/TCD.json"].measurements["temperature.mean"].station_series;
-    expect(countryPage(open(files), "TCD").temperature?.stationRecords).toEqual({
+    expect(countryPage(en, open(files), "TCD").temperature?.stationRecords).toEqual({
       text: "This data version lists no weather station values of mean temperature here.",
       reasons: [],
     });
@@ -467,35 +480,35 @@ describe("countryPage", () => {
     const entry = files["series/GRC.json"].measurements["temperature.mean"];
     entry.source = "gsoy";
     entry.primary_missing = { source: "ghcnm", shown_years: 12, reason: null };
-    expect(countryPage(open(files), "GRC").temperature?.note).toBe(
+    expect(countryPage(en, open(files), "GRC").temperature?.note).toBe(
       "Shown from Weather stations (NOAA GSOY): Weather stations (NOAA GHCN-Monthly) has only " +
         "12 shown years here, too few for a series.",
     );
     entry.primary_missing.shown_years = 1;
-    expect(countryPage(open(files), "GRC").temperature?.note).toMatch(/only 1 shown year here/);
+    expect(countryPage(en, open(files), "GRC").temperature?.note).toMatch(/only 1 shown year here/);
   });
 
   it("gives the change between the two normals", () => {
-    expect(countryPage(open(), "GRC").temperature?.change).toMatch(
+    expect(countryPage(en, open(), "GRC").temperature?.change).toMatch(
       /^The 1991–2020 mean is \d+\.\d\d °C (higher|lower) than the 1961–1990 mean\.$/,
     );
   });
 
   it("refuses a code the set does not have", () => {
-    expect(() => countryPage(open(), "ZZZ")).toThrow(/ZZZ/);
+    expect(() => countryPage(en, open(), "ZZZ")).toThrow(/ZZZ/);
   });
 });
 
 describe("matchesSearch", () => {
   it("matches names and codes, ignoring accents, case and spaces around", () => {
-    expect(matchesSearch("Côte d'Ivoire", "CIV", " cote ")).toBe(true);
-    expect(matchesSearch("Åland", "ALA", "aland")).toBe(true);
-    expect(matchesSearch("Greece", "GRC", "grc")).toBe(true);
-    expect(matchesSearch("Greece", "GRC", "kenya")).toBe(false);
-    expect(matchesSearch("Greece", "GRC", "")).toBe(true);
+    expect(matchesSearch({ name: "Côte d'Ivoire", code: "CIV" }, " cote ")).toBe(true);
+    expect(matchesSearch({ name: "Åland", code: "ALA" }, "aland")).toBe(true);
+    expect(matchesSearch({ name: "Greece", code: "GRC" }, "grc")).toBe(true);
+    expect(matchesSearch({ name: "Greece", code: "GRC" }, "kenya")).toBe(false);
+    expect(matchesSearch({ name: "Greece", code: "GRC" }, "")).toBe(true);
   });
 
   it("matches a code only from its start", () => {
-    expect(matchesSearch("Greece", "GRC", "rc")).toBe(false);
+    expect(matchesSearch({ name: "Greece", code: "GRC" }, "rc")).toBe(false);
   });
 });

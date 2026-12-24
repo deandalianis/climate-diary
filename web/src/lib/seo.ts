@@ -1,11 +1,12 @@
 // Page titles and descriptions, sitemap and robots.txt (docs/design/seo.md). Words and
 // counts are put together here; every climate number is the pipeline's.
 import type { CountryPage } from "./country";
+import { DEFAULT_LOCALE, localePath, type Lang, type Locale } from "./i18n/lang";
+import { spanText } from "./years";
 import type { DataSet } from "./data/load";
 import { isEmissions } from "./emissions";
 import { glacierEntries, type GlacierModel } from "./glaciers/model";
-import { GLACIER } from "./glaciers/messages";
-import { mapStateOptions, sortedCountries } from "./data/site";
+import { mapStateOptions } from "./data/site";
 import { hasCompare, hasRanking } from "./compare/page";
 import { hasLifetime } from "./lifetime/page";
 import {
@@ -34,98 +35,101 @@ export function documentTitle(title: string): string {
   return full.length <= TITLE_LENGTH ? full : title;
 }
 
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
-export function homeMeta(data: DataSet): PageText {
+export function homeMeta(l: Lang, data: DataSet): PageText {
   const { spans, defaultMeasurement } = mapStateOptions(data);
-  const span = spans[defaultMeasurement]!;
-  const name = data.measurements()[defaultMeasurement]!.name.toLowerCase();
-  const more = Object.keys(spans).filter((id) => !isEmissions(id)).length - 1;
-  const others = more > 0 ? ` and ${count(more, "more measurement", "more measurements")}` : "";
+  const { first, last } = spans[defaultMeasurement]!;
+  const published = data.measurements()[defaultMeasurement]!.name;
   return {
-    title: `World climate map ${span.first}–${span.last}`,
-    description:
-      `Map of yearly climate records by country, ${span.first}–${span.last}: ${name}${others}, ` +
-      "compared with each country's 1991–2020 normal.",
+    title: l.t("meta.homeTitle", { first, last }),
+    description: l.t("meta.homeDescription", {
+      first,
+      last,
+      name: l.measurement(defaultMeasurement, published),
+      more: Object.keys(spans).filter((id) => !isEmissions(id)).length - 1,
+    }),
   };
 }
 
-export function countriesMeta(data: DataSet): PageText {
-  const all = sortedCountries(data.countries());
+export function countriesMeta(l: Lang, data: DataSet): PageText {
+  const all = Object.values(data.countries());
   const countries = all.filter((c) => c.kind === "country").length;
   return {
-    title: "Climate records by country and region",
-    description:
-      `Pages for ${count(countries, "country", "countries")} and ` +
-      `${count(all.length - countries, "region", "regions")}, with yearly climate records ` +
-      "where the data allows.",
+    title: l.t("meta.countriesTitle"),
+    description: l.t("meta.countriesDescription", {
+      countries,
+      regions: all.length - countries,
+    }),
   };
 }
 
-export function dataMeta(data: DataSet): PageText {
+export function dataMeta(l: Lang, data: DataSet): PageText {
   const { data_version: version, sources } = data.manifest;
   return {
-    title: "Climate data by country: CSV downloads",
-    description:
-      `What Climate Diary is built from: data version ${version}, ` +
-      `${count(sources.length, "source and its", "sources and their")} licences, ` +
-      "and the files of the set.",
+    title: l.t("meta.dataTitle"),
+    description: l.t("meta.dataDescription", { version, sources: sources.length }),
   };
 }
 
-export function countryMeta(page: CountryPage): PageText {
-  const { name, temperature, years } = page;
+export function countryMeta(l: Lang, page: CountryPage): PageText {
+  const { name: place, temperature, years } = page;
+  const subjectOf = (...parts: (string | null)[]) => parts.filter(Boolean).join(", ");
   if (temperature) {
-    const span = temperature.years ? `${temperature.years.first}–${temperature.years.last}` : null;
+    const span = temperature.years ? spanText(temperature.years) : null;
     // The methodology has every number from the reanalysis say so ("ERA5 reanalysis").
-    const model = temperature.reanalysis ? "ERA5 reanalysis" : null;
+    const model = temperature.reanalysis ? l.t("meta.era5") : null;
     // The words people search for; a very long name leaves no room for the years.
-    const subject = `${name} temperature by year`;
-    const full = span ? `${subject}, ${span}` : subject;
+    const short = l.t("meta.countryTitleShort", { place });
+    const full = span ? l.t("meta.countryTitle", { place, span }) : short;
     return {
-      title: full.length <= TITLE_LENGTH ? full : subject,
-      description:
-        `${[name, model, span].filter(Boolean).join(", ")}: ${temperature.sentence} ` +
-        `Source: ${temperature.source}.`,
+      title: full.length <= TITLE_LENGTH ? full : short,
+      description: l.t("meta.countryDescription", {
+        subject: subjectOf(place.name, model, span),
+        sentence: temperature.sentence,
+        source: temperature.source,
+      }),
     };
   }
   if (!page.hasData && page.hasSeries) {
     return {
-      title: `${name}: CO2 emissions by year`,
-      description:
-        `Yearly fossil CO2 emissions of ${name}. Climate Diary has no climate series for it in ` +
-        "this data version.",
+      title: l.t("meta.emissionsTitle", { place }),
+      description: l.t("meta.emissionsDescription", { place }),
     };
   }
   if (!page.hasData) {
     return {
-      title: `${name}: no climate series yet`,
-      description: `Climate Diary has no climate series for ${name} in this data version.`,
+      title: l.t("meta.emptyTitle", { place }),
+      description: l.t("meta.emptyDescription", { place }),
     };
   }
-  const span = years ? `${years.first}–${years.last}` : null;
+  const span = years ? spanText(years) : null;
   return {
-    title: [`${name}: climate records`, span].filter(Boolean).join(" "),
-    description:
-      `Yearly climate records for ${[name, span].filter(Boolean).join(", ")}: ` +
-      `${page.latest
+    title: l.t("meta.recordsTitle", { place, span: span ?? "" }).trim(),
+    description: l.t("meta.recordsDescription", {
+      subject: subjectOf(place.name, span),
+      names: page.latest
         .filter((row) => !isEmissions(row.id))
         .map((row) => row.name)
-        .join(", ")}.`,
+        .join(", "),
+    }),
   };
 }
 
 /** A glacier's title and description; its name is one of a kind in its country. */
-export function glacierMeta({ glacier, country, measured }: GlacierModel): PageText {
-  const full = GLACIER.title(glacier.name, country);
+export function glacierMeta(l: Lang, { glacier, country, measured }: GlacierModel): PageText {
+  const names = { name: glacier.name, place: country };
+  const full = l.t("glacier.title", names);
   return {
-    title: full.length <= TITLE_LENGTH ? full : GLACIER.shortTitle(glacier.name, country),
-    description: GLACIER.description(glacier.name, country, measured, glacier.years),
+    title: full.length <= TITLE_LENGTH ? full : l.t("glacier.shortTitle", names),
+    description: l.t("glacier.description", {
+      ...names,
+      span: spanText(measured),
+      years: glacier.years,
+    }),
   };
 }
 
 /**
- * The address of every page of the site, as a path. The contact page is there only with its
+ * The English address of every page of the site, as a path; `localePath` gives the others. The contact page is there only with its
  * form; the page that says a message was sent is no page to find.
  */
 export function pagePaths(data: DataSet, { contactForm = false } = {}): string[] {
@@ -146,14 +150,43 @@ export function dataChangedOn(dataVersion: string): string {
   return `${match[1]}-${match[2]}-${match[3]}`;
 }
 
-/** The sitemap of paths without characters XML would need escaped. */
-export function sitemapXml(paths: readonly string[], site: URL, changed: string): string {
-  const urls = paths.map(
-    (path) => `<url><loc>${new URL(path, site).href}</loc><lastmod>${changed}</lastmod></url>`,
-  );
+/** The address of a page in each language, and the one for a reader of none of them. */
+export function alternates(
+  path: string,
+  site: URL,
+  locales: readonly Locale[],
+): { hreflang: string; href: string }[] {
+  const href = (locale: Locale) => new URL(localePath(locale, path), site).href;
+  return [
+    ...locales.map((locale) => ({ hreflang: locale, href: href(locale) })),
+    { hreflang: "x-default", href: href(DEFAULT_LOCALE) },
+  ];
+}
+
+/** The sitemap of English paths in every language; no path has a character XML escapes. */
+export function sitemapXml(
+  paths: readonly string[],
+  site: URL,
+  changed: string,
+  locales: readonly Locale[],
+): string {
+  const urls = paths.flatMap((path) => {
+    const links = alternates(path, site, locales)
+      .map(
+        ({ hreflang, href }) =>
+          `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`,
+      )
+      .join("");
+    return locales.map(
+      (locale) =>
+        `<url><loc>${new URL(localePath(locale, path), site).href}</loc>` +
+        `<lastmod>${changed}</lastmod>${links}</url>`,
+    );
+  });
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" ' +
+      'xmlns:xhtml="http://www.w3.org/1999/xhtml">',
     ...urls,
     "</urlset>",
     "",

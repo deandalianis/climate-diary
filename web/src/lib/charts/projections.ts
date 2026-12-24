@@ -3,6 +3,7 @@
 // scenario. The axis counts years left of the gap and periods right of it, so the two
 // never run into each other. Drawn at build time; src/styles/chart.css colours it.
 import * as Plot from "@observablehq/plot";
+import type { Lang } from "../i18n/lang";
 import type { Bar, Observed, ProjectionsModel } from "../projections";
 import { document, markup, tickLabel, type Size } from "./render";
 
@@ -55,7 +56,7 @@ export const PROJECTION_SIZES = {
 } as const satisfies Record<Size, { width: number; height: number }>;
 
 /** The chart at one size, as SVG markup. */
-export function drawProjections(model: ProjectionsModel, size: Size): string {
+export function drawProjections(l: Lang, model: ProjectionsModel, size: Size): string {
   const { observed, scenarios, periods } = model;
   const { width, height } = PROJECTION_SIZES[size];
   const { domain, columns, column, yearTicks } = axis(observed, periods.length, size);
@@ -100,9 +101,11 @@ export function drawProjections(model: ProjectionsModel, size: Size): string {
       ),
     );
   });
-  const zones = [{ x: (columns[0]! + columns.at(-1)!) / 2, label: "Projected, 20-year periods" }];
+  const zones = [
+    { x: (columns[0]! + columns.at(-1)!) / 2, label: l.t("projections.zoneProjected") },
+  ];
   if (observed) {
-    const label = observed.reanalysis ? "ERA5 reanalysis" : "Observed";
+    const label = l.t(observed.reanalysis ? "projections.zoneEra5" : "projections.zoneObserved");
     zones.unshift({ x: (observed.first + observed.last) / 2, label });
   }
   marks.push(
@@ -133,7 +136,7 @@ export function drawProjections(model: ProjectionsModel, size: Size): string {
       grid: true,
       nice: true,
       ticks: size === "wide" ? 6 : 5,
-      tickFormat: (d: number) => tickLabel(d, true),
+      tickFormat: (d: number) => tickLabel(l, d, true),
       label: null,
     },
     marks,

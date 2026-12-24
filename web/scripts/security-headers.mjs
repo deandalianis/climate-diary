@@ -61,9 +61,10 @@ export const MAX_LINE = 2_000;
 
 const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
 
-// Structured data (docs/design/structured-data.md) is a data block, which the browser never
-// runs, so the CSP needs no hash for it.
-const DATA_BLOCK = /\stype\s*=\s*["']?application\/ld\+json["'\s/]/i;
+// Structured data (docs/design/structured-data.md) and the words of a page's scripts
+// (docs/design/translations.md) are data blocks, which the browser never runs, so the CSP
+// needs no hash for them.
+const DATA_BLOCK = /\stype\s*=\s*["']?application\/(?:ld\+)?json["'\s/]/i;
 
 /** The text of every inline script (one without `src`) in a page, as the browser hashes it. */
 export function inlineScripts(html) {

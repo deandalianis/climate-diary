@@ -8,19 +8,22 @@ import {
   type Choice,
   type Dropped,
 } from "../lib/compare/address";
-import { COMPARE, NOTICES } from "../lib/compare/messages";
 import type { ComparedMeasurement, PlaceData } from "../lib/compare/page";
 import { resultHtml } from "../lib/compare/result";
+import type { SourceLabels } from "../lib/country";
+import { pageLang } from "../lib/i18n/client";
+import type { Lang } from "../lib/i18n/lang";
 import { compareFilePath } from "../lib/paths";
 import { initChartReadouts } from "./chart-readout";
 
 /** What of the address was not followed, in words. */
-export function droppedWords(dropped: Dropped): string {
+export function droppedWords(l: Lang, dropped: Dropped): string {
   return [
-    dropped.measurement && NOTICES.measurement,
-    dropped.unknown.length > 0 && NOTICES.unknown(dropped.unknown.join(", ")),
-    dropped.repeated && NOTICES.repeated,
-    dropped.extra && NOTICES.extra(MOST_PLACES),
+    dropped.measurement && l.t("compare.noticeMeasurement"),
+    dropped.unknown.length > 0 &&
+      l.t("compare.noticeUnknown", { places: dropped.unknown.join(", ") }),
+    dropped.repeated && l.t("compare.noticeRepeated"),
+    dropped.extra && l.t("compare.noticeExtra", { most: MOST_PLACES }),
   ]
     .filter(Boolean)
     .join(" ");
@@ -37,6 +40,7 @@ export function freeSlot(taken: Iterable<number>): number {
 export function initCompare(): void {
   const root = document.querySelector<HTMLElement>("[data-compare]");
   if (!root) return;
+  const l = pageLang();
   const find = <T extends Element>(name: string) => root.querySelector<T>(`[data-${name}]`)!;
   const form = find<HTMLFormElement>("form");
   const measurement = find<HTMLSelectElement>("measurement");
@@ -46,6 +50,7 @@ export function initCompare(): void {
   const result = find<HTMLElement>("result");
   const version = root.dataset["version"]!;
   const measurements = JSON.parse(root.dataset["measurements"]!) as ComparedMeasurement[];
+  const sources = JSON.parse(root.dataset["sources"]!) as SourceLabels;
   const names = new Map(
     [...place.options].filter((o) => o.value).map((o) => [o.value, o.textContent?.trim() ?? ""]),
   );
@@ -84,7 +89,7 @@ export function initCompare(): void {
         button.type = "button";
         button.dataset["remove"] = code;
         button.textContent = "×";
-        button.setAttribute("aria-label", COMPARE.remove(names.get(code)!));
+        button.setAttribute("aria-label", l.t("compare.remove", { place: names.get(code)! }));
         item.append(swatch, `${slots.get(code)! + 1} ${names.get(code)}`, button);
         return item;
       }),
@@ -103,23 +108,25 @@ export function initCompare(): void {
     drawChosen();
     if (choice.places.length === 0) {
       result.replaceChildren();
-      notice.textContent = [words, NOTICES.empty].filter(Boolean).join(" ");
+      notice.textContent = [words, l.t("compare.noticeEmpty")].filter(Boolean).join(" ");
       return;
     }
-    notice.textContent = words || COMPARE.loading;
+    notice.textContent = words || l.t("compare.loading");
     try {
       const places = await Promise.all(choice.places.map(load));
       if (request !== latest) return; // a later choice is on its way
       result.innerHTML = resultHtml(
+        l,
         places.map((data) => ({ slot: slots.get(data.code)!, data })),
         measurements.find(({ id }) => id === choice.measurement)!,
+        sources,
       );
       initChartReadouts();
       notice.textContent = words;
     } catch {
       if (request !== latest) return;
       result.replaceChildren();
-      notice.textContent = NOTICES.load;
+      notice.textContent = l.t("compare.noticeLoad");
     }
   }
 
@@ -134,11 +141,11 @@ export function initCompare(): void {
     event.preventDefault();
     const code = place.value;
     const problem = !code
-      ? NOTICES.choose
+      ? l.t("compare.noticeChoose")
       : choice.places.includes(code)
-        ? NOTICES.already(names.get(code)!)
+        ? l.t("compare.noticeAlready", { place: names.get(code)! })
         : choice.places.length >= MOST_PLACES
-          ? NOTICES.full(MOST_PLACES)
+          ? l.t("compare.noticeFull", { most: MOST_PLACES })
           : "";
     if (problem) {
       notice.textContent = problem;
@@ -161,7 +168,7 @@ export function initCompare(): void {
   function follow(): void {
     const { dropped, ...read } = readChoice(location.search, options);
     choice = read;
-    void show(droppedWords(dropped));
+    void show(droppedWords(l, dropped));
   }
   // A browser that comes back to the page, or restores its fields, shows the address again.
   window.addEventListener("popstate", follow);

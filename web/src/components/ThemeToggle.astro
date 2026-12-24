@@ -1,9 +1,12 @@
 ---
 // Switches between light and dark and remembers the choice (docs/design/site-shell.md).
 // The stored choice is applied before the first paint by the inline script in Base.astro.
+import { pageLang } from "../lib/i18n/server";
+
+const l = pageLang(Astro);
 ---
 
-<button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark theme">
+<button type="button" class="theme-toggle" data-theme-toggle aria-label={l.t("common.themeDark")}>
   <svg class="sun" viewBox="0 0 24 24" aria-hidden="true" width="20" height="20">
     <circle cx="12" cy="12" r="4.5" fill="currentColor"></circle>
     <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -16,6 +19,7 @@
 </button>
 
 <script>
+  import { pageLang } from "../lib/i18n/client";
   import { THEME_KEY, effectiveTheme, isTheme, type Theme } from "../lib/theme";
 
   const root = document.documentElement;
@@ -32,9 +36,9 @@
 
   function render(button: HTMLButtonElement): void {
     const theme = effectiveTheme(stored(), dark.matches);
-    const next = theme === "dark" ? "light" : "dark";
-    button.setAttribute("aria-label", `Switch to ${next} theme`);
-    button.title = `Switch to ${next} theme`;
+    const label = pageLang().t(theme === "dark" ? "common.themeLight" : "common.themeDark");
+    button.setAttribute("aria-label", label);
+    button.title = label;
   }
 
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]")) {

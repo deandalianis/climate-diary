@@ -9,10 +9,3 @@ export function isEmissions(id: string): boolean {
 
 /** The emissions per person, which Climate Diary calculates; not every country has them. */
 export const EMISSIONS_PER_PERSON = "co2.emissions.fossil_per_person";
-
-/** What a page says beside a country's emissions. */
-export const EMISSIONS_NOTE =
-  "CO2 from burning coal, oil and gas and from making cement, counted in the country where it " +
-  "is given off. It leaves out land use, international ships and aircraft, and the goods a " +
-  "country imports. CO2 mixes through the whole atmosphere, so a country's own emissions do " +
-  "not set its own temperature.";

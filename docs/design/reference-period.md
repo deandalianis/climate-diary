@@ -119,7 +119,7 @@ page in place.
 
 ## What follows the period
 
-On the map (`src/pages/index.astro`, `src/islands/world-map.ts`):
+On the map (`src/pages/[...lang]/index.astro`, `src/islands/world-map.ts`):
 
 - the countries' colours, from the re-based anomalies of the measurement's map file;
   a country without a reference is drawn with the "no records" hatch and its card and
@@ -131,7 +131,7 @@ On the map (`src/pages/index.astro`, `src/islands/world-map.ts`):
 - the timeline's stripes, for a named country and for the world;
 - the country card and tooltip ("+0.8 °C against 1971–2000").
 
-On a country page (`src/pages/country/[slug].astro`), when a period other than the
+On a country page (`src/pages/[...lang]/country/[slug].astro`), when a period other than the
 default is in the address, a script fetches the page's data file
 (`/files/<version>/page/<code>.json`: the country's series entries and the measurement
 and source details the charts need) and redraws in place:

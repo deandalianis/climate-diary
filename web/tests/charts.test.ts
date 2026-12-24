@@ -14,6 +14,9 @@ import type { Measurements } from "../src/lib/data/schema";
 import { readoutOf, xOfYear, yearAtX } from "../src/islands/chart-readout";
 import { PALETTES, seriesColour, type PaletteName } from "../src/lib/map/colour";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const sample = sampleFiles();
 const set = writeOutputSet({ files: sample });
@@ -26,7 +29,7 @@ const temperature = greece["temperature.mean"]!;
 const precipitation = greece["precipitation.total"]!;
 
 function model(id: string, entry: SeriesEntry, measurement = measurements[id]!) {
-  const result = chartModel(id, entry, measurement, sources);
+  const result = chartModel(en, id, entry, measurement, sources);
   if (!result) throw new Error("no chart");
   return result;
 }
@@ -62,7 +65,7 @@ describe("chart groups", () => {
       "co2.emissions.fossil_per_person": "emissions",
     };
     for (const [id, group] of Object.entries(cases)) expect([id, groupOf(id)]).toEqual([id, group]);
-    expect(CHART_GROUPS.map((g) => g.name)).toEqual([
+    expect(CHART_GROUPS.map((g) => en.t(g.name))).toEqual([
       "Temperature",
       "Precipitation",
       "Snow",
@@ -84,7 +87,7 @@ describe("chart groups", () => {
     ];
     const sorted = ids
       .map((id) => ({ id, name: id }))
-      .sort(compareMeasurements)
+      .sort((a, b) => compareMeasurements(en, a, b))
       .map((m) => m.id);
     expect(sorted).toEqual([
       "temperature.mean",
@@ -98,22 +101,22 @@ describe("chart groups", () => {
   });
 
   it("leaves out groups without a shown series", () => {
-    expect(countryCharts(data, "GRC").map((g) => g.id)).toEqual([
+    expect(countryCharts(en, data, "GRC").map((g) => g.id)).toEqual([
       "temperature",
       "precipitation",
       "emissions",
     ]);
-    expect(countryCharts(data, "NIU").map((g) => g.id)).toEqual(["emissions"]);
-    expect(countryCharts(data, "KEN").map((g) => [g.id, g.charts.length])).toEqual([
+    expect(countryCharts(en, data, "NIU").map((g) => g.id)).toEqual(["emissions"]);
+    expect(countryCharts(en, data, "KEN").map((g) => [g.id, g.charts.length])).toEqual([
       ["temperature", 2],
     ]);
-    expect(countryCharts(data, "WLD").map((g) => g.id)).toEqual(["other"]);
+    expect(countryCharts(en, data, "WLD").map((g) => g.id)).toEqual(["other"]);
   });
 });
 
 describe("a chart of CO2 emissions", () => {
   it("draws the values alone, with no normal, trend, decade or station", () => {
-    const [group] = countryCharts(data, "GRC").filter((g) => g.id === "emissions");
+    const [group] = countryCharts(en, data, "GRC").filter((g) => g.id === "emissions");
     expect(group!.charts.map((c) => c.id)).toEqual([
       "co2.emissions.fossil",
       "co2.emissions.fossil_per_person",
@@ -338,7 +341,15 @@ describe("chartModel", () => {
     expect(headline.summary.join(" ")).toMatch(
       /so ERA5 is shown\. This data version lists no weather station values of maximum temperature here/,
     );
-    const world = chartModel("temperature.max", era5, maximum, sources, DEFAULT_PERIOD, "world")!;
+    const world = chartModel(
+      en,
+      "temperature.max",
+      era5,
+      maximum,
+      sources,
+      DEFAULT_PERIOD,
+      "world",
+    )!;
     expect(world.summary.join(" ")).not.toContain("so ERA5 is shown");
     const chad = sample["series/TCD.json"].measurements["temperature.mean"] as SeriesEntry;
     expect(model("temperature.max", chad, maximum).summary.join(" ")).toMatch(
@@ -388,6 +399,7 @@ describe("chartModel", () => {
       anomaly: temperature.anomaly.map(() => null),
     };
     const result = chartModel(
+      en,
       "temperature.mean",
       empty,
       measurements["temperature.mean"]!,
@@ -414,6 +426,7 @@ describe("chartModel", () => {
     if (!("entry" in rebased)) throw new Error("no reference");
     const before = model("temperature.mean", temperature).smooth!.points;
     const moved = chartModel(
+      en,
       "temperature.mean",
       rebased.entry,
       measurements["temperature.mean"]!,
@@ -492,11 +505,11 @@ describe("trendLine", () => {
 
 describe("drawChart", () => {
   const m = model("temperature.mean", temperature);
-  const { document } = parseHTML(`<div>${drawChart(m, "wide").svg}</div>`);
+  const { document } = parseHTML(`<div>${drawChart(en, m, "wide").svg}</div>`);
   const svg = document.querySelector("svg")!;
 
   it("gives SVG without styles the CSP would block", () => {
-    const markup = drawChart(m, "narrow").svg;
+    const markup = drawChart(en, m, "narrow").svg;
     expect(markup).not.toContain("<style");
     expect(markup).not.toMatch(/\sstyle=/);
     expect(svg.getAttribute("aria-hidden")).toBe("true");
@@ -529,7 +542,7 @@ describe("drawChart", () => {
     const pieces = paths.reduce((n, p) => n + (p.getAttribute("d")?.match(/M/g)?.length ?? 0), 0);
     expect(pieces).toBe(2);
     const bare = model("temperature.mean", withoutSmooth(temperature));
-    const { document: doc } = parseHTML(`<div>${drawChart(bare, "wide").svg}</div>`);
+    const { document: doc } = parseHTML(`<div>${drawChart(en, bare, "wide").svg}</div>`);
     expect(doc.querySelector(".c-smooth")).toBeNull();
   });
 
@@ -540,15 +553,15 @@ describe("drawChart", () => {
       decades: [{ ...temperature.decades[0]!, first_year: 1951, last_year: 1960 }],
     };
     const d = model("temperature.mean", early);
-    const { document: doc } = parseHTML(`<div>${drawChart(d, "wide").svg}</div>`);
+    const { document: doc } = parseHTML(`<div>${drawChart(en, d, "wide").svg}</div>`);
     const line = doc.querySelector(".c-decade line")!;
-    const frame = drawChart(d, "wide").x[0];
+    const frame = drawChart(en, d, "wide").x[0];
     expect(Number(line.getAttribute("x1"))).toBeGreaterThan(frame - 10);
     expect(Number(line.getAttribute("x1"))).toBeGreaterThanOrEqual(52 - 0.1);
   });
 
   it("says where the first and last year fall, for the readout", () => {
-    const { x, y } = drawChart(m, "wide");
+    const { x, y } = drawChart(en, m, "wide");
     expect(x[0]).toBeLessThan(x[1]);
     expect(y[0]).toBeLessThan(y[1]);
   });
@@ -560,20 +573,20 @@ describe("drawChart", () => {
   });
 
   it("labels ticks with as few decimals as they need", () => {
-    expect([0.5, 1, -0.25, 0, 100].map((v) => tickLabel(v, true))).toEqual([
+    expect([0.5, 1, -0.25, 0, 100].map((v) => tickLabel(en, v, true))).toEqual([
       "+0.5",
       "+1",
       "−0.25",
       "0",
       "+100",
     ]);
-    expect(tickLabel(150, false)).toBe("150");
+    expect(tickLabel(en, 150, false)).toBe("150");
   });
 });
 
 describe("the legend", () => {
   function inner(m: ReturnType<typeof model>): string {
-    return chartInner(m, drawChart(m, "wide"), drawChart(m, "narrow"));
+    return chartInner(en, m, drawChart(en, m, "wide"), drawChart(en, m, "narrow"));
   }
 
   it("names the smoothed line where the series carries one", () => {
@@ -606,9 +619,9 @@ describe("the readout", () => {
       </tbody></table>`);
     const headers = [...document.querySelectorAll("thead th")].map((th) => th.textContent ?? "");
     const [a, b] = [...document.querySelectorAll("tr[data-year]")] as HTMLTableRowElement[];
-    expect(readoutOf(a!, headers)).toBe(
+    expect(readoutOf(en, a!, headers)).toBe(
       "2000: Value 17.20 °C, Against 1991–2020 +0.20 °C, ERA5 +0.10 °C",
     );
-    expect(readoutOf(b!, headers)).toBe("2001: Not shown: too few stations, ERA5 +0.30 °C");
+    expect(readoutOf(en, b!, headers)).toBe("2001: Not shown: too few stations, ERA5 +0.30 °C");
   });
 });

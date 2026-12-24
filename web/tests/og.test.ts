@@ -23,10 +23,13 @@ import {
 import { GLOBE_CENTRE, projectionOnto, turned } from "../src/lib/og-globe";
 import { colourStops, MAP_COLOURS, scaleFor, stripeColour } from "../src/lib/map/colour";
 import { svgToPng, textWidth } from "../src/lib/png";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const data = openDataSet(SAMPLE_DIR);
 const site = new URL("https://climatediary.org");
-const greece = countryCard(data, "GRC");
+const greece = countryCard(en, data, "GRC");
 
 describe("a country's card", () => {
   it("holds its name, headline trend, years, source and anomalies, all the set's", () => {
@@ -34,7 +37,9 @@ describe("a country's card", () => {
     expect(greece.title).toBe("Greece");
     expect(greece.label).toBe("Mean temperature, 1959–2025");
     expect(greece.headline).toMatch(/^\+\d\.\d\d °C per decade since 1971$/);
-    expect(greece.caption).toContain(`Source: ${countryPage(data, "GRC").temperature!.source}.`);
+    expect(greece.caption).toContain(
+      `Source: ${countryPage(en, data, "GRC").temperature!.source}.`,
+    );
     expect(greece.graphic).toMatchObject({ kind: "stripes", first: 1959, last: 2025 });
     expect(greece.graphic).toHaveProperty("values", entry.anomaly!.slice(1959 - entry.first_year));
   });
@@ -57,16 +62,16 @@ describe("a country's card", () => {
         return countries;
       },
     };
-    const card = countryCard(stopped, "GRC");
-    const page = stripesPage(stopped, "GRC");
+    const card = countryCard(en, stopped, "GRC");
+    const page = stripesPage(en, stopped, "GRC");
     expect(card.graphic).toMatchObject({ kind: "stripes", last: 2025 });
     expect(card.graphic).toHaveProperty("values", page && "stripes" in page && page.stripes.values);
     expect(card.caption).toContain("1959–2025, against the 1991–2020 mean. Hatched: no value.");
-    expect(cardSvg(card, site, "x")).toMatch(/data-year="2025"[^>]*fill="url\(#gap\)"/);
+    expect(cardSvg(en, card, site, "x")).toMatch(/data-year="2025"[^>]*fill="url\(#gap\)"/);
   });
 
   it("draws the stripes across the whole width, with the name in the hero's type below", () => {
-    const svg = cardSvg(greece, site, "x");
+    const svg = cardSvg(en, greece, site, "x");
     const stripes = [...svg.matchAll(/data-year="(\d+)" x="(\d+)" y="\d+" width="(\d+)"/g)];
     expect(stripes).toHaveLength(2025 - 1959 + 1);
     expect(stripes[0]![2]).toBe("0");
@@ -96,18 +101,20 @@ describe("a country's card", () => {
         return series;
       },
     };
-    const card = countryCard(bare, "GRC");
+    const card = countryCard(en, bare, "GRC");
     expect(card.graphic).toMatchObject({ kind: "line", first: 1959, last: 2025 });
     expect(card.headline).toBe("This data version gives no trend for this series");
     expect(card.caption).toMatch(/^Line: Mean temperature, one value per year\. Source: /);
-    expect(countryImage(bare, "GRC").alt).toContain("A line shows mean temperature, year by year.");
-    expect(cardSvg(card, site, "x")).toMatch(/<path d="M[\d.]+ [\d.]+h0L/);
+    expect(countryImage(en, bare, "GRC").alt).toContain(
+      "A line shows mean temperature, year by year.",
+    );
+    expect(cardSvg(en, card, site, "x")).toMatch(/<path d="M[\d.]+ [\d.]+h0L/);
   });
 
   it("says on the picture where the values may not be used commercially", () => {
     expect(greece.commercialUse).toBe(true);
-    expect(cardSvg(greece, site, "x")).not.toContain("commercial");
-    expect(cardSvg(greece, site, "x")).toContain("Data terms: climatediary.org/data/");
+    expect(cardSvg(en, greece, site, "x")).not.toContain("commercial");
+    expect(cardSvg(en, greece, site, "x")).toContain("Data terms: climatediary.org/data/");
     const manifest = structuredClone(data.manifest);
     manifest.licences.push({
       id: "nc",
@@ -119,10 +126,10 @@ describe("a country's card", () => {
     manifest.sources.find((s) => s.id === "sample")!.restricted_licences = ["nc"];
     manifest.files.find((f) => f.path === "series/GRC.json")!.restricted = ["sample"];
     const restricted: DataSet = { ...data, manifest };
-    const card = countryCard(restricted, "GRC");
+    const card = countryCard(en, restricted, "GRC");
     expect(card.commercialUse).toBe(false);
-    expect(cardSvg(card, site, "x")).toContain("Not for commercial use · Data terms:");
-    expect(countryImage(restricted, "GRC").alt).toContain("Not for commercial use.");
+    expect(cardSvg(en, card, site, "x")).toContain("Not for commercial use · Data terms:");
+    expect(countryImage(en, restricted, "GRC").alt).toContain("Not for commercial use.");
   });
 
   it("gives the page's reason where the series has no rate", () => {
@@ -137,39 +144,39 @@ describe("a country's card", () => {
         return series;
       },
     };
-    expect(countryCard(withheld, "GRC").headline).toBe(
+    expect(countryCard(en, withheld, "GRC").headline).toBe(
       "No trend since 1971: under 70 % of the years shown",
     );
   });
 
   it("says so without a temperature series, or without any", () => {
-    expect(countryCard(data, "WLD")).toMatchObject({
+    expect(countryCard(en, data, "WLD")).toMatchObject({
       title: "World",
       headline: "Climate records 1950–2025",
       graphic: { kind: "line", first: 1950, last: 2025 },
     });
-    expect(countryCard(data, "ATA")).toMatchObject({
+    expect(countryCard(en, data, "ATA")).toMatchObject({
       headline: "No climate series yet",
       text: null,
       graphic: null,
     });
     // Emissions are no climate series.
-    expect(countryCard(data, "NIU")).toMatchObject({
+    expect(countryCard(en, data, "NIU")).toMatchObject({
       headline: "No climate series yet",
       graphic: null,
     });
   });
 
   it("claims no stripes where it draws none", () => {
-    expect(cardSvg(countryCard(data, "WLD"), site, "x")).not.toContain("Stripes concept");
+    expect(cardSvg(en, countryCard(en, data, "WLD"), site, "x")).not.toContain("Stripes concept");
   });
 
   it("marks sample data on the picture and in its text", () => {
     expect(greece.sample).toBe(true);
-    expect(cardSvg(greece, site, "2000.01.01")).toContain("Sample data: made up");
-    expect(countryImage(data, "GRC").alt).toMatch(/^Greece\. Mean temperature, .*Sample data/);
-    expect(countryImage(data, "GRC").path).toBe("/og/country/grc.png?v=2000.01.01");
-    expect(siteImage(data).path).toBe("/og/site.png?v=2000.01.01");
+    expect(cardSvg(en, greece, site, "2000.01.01")).toContain("Sample data: made up");
+    expect(countryImage(en, data, "GRC").alt).toMatch(/^Greece\. Mean temperature, .*Sample data/);
+    expect(countryImage(en, data, "GRC").path).toBe("/og/country/grc.png?v=2000.01.01");
+    expect(siteImage(en, data).path).toBe("/og/site.png?v=2000.01.01");
   });
 
   it("says ERA5 reanalysis where the numbers are its", () => {
@@ -190,9 +197,9 @@ describe("a country's card", () => {
         return series;
       },
     };
-    expect(countryCard(era5, "GRC").label).toBe("ERA5 reanalysis mean temperature, 1959–2025");
-    expect(countryCard(era5, "GRC").caption).toContain("ERA5 reanalysis");
-    expect(countryCard(era5, "GRC").notice).toBe(
+    expect(countryCard(en, era5, "GRC").label).toBe("ERA5 reanalysis mean temperature, 1959–2025");
+    expect(countryCard(en, era5, "GRC").caption).toContain("ERA5 reanalysis");
+    expect(countryCard(en, era5, "GRC").notice).toBe(
       "Contains modified Copernicus information. The Commission is not responsible. " +
         "doi:10.1002/qj.3803. Licence: MIT licence, as the rest of the repository.",
     );
@@ -214,7 +221,7 @@ describe("the stripes", () => {
 });
 
 describe("the home page's image", () => {
-  const card = siteCard(data);
+  const card = siteCard(en, data);
   const globe = card.graphic as GlobeGraphic;
   const file = data.map("temperature.mean")!;
 
@@ -225,7 +232,7 @@ describe("the home page's image", () => {
     expect(globe.fills.GRC).toEqual({ colour: colourAt(stops, value), reanalysis: false });
     expect(globe.fills.TCD).toMatchObject({ reanalysis: true });
     expect(globe.legend.ticks).toEqual(["≤ −3", "0", "≥ +3"]);
-    const svg = cardSvg(card, site, "x");
+    const svg = cardSvg(en, card, site, "x");
     expect(svg).toContain(`data-iso="GRC" d=`);
     expect(svg).toContain(`fill="${globe.fills.GRC!.colour}"`);
     // A country without a record is hatched, never given a colour.
@@ -233,14 +240,14 @@ describe("the home page's image", () => {
   });
 
   it("names the year, the legend, the dots and the credits of what it draws", () => {
-    const svg = cardSvg(card, site, "x");
+    const svg = cardSvg(en, card, site, "x");
     expect(svg).toContain(`>${file.last_year}</text>`);
     expect(svg).toContain("MEAN TEMPERATURE");
     expect(svg).toContain("Difference from the 1991–2020 normal (°C)");
     expect(svg).toContain("No records for this year");
     expect(svg).toContain("ERA5 reanalysis, a model, not stations");
     expect(card.notice).toContain("Country shapes: Natural Earth.");
-    expect(siteImage(data).alt).toContain(
+    expect(siteImage(en, data).alt).toContain(
       `A globe coloured by each country's mean temperature in ${file.last_year}.`,
     );
   });
@@ -257,9 +264,9 @@ describe("the home page's image", () => {
     manifest.sources.find((s) => s.id === "sample")!.restricted_licences = ["nc"];
     manifest.files.find((f) => f.path === "map/temperature.mean.json")!.restricted = ["sample"];
     const restricted: DataSet = { ...data, manifest };
-    expect(siteCard(restricted).commercialUse).toBe(false);
-    expect(cardSvg(siteCard(restricted), site, "x")).toContain("Not for commercial use · ");
-    expect(siteImage(restricted).alt).toContain("Not for commercial use.");
+    expect(siteCard(en, restricted).commercialUse).toBe(false);
+    expect(cardSvg(en, siteCard(en, restricted), site, "x")).toContain("Not for commercial use · ");
+    expect(siteImage(en, restricted).alt).toContain("Not for commercial use.");
   });
 
   it("blends between the stops and keeps the end colours beyond them", () => {
@@ -316,8 +323,8 @@ describe("the night scene", () => {
     expect(css).toContain(`--sea: ${MAP_COLOURS.dark.sea};`);
     expect(css).toContain(`rgb(12 18 25 / ${NIGHT.panelOpacity})`);
     expect(css).toContain(`rgb(255 255 255 / ${NIGHT.lineOpacity})`);
-    for (const image of [greece, siteCard(data)]) {
-      expect(cardSvg(image, site, "x")).not.toContain("#f8f6f1");
+    for (const image of [greece, siteCard(en, data)]) {
+      expect(cardSvg(en, image, site, "x")).not.toContain("#f8f6f1");
     }
   });
 });
@@ -337,14 +344,14 @@ describe("drawing", () => {
     expect(lines).toHaveLength(2);
     expect(lines.join(" ")).toBe("one two three four five six seven eight");
     const long = { ...greece, title: "South Georgia and the South Sandwich Islands" };
-    const size = /font-size="([\d.]+)"[^>]*>South Georgia/.exec(cardSvg(long, site, "x"))![1];
+    const size = /font-size="([\d.]+)"[^>]*>South Georgia/.exec(cardSvg(en, long, site, "x"))![1];
     expect(Number(size)).toBeLessThan(96);
     expect(textWidth("Greece", 76, 800)).toBeGreaterThan(textWidth("Greece", 76, 400));
   });
 
   it("makes a 1200×630 PNG well inside the host's limit for a file", () => {
-    for (const card of [greece, siteCard(data)]) {
-      const png = svgToPng(cardSvg(card, site, "2000.01.01"));
+    for (const card of [greece, siteCard(en, data)]) {
+      const png = svgToPng(cardSvg(en, card, site, "2000.01.01"));
       expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
       expect(png.length).toBeLessThan(500_000);
     }

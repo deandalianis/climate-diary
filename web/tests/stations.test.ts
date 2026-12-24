@@ -13,6 +13,9 @@ import {
   valueWords,
 } from "../src/lib/stations";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const rain = { id: "precipitation.total", name: "Total precipitation", unit: "mm", decimals: 1 };
 
@@ -83,22 +86,22 @@ describe("a country's stations", () => {
   });
 
   it("says a station in words", () => {
-    expect(stationWords(stations, 0)).toEqual({
+    expect(stationWords(en, stations, 0)).toEqual({
       id: "G1",
       name: "CORFU, GR",
       elevation: "11 m",
       years: "1951–2000 (50 years)",
     });
-    expect(stationWords(stations, 1).name).toBe("LARISSA TOWN");
-    expect(stationWords(stations, 2)).toEqual({
+    expect(stationWords(en, stations, 1).name).toBe("LARISSA TOWN");
+    expect(stationWords(en, stations, 2)).toEqual({
       id: "G3",
       name: "G3",
       elevation: "Not known",
       years: "None",
     });
-    expect(stationWords(stations, 3).years).toBe("1999 (1 year)");
-    expect(valueWords(420, rain)).toBe("420.0 mm");
-    expect(valueWords(null, rain)).toBe("No value");
+    expect(stationWords(en, stations, 3).years).toBe("1999 (1 year)");
+    expect(valueWords(en, 420, rain)).toBe("420.0 mm");
+    expect(valueWords(en, null, rain)).toBe("No value");
     expect(isRestricted(values, 1)).toBe(true);
     expect(isRestricted(values, 0)).toBe(false);
   });
@@ -106,7 +109,7 @@ describe("a country's stations", () => {
 
 describe("the list of a country page", () => {
   it("puts the stations with a value first, then goes by name", () => {
-    const { rows, summary } = listStations(stations, values, rain, 1995);
+    const { rows, summary } = listStations(en, stations, values, rain, 1995);
     expect(rows.map((row) => [row.name, row.value, row.restricted])).toEqual([
       ["LARISSA TOWN", "420.0 mm", true],
       ["Áthens", "No value", false],
@@ -119,11 +122,11 @@ describe("the list of a country page", () => {
 
   it("filters by name without accents, and by ID", () => {
     const names = (filter: string) =>
-      listStations(stations, values, rain, 1995, filter).rows.map((row) => row.id);
+      listStations(en, stations, values, rain, 1995, filter).rows.map((row) => row.id);
     expect(names("athens")).toEqual(["G4"]);
     expect(names(" g1 ")).toEqual(["G1"]);
     expect(names("nowhere")).toEqual([]);
-    expect(listStations(stations, values, rain, 1995, "athens").summary).toContain(
+    expect(listStations(en, stations, values, rain, 1995, "athens").summary).toContain(
       " 1 matches the name.",
     );
   });
@@ -168,9 +171,9 @@ describe("the points of the map", () => {
   });
 
   it("counts a group in words", () => {
-    expect(groupWords(1234, 0, 1995)).toBe("1,234 stations, none with a value in 1995");
-    expect(groupWords(1, 1, 1995)).toBe("1 station, 1 with a value in 1995");
-    expect(groupWords(5, null, 1995)).toBe("5 stations; the values of 1995 are loading");
+    expect(groupWords(en, 1234, 0, 1995)).toBe("1,234 stations, none with a value in 1995.");
+    expect(groupWords(en, 1, 1, 1995)).toBe("1 station, 1 with a value in 1995.");
+    expect(groupWords(en, 5, null, 1995)).toBe("5 stations; the values of 1995 are loading.");
   });
 });
 

@@ -17,11 +17,14 @@ import {
   embedSnippet,
   restrictionsOf,
   stripesPage,
-  yearRanges,
 } from "../src/lib/stripes/model";
+import { spansText } from "../src/lib/years";
 import { stripesPng } from "../src/lib/stripes/png";
 import { HEIGHT, stripeEdges, stripesSvg, WIDTH } from "../src/lib/stripes/svg";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const sample = sampleFiles();
 const set = writeOutputSet({ files: sample });
@@ -29,7 +32,7 @@ afterAll(() => rmSync(set.dir, { recursive: true, force: true }));
 const data = openDataSet(set.dir);
 
 function greece() {
-  const result = stripesPage(data, "GRC");
+  const result = stripesPage(en, data, "GRC");
   if (!result || !("stripes" in result)) throw new Error("no stripes for Greece");
   return result.stripes;
 }
@@ -40,7 +43,7 @@ function changed(change: (entry: Record<string, unknown>) => void) {
   change((files["series/GRC.json"].measurements as Record<string, never>)["temperature.mean"]!);
   const other = writeOutputSet({ files });
   const result = openDataSet(other.dir);
-  const page = stripesPage(result, "GRC");
+  const page = stripesPage(en, result, "GRC");
   rmSync(other.dir, { recursive: true, force: true });
   return page;
 }
@@ -112,7 +115,7 @@ describe("the stripe colours", () => {
 describe("the stripes of a country", () => {
   it("covers the first to the last year with an anomaly, with gaps between", () => {
     const stripes = greece();
-    expect(stripes.name).toBe("Greece");
+    expect(stripes.place.name).toBe("Greece");
     expect([stripes.first, stripes.last]).toEqual([1959, 2025]);
     expect(stripes.values).toHaveLength(67);
     expect(stripes.values[0]).toBe(-0.72);
@@ -154,19 +157,19 @@ describe("the stripes of a country", () => {
   });
 
   it("is left out where the set shows no mean temperature series", () => {
-    expect(stripesPage(data, "ATA")).toBeNull();
-    expect(stripesPage(data, "WLD")).toBeNull();
+    expect(stripesPage(en, data, "ATA")).toBeNull();
+    expect(stripesPage(en, data, "WLD")).toBeNull();
   });
 
   it("writes years as ranges", () => {
     expect(
-      yearRanges([
+      spansText(en, [
         { first: 1983, last: 1985 },
         { first: 1990, last: 1990 },
       ]),
     ).toBe("1983–1985 and 1990");
     expect(
-      yearRanges([
+      spansText(en, [
         { first: 1901, last: 1901 },
         { first: 1903, last: 1903 },
         { first: 1905, last: 1906 },
@@ -187,7 +190,7 @@ describe("the SVG", () => {
   });
 
   it("draws a rectangle per year, hatching the years without a value", () => {
-    const svg = stripesSvg(greece());
+    const svg = stripesSvg(en, greece());
     const { document } = parseHTML(`<!doctype html><body>${svg}</body>`);
     const stripes = [...document.querySelectorAll("rect[data-year]")];
     expect(stripes).toHaveLength(67);
@@ -200,7 +203,7 @@ describe("the SVG", () => {
   });
 
   it("carries the years, baseline, source and credit with it", () => {
-    const svg = stripesSvg(greece());
+    const svg = stripesSvg(en, greece());
     expect(svg).toContain("<title>Warming stripes of Greece, 1959–2025</title>");
     expect(svg).toMatch(/<desc>[^<]*1991–2020/);
     expect(svg).toMatch(/<desc>[^<]*Sample data/);
@@ -209,7 +212,8 @@ describe("the SVG", () => {
   });
 
   it("escapes names", () => {
-    const svg = stripesSvg({ ...greece(), name: 'A & <B> "C"' });
+    const name = 'A & <B> "C"';
+    const svg = stripesSvg(en, { ...greece(), place: { name, the: name } });
     expect(svg).toContain("A &amp; &lt;B&gt; &quot;C&quot;");
     expect(svg).not.toContain("<B>");
   });
@@ -217,7 +221,7 @@ describe("the SVG", () => {
 
 describe("the PNG", () => {
   const stripes = greece();
-  const png = readPng(stripesPng(stripes));
+  const png = readPng(stripesPng(en, stripes));
 
   it("is the size of the SVG, with each year's colour", () => {
     expect([png.width, png.height]).toEqual([WIDTH, HEIGHT]);
@@ -250,12 +254,12 @@ describe("the PNG", () => {
   });
 
   it("gives the same bytes every time", () => {
-    expect(Buffer.from(stripesPng(stripes))).toEqual(Buffer.from(stripesPng(stripes)));
+    expect(Buffer.from(stripesPng(en, stripes))).toEqual(Buffer.from(stripesPng(en, stripes)));
   });
 });
 
 describe("the embed snippet", () => {
-  const snippet = embedSnippet(greece(), new URL("https://example.test/"));
+  const snippet = embedSnippet(en, greece(), new URL("https://example.test/"));
 
   it("shows the PNG, linking back to the page", () => {
     const { document } = parseHTML(`<!doctype html><body>${snippet}</body>`);
@@ -297,11 +301,11 @@ describe("commercial use", () => {
 
   it("is said in the files and the snippet where it is forbidden", () => {
     const stripes = { ...greece(), commercialUse: false };
-    expect(stripesSvg(stripes)).toContain("Not for commercial use");
-    expect(embedSnippet(stripes, new URL("https://example.test/"))).toContain(
+    expect(stripesSvg(en, stripes)).toContain("Not for commercial use");
+    expect(embedSnippet(en, stripes, new URL("https://example.test/"))).toContain(
       '<a href="https://example.test/data/">Not for commercial use</a>',
     );
-    expect(stripesSvg(greece())).not.toContain("commercial");
+    expect(stripesSvg(en, greece())).not.toContain("commercial");
   });
 });
 
@@ -330,12 +334,12 @@ describe("restricted series", () => {
 
   it("states the supplier terms inside both files", () => {
     const words = "ECA&D data policy: For non-commercial research and education only.";
-    expect(stripesSvg(stripes)).toContain(words.replaceAll("&", "&amp;"));
-    expect(readPng(stripesPng(stripes)).texts["Description"]).toContain(words);
+    expect(stripesSvg(en, stripes)).toContain(words.replaceAll("&", "&amp;"));
+    expect(readPng(stripesPng(en, stripes)).texts["Description"]).toContain(words);
   });
 
   it("states them in the snippet, with a link to the terms", () => {
-    const snippet = embedSnippet(stripes, new URL("https://example.test/"));
+    const snippet = embedSnippet(en, stripes, new URL("https://example.test/"));
     const { document } = parseHTML(`<!doctype html><body>${snippet}</body>`);
     const caption = document.querySelector("figcaption")!;
     expect(caption.textContent).toContain("Acknowledge ECA&D.");
@@ -358,7 +362,7 @@ describe("the credits that travel with a picture", () => {
   };
   const site = new URL("https://example.test/");
   const caption = (s: typeof stripes) =>
-    parseHTML(`<!doctype html><body>${embedSnippet(s, site)}</body>`).document.querySelector(
+    parseHTML(`<!doctype html><body>${embedSnippet(en, s, site)}</body>`).document.querySelector(
       "figcaption",
     )!;
 
@@ -368,7 +372,10 @@ describe("the credits that travel with a picture", () => {
   });
 
   it("puts the source's credit and every licence's conditions in both files", () => {
-    for (const words of [stripesSvg(stripes), readPng(stripesPng(stripes)).texts["Description"]!]) {
+    for (const words of [
+      stripesSvg(en, stripes),
+      readPng(stripesPng(en, stripes)).texts["Description"]!,
+    ]) {
       expect(words).toContain("NOAA National Centers for Environmental Information (NCEI)");
       expect(words).toContain("Data Source: Environment and Climate Change Canada");
     }

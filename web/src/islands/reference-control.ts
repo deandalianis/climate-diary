@@ -2,6 +2,7 @@
 // once; "Custom period…" opens two year fields, applied with the button or Enter, and a
 // period that breaks a rule is refused in words, leaving the view as it was
 // (docs/design/reference-period.md).
+import { pageLang } from "../lib/i18n/client";
 import {
   checkPeriod,
   parsePeriod,
@@ -18,7 +19,7 @@ export interface ReferenceControl {
 
 /** The preset `period` is, or null for a custom one. */
 function presetOf(period: Period): Period | null {
-  return PRESETS.find((p) => samePeriod(p.period, period))?.period ?? null;
+  return PRESETS.find((preset) => samePeriod(preset, period)) ?? null;
 }
 
 export function initReferenceControl(
@@ -68,7 +69,7 @@ export function initReferenceControl(
   const applyCustom = () => {
     const checked = checkPeriod(from.valueAsNumber, to.valueAsNumber, latest);
     if ("error" in checked) {
-      error.textContent = checked.error;
+      error.textContent = checked.error(pageLang());
       return;
     }
     const changed = !samePeriod(checked.period, current);

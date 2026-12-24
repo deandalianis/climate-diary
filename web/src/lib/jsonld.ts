@@ -1,26 +1,23 @@
 // The schema.org objects of a page (docs/design/structured-data.md). Every name, year,
 // licence, source and number is the output set's.
-import type { CountryPage } from "./country";
+import { WORLD, type CountryPage } from "./country";
 import { isSample, type DataSet } from "./data/load";
 import type { Manifest } from "./data/schema";
 import { tableFile } from "./downloads";
 import { isEmissions } from "./emissions";
 import { isFires } from "./fires";
-import { FIRES } from "./fires/messages";
-import { inSentence } from "./format";
+import type { Lang } from "./i18n/lang";
 import type { GlacierModel } from "./glaciers/model";
-import { GLACIER } from "./glaciers/messages";
 import { COUNTRIES_PATH, countryPath, glacierPath } from "./paths";
 import { releaseAssets, assetNameOf, type ReleaseAsset } from "./release";
 import { SITE_NAME, dataChangedOn, homeMeta } from "./seo";
+import { spanText } from "./years";
 
 export type JsonLd = Record<string, unknown>;
 
 type FileEntry = Manifest["files"][number];
 
 const CONTEXT = "https://schema.org";
-const NOT_COMMERCIAL = "Some of these values may not be used commercially.";
-const SAMPLE = "This is made-up sample data, not climate records.";
 
 /** The text of a JSON-LD script element: no value of it can close the element. */
 export function jsonLdText(value: JsonLd): string {
@@ -43,7 +40,7 @@ function licenceUrls(manifest: Manifest, files: FileEntry[]): string[] {
   const ids = unique(files.flatMap((file) => file.licences)).sort();
   return unique(
     ids.map((id) => {
-      const licence = manifest.licences.find((l) => l.id === id);
+      const licence = manifest.licences.find((one) => one.id === id);
       if (!licence) throw new Error(`The manifest lacks the licence ${id}`);
       return licence.url;
     }),
@@ -86,30 +83,36 @@ function distribution(manifest: Manifest, assets: ReleaseAsset[]): JsonLd {
   };
 }
 
-function variables(data: DataSet, ids: string[]): JsonLd[] {
+function variables(l: Lang, data: DataSet, ids: string[]): JsonLd[] {
   const measurements = data.measurements();
   return ids.map((id) => {
     const { name, unit } = measurements[id]!;
-    return { "@type": "PropertyValue", name, unitText: unit };
+    return {
+      "@type": "PropertyValue",
+      name: l.measurement(id, name).name,
+      unitText: l.unit(unit),
+    };
   });
 }
 
 /** The sentences every dataset description ends with, where they apply. */
-function warnings(manifest: Manifest, files: FileEntry[]): string[] {
+function warnings(l: Lang, manifest: Manifest, files: FileEntry[]): string[] {
   return [
-    ...(files.some((file) => !file.commercial_use) ? [NOT_COMMERCIAL] : []),
-    ...(isSample(manifest) ? [SAMPLE] : []),
+    ...(files.some((file) => !file.commercial_use) ? [l.t("meta.notCommercial")] : []),
+    ...(isSample(manifest) ? [l.t("meta.sample")] : []),
   ];
 }
 
-function dataset(data: DataSet, site: URL, path: string, fields: JsonLd): JsonLd {
-  const url = new URL(path, site).href;
+/** The dataset at a page's English `path`: the pages of every language are about the same one. */
+function dataset(l: Lang, data: DataSet, site: URL, path: string, fields: JsonLd): JsonLd {
+  const url = new URL(l.path(path), site).href;
   return {
     "@context": CONTEXT,
     "@type": "Dataset",
-    "@id": `${url}#dataset`,
+    "@id": `${new URL(path, site).href}#dataset`,
     url,
     ...fields,
+    inLanguage: l.tag,
     creator: creator(site),
     version: data.manifest.data_version,
     dateModified: dataChangedOn(data.manifest.data_version),
@@ -117,21 +120,21 @@ function dataset(data: DataSet, site: URL, path: string, fields: JsonLd): JsonLd
   };
 }
 
-export function websiteLd(data: DataSet, site: URL): JsonLd {
-  const sample = isSample(data.manifest) ? ` ${SAMPLE}` : "";
+export function websiteLd(l: Lang, data: DataSet, site: URL): JsonLd {
+  const sample = isSample(data.manifest) ? ` ${l.t("meta.sample")}` : "";
   return {
     "@context": CONTEXT,
     "@type": "WebSite",
     name: SITE_NAME,
-    url: new URL("/", site).href,
-    description: homeMeta(data).description + sample,
-    inLanguage: "en-GB",
+    url: new URL(l.path("/"), site).href,
+    description: homeMeta(l, data).description + sample,
+    inLanguage: l.tag,
     publisher: creator(site),
   };
 }
 
 /** The whole data version, for the data page at `path`. */
-export function dataVersionLd(data: DataSet, site: URL, path: string): JsonLd {
+export function dataVersionLd(l: Lang, data: DataSet, site: URL, path: string): JsonLd {
   const { manifest } = data;
   const countries = Object.values(data.countries());
   // The emissions reach back to 1750; the climate records do not.
@@ -145,22 +148,27 @@ export function dataVersionLd(data: DataSet, site: URL, path: string): JsonLd {
   const span = firsts.length ? { first: Math.min(...firsts), last: Math.max(...lasts) } : null;
   const names = manifest.measurements
     .filter((m) => !isEmissions(m.id) && !isFires(m.id))
-    .map((m) => inSentence(m.name));
+    .map((m) => l.measurement(m.id, m.name).low!);
   const emissions = manifest.measurements.some((m) => isEmissions(m.id));
   const fires = manifest.measurements.some((m) => isFires(m.id));
-  return dataset(data, site, path, {
-    name: `${SITE_NAME} data version ${manifest.data_version}`,
+  return dataset(l, data, site, path, {
+    name: l.t("meta.setName", { version: manifest.data_version }),
     description: [
-      `Yearly climate records by country and region${span ? `, shown from ${span.first} to ${span.last}` : ""}:`,
-      `${names.join(", ")}.`,
-      ...(emissions ? ["Also yearly fossil CO2 emissions by country."] : []),
-      ...(fires ? ["Also the area burned by fires each year by country."] : []),
-      `Data version ${manifest.data_version}, made from ${manifest.sources.length} sources.`,
-      ...warnings(manifest, manifest.files),
+      l.t("meta.setDescription", {
+        shown: span ? "yes" : "no",
+        first: span?.first ?? "",
+        last: span?.last ?? "",
+        names: names.join(", "),
+      }),
+      ...(emissions ? [l.t("meta.setEmissions")] : []),
+      ...(fires ? [l.t("meta.setFires")] : []),
+      l.t("meta.setMade", { version: manifest.data_version, count: manifest.sources.length }),
+      ...warnings(l, manifest, manifest.files),
     ].join(" "),
     ...(span && { temporalCoverage: coverage(span) }),
-    spatialCoverage: { "@type": "Place", name: "World" },
+    spatialCoverage: { "@type": "Place", name: l.place(WORLD, "World").name },
     variableMeasured: variables(
+      l,
       data,
       manifest.measurements.map((m) => m.id),
     ),
@@ -187,65 +195,73 @@ function holdsSeriesOf(file: FileEntry, asset: ReleaseAsset): boolean {
 }
 
 /** The series of one country or region, or `null` when the set has none to describe. */
-export function countryDatasetLd(data: DataSet, site: URL, page: CountryPage): JsonLd | null {
+export function countryDatasetLd(
+  l: Lang,
+  data: DataSet,
+  site: URL,
+  page: CountryPage,
+): JsonLd | null {
   const { manifest } = data;
-  const { code, name, years, temperature, latest } = page;
+  const { code, name: place, years, temperature, latest } = page;
   const file = manifest.files.find((f) => f.path === `series/${code}.json`);
   if (!page.hasData || !file) return null;
-  const span = years ? `${years.first}–${years.last}` : null;
+  const span = years ? spanText(years) : null;
   const measured = latest
     .filter((row) => !isEmissions(row.id))
-    .map((row) => inSentence(row.name))
+    .map((row) => l.measurement(row.id, row.name).low!)
     .join(", ");
   const headline = temperature && [
     // Every number from the reanalysis says so (docs/design/methodology.md).
-    temperature.reanalysis && temperature.summary ? "From the ERA5 reanalysis:" : null,
+    temperature.reanalysis && temperature.summary ? l.t("meta.placeFromEra5") : null,
     temperature.sentence,
-    `Source: ${temperature.source}.`,
+    l.t("meta.placeSource", { source: temperature.source }),
   ];
   const fires = Object.keys(data.series(code)?.measurements ?? {}).filter(isFires);
   const assets = releaseAssets(manifest).filter(
     (asset) => asset.name === assetNameOf(file) || holdsSeriesOf(file, asset),
   );
-  return dataset(data, site, countryPath(code), {
-    name: [`${name}: yearly climate records`, span].filter(Boolean).join(" "),
+  return dataset(l, data, site, countryPath(code), {
+    name: l.t("meta.placeName", { place, span: span ?? "" }).trim(),
     description: [
-      `Yearly climate records for ${[name, span].filter(Boolean).join(", ")}: ${measured}.`,
+      l.t("meta.recordsDescription", {
+        subject: [place.name, span].filter(Boolean).join(", "),
+        names: measured,
+      }),
       ...(headline || []),
-      latest.some((row) => isEmissions(row.id)) && "Also its yearly fossil CO2 emissions.",
-      fires.length > 0 && FIRES.dataset,
-      ...warnings(manifest, [file]),
+      latest.some((row) => isEmissions(row.id)) && l.t("meta.placeEmissions"),
+      fires.length > 0 && l.t("meta.placeFires"),
+      ...warnings(l, manifest, [file]),
     ]
       .filter(Boolean)
       .join(" "),
     ...(years && { temporalCoverage: coverage(years) }),
-    spatialCoverage: { "@type": "Place", name },
-    variableMeasured: variables(data, [...latest.map((row) => row.id), ...fires]),
+    spatialCoverage: { "@type": "Place", name: place.name },
+    variableMeasured: variables(l, data, [...latest.map((row) => row.id), ...fires]),
     ...provenance(manifest, [file], file.sources),
     ...distribution(manifest, assets),
   });
 }
 
-export function breadcrumbLd(site: URL, page: Pick<CountryPage, "code" | "name">): JsonLd {
-  return breadcrumbs(site, [
-    ["Countries", COUNTRIES_PATH],
-    [page.name, countryPath(page.code)],
+export function breadcrumbLd(l: Lang, site: URL, page: Pick<CountryPage, "code" | "name">): JsonLd {
+  return breadcrumbs(l, site, [
+    [l.t("shell.countries"), COUNTRIES_PATH],
+    [page.name.name, countryPath(page.code)],
   ]);
 }
 
 /** A glacier under its country, or straight under Countries where the country has no page. */
-export function glacierLd(site: URL, model: GlacierModel): JsonLd[] {
+export function glacierLd(l: Lang, site: URL, model: GlacierModel): JsonLd[] {
   const { code, country, hasCountryPage, glacier } = model;
   return [
-    breadcrumbs(site, [
-      [GLACIER.countries, COUNTRIES_PATH],
-      ...(hasCountryPage ? [[country, countryPath(code)] as const] : []),
+    breadcrumbs(l, site, [
+      [l.t("glacier.countries"), COUNTRIES_PATH],
+      ...(hasCountryPage ? [[country.name, countryPath(code)] as const] : []),
       [glacier.name, glacierPath(glacier.id)],
     ]),
   ];
 }
 
-function breadcrumbs(site: URL, trail: readonly (readonly [string, string])[]): JsonLd {
+function breadcrumbs(l: Lang, site: URL, trail: readonly (readonly [string, string])[]): JsonLd {
   return {
     "@context": CONTEXT,
     "@type": "BreadcrumbList",
@@ -253,12 +269,12 @@ function breadcrumbs(site: URL, trail: readonly (readonly [string, string])[]): 
       "@type": "ListItem",
       position: i + 1,
       name,
-      item: new URL(path, site).href,
+      item: new URL(l.path(path), site).href,
     })),
   };
 }
 
-export function countryLd(data: DataSet, site: URL, page: CountryPage): JsonLd[] {
-  const described = countryDatasetLd(data, site, page);
-  return [...(described ? [described] : []), breadcrumbLd(site, page)];
+export function countryLd(l: Lang, data: DataSet, site: URL, page: CountryPage): JsonLd[] {
+  const described = countryDatasetLd(l, data, site, page);
+  return [...(described ? [described] : []), breadcrumbLd(l, site, page)];
 }

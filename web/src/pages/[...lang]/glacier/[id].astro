@@ -1,0 +1,460 @@
+---
+// A glacier's page (docs/design/glaciers.md, "The pages"): the running total and the yearly
+// values of its mass balance as reported, each with a table, and what to know about them.
+import "../../../styles/content.css";
+import type { GetStaticPaths } from "astro";
+import GlacierChart from "../../../components/GlacierChart.astro";
+import Base from "../../../layouts/Base.astro";
+import { document } from "../../../lib/charts/render";
+import { dataSet } from "../../../lib/data/load";
+import { drawBalances, drawTotals, isOpen, totalPoints } from "../../../lib/glaciers/chart";
+import {
+  balanceText,
+  CALVING,
+  CALVING_LONG,
+  frontText,
+  glacierEntries,
+  glacierModel,
+  measuredText,
+  NO_TOTAL,
+  positionText,
+  stretchSpan,
+  totalIsOpen,
+  totalText,
+  type GlacierYear,
+} from "../../../lib/glaciers/model";
+import { inEveryLanguage, pageLang } from "../../../lib/i18n/server";
+import { glacierLd } from "../../../lib/jsonld";
+import { COUNTRIES_PATH, DATA_PATH, countryPath, glacierPath } from "../../../lib/paths";
+import { glacierMeta, siteUrl } from "../../../lib/seo";
+import { spansText, spanText, yearCount, type YearRange } from "../../../lib/years";
+
+export const getStaticPaths = (() =>
+  inEveryLanguage(
+    glacierEntries(dataSet()).map(({ glacier }) => ({
+      params: { id: String(glacier.id) },
+      props: { id: glacier.id },
+    })),
+  )) satisfies GetStaticPaths;
+
+const l = pageLang(Astro);
+const { id } = Astro.props;
+const model = glacierModel(l, dataSet(), id);
+const { glacier, country, measured, years, gaps, lead, source } = model;
+const { name } = glacier;
+
+const doc = document();
+const points = totalPoints(glacier, years);
+const totals = points.length
+  ? {
+      wide: drawTotals(l, points, gaps, "wide", doc),
+      narrow: drawTotals(l, points, gaps, "narrow", doc),
+    }
+  : null;
+const balances = {
+  wide: drawBalances(l, years, gaps, "wide", doc),
+  narrow: drawBalances(l, years, gaps, "narrow", doc),
+};
+
+const marks = (y: GlacierYear) =>
+  [
+    y.status === "preliminary" && l.t("glacier.markPreliminary"),
+    y.status === "recent" && l.t("glacier.markRecent"),
+    y.method === "spread" && l.t("glacier.markSpread"),
+    y.method === "reconstructed" && l.t("glacier.markReconstructed"),
+  ]
+    .filter(Boolean)
+    .join(", ") || "–";
+
+// The legend names only the marks the chart has.
+const markedLegend = (shown: GlacierYear[]) => [
+  ...(shown.some(isOpen) ? [{ key: "key-open", label: l.t("glacier.legendOpen") }] : []),
+  ...(shown.some((y) => y.method === "spread")
+    ? [{ key: "key-spread", label: l.t("glacier.legendSpread") }]
+    : []),
+  ...(shown.some((y) => y.method === "reconstructed")
+    ? [{ key: "key-reconstructed", label: l.t("glacier.legendReconstructed") }]
+    : []),
+];
+const gapLegend = gaps.length ? [{ key: "key-gap", label: l.t("glacier.legendGap") }] : [];
+const totalYears = points.flatMap((p) => (p.of ? [p.of] : []));
+const shownYears = years.filter((y) => y.balance !== null);
+
+// A table lists each year, and each run of missing years as one row.
+type Row = { year: GlacierYear } | { gap: { first: number; last: number } };
+const rowsOf = (from: number, to: number): Row[] =>
+  years
+    .filter((y) => y.year >= from && y.year <= to)
+    .flatMap((y): Row[] => {
+      if (y.balance !== null) return [{ year: y }];
+      const gap = gaps.find((g) => g.first === y.year);
+      return gap ? [{ gap }] : [];
+    });
+
+const stretches = glacier.stretches.map((stretch) => ({ stretch, years: stretchSpan(stretch) }));
+const marked = (ranges: readonly YearRange[]) => ({
+  spans: spansText(l, ranges),
+  count: yearCount(ranges),
+});
+const reasons = stretches.filter(({ stretch }) => stretch.no_total !== null);
+---
+
+<Base {...glacierMeta(l, model)} structuredData={glacierLd(l, siteUrl(Astro.site), model)}>
+  <nav class="crumbs" aria-label={l.t("glacier.breadcrumb")}>
+    <a href={l.path(COUNTRIES_PATH)}>{l.t("glacier.countries")}</a>
+    <span aria-hidden="true">/</span>
+    {model.hasCountryPage ? (
+      <a href={l.path(countryPath(model.code))}>{country.name}</a>
+    ) : (
+      <span>{country.name}</span>
+    )}
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{name}</span>
+  </nav>
+  <h1>{name}</h1>
+  <p class="line">
+    {l.t("glacier.line", { place: country, span: spanText(measured), years: glacier.years })}
+  </p>
+
+  <dl class="facts card" aria-label={l.t("glacier.factsLabel")}>
+    <div>
+      <dt>{l.t("glacier.country")}</dt>
+      <dd>
+        {model.hasCountryPage ? (
+          <a href={l.path(countryPath(model.code))}>{country.name}</a>
+        ) : (
+          country.name
+        )}
+      </dd>
+    </div>
+    <div>
+      <dt>{l.t("glacier.place")}</dt>
+      <dd class="num">{positionText(l, glacier.latitude, glacier.longitude)}</dd>
+    </div>
+    <div>
+      <dt>{l.t("glacier.measured")}</dt>
+      <dd class="num">{measuredText(l, measured, glacier.years)}</dd>
+    </div>
+    <div>
+      <dt>{l.t("glacier.front")}</dt>
+      <dd>
+        {glacier.front
+          ? frontText(l, glacier.front, glacier.front_year, glacier.front_year_uncertainty)
+          : l.t("glacier.frontUnknown")}
+      </dd>
+    </div>
+    <div>
+      <dt>{l.t("glacier.calvingLabel")}</dt>
+      <dd>{l.t(CALVING[glacier.calving])}</dd>
+    </div>
+    {model.parent && (
+      <div>
+        <dt>{l.t("glacier.parent")}</dt>
+        <dd>
+          {model.parent.id === null ? (
+            model.parent.name
+          ) : (
+            <a href={l.path(glacierPath(model.parent.id))}>{model.parent.name}</a>
+          )}
+          . {l.t("glacier.parentNote")}
+        </dd>
+      </div>
+    )}
+    {model.otherNames.length > 0 && (
+      <div>
+        <dt>{l.t("glacier.otherNames")}</dt>
+        <dd>{model.otherNames.join(", ")}</dd>
+      </div>
+    )}
+    <div>
+      <dt>{l.t("glacier.wgmsNumber")}</dt>
+      <dd class="num">{glacier.id}</dd>
+    </div>
+  </dl>
+
+  <section id="total" aria-labelledby="total-heading">
+    <h2 id="total-heading">{l.t("glacier.totalHeading")}</h2>
+    {lead.total !== null && (
+      <p class="lead-total">
+        {l.t("glacier.lead", {
+          span: spanText(stretchSpan(lead)),
+          total: totalText(l, lead.total),
+        })}
+      </p>
+    )}
+    {lead.total !== null && (
+      <p>
+        {l.t(CALVING_LONG[lead.calving])}
+        {totalIsOpen(lead) && ` ${l.t("glacier.openTotal")}`}
+      </p>
+    )}
+    {lead.total === null && <p>{l.t(CALVING_LONG[glacier.calving])}</p>}
+    {reasons.map(({ stretch, years: of }) => (
+      <p>{l.t(NO_TOTAL[stretch.no_total!], { span: spanText(of) })}</p>
+    ))}
+    {stretches.map(
+      ({ stretch }) =>
+        stretch.total_from !== null &&
+        stretch.total_from > stretch.first_year && (
+          <p>{l.t("glacier.totalStarts", { year: stretch.total_from })}</p>
+        ),
+    )}
+
+    {totals && (
+      <GlacierChart
+        id="chart-total"
+        title={l.t("glacier.chartTotal")}
+        axis={l.t("glacier.axisTotal")}
+        legend={[
+          { key: "key-line", label: l.t("glacier.legendTotal") },
+          ...gapLegend,
+          ...markedLegend(totalYears),
+        ]}
+        first={totals.wide.first}
+        last={totals.wide.last}
+        wide={totals.wide.drawing}
+        narrow={totals.narrow.drawing}
+      >
+        <div class="table-wrap">
+          <table>
+            <caption class="visually-hidden">{l.t("glacier.captionTotal")}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{l.t("glacier.columnYear")}</th>
+                <th scope="col">{l.t("glacier.columnTotal")}</th>
+                <th scope="col">{l.t("glacier.columnMark")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rowsOf(totals.wide.first, totals.wide.last).map((row) =>
+                "gap" in row ? (
+                  <tr>
+                    <th scope="row">{spanText(row.gap)}</th>
+                    <td class="muted" colspan="2">
+                      {l.t("glacier.notMeasured")}
+                    </td>
+                  </tr>
+                ) : (
+                  <tr data-year={row.year.year}>
+                    <th scope="row">{row.year.year}</th>
+                    {row.year.total === null ? (
+                      <td class="muted">{l.t("glacier.noTotalYear")}</td>
+                    ) : (
+                      <td class="num">{balanceText(l, row.year.total)}</td>
+                    )}
+                    <td>{marks(row.year)}</td>
+                  </tr>
+                ),
+              )}
+            </tbody>
+          </table>
+        </div>
+      </GlacierChart>
+    )}
+
+    <GlacierChart
+      id="chart-balance"
+      title={l.t("glacier.chartBalance")}
+      axis={l.t("glacier.axisBalance")}
+      legend={[
+        ...(shownYears.some((y) => y.balance! < 0)
+          ? [{ key: "key-loss", label: l.t("glacier.legendLoss") }]
+          : []),
+        ...(shownYears.some((y) => y.balance! > 0)
+          ? [{ key: "key-gain", label: l.t("glacier.legendGain") }]
+          : []),
+        ...(shownYears.some((y) => y.balance === 0)
+          ? [{ key: "key-zero", label: l.t("glacier.legendZero") }]
+          : []),
+        ...gapLegend,
+        ...markedLegend(shownYears),
+      ]}
+      first={measured.first}
+      last={measured.last}
+      wide={balances.wide}
+      narrow={balances.narrow}
+    >
+      <div class="table-wrap">
+        <table>
+          <caption class="visually-hidden">{l.t("glacier.captionBalance")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{l.t("glacier.columnYear")}</th>
+              <th scope="col">{l.t("glacier.columnBalance")}</th>
+              {model.calvingMixed && <th scope="col">{l.t("glacier.calvingLabel")}</th>}
+              <th scope="col">{l.t("glacier.columnMark")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rowsOf(measured.first, measured.last).map((row) =>
+              "gap" in row ? (
+                <tr>
+                  <th scope="row">{spanText(row.gap)}</th>
+                  <td class="muted" colspan={model.calvingMixed ? 3 : 2}>
+                    {l.t("glacier.notMeasured")}
+                  </td>
+                </tr>
+              ) : (
+                <tr data-year={row.year.year}>
+                  <th scope="row">{row.year.year}</th>
+                  <td class="num">{balanceText(l, row.year.balance!)}</td>
+                  {model.calvingMixed && <td>{l.t(CALVING[row.year.calving!])}</td>}
+                  <td>{marks(row.year)}</td>
+                </tr>
+              ),
+            )}
+          </tbody>
+        </table>
+      </div>
+    </GlacierChart>
+  </section>
+
+  {glacier.stretches.length > 1 && (
+    <section id="stretches" aria-labelledby="stretches-heading">
+      <h2 id="stretches-heading">{l.t("glacier.stretchesHeading")}</h2>
+      <p class="muted">{l.t("glacier.stretchesNote")}</p>
+      <div class="table-wrap">
+        <table aria-labelledby="stretches-heading">
+          <thead>
+            <tr>
+              <th scope="col">{l.t("glacier.stretchYears")}</th>
+              <th scope="col">{l.t("glacier.totalHeading")}</th>
+              <th scope="col">{l.t("glacier.calvingLabel")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {glacier.stretches.map((stretch) => (
+              <tr>
+                <th scope="row">
+                  {spanText({ first: stretch.first_year, last: stretch.last_year })}
+                </th>
+                <td class="num">
+                  {stretch.total === null
+                    ? l.t("glacier.stretchNone")
+                    : totalText(l, stretch.total)}
+                  {stretch.total_from !== null && stretch.total_from > stretch.first_year && (
+                    <span class="muted">
+                      {" "}
+                      {l.t("glacier.stretchFrom", { year: stretch.total_from })}
+                    </span>
+                  )}
+                  {totalIsOpen(stretch) && <span class="open muted"> {l.t("glacier.open")}</span>}
+                </td>
+                <td>{l.t(CALVING[stretch.calving])}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  <section id="marks" aria-labelledby="marks-heading">
+    <h2 id="marks-heading">{l.t("glacier.marksHeading")}</h2>
+    <p>{gaps.length ? l.t("glacier.gaps", marked(gaps)) : l.t("glacier.noGaps")}</p>
+    {model.preliminary.length > 0 && <p>{l.t("glacier.preliminary", marked(model.preliminary))}</p>}
+    {model.recent.length > 0 && <p>{l.t("glacier.recent", marked(model.recent))}</p>}
+    {model.spread.length > 0 && <p>{l.t("glacier.spread", marked(model.spread))}</p>}
+    {model.reconstructed.length > 0 && (
+      <p>{l.t("glacier.reconstructed", marked(model.reconstructed))}</p>
+    )}
+  </section>
+
+  <section id="numbers" aria-labelledby="numbers-heading">
+    <h2 id="numbers-heading">{l.t("glacier.unitHeading")}</h2>
+    <p>{l.t("glacier.unit")}</p>
+    <p>{l.t("glacier.hydrological")}</p>
+    <p>{l.t("glacier.incomplete")}</p>
+  </section>
+
+  <section id="sample-of-ice" aria-labelledby="sample-heading">
+    <h2 id="sample-heading">{l.t("glacier.sampleHeading")}</h2>
+    <p>
+      {l.t("glacier.sample", {
+        place: country,
+        measured: model.countryMeasured,
+        published: model.countryPublished,
+      })}
+    </p>
+    {model.hasCountryPage && (
+      <p>
+        <a href={l.path(countryPath(model.code))}>
+          {l.t("glacier.countryLink", { place: country })}
+        </a>
+      </p>
+    )}
+  </section>
+
+  <section id="source" aria-labelledby="source-heading">
+    <h2 id="source-heading">{l.t("glacier.sourceHeading")}</h2>
+    <p lang={l.english}>{source.credit}</p>
+    {source.citation && (
+      <p class="muted" set:html={l.html("glacier.cite", { citation: source.citation })} />
+    )}
+    <p>
+      <a href={l.path(`${DATA_PATH}#licences`)}>{l.t("glacier.dataPage")}</a>
+      {" · "}
+      <a href="https://wgms.ch/data_databaseversions/">{l.t("glacier.wgms")}</a>
+    </p>
+  </section>
+</Base>
+
+<style>
+  .crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--step-2);
+    margin-top: var(--step-5);
+    color: var(--muted);
+    font-size: var(--type-small);
+  }
+
+  h1 {
+    margin-top: var(--step-3);
+    overflow-wrap: anywhere;
+  }
+
+  .line {
+    color: var(--muted);
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+    gap: var(--step-3) var(--step-5);
+    margin: var(--step-5) 0;
+  }
+
+  .facts dt {
+    color: var(--muted);
+    font-size: var(--type-small);
+  }
+
+  .facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .open {
+    display: block;
+    font-size: 0.85rem;
+  }
+
+  .lead-total {
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  p {
+    max-width: 46rem;
+  }
+
+  tbody th {
+    color: var(--text);
+    font-size: inherit;
+    font-weight: 400;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+</style>

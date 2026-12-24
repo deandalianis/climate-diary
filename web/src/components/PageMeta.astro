@@ -3,7 +3,9 @@
 import icons from "../assets/logo/icon-addresses.json";
 import { jsonLdText, type JsonLd } from "../lib/jsonld";
 import { OG_HEIGHT, OG_WIDTH, type PreviewImage } from "../lib/og";
-import { SITE_NAME, documentTitle, siteUrl, type PageText } from "../lib/seo";
+import { splitPath, type Locale } from "../lib/i18n/lang";
+import { pageLang, SITE_LOCALES } from "../lib/i18n/server";
+import { SITE_NAME, alternates, documentTitle, siteUrl, type PageText } from "../lib/seo";
 
 interface Props extends PageText {
   /** The page of addresses that do not exist: no address of its own, never indexed. */
@@ -16,17 +18,28 @@ interface Props extends PageText {
 }
 
 const { title, description, notFound = false, sample, image, structuredData = [] } = Astro.props;
-const url = notFound ? null : new URL(Astro.url.pathname, siteUrl(Astro.site)).href;
-const imageUrl = new URL(image.path, siteUrl(Astro.site)).href;
+const l = pageLang(Astro);
+const site = siteUrl(Astro.site);
+const url = notFound ? null : new URL(Astro.url.pathname, site).href;
+/** A language with its country, as Open Graph names it. */
+const OG_LOCALES: Record<Locale, string> = { en: "en_GB", fr: "fr_FR", el: "el_GR" };
+const imageUrl = new URL(image.path, site).href;
 ---
 
 <title>{documentTitle(title)}</title>
 <meta name="description" content={description} />
 {(sample || notFound) && <meta name="robots" content="noindex" />}
 {url && <link rel="canonical" href={url} />}
+{url &&
+  alternates(splitPath(Astro.url.pathname).path, site, SITE_LOCALES).map(({ hreflang, href }) => (
+    <link rel="alternate" hreflang={hreflang} href={href} />
+  ))}
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content={SITE_NAME} />
-<meta property="og:locale" content="en_GB" />
+<meta property="og:locale" content={OG_LOCALES[l.locale]} />
+{SITE_LOCALES.filter((locale) => locale !== l.locale).map((locale) => (
+  <meta property="og:locale:alternate" content={OG_LOCALES[locale]} />
+))}
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 {url && <meta property="og:url" content={url} />}

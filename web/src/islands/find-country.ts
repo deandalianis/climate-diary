@@ -1,5 +1,6 @@
 // Find a country in the header (docs/design/site-shell.md, "Find a country"): an ARIA
 // combobox with a list popup. The matching is lib/search.ts.
+import { pageLang } from "../lib/i18n/client";
 import { countryPath } from "../lib/paths";
 import {
   FIND_COUNTRY_EVENT,
@@ -75,7 +76,7 @@ export function mountFinder(root: HTMLElement): void {
     none.hidden = found.length > 0;
     popup.hidden = false;
     input.setAttribute("aria-expanded", String(found.length > 0));
-    status.textContent = matchCount(found.length);
+    status.textContent = matchCount(pageLang(), found.length);
     if (first) mark(found.length > 0 ? 0 : -1);
   };
 
@@ -126,7 +127,10 @@ export function mountFinder(root: HTMLElement): void {
     const detail: FindCountryDetail = { code: place.code, name: place.name };
     const event = new CustomEvent(FIND_COUNTRY_EVENT, { detail, cancelable: true });
     // A page that shows the country itself takes the event over.
-    if (document.dispatchEvent(event)) return location.assign(countryPath(place.code));
+    if (document.dispatchEvent(event)) {
+      location.assign(pageLang().path(countryPath(place.code)));
+      return;
+    }
     // Focus the page moved elsewhere stays where it put it.
     if (root.contains(document.activeElement)) leave();
     else reset();

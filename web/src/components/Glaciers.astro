@@ -1,55 +1,76 @@
 ---
 // The Glaciers section of a country page (docs/design/glaciers.md, "The pages").
+import {
+  CALVING,
+  frontText,
+  measuredText,
+  NO_TOTAL_SHORT,
+  stretchSpan,
+  totalText,
+  type CountryGlaciers,
+} from "../lib/glaciers/model";
+import { pageLang } from "../lib/i18n/server";
 import { DATA_PATH, glacierPath } from "../lib/paths";
-import { GLACIER, SECTION } from "../lib/glaciers/messages";
-import { stretchSpan, totalText, type CountryGlaciers } from "../lib/glaciers/model";
+import { spanText } from "../lib/years";
 
 interface Props {
   section: CountryGlaciers;
 }
 
+const l = pageLang(Astro);
 const { section } = Astro.props;
 const { name, glaciers, measured, minYears } = section;
 ---
 
 <section id="glaciers" aria-labelledby="glaciers-heading">
-  <h2 id="glaciers-heading">{SECTION.heading}</h2>
-  <p>{SECTION.lead(name, measured, glaciers.length, minYears)}</p>
-  <p class="muted">{SECTION.note(minYears)}</p>
+  <h2 id="glaciers-heading">{l.t("glacier.heading")}</h2>
+  <p>
+    {l.t(measured === 1 ? "glacier.sectionLeadOne" : "glacier.sectionLead", {
+      place: name,
+      measured,
+      published: glaciers.length,
+      minYears,
+    })}
+  </p>
+  <p class="muted">{l.t("glacier.sectionNote", { minYears })}</p>
   <div class="table-wrap">
     <table aria-labelledby="glaciers-heading">
       <thead>
         <tr>
-          <th scope="col">{SECTION.glacier}</th>
-          <th scope="col">{SECTION.measured}</th>
-          <th scope="col">{SECTION.total}</th>
-          <th scope="col">{SECTION.calving}</th>
-          <th scope="col">{SECTION.front}</th>
+          <th scope="col">{l.t("glacier.glacier")}</th>
+          <th scope="col">{l.t("glacier.measured")}</th>
+          <th scope="col">{l.t("glacier.totalHeading")}</th>
+          <th scope="col">{l.t("glacier.calvingLabel")}</th>
+          <th scope="col">{l.t("glacier.front")}</th>
         </tr>
       </thead>
       <tbody>
         {glaciers.map((g) => (
           <tr>
             <th scope="row">
-              <a href={glacierPath(g.id)}>{g.name}</a>
+              <a href={l.path(glacierPath(g.id))}>{g.name}</a>
             </th>
-            <td class="num">{GLACIER.measuredValue(g.measured, g.years)}</td>
+            <td class="num">{measuredText(l, g.measured, g.years)}</td>
             <td class="num">
               {g.lead.total === null
-                ? SECTION.none(g.lead.no_total!, stretchSpan(g.lead))
-                : SECTION.totalValue(totalText(g.lead.total), stretchSpan(g.lead))}
-              {g.open && <span class="open muted"> {SECTION.open}</span>}
+                ? l.t(NO_TOTAL_SHORT[g.lead.no_total!], { span: spanText(stretchSpan(g.lead)) })
+                : l.t("glacier.totalValue", {
+                    total: totalText(l, g.lead.total),
+                    span: spanText(stretchSpan(g.lead)),
+                  })}
+              {g.open && <span class="open muted"> {l.t("glacier.open")}</span>}
             </td>
-            <td>{GLACIER.calvingShort(g.calving)}</td>
-            <td>{g.front ? GLACIER.frontValue(g.front, null, null) : SECTION.noFront}</td>
+            <td>{l.t(CALVING[g.calving])}</td>
+            <td>{g.front ? frontText(l, g.front) : l.t("glacier.noFront")}</td>
           </tr>
         ))}
       </tbody>
     </table>
   </div>
-  <p class="muted source">
-    {SECTION.source} <a href={`${DATA_PATH}#licences`}>{SECTION.sourceLink}</a>
-  </p>
+  <p
+    class="muted source"
+    set:html={l.html("glacier.sectionSource", {}, { a: { href: l.path(`${DATA_PATH}#licences`) } })}
+  />
 </section>
 
 <style>

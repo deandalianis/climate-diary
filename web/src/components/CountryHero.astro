@@ -7,6 +7,7 @@ import type { CountryPage } from "../lib/country";
 import { hasLocator, LOCATOR_SIZE } from "../lib/locator";
 import { regionLine } from "../lib/compare/section";
 import { dataSet } from "../lib/data/load";
+import { pageLang } from "../lib/i18n/server";
 import { COUNTRIES_PATH, locatorPath, stripesPath } from "../lib/paths";
 import type { Stripes } from "../lib/stripes/model";
 
@@ -15,18 +16,21 @@ interface Props {
   stripes: Stripes | null;
 }
 
+const l = pageLang(Astro);
 const { page, stripes } = Astro.props;
 const { code, name, stations, years, mapHref } = page;
 const globe = mapHref !== null && hasLocator(code);
 const line = [
-  page.kind === "region" ? regionLine(dataSet(), code) : null,
+  page.kind === "region" ? regionLine(l, dataSet(), code) : null,
   stripes
-    ? `Mean temperature${page.temperature?.reanalysis ? " from the ERA5 reanalysis" : ""}, ` +
-      `one stripe per year, ${stripes.first}–${stripes.last}`
+    ? l.t(page.temperature?.reanalysis ? "country.lineStripesEra5" : "country.lineStripes", {
+        first: stripes.first,
+        last: stripes.last,
+      })
     : years
-      ? `Climate records ${years.first}–${years.last}`
-      : "No climate series yet",
-  stations === null ? null : `${stations} weather ${stations === 1 ? "station" : "stations"}`,
+      ? l.t("country.lineRecords", years)
+      : l.t("country.lineNone"),
+  stations === null ? null : l.t("country.lineStations", { count: stations }),
 ].filter(Boolean);
 ---
 
@@ -42,17 +46,17 @@ const line = [
   )}
   <div class="inner">
     <div class="words">
-      <nav class="crumbs" aria-label="Breadcrumb">
-        <a href={COUNTRIES_PATH}>Countries</a>
+      <nav class="crumbs" aria-label={l.t("country.breadcrumb")}>
+        <a href={l.path(COUNTRIES_PATH)}>{l.t("shell.countries")}</a>
         <span aria-hidden="true">/</span>
-        <span aria-current="page">{name}</span>
+        <span aria-current="page">{name.name}</span>
       </nav>
-      <h1>{name}</h1>
+      <h1>{name.name}</h1>
       <p class="line">{line.join(" · ")}</p>
       {mapHref && (
         <p class:list={["map-text", { always: !globe }]}>
           <a href={mapHref} data-map-link>
-            Show {name} on the map →
+            {l.t("country.showOnMap", { place: name })}
           </a>
         </p>
       )}
@@ -60,9 +64,13 @@ const line = [
     {globe && mapHref && (
       <a class="locator" href={mapHref} data-map-link>
         <img src={locatorPath(code)} width={LOCATOR_SIZE} height={LOCATOR_SIZE} alt="" />
-        <span>
-          Show <span class="visually-hidden">{name}</span> on the map →
-        </span>
+        <span
+          set:html={l.html(
+            "country.showOnMapShort",
+            { place: name },
+            { span: { class: "visually-hidden" } },
+          )}
+        />
       </a>
     )}
   </div>

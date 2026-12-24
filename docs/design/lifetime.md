@@ -203,9 +203,9 @@ flowchart TB
   yearly values the chart needs and each series' status, for every country, so that one
   without a series can say why.
 
-**Words.** Every sentence is in `web/src/lib/lifetime/messages.ts`, whole sentences with
-their numbers as parameters and none joined from pieces, so that CLIMATEDIARY-44 can move
-them into message files.
+**Words.** Every sentence is in the message files (`web/src/messages/<locale>/lifetime.ts`,
+[translations](translations.md)), whole sentences with their numbers as parameters and none
+joined from pieces.
 
 **No world.** The world has no day counts of its own, only a mean of anomalies.
 

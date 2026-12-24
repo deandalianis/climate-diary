@@ -1,6 +1,7 @@
 // The small chart of one measurement (docs/design/lifetime.md, "Where it sits"): every
 // yearly value as a dot, the two ten-year sides as shaded spans with their means as lines.
 // Its marks come from published numbers only; src/styles/lifetime.css colours them.
+import type { Lang } from "../i18n/lang";
 import { valueIn } from "../years";
 
 export interface Span {
@@ -48,7 +49,7 @@ const n = (x: number) => String(Number(x.toFixed(1)));
  * readers: the card's words hold what it shows. The value axis starts at 0 for day counts and
  * for rain, whose size a reader compares.
  */
-export function chartSvg({ firstYear, values, sides }: ChartInput): string | null {
+export function chartSvg(l: Lang, { firstYear, values, sides }: ChartInput): string | null {
   const from = Math.min(...sides.map((s) => s.first)) - MARGIN_YEARS;
   const to = Math.max(...sides.map((s) => s.last)) + MARGIN_YEARS;
   const dots: { year: number; value: number }[] = [];
@@ -82,7 +83,7 @@ export function chartSvg({ firstYear, values, sides }: ChartInput): string | nul
     ...steps.map(
       (t) =>
         `<line class="l-grid" x1="${PLOT.left}" x2="${PLOT.right}" y1="${n(y(t))}" y2="${n(y(t))}"/>` +
-        `<text x="${PLOT.left - 6}" y="${n(y(t) + 4)}" text-anchor="end">${t}</text>`,
+        `<text x="${PLOT.left - 6}" y="${n(y(t) + 4)}" text-anchor="end">${l.decimal(String(t))}</text>`,
     ),
     ...yearTicks(from, to).map(
       (year) =>

@@ -13,6 +13,9 @@ import { releaseBuildProblems } from "../scripts/check-release-build.mjs";
 import { mapCredits } from "../src/lib/credits";
 import { SAMPLE_DIR, sampleFiles, setBytes, writeSet } from "../scripts/sample-set.mjs";
 import { sampleComparison } from "./helpers/comparison";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const astro = join(root, "node_modules", "astro", "bin", "astro.mjs");
@@ -569,8 +572,8 @@ describe("the built site", () => {
 
   it("asks no third party for anything", () => {
     for (const path of ["countries", "country/grc"]) {
-      // The canonical link names the page; the browser fetches nothing for it.
-      const requests = html(path).replace(/<link rel="canonical"[^>]*>/, "");
+      // The browser fetches nothing for the links that name the page and its translations.
+      const requests = html(path).replace(/<link rel="(?:canonical|alternate)"[^>]*>/g, "");
       const external = [...requests.matchAll(/(?:src|<link[^>]+href)="(https?:[^"]*)"/g)];
       expect(external).toEqual([]);
     }
@@ -641,7 +644,7 @@ describe("the site shell", () => {
       sources: { id: string; credit: string }[];
     };
     const footer = /<footer[\s\S]*<\/footer>/.exec(html("about"))![0];
-    expect(footer).toContain(`Credits: ${mapCredits(manifest.sources, true).join(" · ")}.`);
+    expect(footer).toContain(`Credits: ${mapCredits(en, manifest.sources, true)}.`);
     expect(footer).toContain('href="/data/#sources"');
     expect(html("data")).toContain('id="sources"');
     for (const credit of new Set(manifest.sources.map((source) => source.credit))) {

@@ -3,6 +3,7 @@
 // station. Free of MapLibre, which groups them on the sums of `n` and `r`.
 import type { Feature, FeatureCollection, Point } from "geojson";
 import type { StationCounts, Stations, StationValues } from "../data/schema";
+import type { Lang } from "../i18n/lang";
 import { measuring, stationValue } from "../stations";
 import { valueIn } from "../years";
 
@@ -60,10 +61,8 @@ export function stationPoints(
   return { type: "FeatureCollection", features };
 }
 
-const stationsOf = (n: number) => `${n.toLocaleString("en")} ${n === 1 ? "station" : "stations"}`;
-
-/** `214 stations, 130 with a value in 2025`; `r` is `null` while that year's values load. */
-export const groupWords = (n: number, r: number | null, year: number): string =>
+/** `214 stations, 130 with a value in 2025.`; `r` is `null` while that year's values load. */
+export const groupWords = (l: Lang, n: number, r: number | null, year: number): string =>
   r === null
-    ? `${stationsOf(n)}; the values of ${year} are loading`
-    : `${stationsOf(n)}, ${r === 0 ? "none" : r.toLocaleString("en")} with a value in ${year}`;
+    ? l.t("map.groupLoading", { stations: n, year })
+    : l.t("map.groupYear", { stations: n, reported: r, year });

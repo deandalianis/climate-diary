@@ -2,46 +2,52 @@
 // What a region is made of, on its page (docs/design/compare.md, "Regions"): the regions of a
 // continent, or the countries of a region with their share of its land.
 import "../styles/compare.css";
-import { REGION, inText } from "../lib/compare/messages";
 import type { RegionSection } from "../lib/compare/section";
+import type { Forms } from "../lib/i18n/format";
+import { pageLang } from "../lib/i18n/server";
 import { countryPath, countrySlug, RANKING_PATH } from "../lib/paths";
 
 interface Props {
   code: string;
-  name: string;
+  /** The region, as it is called in the language of the page. */
+  place: Forms;
   section: RegionSection;
   ranking: boolean;
 }
 
-const { code, name, section, ranking } = Astro.props;
+const l = pageLang(Astro);
+const { code, place, section, ranking } = Astro.props;
 const { regions, countries, most } = section;
-const text = inText(code, name);
 ---
 
 <section id="places" aria-labelledby="places-heading">
-  <h2 id="places-heading">{regions.length > 0 ? REGION.subregions(text) : REGION.heading(text)}</h2>
-  {most && <p>{REGION.most(most.name, most.share)}</p>}
+  <h2 id="places-heading">
+    {l.t(regions.length > 0 ? "region.regionsOf" : "region.countriesOf", { place })}
+  </h2>
+  {most && <p>{l.t("region.most", most)}</p>}
   <ul class="region-places">
     {regions.map((region) => (
       <li>
-        <a href={countryPath(region.code)}>{region.name}</a>
+        <a href={l.path(countryPath(region.code))}>{region.name}</a>
       </li>
     ))}
     {countries.map((country) => (
       <li>
-        <a href={countryPath(country.code)}>{country.name}</a>
-        <span class="muted small num">{REGION.share(country.share)}</span>
+        <a href={l.path(countryPath(country.code))}>{country.name}</a>
+        <span class="muted small num">{l.t("region.share", { share: country.share })}</span>
       </li>
     ))}
   </ul>
   <p>
-    <a href={section.chart}>{REGION.toChart}</a>
+    <a href={section.chart}>{l.t("region.toChart")}</a>
     {ranking && (
       <>
         {" · "}
-        <a href={`${RANKING_PATH}?region=${countrySlug(code)}`}>{REGION.toRanking}</a>
+        <a href={l.path(`${RANKING_PATH}?region=${countrySlug(code)}`)}>
+          {l.t("region.toRanking")}
+        </a>
       </>
     )}
   </p>
-  <p class="muted small">{REGION.m49}</p>
+  <p class="muted small">{l.t("region.m49")}</p>
 </section>

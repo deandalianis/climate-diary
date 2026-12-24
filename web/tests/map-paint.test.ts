@@ -8,6 +8,9 @@ import { describe, expect, it } from "vitest";
 import { MAP_COLOURS, middleColour, PALETTES, scaleFor } from "../src/lib/map/colour";
 import { describeValue } from "../src/lib/map/describe";
 import { countryState, fillColour, REANALYSIS_OPACITY, VALUE_OPACITY } from "../src/lib/map/paint";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 function evaluate(expression: unknown, property: unknown, state: Record<string, unknown>) {
   const compiled = createExpression(expression, "paint", property as StylePropertySpecification);
@@ -58,7 +61,7 @@ describe("a value of 0", () => {
       anomaly_decimals: 1,
     };
     const entry = { value: [0], anomaly: [0] };
-    expect(describeValue(entry, undefined, 2000, 2000, info, "value")).toBe(
+    expect(describeValue(en, entry, undefined, 2000, 2000, info, "value")).toBe(
       "0.0 °C, 0.0 °C against 1991–2020",
     );
   });
@@ -104,15 +107,15 @@ describe("a country on ERA5", () => {
       const state = countryState(entry, view, 2000, 2001);
       expect(opacity(state)).toBe(0);
       expect(dots(state)).toBe(0);
-      expect(describeValue(entry, undefined, 2000, 2001, info, view)).toBe("No data");
+      expect(describeValue(en, entry, undefined, 2000, 2001, info, view)).toBe("No data");
     }
   });
 
   it("is named in the tooltip, which says why the value view has no number", () => {
-    expect(describeValue(entry, undefined, 2000, 2000, info, "anomaly")).toBe(
+    expect(describeValue(en, entry, undefined, 2000, 2000, info, "anomaly")).toBe(
       "+0.80 °C against 1991–2020, ERA5 reanalysis",
     );
-    expect(describeValue(entry, undefined, 2000, 2000, info, "value")).toBe(
+    expect(describeValue(en, entry, undefined, 2000, 2000, info, "value")).toBe(
       "ERA5 reanalysis, only anomalies on this map: +0.80 °C against 1991–2020",
     );
   });

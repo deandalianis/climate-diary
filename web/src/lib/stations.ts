@@ -2,6 +2,7 @@
 // demand, and what the map and the country pages say about one. Numbers are the set's own.
 import type { StationCounts, Stations, StationValues } from "./data/schema";
 import { formatNumber, formatValue } from "./format";
+import type { Lang } from "./i18n/lang";
 import { kept } from "./map/files";
 import { stationCountsPath, stationsPath, stationValuesPath } from "./paths";
 import { valueIn } from "./years";
@@ -70,7 +71,7 @@ export interface StationWords {
   years: string;
 }
 
-export function stationWords(stations: Stations, index: number): StationWords {
+export function stationWords(l: Lang, stations: Stations, index: number): StationWords {
   const all = stations.stations;
   const [first, last, years] = [all.first_year[index], all.last_year[index], all.years[index]!];
   const elevation = all.elevation[index];
@@ -79,23 +80,22 @@ export function stationWords(stations: Stations, index: number): StationWords {
     id,
     // GHCN-Monthly writes names with underscores.
     name: all.name[index]?.replaceAll("_", " ").trim() || id,
-    elevation: elevation == null ? "Not known" : `${formatNumber(elevation, 0)} m`,
+    elevation: elevation == null ? l.t("stations.notKnown") : `${formatNumber(l, elevation, 0)} m`,
     years:
       first == null || last == null
-        ? "None"
-        : `${first === last ? first : `${first}–${last}`} (${years} ${years === 1 ? "year" : "years"})`,
+        ? l.t("stations.noYears")
+        : l.t("stations.years", { span: first === last ? first : `${first}–${last}`, years }),
   };
 }
 
 /** What names a measurement and formats its values. */
 export interface StationMeasurement {
+  id: string;
   name: string;
   unit: string;
   decimals: number;
 }
 
-export const NOT_COMMERCIAL = "Not for commercial use";
-
 /** A station's value as text: `17.24 °C`, or `No value`. */
-export const valueWords = (value: number | null, m: StationMeasurement): string =>
-  value === null ? "No value" : formatValue(value, m.unit, m.decimals);
+export const valueWords = (l: Lang, value: number | null, m: StationMeasurement): string =>
+  value === null ? l.t("common.noValue") : formatValue(l, value, m.unit, m.decimals);

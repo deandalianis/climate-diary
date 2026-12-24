@@ -1,19 +1,21 @@
 ---
 // The colour key of the warming stripes, drawn from the same colours as the files
 // (docs/design/warming-stripes.md, "Colours").
+import { pageLang } from "../lib/i18n/server";
 import { MAP_COLOURS, STRIPE_RAMP, STRIPE_SPREAD } from "../lib/map/colour";
 
 interface Props {
   gaps?: boolean;
 }
 
+const l = pageLang(Astro);
 const { gaps = true } = Astro.props;
 const { hatchBase, hatchLine } = MAP_COLOURS.light;
 ---
 
 <span class="stripes-key">
   <span class="scale">
-    <span class="end">−{STRIPE_SPREAD} °C or colder</span>
+    <span class="end">{l.t("stripes.colder", { degrees: STRIPE_SPREAD })}</span>
     <svg class="ramp" viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id="stripes-ramp">
@@ -24,7 +26,7 @@ const { hatchBase, hatchLine } = MAP_COLOURS.light;
       </defs>
       <rect width="200" height="10" fill="url(#stripes-ramp)" />
     </svg>
-    <span class="end">+{STRIPE_SPREAD} °C or warmer</span>
+    <span class="end">{l.t("stripes.warmer", { degrees: STRIPE_SPREAD })}</span>
   </span>
   {gaps && (
     <span class="gap">
@@ -43,7 +45,7 @@ const { hatchBase, hatchLine } = MAP_COLOURS.light;
         </defs>
         <rect width="16" height="12" fill="url(#stripes-key-gap)" />
       </svg>
-      No value
+      {l.t("common.noValue")}
     </span>
   )}
 </span>

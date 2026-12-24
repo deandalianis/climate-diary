@@ -4,6 +4,9 @@ import { comparisonTable } from "../src/lib/comparison";
 import { openDataSet } from "../src/lib/data/load";
 import { sampleComparison } from "./helpers/comparison";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const made: string[] = [];
 function open(comparison?: unknown) {
@@ -20,11 +23,11 @@ afterEach(() => {
 
 describe("comparisonTable", () => {
   it("is null for a set without a comparison", () => {
-    expect(comparisonTable(open())).toBeNull();
+    expect(comparisonTable(en, open())).toBeNull();
   });
 
   it("formats each reference country from the set's figures", () => {
-    const table = comparisonTable(open(sampleComparison()))!;
+    const table = comparisonTable(en, open(sampleComparison()))!;
     expect(table.window).toBe("1971–2025");
     expect(table.rows[0]).toMatchObject({
       name: "Greece",
@@ -35,7 +38,7 @@ describe("comparisonTable", () => {
       station: "+0.21 (+0.14 to +0.28)",
       reanalysis: "+0.42 (+0.35 to +0.49)",
     });
-    expect(table.differing).toEqual(["Greece"]);
+    expect(table.differing.map(({ name }) => name)).toEqual(["Greece"]);
     expect(table.source).toBe("Sample data, made up for development and tests");
     expect(table.unit).toBe("°C");
   });
@@ -43,21 +46,21 @@ describe("comparisonTable", () => {
   it("says so where there is not enough data, and links no page the site lacks", () => {
     const comparison = sampleComparison();
     Object.assign(comparison.countries[1]!, { code: "ARG", name: "Argentina" });
-    const argentina = comparisonTable(open(comparison))!.rows[1]!;
+    const argentina = comparisonTable(en, open(comparison))!.rows[1]!;
     expect(argentina).toMatchObject({ name: "Argentina", href: null, station: null });
   });
 
   it("names each row's own window where the station sources end in different years", () => {
     const comparison = sampleComparison();
     comparison.countries[1]!.trend_end_year = 2024;
-    const table = comparisonTable(open(comparison))!;
+    const table = comparisonTable(en, open(comparison))!;
     expect(table.window).toBeNull();
     expect(table.rows.map((row) => row.window)).toEqual(["1971–2025", "1971–2024"]);
   });
 
   it("carries the credits and commercial-use term of the file", () => {
     const data = open(sampleComparison());
-    const table = comparisonTable(data)!;
+    const table = comparisonTable(en, data)!;
     expect(table.credits.length).toBeGreaterThan(0);
     expect(table.commercialUse).toBe(true);
   });
@@ -65,7 +68,7 @@ describe("comparisonTable", () => {
   it("refuses a comparison that does not match its schema", () => {
     const comparison = sampleComparison() as unknown as Record<string, unknown>;
     delete comparison["countries"];
-    expect(() => comparisonTable(open(comparison))).toThrow(
+    expect(() => comparisonTable(en, open(comparison))).toThrow(
       /comparison-era5.json does not match its schema/,
     );
   });

@@ -1,18 +1,18 @@
 ---
 // A country's trends beside its region's and the world's (docs/design/compare.md, "A country's
-// trend beside its region's and the world's"). Its words are in lib/compare/messages.ts.
+// trend beside its region's and the world's").
 import "../styles/compare.css";
-import { RESTRICTED, SECTION, inText } from "../lib/compare/messages";
 import type { ComparedSection } from "../lib/compare/section";
+import { pageLang } from "../lib/i18n/server";
 import { DATA_PATH, RANKING_PATH } from "../lib/paths";
 
 interface Props {
   section: ComparedSection;
 }
 
+const l = pageLang(Astro);
 const { section } = Astro.props;
 const { others, temperature, measurements, notes, ranking } = section;
-const { columns } = SECTION;
 ---
 
 <section id="compared" class="compared" aria-labelledby="compared-heading">
@@ -24,13 +24,13 @@ const { columns } = SECTION;
       </p>
       <div class="table-wrap">
         <table class="against">
-          <caption class="visually-hidden">{SECTION.since}</caption>
+          <caption class="visually-hidden">{l.t("compared.since")}</caption>
           <thead>
             <tr>
-              <th scope="col">{columns.place}</th>
-              <th scope="col">{columns.trend}</th>
-              <th scope="col">{columns.interval}</th>
-              <th scope="col">{columns.difference(section.country)}</th>
+              <th scope="col">{l.t("compared.columnSeries")}</th>
+              <th scope="col">{l.t("compared.columnTrend")}</th>
+              <th scope="col">{l.t("compared.columnInterval")}</th>
+              <th scope="col">{l.t("compared.columnDifference", { place: section.country })}</th>
             </tr>
           </thead>
           <tbody>
@@ -61,9 +61,9 @@ const { columns } = SECTION;
           <caption class="visually-hidden">{section.othersTitle}</caption>
           <thead>
             <tr>
-              <th scope="col">{columns.measurement}</th>
+              <th scope="col">{l.t("compared.columnMeasurement")}</th>
               {others.map((other) => (
-                <th scope="col">{columns.against(inText(other.code, other.name))}</th>
+                <th scope="col">{l.t("compared.columnAgainst", { place: other })}</th>
               ))}
             </tr>
           </thead>
@@ -73,8 +73,8 @@ const { columns } = SECTION;
                 <th scope="row">
                   {row.name}
                   {row.restricted && (
-                    <a class="flag" href={`${DATA_PATH}#licences`}>
-                      {RESTRICTED}
+                    <a class="flag" href={l.path(`${DATA_PATH}#licences`)}>
+                      {l.t("common.notCommercial")}
                     </a>
                   )}
                   {row.stations && <small class="num">{row.stations}</small>}
@@ -99,11 +99,11 @@ const { columns } = SECTION;
   ))}
   {ranking && (
     <p>
-      {ranking} <a href={RANKING_PATH}>{SECTION.toRanking}</a>
+      {ranking} <a href={l.path(RANKING_PATH)}>{l.t("compared.toRanking")}</a>
     </p>
   )}
   <p>
-    <a href={section.chart}>{SECTION.toChart}</a>
+    <a href={section.chart}>{l.t("compared.toChart")}</a>
   </p>
 </section>
 

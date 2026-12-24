@@ -12,6 +12,9 @@ import {
   jsonLdText,
   websiteLd,
 } from "../src/lib/jsonld";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const sample = openDataSet(SAMPLE_DIR);
 const site = new URL("https://climatediary.org");
@@ -58,7 +61,7 @@ function released(restricted: boolean, names = SHARED): DataSet {
   return { ...sample, manifest };
 }
 
-const greece = (data: DataSet) => countryDatasetLd(data, site, countryPage(data, "GRC"))!;
+const greece = (data: DataSet) => countryDatasetLd(en, data, site, countryPage(en, data, "GRC"))!;
 const downloads = (object: Record<string, unknown>) =>
   (object["distribution"] as { contentUrl: string }[]).map((d) => d.contentUrl);
 
@@ -96,7 +99,7 @@ describe("a country's dataset", () => {
 
   it("names no download for the sample, which has no release", () => {
     expect(greece(sample)).not.toHaveProperty("distribution");
-    expect(dataVersionLd(sample, site, "/data/")).not.toHaveProperty("distribution");
+    expect(dataVersionLd(en, sample, site, "/data/")).not.toHaveProperty("distribution");
   });
 
   it("links the release assets that hold the country", () => {
@@ -145,31 +148,31 @@ describe("a country's dataset", () => {
   });
 
   it("says ERA5 reanalysis where the numbers are its", () => {
-    const page = countryPage(sample, "GRC");
+    const page = countryPage(en, sample, "GRC");
     const temperature = { ...page.temperature!, reanalysis: true };
-    const object = countryDatasetLd(sample, site, { ...page, temperature })!;
+    const object = countryDatasetLd(en, sample, site, { ...page, temperature })!;
     expect(object["description"]).toContain("From the ERA5 reanalysis: Mean temperature");
   });
 
   it("is left out where there is no series, which leaves the breadcrumb", () => {
-    const page = countryPage(sample, "ATA");
-    expect(countryDatasetLd(sample, site, page)).toBeNull();
-    expect(countryLd(sample, site, page).map((o) => o["@type"])).toEqual(["BreadcrumbList"]);
+    const page = countryPage(en, sample, "ATA");
+    expect(countryDatasetLd(en, sample, site, page)).toBeNull();
+    expect(countryLd(en, sample, site, page).map((o) => o["@type"])).toEqual(["BreadcrumbList"]);
   });
 
   it("names the emissions apart from the climate records", () => {
-    const object = countryDatasetLd(sample, site, countryPage(sample, "GRC"))!;
+    const object = countryDatasetLd(en, sample, site, countryPage(en, sample, "GRC"))!;
     expect(object["description"]).toMatch(
       /: mean temperature, [^.]*days [^:]*, total precipitation\. /,
     );
     expect(object["description"]).toContain("Also its yearly fossil CO2 emissions.");
-    expect(countryDatasetLd(sample, site, countryPage(sample, "NIU"))).toBeNull();
+    expect(countryDatasetLd(en, sample, site, countryPage(en, sample, "NIU"))).toBeNull();
   });
 });
 
 describe("the data version's dataset", () => {
   it("covers the whole set and links every asset", () => {
-    const object = dataVersionLd(released(true), site, "/data/");
+    const object = dataVersionLd(en, released(true), site, "/data/");
     expect(object).toMatchObject({
       "@type": "Dataset",
       url: "https://climatediary.org/data/",
@@ -191,12 +194,14 @@ describe("the data version's dataset", () => {
 
 describe("the other objects", () => {
   it("names the site and the way to a country", () => {
-    expect(websiteLd(sample, site)).toMatchObject({
+    expect(websiteLd(en, sample, site)).toMatchObject({
       "@type": "WebSite",
       name: "Climate Diary",
       url: "https://climatediary.org/",
     });
-    expect(breadcrumbLd(site, { code: "GRC", name: "Greece" })["itemListElement"]).toEqual([
+    expect(
+      breadcrumbLd(en, site, { code: "GRC", name: en.place("GRC", "Greece") })["itemListElement"],
+    ).toEqual([
       {
         "@type": "ListItem",
         position: 1,

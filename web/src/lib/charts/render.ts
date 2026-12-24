@@ -2,6 +2,7 @@
 // server-side document; the drawing itself is draw.ts, which the browser shares.
 import { parseHTML } from "linkedom";
 import { drawChart as draw, type Drawing, type Size } from "./draw";
+import type { Lang } from "../i18n/lang";
 import type { ChartModel } from "./model";
 
 export { markup, roundAttributes, SIZES, tickLabel, type Drawing, type Size } from "./draw";
@@ -14,6 +15,6 @@ export function document(): Document {
 }
 
 /** One chart at one size, drawn at build time. */
-export function drawChart(model: ChartModel, size: Size): Drawing {
-  return draw(model, size, document());
+export function drawChart(l: Lang, model: ChartModel, size: Size): Drawing {
+  return draw(l, model, size, document());
 }

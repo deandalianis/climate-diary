@@ -2,6 +2,7 @@
 // formatted. No climate number is computed here: values, rates and bounds are the
 // pipeline's.
 import { formatAnomaly, formatNumber, formatSigned, formatValue } from "./format";
+import type { Forms, Lang, MessageKey } from "./i18n/lang";
 import { writeMapState } from "./map-state";
 import { DEFAULT_MEASUREMENT, mapStateOptions } from "./data/site";
 import { restrictedLicences, type Licence } from "./data/licences";
@@ -10,6 +11,7 @@ import type { Countries, Manifest, Measurements, Series } from "./data/schema";
 import { isEmissions } from "./emissions";
 import { ERA5 } from "./era5";
 import { isFires } from "./fires";
+import { isTemperature } from "./charts/groups";
 import { DEFAULT_PERIOD, periodLabel, type Period } from "./reference";
 import { countrySlug } from "./paths";
 import { valueIn, yearAt } from "./years";
@@ -18,27 +20,38 @@ export type SeriesEntry = Series["measurements"][string];
 type Measurement = Measurements[string];
 type Status = Countries[string]["measurements"][string]["status"];
 
-const SOURCE_LABELS: Readonly<Record<string, string>> = {
-  gsoy: "Weather stations (NOAA GSOY)",
-  ghcnm: "Weather stations (NOAA GHCN-Monthly)",
-  [ERA5]: "ERA5 reanalysis (Copernicus, via the World Bank)",
-  gcb_fossil_co2: "Global Carbon Project",
-  gwis_burned_area: "Global Wildfire Information System (European Commission JRC)",
-  wgms_fog: "World Glacier Monitoring Service (WGMS)",
+export const SOURCE_LABELS: Readonly<Record<string, MessageKey>> = {
+  gsoy: "sources.gsoy",
+  ghcnm: "sources.ghcnm",
+  [ERA5]: "sources.era5",
+  gcb_fossil_co2: "sources.gcb",
+  gwis_burned_area: "sources.gwis",
+  wgms_fog: "sources.wgms",
 };
 
 /** How a page names a source: the station sources and ERA5 as the methodology does. */
-export function sourceLabel(id: string, sources: Manifest["sources"]): string {
-  return SOURCE_LABELS[id] ?? sources.find((s) => s.id === id)?.name ?? id;
+export function sourceLabel(l: Lang, id: string, sources: Manifest["sources"]): string {
+  const key = Object.hasOwn(SOURCE_LABELS, id) ? SOURCE_LABELS[id] : undefined;
+  return key ? l.t(key) : (sources.find((s) => s.id === id)?.name ?? id);
+}
+
+/** How a page names every source of the set, by ID: for its scripts. */
+export type SourceLabels = Readonly<Record<string, string>>;
+export function sourceLabels(l: Lang, sources: Manifest["sources"]): SourceLabels {
+  return Object.fromEntries(sources.map(({ id }) => [id, sourceLabel(l, id, sources)]));
 }
 
 /**
  * How a page names the source of a series: the world's station series is a mean of the
  * countries with records, not of the whole world (docs/design/world-series.md).
  */
-export function seriesSourceLabel(entry: SeriesEntry, sources: Manifest["sources"]): string {
-  const label = sourceLabel(entry.source, sources);
-  return entry.land_share ? `Countries with records, ${label}` : label;
+export function seriesSourceLabel(
+  l: Lang,
+  entry: SeriesEntry,
+  sources: Manifest["sources"],
+): string {
+  const source = sourceLabel(l, entry.source, sources);
+  return entry.land_share ? l.t("country.countriesWithRecords", { source }) : source;
 }
 
 /** Whose land the share of a mean of countries is of: the world's or a region's. */
@@ -57,17 +70,17 @@ export const areaOf = (code: string, kind: "country" | "region"): LandOf | null 
  * What the station series of the world or a region stands on, in a sentence: the share of the
  * land its countries cover in its last shown year; `null` for any other series.
  */
-export function landShareNote(entry: SeriesEntry, of: LandOf = "world"): string | null {
+export function landShareNote(l: Lang, entry: SeriesEntry, of: LandOf = "world"): string | null {
   const shares = entry.land_share;
   if (!shares) return null;
   for (let i = entry.anomaly.length - 1; i >= 0; i--) {
     const share = shares[i];
     if (entry.anomaly[i] != null && share != null) {
-      return (
-        "The mean of the countries whose weather station series are shown, weighted by " +
-        `their land area; in ${yearAt(entry.first_year, i)} they covered ` +
-        `${formatNumber(share * 100, 0)} % of the ${of}'s land.`
-      );
+      return l.t("country.landShare", {
+        year: yearAt(entry.first_year, i),
+        share: formatNumber(l, share * 100, 0),
+        of,
+      });
     }
   }
   return null;
@@ -91,71 +104,93 @@ export function trendDigits(
   return lost ? (measurement.trend_decimals ?? usual) : usual;
 }
 
+/** The years of a trend, as its messages take them. */
+const span = (trend: Trend) => ({
+  when: trend.period === "since_1971" ? "since" : "record",
+  first: trend.first_year ?? "",
+  last: trend.last_year ?? "",
+});
+
 /**
  * The headline trend in a few words, for a preview image: the one since 1971, else the whole
  * record's. A rate is named only when its 95 % interval leaves out zero. `null` when the
  * series has no trend.
  */
-export function trendSummary(entry: SeriesEntry, measurement: Measurement): string | null {
+export function trendSummary(l: Lang, entry: SeriesEntry, measurement: Measurement): string | null {
   const since = entry.trends.find((t) => t.period === "since_1971");
   const trend = given(since) ? since : entry.trends.find((t) => t.period === "record");
   if (!given(trend)) return null;
-  const when =
-    trend.period === "since_1971"
-      ? `since ${trend.first_year}`
-      : `from ${trend.first_year} to ${trend.last_year}`;
-  if (trend.rate_low! <= 0 && trend.rate_high! >= 0) return `no clear trend ${when}`;
-  const rate = formatSigned(trend.rate!, trendDigits(trend, measurement));
-  return `${rate} ${entry.anomaly_unit ?? entry.unit} per decade ${when}`;
+  if (trend.rate_low! <= 0 && trend.rate_high! >= 0) {
+    return l.t("country.trendUnclearShort", span(trend));
+  }
+  return l.t("country.trendRate", {
+    rate: formatSigned(l, trend.rate!, trendDigits(trend, measurement)),
+    unit: l.unit(entry.anomaly_unit ?? entry.unit),
+    ...span(trend),
+  });
 }
 
 /**
- * The headline trend of a series in words (docs/design/country-pages.md). `verbs` say
- * how a rise and a fall read: "warmed" and "cooled" for a temperature.
+ * The headline trend of a series in words (docs/design/country-pages.md). A temperature
+ * warms or cools; anything else rises or falls.
  */
 export function trendText(
+  l: Lang,
+  id: string,
   entry: SeriesEntry,
   measurement: Measurement,
-  verbs: readonly [rise: string, fall: string] = ["warmed", "cooled"],
 ): string {
   const since = entry.trends.find((t) => t.period === "since_1971");
   const record = entry.trends.find((t) => t.period === "record");
-  if (!since && !record) return "This data version gives no trend for this series.";
+  if (!since && !record) return l.t("country.trendNone");
 
-  const unit = entry.anomaly_unit ?? entry.unit;
-  const name = measurement.name;
-  const sentence = (trend: SeriesEntry["trends"][number], when: string): string | null => {
+  const unit = l.unit(entry.anomaly_unit ?? entry.unit);
+  const name = l.measurement(id, measurement.name);
+  const [up, down] = isTemperature(id) ? ["warmed", "cooled"] : ["rose", "fell"];
+  const sentence = (trend: Trend): string | null => {
     const { rate, rate_low: low, rate_high: high } = trend;
     if (rate === null || low === null || high === null) return null;
     const digits = trendDigits(trend, measurement);
     if (low <= 0 && high >= 0) {
-      return (
-        `No clear trend in ${name.charAt(0).toLowerCase()}${name.slice(1)} ${when} (95 % interval ` +
-        `${formatNumber(low, digits)} to ${formatNumber(high, digits)} ${unit} per decade).`
-      );
+      return l.t("country.trendUnclear", {
+        name,
+        unit,
+        low: formatNumber(l, low, digits),
+        high: formatNumber(l, high, digits),
+        ...span(trend),
+      });
     }
     const rose = low > 0;
     const [from, to] = rose ? [low, high] : [-high, -low];
-    return (
-      `${name} ${rose ? verbs[0] : verbs[1]} by about ` +
-      `${formatNumber(Math.abs(rate), digits)} ${unit} per decade ${when} (95 % interval ` +
-      `${formatNumber(from, digits)} to ${formatNumber(to, digits)}).`
-    );
+    return l.t("country.trendClear", {
+      name,
+      unit,
+      way: rose ? up! : down!,
+      rate: formatNumber(l, Math.abs(rate), digits),
+      low: formatNumber(l, from, digits),
+      high: formatNumber(l, to, digits),
+      ...span(trend),
+    });
   };
 
-  const headline = since ? sentence(since, `since ${since.first_year}`) : null;
+  const headline = since ? sentence(since) : null;
   if (headline) return headline;
   const why = since?.reason
-    ? `No trend since ${since.first_year ?? 1971}: ${since.reason}.`
-    : "No trend since 1971.";
-  const whole = record
-    ? sentence(record, `from ${record.first_year} to ${record.last_year}`)
-    : null;
+    ? l.t("country.trendMissingWhy", {
+        first: since.first_year ?? 1971,
+        reason: l.reason(since.reason),
+      })
+    : l.t("country.trendMissing", { first: 1971 });
+  const whole = record ? sentence(record) : null;
   return whole ? `${why} ${whole}` : why;
 }
 
 /** The change between the two normal periods, in words, when the series has it. */
-export function normalsChangeText(entry: SeriesEntry, measurement: Measurement): string | null {
+export function normalsChangeText(
+  l: Lang,
+  entry: SeriesEntry,
+  measurement: Measurement,
+): string | null {
   const normals = entry.normals ?? [];
   const index = normals.findIndex((n) => n.change !== null);
   const later = normals[index];
@@ -163,44 +198,37 @@ export function normalsChangeText(entry: SeriesEntry, measurement: Measurement):
   if (!later || !earlier || later.change === null) return null;
   const digits = measurement.anomaly_decimals ?? measurement.decimals;
   const period = (n: typeof later) => `${n.first_year}–${n.last_year}`;
-  const amount = formatNumber(Math.abs(later.change), digits);
+  const amount = Math.abs(later.change).toFixed(digits);
   if (Number(amount) === 0) {
-    return `The ${period(later)} mean is the same as the ${period(earlier)} mean.`;
+    return l.t("country.normalsSame", { later: period(later), earlier: period(earlier) });
   }
-  return (
-    `The ${period(later)} mean is ${amount} ${entry.anomaly_unit ?? entry.unit} ` +
-    `${later.change > 0 ? "higher" : "lower"} than the ${period(earlier)} mean.`
-  );
+  return l.t("country.normalsChange", {
+    later: period(later),
+    earlier: period(earlier),
+    amount: l.decimal(amount),
+    unit: l.unit(entry.anomaly_unit ?? entry.unit),
+    way: later.change > 0 ? "up" : "down",
+  });
 }
 
 /** What the ERA5 series of the world or a region is (docs/design/world-series.md). */
-const AREA_ERA5_NOTES: Readonly<Record<LandOf, string>> = {
-  world:
-    "This is the ERA5 reanalysis, a model reconstruction of the weather from observations, " +
-    "averaged over all land, Antarctica included: the world's land, not land and ocean.",
-  region:
-    "This is the ERA5 reanalysis, a model reconstruction of the weather from observations, " +
-    "averaged over the land of the region's countries.",
-};
+const AREA_ERA5_NOTES = {
+  world: "country.era5World",
+  region: "country.era5Region",
+} as const satisfies Record<LandOf, MessageKey>;
 
 /** Why the series shown is not the usual one, in a sentence, or `null`. */
-function sourceNote(entry: SeriesEntry, sources: Manifest["sources"]): string | null {
-  if (entry.source === ERA5) {
-    return (
-      "The weather station records here do not make a country series; this is the ERA5 " +
-      "reanalysis, a model reconstruction of the weather from observations."
-    );
-  }
+function sourceNote(l: Lang, entry: SeriesEntry, sources: Manifest["sources"]): string | null {
+  if (entry.source === ERA5) return l.t("country.era5Country");
   const missing = entry.primary_missing;
   if (!missing) return null;
-  const shown = sourceLabel(entry.source, sources);
-  const primary = sourceLabel(missing.source, sources);
+  const names = {
+    shown: sourceLabel(l, entry.source, sources),
+    primary: sourceLabel(l, missing.source, sources),
+  };
   return missing.reason
-    ? `Shown from ${shown}: ${primary} has no series here; the reason in most of its years: ` +
-        `${missing.reason}.`
-    : `Shown from ${shown}: ${primary} has only ${missing.shown_years} shown ` +
-        `${missing.shown_years === 1 ? "year" : "years"} here, ` +
-        "too few for a series.";
+    ? l.t("country.shownInstead", { ...names, reason: l.reason(missing.reason) })
+    : l.t("country.shownInsteadYears", { ...names, years: missing.shown_years });
 }
 
 /** One series' trend since 1971, in a note that sets two side by side. */
@@ -224,11 +252,12 @@ export interface DifferingTrends {
  * together); else `null`.
  */
 export function differingTrends(
+  l: Lang,
   entry: SeriesEntry,
   measurement: Measurement,
   sources: Manifest["sources"],
 ): DifferingTrends | null {
-  return era5Line(entry)?.trends_differ ? bothTrends(entry, measurement, sources) : null;
+  return era5Line(entry)?.trends_differ ? bothTrends(l, entry, measurement, sources) : null;
 }
 
 export const era5Line = (entry: SeriesEntry) =>
@@ -236,6 +265,7 @@ export const era5Line = (entry: SeriesEntry) =>
 
 /** The trends since 1971 of the station series and of the ERA5 line beside it, if both have one. */
 export function bothTrends(
+  l: Lang,
   entry: SeriesEntry,
   measurement: Measurement,
   sources: Manifest["sources"],
@@ -252,14 +282,19 @@ export function bothTrends(
   // The pipeline compares only trends it gives; without both there is nothing to set side by side.
   if (!given(station!.trend) || !given(reanalysis!.trend)) return null;
   const digits = Math.max(...both.map((s) => trendDigits(s.trend!, measurement)));
-  const unit = entry.anomaly_unit ?? entry.unit;
+  const unit = l.unit(entry.anomaly_unit ?? entry.unit);
   const trends = both.map(({ source, trend }) => {
     const { rate, rate_low: low, rate_high: high, first_year, last_year } = trend!;
     return {
-      source: sourceLabel(source, sources),
-      trend:
-        `${formatSigned(rate!, digits)} ${unit} per decade, ${first_year}–${last_year} ` +
-        `(95 % interval ${formatSigned(low!, digits)} to ${formatSigned(high!, digits)})`,
+      source: sourceLabel(l, source, sources),
+      trend: l.t("country.trendWithInterval", {
+        rate: formatSigned(l, rate!, digits),
+        unit,
+        first: first_year!,
+        last: last_year!,
+        low: formatSigned(l, low!, digits),
+        high: formatSigned(l, high!, digits),
+      }),
     };
   });
   return { trends, unequalYears: station!.trend.last_year !== reanalysis!.trend.last_year };
@@ -272,8 +307,6 @@ export interface StationRecords {
   reasons: { reason: string; years: number }[];
 }
 
-const years = (n: number) => `${n} ${n === 1 ? "year" : "years"}`;
-
 /** `1951–1953, 1960`: the runs of consecutive years in an ascending list. */
 function yearRuns(list: readonly number[]): string {
   const runs: [number, number][] = [];
@@ -285,11 +318,14 @@ function yearRuns(list: readonly number[]): string {
   return runs.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(", ");
 }
 
-/** For an ERA5 headline of `name`: which years the stations have, from `station_series`. */
+/** For an ERA5 headline of `id`: which years the stations have, from `station_series`. */
 export function stationRecords(
+  l: Lang,
   entry: SeriesEntry,
   sources: Manifest["sources"],
-  name = "mean temperature",
+  /** As published, for a measurement without a name in the language. */
+  published: string,
+  id = DEFAULT_MEASUREMENT,
 ): StationRecords | null {
   if (entry.source !== ERA5) return null;
   const facts = entry.station_series;
@@ -299,7 +335,7 @@ export function stationRecords(
   );
   if (!facts || listed.length === 0) {
     return {
-      text: `This data version lists no weather station values of ${name} here.`,
+      text: l.t("country.recordsNone", { name: l.measurement(id, published) }),
       reasons: [],
     };
   }
@@ -308,24 +344,24 @@ export function stationRecords(
   for (const { reason } of listed) {
     if (reason) reasons.set(reason, (reasons.get(reason) ?? 0) + 1);
   }
-  const passing =
-    facts.shown_years === 0
-      ? "none of these years meets"
-      : `only ${facts.shown_years} of these years ${facts.shown_years === 1 ? "meets" : "meet"}`;
   const why =
     facts.status === "not_applicable"
-      ? "The measurement does not apply to them."
-      : "A station series needs a 1991–2020 baseline and at least 30 shown years; " +
-        `${passing} the rules for showing a year.`;
+      ? l.t("country.recordsNotApplicable")
+      : l.t("country.recordsRules", { shown: facts.shown_years });
+  const values = {
+    source: sourceLabel(l, facts.source, sources),
+    years: listed.length,
+    runs: yearRuns(listed.map((row) => row.year)),
+  };
+  const have =
+    most > 0
+      ? l.t("country.recordsYearsStations", { ...values, most })
+      : l.t("country.recordsYears", values);
   return {
-    text:
-      `${sourceLabel(facts.source, sources)} have values in ${years(listed.length)}: ` +
-      `${yearRuns(listed.map((row) => row.year))}` +
-      `${most > 0 ? `, with at most ${most} ${most === 1 ? "station" : "stations"} taking part in a year` : ""}. ` +
-      why,
+    text: `${have} ${why}`,
     reasons: [...reasons]
-      .map(([reason, count]) => ({ reason, years: count }))
-      .sort((a, b) => b.years - a.years || a.reason.localeCompare(b.reason, "en")),
+      .map(([reason, count]) => ({ reason: l.reason(reason), years: count }))
+      .sort((a, b) => b.years - a.years || l.compare(a.reason, b.reason)),
   };
 }
 
@@ -362,30 +398,35 @@ export interface FactTile {
 }
 
 /** The trend since 1971 of mean temperature as a tile, when the set gives that rate. */
-export function trendTile(entry: SeriesEntry, measurement: Measurement): FactTile | null {
+export function trendTile(l: Lang, entry: SeriesEntry, measurement: Measurement): FactTile | null {
   const since = entry.trends.find((t) => t.period === "since_1971");
   if (!given(since)) return null;
   const digits = trendDigits(since, measurement);
-  const unit = entry.anomaly_unit ?? entry.unit;
+  const unit = l.unit(entry.anomaly_unit ?? entry.unit);
   const low = since.rate_low!;
   const high = since.rate_high!;
   const clear = low > 0 || high < 0;
-  const interval = `95 % interval ${formatNumber(low, digits)} to ${formatNumber(high, digits)} ${unit}`;
-  const change = normalsChangeText(entry, measurement);
+  const interval = l.t(clear ? "country.interval" : "country.intervalUnclear", {
+    low: formatNumber(l, low, digits),
+    high: formatNumber(l, high, digits),
+    unit,
+  });
   return {
     id: "trend",
-    label: `${clear ? (low > 0 ? "Warming" : "Cooling") : "Trend"} since ${since.first_year}`,
-    figure: `${formatSigned(since.rate!, digits)} ${unit}`,
-    unit: "per decade",
-    note: [clear ? `${interval}.` : `No clear trend: ${interval}.`, change]
-      .filter(Boolean)
-      .join(" "),
+    label: l.t("country.tileTrend", {
+      way: clear ? (low > 0 ? "warming" : "cooling") : "unclear",
+      first: since.first_year!,
+    }),
+    figure: `${formatSigned(l, since.rate!, digits)} ${unit}`,
+    unit: l.t("country.perDecade"),
+    note: [interval, normalsChangeText(l, entry, measurement)].filter(Boolean).join(" "),
     tone: clear ? (low > 0 ? "rise" : "fall") : null,
   };
 }
 
 /** The latest year's mean temperature anomaly as a tile, when the series has one. */
 export function latestTile(
+  l: Lang,
   entry: SeriesEntry,
   measurement: Measurement,
   year: number,
@@ -400,9 +441,9 @@ export function latestTile(
   return {
     id: "latest",
     label: `${year}`,
-    figure: `${formatSigned(value, digits)} ${unit}`,
+    figure: `${formatSigned(l, value, digits)} ${l.unit(unit)}`,
     unit: null,
-    note: `${level} the ${periodLabel(period)} normal`,
+    note: l.t("country.tileNormal", { level, period: periodLabel(period) }),
     tone: level === "at" ? null : value > 0 ? "rise" : "fall",
   };
 }
@@ -429,7 +470,7 @@ export interface NotShown {
 
 export interface CountryPage {
   code: string;
-  name: string;
+  name: Forms;
   kind: "country" | "region";
   /** Weather stations in the country; `null` for a region. */
   stations: number | null;
@@ -496,7 +537,7 @@ function lastValue(entry: SeriesEntry): { year: number; value: number | null } |
   return null;
 }
 
-function mapHref(data: DataSet, code: string, latest: LatestValue[]): string {
+function mapHref(l: Lang, data: DataSet, code: string, latest: LatestValue[]): string {
   const options = mapStateOptions(data);
   const country = countrySlug(code);
   // Mean temperature first, as `latest` is ordered; only a map that holds this country.
@@ -505,16 +546,14 @@ function mapHref(data: DataSet, code: string, latest: LatestValue[]): string {
       Object.hasOwn(options.spans, r.id) && Object.hasOwn(data.map(r.id)?.countries ?? {}, code),
   );
   const span = row && options.spans[row.id];
-  if (!row || !span) return `/?country=${country}`;
+  if (!row || !span) return l.path(`/?country=${country}`);
   const year = Math.min(Math.max(row.year, span.first), span.last);
-  return `/${writeMapState(
-    { measurement: row.id, year, from: span.first, to: span.last, country: code },
-    options,
-  )}`;
+  const state = { measurement: row.id, year, from: span.first, to: span.last, country: code };
+  return l.path(`/${writeMapState(state, options)}`);
 }
 
 /** The page of a code of `countries.json`. */
-export function countryPage(data: DataSet, code: string): CountryPage {
+export function countryPage(l: Lang, data: DataSet, code: string): CountryPage {
   const country = data.countries()[code];
   if (!country) throw new Error(`No country ${code} in the output set`);
   const measurements = data.measurements();
@@ -526,14 +565,14 @@ export function countryPage(data: DataSet, code: string): CountryPage {
     .map(([id, index]) => {
       const measurement = measurements[id];
       if (!measurement) throw new Error(`${code} has an unknown measurement, ${id}`);
-      return { id, index, measurement };
+      return { id, index, measurement, name: l.measurement(id, measurement.name).name };
     })
     // Mean temperature first, then by name, the emissions after every climate series.
     .sort(
       (a, b) =>
         Number(b.id === DEFAULT_MEASUREMENT) - Number(a.id === DEFAULT_MEASUREMENT) ||
         Number(isEmissions(a.id)) - Number(isEmissions(b.id)) ||
-        a.measurement.name.localeCompare(b.measurement.name, "en"),
+        l.compare(a.name, b.name),
     );
 
   const latest: LatestValue[] = [];
@@ -544,10 +583,10 @@ export function countryPage(data: DataSet, code: string): CountryPage {
   const temperatureTiles: FactTile[] = [];
   let temperatureMissing: CountryPage["temperatureMissing"] = null;
 
-  for (const { id, index, measurement } of listed) {
+  for (const { id, index, measurement, name } of listed) {
     if (index.status !== "shown") {
       notShown.push({
-        name: measurement.name,
+        name,
         status: index.status,
         shownYears: index.shown_years,
         noBaseline: series[id]?.reason?.includes("no 1991–2020 baseline") ?? false,
@@ -563,33 +602,39 @@ export function countryPage(data: DataSet, code: string): CountryPage {
       if (index.first_year !== null) firsts.push(index.first_year);
       if (index.last_year !== null) lasts.push(index.last_year);
     }
-    const source = seriesSourceLabel(entry, sources);
+    const source = seriesSourceLabel(l, entry, sources);
     if (id === DEFAULT_MEASUREMENT) {
       temperature = {
-        name: measurement.name,
+        name,
         source,
         reanalysis: entry.source === ERA5,
         // A region's ERA5 series is not standing in for stations (the world: world-series.md)
         note:
           country.kind === "region" && entry.source === ERA5
-            ? AREA_ERA5_NOTES[landOf(code)]
-            : sourceNote(entry, sources),
-        sentence: trendText(entry, measurement),
-        summary: trendSummary(entry, measurement),
+            ? l.t(AREA_ERA5_NOTES[landOf(code)])
+            : sourceNote(l, entry, sources),
+        sentence: trendText(l, id, entry, measurement),
+        summary: trendSummary(l, entry, measurement),
         years:
           index.first_year !== null && index.last_year !== null
             ? { first: index.first_year, last: index.last_year }
             : null,
-        change: normalsChangeText(entry, measurement),
-        differs: differingTrends(entry, measurement, sources),
-        stationRecords: country.kind === "region" ? null : stationRecords(entry, sources),
+        change: normalsChangeText(l, entry, measurement),
+        differs: differingTrends(l, entry, measurement, sources),
+        stationRecords:
+          country.kind === "region" ? null : stationRecords(l, entry, sources, measurement.name),
       };
-      const tiles = [trendTile(entry, measurement), latestTile(entry, measurement, last.year)];
+      const tiles = [
+        trendTile(l, entry, measurement),
+        latestTile(l, entry, measurement, last.year),
+      ];
       for (const tile of tiles) {
         if (!tile) continue;
         // A number from the reanalysis says so wherever it stands.
         temperatureTiles.push(
-          entry.source === ERA5 ? { ...tile, label: `${tile.label}, ERA5` } : tile,
+          entry.source === ERA5
+            ? { ...tile, label: l.t("country.tileEra5", { label: tile.label }) }
+            : tile,
         );
       }
     }
@@ -598,12 +643,12 @@ export function countryPage(data: DataSet, code: string): CountryPage {
     const digits = measurement.anomaly_decimals ?? measurement.decimals;
     latest.push({
       id,
-      name: measurement.name,
+      name,
       year: last.year,
-      value: formatValue(last.value, entry.unit, measurement.decimals),
+      value: formatValue(l, last.value, entry.unit, measurement.decimals),
       // A difference has the measurement's own unit and carries a sign; a share of the
       // normal does not.
-      anomaly: unit === null ? null : formatAnomaly(anomaly, unit, entry.unit, digits),
+      anomaly: unit === null ? null : formatAnomaly(l, anomaly, unit, entry.unit, digits),
       stations: entry.stations ? valueIn(entry.stations, entry.first_year, last.year) : null,
       source,
     });
@@ -615,7 +660,7 @@ export function countryPage(data: DataSet, code: string): CountryPage {
   if (covered) {
     facts.push({
       id: "years",
-      label: "Years covered",
+      label: l.t("country.yearsCovered"),
       figure: `${covered.first}–${covered.last}`,
       unit: null,
       note: null,
@@ -625,7 +670,7 @@ export function countryPage(data: DataSet, code: string): CountryPage {
   if (stations !== null) {
     facts.push({
       id: "stations",
-      label: "Weather stations",
+      label: l.t("country.stations"),
       figure: `${stations}`,
       unit: null,
       // The stations' source, where the headline series is theirs.
@@ -636,7 +681,7 @@ export function countryPage(data: DataSet, code: string): CountryPage {
 
   return {
     code,
-    name: country.name,
+    name: l.place(code, country.name),
     kind: country.kind,
     stations,
     years: covered,
@@ -650,7 +695,7 @@ export function countryPage(data: DataSet, code: string): CountryPage {
       dayCounts: latest.some((r) => r.id.startsWith("days.")),
     },
     notShown,
-    mapHref: country.kind === "country" ? mapHref(data, code, latest) : null,
+    mapHref: country.kind === "country" ? mapHref(l, data, code, latest) : null,
     facts,
     restriction: restrictionOf(data, code),
   };

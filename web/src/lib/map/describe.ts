@@ -3,13 +3,15 @@
 // set's, formatted with the decimals of measurements.json.
 import type { Support } from "../data/support";
 import { ERA5 } from "../era5";
-import { formatSigned, formatValue } from "../format";
+import { formatSigned, formatValue, unitOf } from "../format";
+import type { Lang } from "../i18n/lang";
 import { valueIn } from "../years";
 import { PERCENT_OF_NORMAL, type View } from "./colour";
 import { DEFAULT_PERIOD, noReference, periodLabel, type Period } from "../reference";
 
 /** What the browser needs of a measurement to describe its values and its legend. */
 export interface MeasurementInfo {
+  /** In the language of the page. */
   name: string;
   unit: string;
   decimals: number;
@@ -30,15 +32,14 @@ export interface MapEntry {
 }
 
 /** An anomaly as text: signed (`+0.8 °C`), or as a share of the normal (`87.0 % of normal`). */
-export function formatAnomaly(anomaly: number, unit: string, digits: number): string {
-  if (unit === PERCENT_OF_NORMAL) return formatValue(anomaly, unit, digits);
-  return `${formatSigned(anomaly, digits)} ${unit}`;
+export function formatAnomaly(l: Lang, anomaly: number, unit: string, digits: number): string {
+  if (unit === PERCENT_OF_NORMAL) return formatValue(l, anomaly, unit, digits);
+  return `${formatSigned(l, anomaly, digits)} ${unitOf(l, anomaly, unit, digits)}`;
 }
-
-const counted = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 /** `12 stations in 5 grid boxes`, or `""` where the year has no station count. */
 export function describeSupport(
+  l: Lang,
   support: Support | undefined,
   firstYear: number,
   year: number,
@@ -46,8 +47,9 @@ export function describeSupport(
   const stations = support ? valueIn(support.stations, firstYear, year) : null;
   if (stations === null) return "";
   const boxes = support ? valueIn(support.boxes, firstYear, year) : null;
-  const text = counted(stations, "station", "stations");
-  return boxes === null ? text : `${text} in ${counted(boxes, "grid box", "grid boxes")}`;
+  return boxes === null
+    ? l.t("map.supportStations", { stations })
+    : l.t("map.support", { stations, boxes });
 }
 
 /**
@@ -58,6 +60,7 @@ export function describeSupport(
  * value view says instead of "No data".
  */
 export function describeValue(
+  l: Lang,
   entry: MapEntry | undefined,
   support: Support | undefined,
   firstYear: number,
@@ -69,21 +72,28 @@ export function describeValue(
   const value = entry ? valueIn(entry.value, firstYear, year) : null;
   const anomaly = entry ? valueIn(entry.anomaly, firstYear, year) : null;
   const reanalysis = entry?.source === ERA5;
-  const missing = entry?.noReference ? noReference(period) : null;
-  if (missing && (reanalysis || field === "anomaly")) return missing;
-  if ((reanalysis || field === "anomaly" ? anomaly : value) === null) return "No data";
+  const missing = entry?.noReference === true;
+  if (missing && (reanalysis || field === "anomaly")) return noReference(l, period);
+  if ((reanalysis || field === "anomaly" ? anomaly : value) === null) return l.t("common.noData");
   const against =
     anomaly === null || info.anomaly_unit === null
-      ? missing && missing.replace("No", "no")
-      : `${formatAnomaly(anomaly, info.anomaly_unit, info.anomaly_decimals ?? info.decimals)} against ${periodLabel(period)}`;
-  if (reanalysis && against !== null) {
-    return field === "value"
-      ? `ERA5 reanalysis, only anomalies on this map: ${against}`
-      : `${against}, ERA5 reanalysis`;
+      ? null
+      : {
+          anomaly: formatAnomaly(
+            l,
+            anomaly,
+            info.anomaly_unit,
+            info.anomaly_decimals ?? info.decimals,
+          ),
+          period: periodLabel(period),
+        };
+  if (reanalysis && against) {
+    return l.t(field === "value" ? "map.era5ValueOnly" : "map.againstEra5", against);
   }
-  const parts = value === null ? [] : [formatValue(value, info.unit, info.decimals)];
-  if (against !== null) parts.push(against);
-  const behind = describeSupport(support, firstYear, year);
+  const parts = value === null ? [] : [formatValue(l, value, info.unit, info.decimals)];
+  if (against) parts.push(l.t("map.against", against));
+  else if (missing) parts.push(l.t("map.noReferenceInline", { period: periodLabel(period) }));
+  const behind = describeSupport(l, support, firstYear, year);
   if (behind) parts.push(behind);
   return parts.join(", ");
 }

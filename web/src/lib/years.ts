@@ -1,5 +1,6 @@
 // Years are plain integers, never Date objects: `new Date("2020")` is midnight UTC on
 // 1 January, which is 31 December 2019 for a visitor west of Greenwich (review F6).
+import type { Lang } from "./i18n/lang";
 
 /** A year from text such as a URL parameter: four digits and nothing else, else `null`. */
 export function parseYear(text: string | null | undefined): number | null {
@@ -44,3 +45,21 @@ export function utcDay(timestamp: string): string {
   if (!match?.[1]) throw new Error(`Not a UTC timestamp: ${timestamp}`);
   return match[1];
 }
+
+/** Years in a row. */
+export interface YearRange {
+  first: number;
+  last: number;
+}
+
+/** `1951–1953`, or one year alone. */
+export const spanText = ({ first, last }: YearRange): string =>
+  first === last ? `${first}` : `${first}–${last}`;
+
+/** Ranges of years as a list: "1983–1985, 1990 and 1992–1993". */
+export const spansText = (l: Lang, ranges: readonly YearRange[]): string =>
+  l.list(ranges.map(spanText));
+
+/** How many years ranges have. */
+export const yearCount = (ranges: readonly YearRange[]): number =>
+  ranges.reduce((sum, { first, last }) => sum + last - first + 1, 0);

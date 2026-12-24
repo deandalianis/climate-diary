@@ -5,6 +5,7 @@
 // lib/charts/figure.ts's, which the browser shares when it redraws a chart against another
 // reference period (docs/design/reference-period.md).
 import { chartInner, chartKey } from "../lib/charts/figure";
+import { pageLang } from "../lib/i18n/server";
 import { drawChart } from "../lib/charts/render";
 import type { ChartModel } from "../lib/charts/model";
 import "../styles/chart.css";
@@ -14,7 +15,8 @@ interface Props {
 }
 
 const { model } = Astro.props;
-const inner = chartInner(model, drawChart(model, "wide"), drawChart(model, "narrow"));
+const l = pageLang(Astro);
+const inner = chartInner(l, model, drawChart(l, model, "wide"), drawChart(l, model, "narrow"));
 ---
 
 <figure

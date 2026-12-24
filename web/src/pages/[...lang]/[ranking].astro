@@ -1,0 +1,175 @@
+---
+// Countries ranked by warming (docs/design/compare.md, "The ranking"). A set without a
+// ranking has no such page, which is why the name comes in as a parameter.
+import "../../styles/content.css";
+import "../../styles/compare.css";
+import PageBand from "../../components/PageBand.astro";
+import Base from "../../layouts/Base.astro";
+import { hasRanking } from "../../lib/compare/page";
+import { hasStationTrend, rankedCountries, rankingRegions } from "../../lib/compare/ranking";
+import { dataSet } from "../../lib/data/load";
+import { inEveryLanguage, pageLang } from "../../lib/i18n/server";
+import { COMPARE_PATH, countryPath, countrySlug } from "../../lib/paths";
+
+export function getStaticPaths() {
+  return inEveryLanguage(hasRanking(dataSet()) ? [{ params: { ranking: "ranking" } }] : []);
+}
+
+const l = pageLang(Astro);
+const data = dataSet();
+const ranking = data.ranking()!;
+const { first_year: first, last_year: last } = ranking;
+const rows = rankedCountries(l, data, ranking);
+const total = rows.length;
+const regions = rankingRegions(l, data);
+const span = { total, first, last };
+const title = l.t("ranking.title");
+const about = [
+  l.t("ranking.howOrder"),
+  l.t("ranking.howRange"),
+  l.t("ranking.howStations", { window: last - first + 1 }),
+  l.t("ranking.howLess"),
+  l.t("ranking.howErrors"),
+  l.t("ranking.howTerritories"),
+];
+---
+
+<Base {title} description={l.t("ranking.description", span)} words={{ namespaces: ["ranking"] }}>
+  <PageBand slot="top" {title}>
+    <p class="lead">{l.t("ranking.lead", span)}</p>
+  </PageBand>
+
+  <section class="card sure" aria-labelledby="sure">
+    <h2 id="sure">{l.t("ranking.sureTitle")}</h2>
+    <p>
+      {l.t("ranking.sure", {
+        upper: ranking.upper_half,
+        lower: ranking.lower_half,
+        total,
+        median: ranking.median_range,
+      })}{" "}
+      <a href="#how">{l.t("ranking.how")}</a>
+    </p>
+  </section>
+
+  <div data-ranking>
+    <form class="choices filters" autocomplete="off">
+      <div class="field">
+        <label for="ranking-region">{l.t("ranking.region")}</label>
+        <select id="ranking-region" data-region>
+          <option value="">{l.t("ranking.allRegions")}</option>
+          {regions.map((continent) => (
+            <optgroup label={continent.name}>
+              <option value={countrySlug(continent.code)}>{continent.name}</option>
+              {continent.regions.map((region) => (
+                <option value={countrySlug(region.code)}>{region.name}</option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
+      <label class="check">
+        <input type="checkbox" data-hide />
+        {l.t("ranking.hide")}
+      </label>
+      <p class="muted" role="status" data-showing></p>
+    </form>
+
+    <div class="table-wrap ranking-wrap">
+      <table class="ranking">
+        <caption class="visually-hidden">{title}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{l.t("ranking.columnPlace")}</th>
+            <th scope="col">{l.t("ranking.columnCountry")}</th>
+            <th scope="col">{l.t("ranking.columnRate")}</th>
+            <th scope="col">{l.t("ranking.columnRange")}</th>
+            <th scope="col">{l.t("ranking.columnStation")}</th>
+            <th scope="col">{l.t("ranking.columnLess")}</th>
+            <th scope="col">{l.t("ranking.columnRecords")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr
+              data-regions={[row.region, row.continent]
+                .filter((code) => code !== null)
+                .map(countrySlug)
+                .join(" ")}
+              data-stations={hasStationTrend(row) ? "" : undefined}
+              class:list={{ "model-only": !hasStationTrend(row) }}
+            >
+              <td class="num">{row.place}</td>
+              <th scope="row">
+                <a href={l.path(countryPath(row.code))}>{row.name}</a>
+              </th>
+              <td class="num">
+                <strong>{row.rate}</strong> <small>{row.interval}</small>
+              </td>
+              <td class="num range">
+                {row.range}
+                <svg
+                  viewBox={`0 0 ${total} 8`}
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <rect class="r-all" x="0" y="3" width={total} height="2" />
+                  <rect
+                    class="r-range"
+                    x={row.best - 1}
+                    y="2"
+                    width={row.worst - row.best + 1}
+                    height="4"
+                  />
+                  <rect class="r-place" x={row.place - 1} y="0" width={total / 80} height="8" />
+                </svg>
+              </td>
+              {"why" in row.station ? (
+                <td colspan="2">
+                  <span class="flag">{l.t("ranking.noStationTrend")}</span>{" "}
+                  <small>{row.station.why}</small>
+                </td>
+              ) : (
+                <>
+                  <td class="num">
+                    {row.station.rate} <small>{row.station.interval}</small>
+                  </td>
+                  <td class="num">
+                    {row.less ? (
+                      <>
+                        {row.less.rate} <small>{row.less.interval}</small>
+                      </>
+                    ) : (
+                      "–"
+                    )}
+                  </td>
+                </>
+              )}
+              <td class="records">{row.records}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <p>
+    <a href={l.path(COMPARE_PATH)}>{l.t("ranking.toCompare")}</a>
+  </p>
+
+  <section class="prose" aria-labelledby="how">
+    <h2 id="how">{l.t("ranking.how")}</h2>
+    {about.map((text) => (
+      <p>{text}</p>
+    ))}
+    <p>
+      <a href={l.path("/methodology/")}>{l.t("compare.toMethodology")}</a>
+    </p>
+  </section>
+</Base>
+
+<script>
+  import { initRanking } from "../../islands/ranking";
+  initRanking();
+</script>

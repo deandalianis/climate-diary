@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { SeriesEntry } from "../src/lib/country";
 import {
+  noReferenceReason,
   DEFAULT_PERIOD,
   IDENTITY,
   checkPeriod,
@@ -26,6 +27,9 @@ import { describeValue, type MeasurementInfo } from "../src/lib/map/describe";
 import { legendFor } from "../src/lib/map/legend";
 import { yearCounts, yearSentence } from "../src/lib/map/sentence";
 import { readMapState, writeMapState, type MapStateOptions } from "../src/lib/map-state";
+import { langOf } from "../src/lib/i18n/server";
+
+const en = langOf("en");
 
 const file = JSON.parse(
   readFileSync(new URL("./fixtures/series-asm.json", import.meta.url), "utf8"),
@@ -52,9 +56,9 @@ describe("periods", () => {
 
   it("refuses a period under 20 years, in words", () => {
     const checked = checkPeriod(1981, 1999, 2025);
-    expect(checked).toEqual({
-      error: "Choose at least 20 years: 19 years are too short for a stable reference.",
-    });
+    expect("error" in checked && checked.error(en)).toBe(
+      "Choose at least 20 years: 19 years are too short for a stable reference.",
+    );
     expect(checkPeriod(1981, 2000, 2025)).toEqual({ period: { first: 1981, last: 2000 } });
   });
 
@@ -115,7 +119,7 @@ describe("re-basing", () => {
   it("puts the new period's mean at 0 for a difference, and moves every year alike", () => {
     const entry = file.measurements["temperature.mean"]!;
     const result = rebaseEntry(entry, OLD);
-    if (!("entry" in result)) throw new Error(result.missing);
+    if (!("entry" in result)) throw new Error("no reference");
     const moved = result.entry;
     expect(periodMean(moved.anomaly, moved.first_year, OLD)).toBeCloseTo(0, 10);
     const shift = periodMean(entry.anomaly, entry.first_year, OLD)!;
@@ -141,7 +145,7 @@ describe("re-basing", () => {
         trends: published.trends.map((t) => ({ ...t, mean_year: 1998, mean_anomaly: 40 })),
       };
       const result = rebaseEntry(entry, OLD);
-      if (!("entry" in result)) throw new Error(result.missing);
+      if (!("entry" in result)) throw new Error("no reference");
       const rebase = rebaseFor(entry.anomaly, entry.first_year, entry.anomaly_unit!, OLD)!;
       for (const trend of result.entry.trends) {
         expect(trend.mean_year, id).toBe(1998);
@@ -154,7 +158,7 @@ describe("re-basing", () => {
     const entry = file.measurements["temperature.mean"]!;
     expect(entry.comparison?.length).toBeGreaterThan(0);
     const result = rebaseEntry(entry, OLD);
-    if (!("entry" in result)) throw new Error(result.missing);
+    if (!("entry" in result)) throw new Error("no reference");
     for (const line of result.entry.comparison ?? []) {
       expect(periodMean(line.anomaly, line.first_year, OLD), line.source).toBeCloseTo(0, 10);
     }
@@ -164,7 +168,7 @@ describe("re-basing", () => {
     const entry = file.measurements["precipitation.total"]!;
     expect(entry.anomaly_unit).toBe("% of normal");
     const result = rebaseEntry(entry, OLD);
-    if (!("entry" in result)) throw new Error(result.missing);
+    if (!("entry" in result)) throw new Error("no reference");
     const moved = result.entry;
     expect(periodMean(moved.anomaly, moved.first_year, OLD)).toBeCloseTo(100, 10);
     const mean = periodMean(entry.anomaly, entry.first_year, OLD)!;
@@ -185,9 +189,10 @@ describe("re-basing", () => {
     anomalies[20] = 0.5;
     expect(rebaseFor(anomalies, 1961, "°C", OLD)?.mean).toBe(0.5);
     const entry = { ...file.measurements["temperature.mean"]!, first_year: 2000 };
-    expect(rebaseEntry(entry, OLD)).toEqual({
-      missing: "No reference for 1961–1990: fewer than 21 of its 30 years have values.",
-    });
+    expect(rebaseEntry(entry, OLD)).toEqual({ missing: true });
+    expect(noReferenceReason(en, OLD)).toBe(
+      "No reference for 1961–1990: fewer than 21 of its 30 years have values.",
+    );
   });
 
   it("re-bases a map entry, or marks it as without a reference", () => {
@@ -226,15 +231,17 @@ describe("the map against another period", () => {
 
   it("names the period in the legend and the sentence", () => {
     const scale = scaleFor("temperature.mean", "°C", "anomaly");
-    expect(legendFor(scale, info, period).title).toBe("Difference from the 1971–2000 normal (°C)");
-    expect(legendFor(scale, info).title).toBe("Difference from the 1991–2020 normal (°C)");
+    expect(legendFor(en, scale, info, period).title).toBe(
+      "Difference from the 1971–2000 normal (°C)",
+    );
+    expect(legendFor(en, scale, info).title).toBe("Difference from the 1991–2020 normal (°C)");
     const counts = yearCounts("temperature.mean", {
       anomaly_unit: "°C",
       first_year: 2000,
       last_year: 2000,
       countries: { AAA: { value: [1], anomaly: [0.4] } },
     });
-    expect(yearSentence(counts, 2000, period)).toBe(
+    expect(yearSentence(en, counts, 2000, period)).toBe(
       "2000: 1 of 1 country with data was warmer than its 1971–2000 normal.",
     );
   });
@@ -245,14 +252,14 @@ describe("the map against another period", () => {
       last: 2000,
     });
     expect(entry.noReference).toBe(true);
-    expect(describeValue(entry, undefined, 1999, 2000, info, "anomaly", period)).toBe(
+    expect(describeValue(en, entry, undefined, 1999, 2000, info, "anomaly", period)).toBe(
       "No reference for 1971–2000",
     );
-    expect(describeValue(entry, undefined, 1999, 2000, info, "value", period)).toBe(
+    expect(describeValue(en, entry, undefined, 1999, 2000, info, "value", period)).toBe(
       "11.00 °C, no reference for 1971–2000",
     );
     const shown = { value: [10, 11], anomaly: [-0.5, 0.5] };
-    expect(describeValue(shown, undefined, 1999, 2000, info, "anomaly", period)).toBe(
+    expect(describeValue(en, shown, undefined, 1999, 2000, info, "anomaly", period)).toBe(
       "11.00 °C, +0.50 °C against 1971–2000",
     );
   });

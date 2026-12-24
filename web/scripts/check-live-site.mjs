@@ -134,7 +134,9 @@ export async function checkLiveSite({
     if (index.data_version !== version) {
       throw new Error(`${url} is of data version ${index.data_version}, the site shows ${version}`);
     }
-    const path = index.files[INDEX_FILE] ? INDEX_FILE : Object.keys(index.files)[0];
+    const listed = Object.keys(index.files ?? {});
+    const path = listed.includes(INDEX_FILE) ? INDEX_FILE : listed[0];
+    if (!path) throw new Error(`${url} lists no files`);
     const fileUrl = `${site}${index.base}${path}`;
     if (!matches(await request(fileUrl, bytes), index.files[path])) {
       problems.push(`${fileUrl} differs from ${url}`);

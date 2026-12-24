@@ -107,8 +107,9 @@ style or event handler the CSP would block. See [../docs/design/deploy.md](../do
 ## Monitoring
 
 `node scripts/check-live-site.mjs` asks the live site for its home page, one data file and
-the MCP server's index with one of its files, and compares its data version with the newest source files; `SITE_URL` and `MAX_LAG_DAYS`
-change what it asks and how far behind the data may be. A daily workflow runs it
+the MCP server's index with one of its files, and compares its data version with the newest
+source files; `SITE_URL` and `MAX_LAG_DAYS` change what it asks and how far behind the data
+may be. A daily workflow runs it
 ([../docs/design/hosting.md](../docs/design/hosting.md#monitoring-and-alerts)).
 
 ## Analytics

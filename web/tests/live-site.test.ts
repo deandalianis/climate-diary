@@ -164,6 +164,10 @@ describe("the live site check", () => {
     expect((await check({ [INDEX_URL]: ok(other) })).problems).toEqual([
       `${INDEX_URL} has format 2, not 1`,
     ]);
+    const empty = JSON.stringify({ ...index, files: {} });
+    expect((await check({ [INDEX_URL]: ok(empty) })).problems).toEqual([
+      `${INDEX_URL} lists no files`,
+    ]);
   });
 
   it("reports an index of another version than the site shows", async () => {

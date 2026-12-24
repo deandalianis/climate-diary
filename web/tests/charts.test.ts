@@ -277,6 +277,8 @@ describe("chartModel", () => {
           rate_low: 14.9,
           rate_high: 15.5,
           reason: null,
+          mean_year: 1987.5,
+          mean_anomaly: 360,
         },
       ],
     };
@@ -470,28 +472,17 @@ describe("trendLine", () => {
     reason: null,
   });
 
-  it("lies where least squares puts the line of the shown years", () => {
-    const xs = points.map((p) => p.year);
-    const ys = points.map((p) => p.y!);
-    const mx = xs.reduce((a, b) => a + b) / xs.length;
-    const my = ys.reduce((a, b) => a + b) / ys.length;
-    const slope =
-      xs.reduce((s, x, i) => s + (x - mx) * (ys[i]! - my), 0) /
-      xs.reduce((s, x) => s + (x - mx) ** 2, 0);
-    const intercept = my - slope * mx;
-    const line = trendLine(trend(slope * 10), points, "Trend since 1971")!;
-    for (const p of line.points) expect(p.y).toBeCloseTo(intercept + slope * p.year, 10);
-    expect(line.points[0].year).toBe(1971);
-    expect(line.points[2].year).toBe(1980);
-    // The interval turns about the anchor.
-    expect(line.points[1].low).toBeCloseTo(line.points[1].high, 10);
-    expect(line.points[2].high).toBeGreaterThan(line.points[2].low);
-  });
-
   it("puts the line through the anchor the set gives", () => {
     const line = trendLine({ ...trend(0.5), mean_year: 1976, mean_anomaly: 2 }, points, "x")!;
     expect(line.points[1]).toEqual({ year: 1976, y: 2, low: 2, high: 2 });
+    expect(line.points[0].year).toBe(1971);
+    expect(line.points[2].year).toBe(1980);
     expect(line.points[2].y).toBeCloseTo(2 + 0.5 * 0.4, 10);
+    expect(line.points[2].high).toBeGreaterThan(line.points[2].low);
+  });
+
+  it("draws nothing for a trend without an anchor", () => {
+    expect(trendLine(trend(0.5), points, "x")).toBeNull();
   });
 
   it("draws nothing for a trend without a rate", () => {

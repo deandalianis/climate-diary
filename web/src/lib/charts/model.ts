@@ -151,21 +151,6 @@ function span(values: readonly (number | null)[], first: number): [number, numbe
 }
 
 /**
- * The point the trend line passes through: the mean year and mean anomaly of the fit, as
- * the pipeline publishes them. A release from before it did has neither, and the point is
- * then taken from the shown years of the window, where least squares puts it
- * (Dean, 2026-12-03); that goes once the released set has the two fields.
- */
-function anchorOf(trend: Trend, shown: readonly { year: number; y: number }[]) {
-  const { mean_year: year, mean_anomaly: y } = trend;
-  if (typeof year === "number" && typeof y === "number") return { year, y };
-  return {
-    year: shown.reduce((s, p) => s + p.year, 0) / shown.length,
-    y: shown.reduce((s, p) => s + p.y, 0) / shown.length,
-  };
-}
-
-/**
  * The trend line: the pipeline's rate through the pipeline's anchor. The edges of the
  * interval turn about the same point. Drawn only, never shown as a number.
  */
@@ -177,6 +162,8 @@ export function trendLine(
   const { rate, rate_low: rateLow, rate_high: rateHigh } = trend;
   if (rate === null || rateLow === null || rateHigh === null) return null;
   if (trend.first_year === null || trend.last_year === null) return null;
+  const { mean_year: year, mean_anomaly: anomaly } = trend;
+  if (typeof year !== "number" || typeof anomaly !== "number") return null;
   const from = trend.first_year;
   const to = trend.last_year;
   const shown = points.filter(
@@ -185,17 +172,16 @@ export function trendLine(
   const first = shown[0];
   const last = shown.at(-1);
   if (!first || !last) return null;
-  const anchor = anchorOf(trend, shown);
-  const point = (year: number): TrendPoint => {
-    const d = (year - anchor.year) / 10;
+  const point = (at: number): TrendPoint => {
+    const d = (at - year) / 10;
     return {
-      year,
-      y: anchor.y + rate * d,
-      low: anchor.y + rateLow * d,
-      high: anchor.y + rateHigh * d,
+      year: at,
+      y: anomaly + rate * d,
+      low: anomaly + rateLow * d,
+      high: anomaly + rateHigh * d,
     };
   };
-  return { label, points: [point(first.year), point(anchor.year), point(last.year)] };
+  return { label, points: [point(first.year), point(year), point(last.year)] };
 }
 
 /** The trend the chart draws: since 1971 where given, else the whole record. */

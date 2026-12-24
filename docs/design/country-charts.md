@@ -61,8 +61,7 @@ The trends give a rate per decade, its interval and the point the line passes th
 `mean_year` and `mean_anomaly`, where least squares puts it
 ([decadal values and trends](country-trends.md#trends)). The chart draws the line there and
 turns the edges of the interval about the same point. That point is never written on the
-page. A release from before CLIMATEDIARY-72 has no such point, and the site then takes it
-from the shown years of the window; this goes once the released set has it.
+page. No line is drawn for a trend without that point.
 
 ## Groups
 
@@ -117,7 +116,7 @@ Every colour is a `light-dark()` pair, so the charts follow the theme without a 
 
 Unit tests (`tests/charts.test.ts`) cover the groups and their order, the chart model
 (gaps, the table and its notes, decades, comparison lines, ERA5, shares of the normal,
-series without anomalies), the trend line against a least-squares fit, the SVG (no style
+series without anomalies), the trend line through the published point, the SVG (no style
 element or attribute, a class on every part, a line broken at gaps) and the readout. The
 build test checks that a sample page has its charts, summaries and tables, no inline
 styles, and under 80 KB of compressed script. The sample set has a three-year gap, decades

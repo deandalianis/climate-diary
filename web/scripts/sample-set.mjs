@@ -16,6 +16,7 @@ export const SAMPLE_LICENCE = "mit";
 export const SAMPLE_RESTRICTED_LICENCE = "sample-noncommercial";
 const RESTRICTED_FILES = [
   "map/precipitation.total.json",
+  "lifetime/ISL.json",
   "series/ISL.json",
   "stations/ISL/precipitation.total/1950.json",
 ];
@@ -51,6 +52,19 @@ const round = (x, decimals) => {
 };
 const years = Array.from({ length: LAST - FIRST + 1 }, (_, i) => FIRST + i);
 
+function dayCount(name) {
+  return {
+    name,
+    unit: "days",
+    anomaly_unit: "days",
+    decimals: 1,
+    anomaly_decimals: 1,
+    trend_decimals: 2,
+    kind: "count",
+    map: false,
+  };
+}
+
 const MEASUREMENTS = {
   "temperature.mean": {
     name: "Mean temperature",
@@ -72,6 +86,8 @@ const MEASUREMENTS = {
     kind: "ratio",
     map: true,
   },
+  "days.max_at_least_32.2c": dayCount("Days with a maximum of 32.2 °C or more"),
+  "days.min_at_most_0c": dayCount("Days with a minimum of 0 °C or less"),
   "co2.concentration.sample": {
     name: "Atmospheric CO2 (sample)",
     unit: "ppm",
@@ -123,11 +139,30 @@ const COUNTRIES = {
     stations: 32,
     temperature: 17,
     precipitation: 600,
+    hot: { base: 28, slope: 0.35 },
+    frost: { base: 26, slope: -0.02 },
     from: 1959,
     gap: [1983, 1985],
   },
-  ISL: { name: "Iceland", stations: 20, temperature: 4, precipitation: 1100, from: 1950 },
-  KEN: { name: "Kenya", stations: 14, temperature: 24, precipitation: null, from: 1975 },
+  // No station in Iceland has a hot day, and none in Kenya a frost day.
+  ISL: {
+    name: "Iceland",
+    stations: 20,
+    temperature: 4,
+    precipitation: 1100,
+    hot: null,
+    frost: { base: 120, slope: -0.6 },
+    from: 1950,
+  },
+  KEN: {
+    name: "Kenya",
+    stations: 14,
+    temperature: 24,
+    precipitation: null,
+    hot: { base: 60, slope: 0.3 },
+    frost: null,
+    from: 1975,
+  },
   // Chad's stations make no series, so ERA5 is its headline.
   TCD: {
     name: "Chad",
@@ -144,15 +179,18 @@ const COUNTRIES = {
 
 const wave = (year, phase) => Math.sin(year * 0.9 + phase) * 0.6 + Math.sin(year * 0.37) * 0.3;
 
-function stationSeries(measurement, base, from, phase, gap = null) {
+function stationSeries(measurement, base, from, phase, gap = null, slope = 0.02) {
   const m = MEASUREMENTS[measurement];
   const ratio = m.kind === "ratio";
+  const swing = m.kind === "count" ? 5 : 1;
   const hidden = (y) => gap !== null && y >= gap[0] && y <= gap[1];
   const values = years.map((y) =>
     y < from || hidden(y)
       ? null
       : round(
-          ratio ? base * (1 + 0.08 * wave(y, phase)) : base + 0.02 * (y - 1990) + wave(y, phase),
+          ratio
+            ? base * (1 + 0.08 * wave(y, phase))
+            : base + slope * (y - 1990) + swing * wave(y, phase),
           m.decimals,
         ),
   );
@@ -160,7 +198,7 @@ function stationSeries(measurement, base, from, phase, gap = null) {
   const anomaly = values.map((v) =>
     v === null ? null : round(ratio ? (v / normal) * 100 : v - normal, m.anomaly_decimals),
   );
-  const band = ratio ? 4 : 0.3;
+  const band = ratio ? 4 : 0.3 * swing;
   const smooth = smoothedLine(anomaly, m);
   return {
     source: SAMPLE_SOURCE,
@@ -412,6 +450,65 @@ function emissionSeries(code) {
   };
 }
 
+/** A day count whose threshold no station has ever reached. */
+function neverReached(measurement) {
+  return {
+    ...notEnoughData(measurement),
+    status: "not_applicable",
+    reason: years.map(() => "threshold never reached"),
+  };
+}
+
+/**
+ * The latest ten years of a shown series against the first ten of every birth year, shaped
+ * as the pipeline's (docs/design/lifetime.md); the interval is a plain two standard errors.
+ */
+function madeUpLifetime(entry) {
+  const { decimals } = MEASUREMENTS[entry.id];
+  const side = (first) => {
+    const own = years
+      .map((year, i) => ({ year, value: entry.value[i] }))
+      .filter((p) => p.year >= first && p.year <= first + 9 && p.value !== null);
+    const mean = own.reduce((s, p) => s + p.value, 0) / own.length;
+    const variance = own.reduce((s, p) => s + (p.value - mean) ** 2, 0) / (own.length - 1);
+    return {
+      facts: {
+        years: own.length,
+        first_shown: own[0]?.year ?? null,
+        last_shown: own.at(-1)?.year ?? null,
+        value: own.length >= 7 ? round(mean, decimals) : null,
+      },
+      error: variance / own.length,
+    };
+  };
+  const latest = side(LAST - 9);
+  const births = [];
+  for (let born = FIRST - 9; born <= LAST - 19; born++) {
+    const { facts, error } = side(born);
+    if (facts.years === 0) continue;
+    const row = { birth_year: born, ...facts, change: null, change_low: null, change_high: null };
+    if (facts.value === null) row.result = "few_first_years";
+    else {
+      const change = latest.facts.value - facts.value;
+      const half = 2 * Math.sqrt(error + latest.error);
+      row.change = round(change, decimals);
+      row.change_low = round(change - half, decimals);
+      row.change_high = round(change + half, decimals);
+      row.result = row.change_low > 0 ? "more" : row.change_high < 0 ? "fewer" : "unclear";
+    }
+    births.push(row);
+  }
+  return {
+    source: entry.source,
+    unit: entry.unit,
+    latest: { first_year: LAST - 9, last_year: LAST, ...latest.facts },
+    births,
+  };
+}
+
+/** The measurements of the lifetime files, in the pipeline's order. */
+const LIFETIME = ["days.max_at_least_32.2c", "days.min_at_most_0c", "precipitation.total"];
+
 function shownYears(entry) {
   const shown = years.filter((_, i) => entry.value[i] !== null);
   return {
@@ -563,6 +660,15 @@ export function sampleFiles() {
     } else if (c.from !== null) {
       measurements["precipitation.total"] = notEnoughData("precipitation.total");
     }
+    for (const [id, days] of [
+      ["days.max_at_least_32.2c", c.hot],
+      ["days.min_at_most_0c", c.frost],
+    ]) {
+      if (days === undefined) continue;
+      measurements[id] = days
+        ? stationSeries(id, days.base, c.from, code.charCodeAt(2), c.gap, days.slope)
+        : neverReached(id);
+    }
     if (c.reanalysis) {
       measurements["temperature.mean"] = reanalysisSeries(c.reanalysis, code.charCodeAt(0));
     }
@@ -589,8 +695,20 @@ export function sampleFiles() {
       kind: "country",
       measurements,
     };
+    const compared = LIFETIME.filter((id) => measurements[id]?.status === "shown");
+    if (compared.length > 0) {
+      files[`lifetime/${code}.json`] = {
+        schema_version: 1,
+        data_version: VERSION,
+        code,
+        name: c.name,
+        measurements: Object.fromEntries(
+          compared.map((id) => [id, madeUpLifetime({ id, ...measurements[id] })]),
+        ),
+      };
+    }
     for (const [id, e] of Object.entries(measurements)) {
-      if (e.status !== "shown") continue;
+      if (e.status !== "shown" || !(id in maps)) continue;
       // An ERA5 country is on the map with its anomalies only.
       const value = e.source === SAMPLE_ERA5 ? e.value.map(() => null) : e.value;
       maps[id][code] = { source: e.source, anomaly: e.anomaly, value };

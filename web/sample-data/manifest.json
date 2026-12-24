@@ -2,18 +2,60 @@
   "data_version": "2000.01.01",
   "files": [
     {
-      "bytes": 2288,
+      "bytes": 2982,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "countries.json",
       "restricted": [],
-      "sha256": "075640a746c8bfde8e1bfcef9ac9f4ab4316584620ff77c3a8a9dc798e15f9b3",
+      "sha256": "7f3ab8939103ed9b3a2f9e4ef936b95dad164a5121de26f4e0285547760a32ee",
       "sources": [
         "sample",
         "cckp_era5",
         "gcb_fossil_co2"
+      ]
+    },
+    {
+      "bytes": 26192,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "lifetime/GRC.json",
+      "restricted": [],
+      "sha256": "81b57734abd3cb2673ebae81c6d6127064c53daa76ed179dadfefcc3c4c537c2",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 20635,
+      "commercial_use": false,
+      "licences": [
+        "mit",
+        "sample-noncommercial"
+      ],
+      "path": "lifetime/ISL.json",
+      "restricted": [
+        "sample"
+      ],
+      "sha256": "eaae925c2a0c3195e14e43dcecfce19ce8b354b3cc9658dfab0a4fb150f91099",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 6299,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "lifetime/KEN.json",
+      "restricted": [],
+      "sha256": "28301065eca2e705fe8adaab7d00659a0f91bc38052bda0237253f4f323e72b2",
+      "sources": [
+        "sample"
       ]
     },
     {
@@ -75,14 +117,14 @@
       ]
     },
     {
-      "bytes": 1029,
+      "bytes": 1450,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "measurements.json",
       "restricted": [],
-      "sha256": "0a02b86427f592260eb1684c83e3a99ca6a184b390af7d29c0811d4bead03268",
+      "sha256": "c9047d5eadc8f8e52c3535a25cd333669f47e4e66f2603648d913fb297f3e35e",
       "sources": [
         "sample"
       ]
@@ -132,14 +174,14 @@
       ]
     },
     {
-      "bytes": 15318,
+      "bytes": 23564,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/GRC.json",
       "restricted": [],
-      "sha256": "c4b5b7100c1c3325349e53f934abb400517b9ee70a313375407fb672ca668bce",
+      "sha256": "6bbf188cc88eafaa02685f28a9c352b91c4359c1df9e0ef88eaa9c892d6d8249",
       "sources": [
         "sample",
         "cckp_era5",
@@ -147,7 +189,7 @@
       ]
     },
     {
-      "bytes": 13171,
+      "bytes": 22488,
       "commercial_use": false,
       "licences": [
         "mit",
@@ -157,21 +199,21 @@
       "restricted": [
         "sample"
       ],
-      "sha256": "f23b69201631f4a05b3a06ac09d8c28483b75c503ff26281deb752cf189ea39f",
+      "sha256": "0074639270e6dc180b36a125cbdc86cc4d7e75134c53f8adf1ea525c59726d3b",
       "sources": [
         "sample",
         "gcb_fossil_co2"
       ]
     },
     {
-      "bytes": 9659,
+      "bytes": 19328,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/KEN.json",
       "restricted": [],
-      "sha256": "16e75197ea0b4107c5ce9bdc9abcaa79498ebc11e7a15b600ff40424fbcde91e",
+      "sha256": "e4ebdd7b22c84e083786837dd59ae6c41f530028d68bf2d97dcd8562162e5ce5",
       "sources": [
         "sample"
       ]
@@ -452,6 +494,24 @@
       "name": "Total precipitation",
       "trend_decimals": 2,
       "unit": "mm"
+    },
+    {
+      "anomaly_decimals": 1,
+      "anomaly_unit": "days",
+      "decimals": 1,
+      "id": "days.max_at_least_32.2c",
+      "name": "Days with a maximum of 32.2 °C or more",
+      "trend_decimals": 2,
+      "unit": "days"
+    },
+    {
+      "anomaly_decimals": 1,
+      "anomaly_unit": "days",
+      "decimals": 1,
+      "id": "days.min_at_most_0c",
+      "name": "Days with a minimum of 0 °C or less",
+      "trend_decimals": 2,
+      "unit": "days"
     },
     {
       "anomaly_decimals": null,

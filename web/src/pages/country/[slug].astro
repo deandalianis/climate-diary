@@ -22,6 +22,8 @@ import { countryLd } from "../../lib/jsonld";
 import { nearbyCountries } from "../../lib/nearby";
 import { countryImage } from "../../lib/og";
 import { DATA_PATH, countryPath, countrySlug } from "../../lib/paths";
+import { lifetimePath } from "../../lib/lifetime/address";
+import { PAGE as LIFETIME } from "../../lib/lifetime/messages";
 import { projectionsModel } from "../../lib/projections";
 import { countryMeta, siteUrl } from "../../lib/seo";
 import { stripesPage } from "../../lib/stripes/model";
@@ -131,6 +133,12 @@ const sections = [
             the release gives them.
           </p>
         </div>
+      )}
+
+      {dataSet().lifetime(code) && (
+        <p>
+          <a href={lifetimePath(code)}>{LIFETIME.fromCountry}</a>
+        </p>
       )}
 
       {page.hasData && (

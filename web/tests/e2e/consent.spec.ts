@@ -80,6 +80,25 @@ const covered = (element: Element) => {
 
 const banner = (page: Page) => page.locator("[data-analytics-consent]");
 
+test("the lifetime page has no analytics, even with consent given elsewhere", async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  const outside = await stayHome(context, baseURL!);
+  await page.goto("/about/");
+  const key = await banner(page).getAttribute("data-consent-key");
+  await page.evaluate((name) => localStorage.setItem(name!, "granted"), key);
+  await page.goto("/lifetime/#country=grc&born=1973");
+  await expect(page.locator("[data-result] article")).toHaveCount(3);
+  await page.getByLabel("Year you were born").fill("1974");
+  await page.getByRole("button", { name: "Show the change" }).click();
+  await expect(page).toHaveURL(/born=1974$/);
+  await expect(banner(page)).toHaveCount(0);
+  await expect(page.locator("[data-consent-settings]")).toHaveCount(0);
+  expect(outside).toEqual([]);
+});
+
 for (const { width, height, phone } of SIZES) {
   test.describe(`the banner at ${width} by ${height} px`, () => {
     test.use({ viewport: { width, height }, hasTouch: phone, isMobile: phone });

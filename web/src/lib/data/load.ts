@@ -8,6 +8,7 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 import type { ValidateFunction } from "ajv";
 import comparisonSchema from "../../../../pipeline/schema/comparison.schema.json";
 import countriesSchema from "../../../../pipeline/schema/countries.schema.json";
+import lifetimeSchema from "../../../../pipeline/schema/lifetime.schema.json";
 import manifestSchema from "../../../../pipeline/schema/manifest.schema.json";
 import mapSchema from "../../../../pipeline/schema/map.schema.json";
 import measurementsSchema from "../../../../pipeline/schema/measurements.schema.json";
@@ -17,6 +18,7 @@ import stationsSchema from "../../../../pipeline/schema/stations.schema.json";
 import type {
   Comparison,
   Countries,
+  Lifetime,
   Manifest,
   MapFile,
   Measurements,
@@ -45,6 +47,7 @@ const validators = {
   series: ajv.compile<Series>(seriesSchema as Schema),
   map: ajv.compile<MapFile>(mapSchema as Schema),
   comparison: ajv.compile<Comparison>(comparisonSchema as Schema),
+  lifetime: ajv.compile<Lifetime>(lifetimeSchema as Schema),
   projections: ajv.compile<Projections>(projectionsSchema as Schema),
   stations: ajv.compile<Stations>(stationsSchema as Schema),
 };
@@ -74,6 +77,8 @@ export interface DataSet {
   comparison(): Comparison | null;
   /** The projections file of a code, or `null` when the set has none for it. */
   projections(code: string): Projections | null;
+  /** The lifetime comparisons of a country, or `null` when the set has none for it. */
+  lifetime(code: string): Lifetime | null;
   /** The stations of a country, or `null` when the set has none for it. */
   stations(code: string): Stations | null;
   /** The set's station files (docs/design/stations.md), which the site serves as they are. */
@@ -155,6 +160,7 @@ export function openDataSet(dir: string): DataSet {
     map: (measurement) => read(`map/${measurement}.json`, validators.map),
     comparison: () => read("comparison-era5.json", validators.comparison),
     projections: (code) => read(`projections/${code}.json`, validators.projections),
+    lifetime: (code) => read(`lifetime/${code}.json`, validators.lifetime),
     stations: (code) => read(`stations/${code}.json`, validators.stations),
     stationFiles: () => [...listed.keys()].filter((p) => /^station(s|-counts)\//.test(p)),
   };

@@ -3,7 +3,9 @@
 // about analytics appears only in builds that have it.
 import "../styles/content.css";
 import Base from "../layouts/Base.astro";
-import { CONTACT_PATH, REPOSITORY } from "../lib/paths";
+import { dataSet } from "../lib/data/load";
+import { hasLifetime } from "../lib/lifetime/page";
+import { CONTACT_PATH, LIFETIME_PATH, REPOSITORY } from "../lib/paths";
 import { CONSENT_KEY } from "../lib/consent";
 import { GA_MEASUREMENT_ID, WEB3FORMS_ACCESS_KEY } from "../lib/settings";
 import { THEME_KEY } from "../lib/theme";
@@ -165,6 +167,13 @@ const contactForm = WEB3FORMS_ACCESS_KEY !== "";
           this site with the part after <code>?</code>: the map's measurement, year and country, and
           anything a link to the site added there, such as a search term or a campaign tag.
         </p>
+        {hasLifetime(dataSet()) && (
+          <p>
+            <a href={LIFETIME_PATH}>Weather in your lifetime</a> has no analytics at all, whatever
+            you chose: the year you were born stays in your browser and in the address there, after
+            the <code>#</code>, a part browsers do not send.
+          </p>
+        )}
         <p>Google signals and personalised advertising are switched off.</p>
         <p>
           Google processes this data for this site under its{" "}
@@ -187,10 +196,10 @@ const contactForm = WEB3FORMS_ACCESS_KEY !== "";
 
         <h2>Your choice and your rights</h2>
         <p>
-          You can change your answer at any time with "Cookie settings" at the foot of any page (on
-          the map, behind its "i" button). Rejecting after you have accepted stops collection and
-          deletes the <code>_ga</code> cookies; what was already collected stays until its period
-          ends. You can also delete or block cookies in your browser.
+          You can change your answer at any time with "Cookie settings" at the foot of any page that
+          has it (on the map, behind its "i" button). Rejecting after you have accepted stops
+          collection and deletes the <code>_ga</code> cookies; what was already collected stays
+          until its period ends. You can also delete or block cookies in your browser.
         </p>
         <p>
           Under European data protection law you may ask to see, correct or delete personal data

@@ -1,0 +1,96 @@
+---
+// Weather in your lifetime (docs/design/lifetime.md). A set without comparisons has no such
+// page, which is why the name comes in as a parameter. Its words are in
+// lib/lifetime/messages.ts.
+import "../styles/content.css";
+import "../styles/chart.css";
+import "../styles/lifetime.css";
+import PageBand from "../components/PageBand.astro";
+import Base from "../layouts/Base.astro";
+import { dataSet } from "../lib/data/load";
+import { HOW, PAGE } from "../lib/lifetime/messages";
+import { birthYears, hasLifetime, lifetimeCountries } from "../lib/lifetime/page";
+import { COUNTRIES_PATH } from "../lib/paths";
+
+export function getStaticPaths() {
+  return hasLifetime(dataSet()) ? [{ params: { lifetime: "lifetime" } }] : [];
+}
+
+const data = dataSet();
+const years = birthYears(data);
+---
+
+{/* Without analytics: the address holds the birth year. */}
+<Base title={PAGE.title} description={PAGE.description} analytics={false}>
+  <PageBand slot="top" title={PAGE.title}>
+    <p class="lead">{PAGE.lead}</p>
+  </PageBand>
+
+  <noscript>
+    <p>
+      {PAGE.noScript} <a href={COUNTRIES_PATH}>{PAGE.noScriptLink}</a>
+    </p>
+  </noscript>
+
+  <div
+    class="lifetime"
+    data-lifetime
+    data-version={data.manifest.data_version}
+    data-first={years.first}
+    data-last={years.last}
+  >
+    {/* The fields have no name, so nothing is sent even if the form is submitted before the
+        script runs. */}
+    <form class="card" data-form novalidate autocomplete="off">
+      <div class="field">
+        <label for="lifetime-country">{PAGE.country}</label>
+        <select id="lifetime-country" data-country aria-describedby="lifetime-country-error">
+          <option value="">{PAGE.chooseCountry}</option>
+          {lifetimeCountries(data.countries()).map(({ code, name }) => (
+            <option value={code}>{name}</option>
+          ))}
+        </select>
+        <p id="lifetime-country-error" class="error" data-country-error></p>
+      </div>
+      <div class="field">
+        <label for="lifetime-born">{PAGE.born}</label>
+        <input
+          id="lifetime-born"
+          type="text"
+          inputmode="numeric"
+          maxlength="4"
+          size="6"
+          data-born
+          aria-describedby="lifetime-born-hint lifetime-born-error"
+        />
+        <p id="lifetime-born-hint" class="muted small">
+          {PAGE.bornHint(years)}
+        </p>
+        <p id="lifetime-born-error" class="error" data-born-error></p>
+      </div>
+      <button type="submit">{PAGE.submit}</button>
+      <p class="private muted small">{PAGE.private}</p>
+    </form>
+    <p class="status" role="status" data-status></p>
+
+    <section data-result aria-labelledby="lifetime-result" hidden>
+      <h2 id="lifetime-result" tabindex="-1" data-result-heading></h2>
+      <div data-result-body></div>
+    </section>
+  </div>
+
+  <section class="prose" aria-labelledby="how">
+    <h2 id="how">{HOW.title}</h2>
+    {HOW.paragraphs.map((text) => (
+      <p>{text}</p>
+    ))}
+    <p>
+      <a href="/methodology/">{HOW.methodology}</a>
+    </p>
+  </section>
+</Base>
+
+<script>
+  import { initLifetime } from "../islands/lifetime";
+  initLifetime();
+</script>

@@ -26,7 +26,8 @@ The journeys: the home page's coloured map; changing the measurement and the yea
 address following; a shared address opening the same view; from the map to a country page
 and back; a country with no data, on the map and on its page; the 404 page; Find a country
 in the header, with the keyboard, by a press, on a phone and without scripts; the weather
-stations on the map and in a country's list (`stations.spec.ts`). A test also
+stations on the map and in a country's list (`stations.spec.ts`); the weather since a birth
+year, by mouse, touch and keyboard (`lifetime.spec.ts`). A test also
 fails on any script or console error in the browser.
 
 `accessibility.spec.ts` checks every kind of page (CLIMATEDIARY-26): axe finds no serious or

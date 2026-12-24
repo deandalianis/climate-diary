@@ -17,6 +17,7 @@ export const SCHEMAS = [
   ["map.schema.json", "MapFile"],
   ["comparison.schema.json", "Comparison"],
   ["projections.schema.json", "Projections"],
+  ["lifetime.schema.json", "Lifetime"],
   ["stations.schema.json", "Stations"],
   ["station-values.schema.json", "StationValues"],
   ["station-counts.schema.json", "StationCounts"],
@@ -44,7 +45,8 @@ export async function generateTypes() {
     parts.push(ts.trim());
   }
   const filepath = fileURLToPath(OUT);
-  const options = (await prettier.resolveConfig(filepath)) ?? {};
+  // With .editorconfig's line length, as `npm run format` has it.
+  const options = (await prettier.resolveConfig(filepath, { editorconfig: true })) ?? {};
   return prettier.format(`${parts.join("\n\n")}\n`, { ...options, filepath });
 }
 

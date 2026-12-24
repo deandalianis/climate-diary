@@ -208,6 +208,9 @@ data" and the country page lists its stations instead.
 - How the pipeline computes all this, the span and gap rules of the smoothed line
   included, and the tables it writes, is in [decadal values and trends](country-trends.md).
 
+The change since a reader's birth compares two ten-year means under the same 7-of-10 rule,
+with an interval of its own ([weather in your lifetime](lifetime.md)).
+
 ## When two sources give the same measurement
 
 The architecture (decision 8) allows several sources per measurement. The rule

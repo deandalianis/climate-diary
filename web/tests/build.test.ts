@@ -185,14 +185,14 @@ describe("the built site", () => {
     const markup = html("country/grc");
     expect(page).toMatch(/Charts Temperature Mean temperature/);
     const charts = /<section id="charts"[\s\S]*?(?=<section id="projections")/.exec(markup)![0];
-    expect(charts.match(/<figure class="chart chart--/g)).toHaveLength(4);
-    expect(charts.match(/<svg[^>]*class="chart-svg chart-wide"/g)).toHaveLength(4);
-    expect(charts.match(/<svg[^>]*class="chart-svg chart-narrow"/g)).toHaveLength(4);
+    expect(charts.match(/<figure class="chart chart--/g)).toHaveLength(6);
+    expect(charts.match(/<svg[^>]*class="chart-svg chart-wide"/g)).toHaveLength(6);
+    expect(charts.match(/<svg[^>]*class="chart-svg chart-narrow"/g)).toHaveLength(6);
     expect(page).toContain("Yearly anomalies against the 1991–2020 mean, in °C, from 1959 to 2025");
     expect(page).toMatch(/1984 Not shown: too few stations/);
-    expect(page.match(/Show as table/g)).toHaveLength(4);
+    expect(page.match(/Show as table/g)).toHaveLength(6);
     // Each chart, and the projections, keep their longer text in a disclosure.
-    expect(markup.match(/<summary[^>]*>How this is made<\/summary>/g)).toHaveLength(5);
+    expect(markup.match(/<summary[^>]*>How this is made<\/summary>/g)).toHaveLength(7);
     expect(charts.match(/<p class="chart-finding">Mean temperature warmed by about/g)).toHaveLength(
       1,
     );
@@ -664,8 +664,13 @@ describe("a build without a measurement ID", () => {
 });
 
 describe("a build with a measurement ID", () => {
-  it("asks on every page, with accept and reject alike, and a way back", () => {
-    for (const page of pages(measuredOut)) {
+  it("asks on every page but the lifetime page, with accept and reject alike, and a way back", () => {
+    // That page's address holds a birth year (docs/design/lifetime.md).
+    const lifetime = html("lifetime", measuredOut);
+    expect(lifetime).not.toMatch(/data-analytics-consent|data-consent-settings/);
+    const others = pages(measuredOut).filter((page) => page !== lifetime);
+    expect(others).toHaveLength(pages(measuredOut).length - 1);
+    for (const page of others) {
       expect(page).toContain('data-measurement-id="G-TEST123"');
       expect(page).toContain("data-consent-settings");
       const buttons = [...page.matchAll(/<button[^>]*data-consent-choice[^>]*>/g)];

@@ -74,7 +74,7 @@ describe("a country's dataset", () => {
       dateModified: "2000-01-01",
     });
     const description = object["description"] as string;
-    expect(description).toContain("mean temperature, total precipitation");
+    expect(description).toContain("0 °C or less, total precipitation");
     expect(description).toMatch(/Mean temperature warmed by about/);
     expect(description).toContain("made-up sample data");
     expect(description.length).toBeGreaterThan(50);
@@ -129,7 +129,9 @@ describe("a country's dataset", () => {
 
   it("names the emissions apart from the climate records", () => {
     const object = countryDatasetLd(sample, site, countryPage(sample, "GRC"))!;
-    expect(object["description"]).toMatch(/: mean temperature, total precipitation\. /);
+    expect(object["description"]).toMatch(
+      /: mean temperature, [^.]*days [^:]*, total precipitation\. /,
+    );
     expect(object["description"]).toContain("Also its yearly fossil CO2 emissions.");
     expect(countryDatasetLd(sample, site, countryPage(sample, "NIU"))).toBeNull();
   });

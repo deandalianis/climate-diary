@@ -11,15 +11,16 @@ import ThemeToggle from "../components/ThemeToggle.astro";
 import { mapCredits } from "../lib/credits";
 import { dataSet, isSample } from "../lib/data/load";
 import type { JsonLd } from "../lib/jsonld";
+import { hasLifetime } from "../lib/lifetime/page";
 import { markSvg } from "../lib/logo";
 import { siteImage, type PreviewImage } from "../lib/og";
 import {
   CONTACT_PATH,
   DATA_PATH,
-  NAVIGATION,
   PRIVACY_PATH,
   REPOSITORY,
   currentOf,
+  navigation,
   releaseUrl,
 } from "../lib/paths";
 import { SITE_NAME, type PageText } from "../lib/seo";
@@ -37,6 +38,11 @@ type Props = PageText & {
    * footer's links sit behind the map's "i".
    */
   home?: boolean;
+  /**
+   * False on a page whose address holds something personal: Google's tag records the whole
+   * address with a history change or a form (docs/design/analytics.md), so it never loads.
+   */
+  analytics?: boolean;
 };
 
 const {
@@ -46,10 +52,13 @@ const {
   image,
   structuredData = [],
   home = false,
+  analytics = true,
 } = Astro.props;
+const measurementId = analytics ? GA_MEASUREMENT_ID : "";
 const { manifest } = dataSet();
 const sample = isSample(manifest);
 const pathname = Astro.url.pathname;
+const pages = navigation(hasLifetime(dataSet()));
 // Each source by its short name; the full credits are on the Data page (visual-design.md,
 // "Header, footer and the other pages").
 const credits = mapCredits(manifest.sources, sample);
@@ -102,7 +111,7 @@ const credits = mapCredits(manifest.sources, sample);
         </a>
         <nav class="nav-wide" aria-label="Main">
           <ul>
-            {NAVIGATION.map(({ href, label }) => (
+            {pages.map(({ href, label }) => (
               <li>
                 <a href={href} aria-current={currentOf(href, pathname)}>
                   {label}
@@ -137,7 +146,7 @@ const credits = mapCredits(manifest.sources, sample);
       <div id="site-menu" class="menu" popover>
         <nav aria-label="Main">
           <ul>
-            {NAVIGATION.map(({ href, label }) => (
+            {pages.map(({ href, label }) => (
               <li>
                 <a href={href} aria-current={currentOf(href, pathname)}>
                   {label}
@@ -197,7 +206,7 @@ const credits = mapCredits(manifest.sources, sample);
                 <a href={CONTACT_PATH}>Contact</a>
               </li>
             )}
-            {GA_MEASUREMENT_ID && (
+            {measurementId && (
               <li class="needs-js">
                 <button type="button" class="link-button" data-consent-settings>
                   Cookie settings
@@ -212,7 +221,7 @@ const credits = mapCredits(manifest.sources, sample);
         </div>
       </footer>
     )}
-    {GA_MEASUREMENT_ID && <Analytics measurementId={GA_MEASUREMENT_ID} />}
+    {measurementId && <Analytics measurementId={measurementId} />}
   </body>
 </html>
 
@@ -347,6 +356,7 @@ const credits = mapCredits(manifest.sources, sample);
     color: var(--muted);
     text-decoration: none;
     font-size: 0.9375rem;
+    white-space: nowrap;
   }
 
   .nav-wide a:hover {

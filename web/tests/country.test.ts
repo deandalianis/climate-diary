@@ -47,7 +47,11 @@ describe("a page's restricted values", () => {
     const data = open();
     const { restriction } = countryPage(data, "ISL");
     expect(restriction?.licences.map((l) => l.id)).toEqual(["sample-noncommercial"]);
-    expect(restriction?.measurements.sort()).toEqual(["precipitation.total", "temperature.mean"]);
+    expect(restriction?.measurements.sort()).toEqual([
+      "days.min_at_most_0c",
+      "precipitation.total",
+      "temperature.mean",
+    ]);
     expect(countryPage(data, "GRC").restriction).toBeNull();
   });
 
@@ -233,6 +237,8 @@ describe("countryPage", () => {
     expect(page.temperature?.sentence).toMatch(/per decade since 1971/);
     expect(page.latest.map((row) => row.id)).toEqual([
       "temperature.mean",
+      "days.max_at_least_32.2c",
+      "days.min_at_most_0c",
       "precipitation.total",
       "co2.emissions.fossil",
       "co2.emissions.fossil_per_person",
@@ -241,7 +247,7 @@ describe("countryPage", () => {
     expect(first.year).toBe(2025);
     expect(first.value).toBe(`${greece.value.at(-1)!.toFixed(2)} °C`);
     expect(first.anomaly).toMatch(/^[+−]\d+\.\d\d °C$/);
-    expect(page.latest[1]!.anomaly).toMatch(/^\d+\.\d % of normal$/);
+    expect(page.latest[3]!.anomaly).toMatch(/^\d+\.\d % of normal$/);
     // The linked year is the map's last, which the address leaves out.
     expect(page.mapHref).toBe("/?country=grc");
   });
@@ -260,22 +266,28 @@ describe("countryPage", () => {
   });
 
   it("asks for the degree-day and day-count notes only where such values are shown", () => {
-    expect(countryPage(open(), "GRC").notes).toEqual({ degreeDays: false, dayCounts: false });
+    expect(countryPage(open(), "TCD").notes).toEqual({ degreeDays: false, dayCounts: false });
+    expect(countryPage(open(), "GRC").notes).toEqual({ degreeDays: false, dayCounts: true });
     const files = sampleFiles();
     const series = files["series/GRC.json"].measurements;
-    for (const id of ["degree_days.heating", "days.min_at_most_0c"]) {
-      files["measurements.json"][id] = { ...files["measurements.json"]["temperature.mean"] };
-      files["measurements.json"][id].map = false;
-      series[id] = series["temperature.mean"];
-      files["countries.json"]["GRC"].measurements[id] =
-        files["countries.json"]["GRC"].measurements["temperature.mean"];
-    }
+    const id = "degree_days.heating";
+    files["measurements.json"][id] = { ...files["measurements.json"]["temperature.mean"] };
+    files["measurements.json"][id].map = false;
+    series[id] = series["temperature.mean"];
+    files["countries.json"]["GRC"].measurements[id] =
+      files["countries.json"]["GRC"].measurements["temperature.mean"];
     expect(countryPage(open(files), "GRC").notes).toEqual({ degreeDays: true, dayCounts: true });
   });
 
   it("says why a series is not shown", () => {
     const page = countryPage(open(), "KEN");
     expect(page.notShown).toEqual([
+      {
+        name: "Days with a minimum of 0 °C or less",
+        status: "not_applicable",
+        shownYears: 0,
+        noBaseline: false,
+      },
       { name: "Total precipitation", status: "not_enough_data", shownYears: 0, noBaseline: false },
     ]);
   });
@@ -284,7 +296,8 @@ describe("countryPage", () => {
     const files = sampleFiles();
     const entry = files["series/KEN.json"].measurements["precipitation.total"];
     entry.reason[entry.reason.length - 1] = "no 1991–2020 baseline";
-    expect(countryPage(open(files), "KEN").notShown[0]?.noBaseline).toBe(true);
+    const rain = countryPage(open(files), "KEN").notShown.find((row) => /precip/.test(row.name));
+    expect(rain?.noBaseline).toBe(true);
   });
 
   it("has a page without data for a country with no series", () => {
@@ -324,6 +337,7 @@ describe("countryPage", () => {
     files["measurements.json"]["precipitation.total"].name = "Total rain";
     expect(countryPage(open(files), "ISL").latest.map((row) => row.id)).toEqual([
       "temperature.mean",
+      "days.min_at_most_0c",
       "precipitation.total",
       "co2.emissions.fossil",
       "co2.emissions.fossil_per_person",

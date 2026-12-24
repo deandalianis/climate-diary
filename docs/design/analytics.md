@@ -115,6 +115,9 @@ on each history change, as when the map's year or measurement changes [G2].
   address and referrer, so each load counted twice.
 - History page views and form events carry the page's real address, query included (the
   map keeps its state there). The privacy page says so.
+- [Weather in your lifetime](lifetime.md) never loads the tag, nor asks for consent: its
+  address holds a birth year, and those page views and form events would carry it. Its
+  visits are therefore not counted (CLIMATEDIARY-116).
 - Google signals and advertising personalisation are off in the tag; advertising consent
   is `denied`.
 

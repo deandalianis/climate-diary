@@ -45,6 +45,14 @@ export function countryCsvPath(code: string, restricted = false): string {
 /** The list of every country and region. */
 export const COUNTRIES_PATH = "/countries/";
 
+/** Weather in your lifetime, where the set has comparisons (docs/design/lifetime.md). */
+export const LIFETIME_PATH = "/lifetime/";
+
+/** What the lifetime page fetches for a country. */
+export function lifetimeFilePath(dataVersion: string, code: string): string {
+  return `/files/${dataVersion}/lifetime/${countrySlug(code)}.json`;
+}
+
 /** The privacy and cookies page, linked from the footer and the About page. */
 export const PRIVACY_PATH = "/privacy/";
 
@@ -116,14 +124,27 @@ export function releaseAssetUrl(dataVersion: string, name: string): string {
   return `${REPOSITORY}/releases/download/data-${dataVersion}/${name}`;
 }
 
-/** The navigation of the site shell, in order. */
-export const NAVIGATION: readonly { href: string; label: string }[] = [
+interface NavigationEntry {
+  href: string;
+  label: string;
+}
+
+/** The navigation of the site shell, in order, with the pages every set has. */
+export const NAVIGATION: readonly NavigationEntry[] = [
   { href: "/", label: "Map" },
   { href: COUNTRIES_PATH, label: "Countries" },
   { href: "/methodology/", label: "Methodology" },
   { href: DATA_PATH, label: "Data" },
   { href: "/about/", label: "About" },
 ];
+
+/** The navigation with the lifetime page after Countries, where the set has comparisons. */
+export function navigation(lifetime: boolean): readonly NavigationEntry[] {
+  if (!lifetime) return NAVIGATION;
+  return NAVIGATION.flatMap((entry) =>
+    entry.href === COUNTRIES_PATH ? [entry, { href: LIFETIME_PATH, label: "Lifetime" }] : [entry],
+  );
+}
 
 /**
  * The `aria-current` of a navigation entry: `page` on its own page, `true` on a page under

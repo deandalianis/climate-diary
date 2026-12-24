@@ -1,0 +1,183 @@
+/* The lifetime page (docs/design/lifetime.md). Its script writes the cards, so the styles
+   are not scoped. */
+html:not(.js) .lifetime {
+  display: none;
+}
+
+.lifetime form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--step-4) var(--step-5);
+}
+
+.lifetime .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--step-1);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.lifetime .field p {
+  margin: 0;
+}
+
+.lifetime label {
+  font-weight: 600;
+}
+
+.lifetime select,
+.lifetime input {
+  height: 2.75rem;
+  max-width: 100%;
+  padding: 0 var(--step-3);
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.lifetime select {
+  width: 20rem;
+}
+
+.lifetime input {
+  width: 9rem;
+}
+
+.lifetime [aria-invalid="true"] {
+  border-color: var(--accent);
+}
+
+.lifetime .error {
+  max-width: 20rem;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: var(--type-small);
+}
+
+.lifetime .error:empty,
+.lifetime .status:empty {
+  display: none;
+}
+
+.lifetime button {
+  height: 2.75rem;
+  padding: 0 var(--step-5);
+  /* Kept transparent, so forced colours still draw an edge. */
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* In a row, level with the fields, which stand under their labels. */
+@media (min-width: 48rem) {
+  .lifetime button {
+    margin-top: 1.85rem;
+  }
+}
+
+.lifetime .private {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.lifetime .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: var(--step-4);
+  margin: var(--step-4) 0;
+}
+
+.lifetime .cards .card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lifetime .cards p {
+  margin: 0 0 var(--step-3);
+}
+
+.lifetime .cards h3 {
+  font-size: 1.375rem;
+}
+
+.lifetime figure {
+  margin: var(--step-2) 0 var(--step-3);
+}
+
+.lifetime figcaption,
+.lifetime .years,
+.lifetime .about,
+.lifetime .source {
+  color: var(--muted);
+  font-size: var(--type-small);
+}
+
+.lifetime .years {
+  margin: 0 0 var(--step-3);
+  padding: 0;
+  list-style: none;
+}
+
+.lifetime .cards .source {
+  margin: auto 0 0;
+}
+
+.lifetime .flag {
+  display: inline-block;
+  color: var(--accent);
+}
+
+.lifetime [data-measurement="days.max_at_least_32.2c"] {
+  --series: var(--chart-warmer);
+}
+
+.lifetime [data-measurement="days.min_at_most_0c"] {
+  --series: var(--chart-colder);
+}
+
+.lifetime [data-measurement="precipitation.total"] {
+  --series: var(--chart-wetter);
+}
+
+.lifetime-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lifetime-svg text {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.l-grid {
+  stroke: var(--chart-grid);
+}
+
+.l-span {
+  fill: var(--series);
+  opacity: 0.14;
+}
+
+.l-dot {
+  fill: var(--series);
+  opacity: 0.45;
+}
+
+.l-dot.in {
+  opacity: 1;
+}
+
+.l-mean {
+  stroke: var(--text);
+  stroke-width: 2.5;
+}

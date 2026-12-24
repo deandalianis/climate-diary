@@ -162,7 +162,7 @@ release and nothing promises what is not there.
 
 ## Where it sits
 
-A page of its own, **`/lifetime/`**, "Your lifetime" in the navigation after Countries: the
+A page of its own, **`/lifetime/`**, "Lifetime" in the navigation after Countries: the
 question starts from the reader, not from a country, and a page can be shared. Each country
 page whose country has a comparison links to it with the country filled in.
 
@@ -182,8 +182,10 @@ flowchart TB
   and screen reader without code of ours. After the button, focus moves to the result's
   heading.
 - **The address** is `/lifetime/#country=grc&born=1980`. Everything after `#` stays in the
-  browser: it reaches neither the host's logs, nor analytics (which already gets no query
-  or fragment, [analytics](analytics.md)), nor another site as referrer. A birth year is
+  browser: it reaches neither the host's logs nor another site as referrer. Google's tag
+  would read it, as it records address changes and form use with the whole address
+  ([analytics](analytics.md)), so this page has no analytics at all and its visits are not
+  counted. A birth year is
   personal, so it does not go in the query the map uses. Opening such an address shows the
   result; one that breaks a rule fills in what it can and says what is wrong.
 - **Each measurement** has a card: a heading that gives the answer, the sentence with both

@@ -4,7 +4,8 @@ import type { CountryPage } from "./country";
 import type { DataSet } from "./data/load";
 import { isEmissions } from "./emissions";
 import { mapStateOptions, sortedCountries } from "./data/site";
-import { CONTACT_PATH, NAVIGATION, PRIVACY_PATH, countryPath } from "./paths";
+import { hasLifetime } from "./lifetime/page";
+import { CONTACT_PATH, navigation, PRIVACY_PATH, countryPath } from "./paths";
 
 export const SITE_NAME = "Climate Diary";
 
@@ -110,7 +111,7 @@ export function countryMeta(page: CountryPage): PageText {
  */
 export function pagePaths(data: DataSet, { contactForm = false } = {}): string[] {
   return [
-    ...NAVIGATION.map((n) => n.href),
+    ...navigation(hasLifetime(data)).map((n) => n.href),
     PRIVACY_PATH,
     ...(contactForm ? [CONTACT_PATH] : []),
     ...Object.keys(data.countries()).map(countryPath),

@@ -5,7 +5,15 @@ import type { Page } from "@playwright/test";
 import { expect, mapReady, test } from "./site";
 
 // With the weather stations on the map and in the country's list.
-const SCANNED = ["/?stations=1", "/country/grc/#stations", "/about/", "/data/", "/contact/"];
+const LIFETIME = "/lifetime/#country=grc&born=1970";
+const SCANNED = [
+  "/?stations=1",
+  "/country/grc/#stations",
+  LIFETIME,
+  "/about/",
+  "/data/",
+  "/contact/",
+];
 const EVERY = [
   ...SCANNED,
   "/countries/",
@@ -24,6 +32,7 @@ async function open(page: Page, path: string): Promise<void> {
   if (path === "/" || path.startsWith("/?")) await mapReady(page);
   if (path.endsWith("#stations"))
     await expect(page.locator("[data-stations-rows] tr")).not.toHaveCount(0);
+  if (path === LIFETIME) await expect(page.locator("[data-result] article")).toHaveCount(3);
 }
 
 /** The serious and critical issues axe finds, in a form that reads well in a failure. */
@@ -98,7 +107,7 @@ async function badStops(page: Page): Promise<{ count: number; last: string; bad:
   return { count, last, bad };
 }
 
-for (const path of ["/", "/country/grc/", "/data/", "/contact/"]) {
+for (const path of ["/", "/country/grc/", LIFETIME, "/data/", "/contact/"]) {
   test(`every Tab stop on ${path} is in sight with a focus ring`, async ({ page }) => {
     await open(page, path);
     const { count, last, bad } = await badStops(page);

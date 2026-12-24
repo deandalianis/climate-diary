@@ -912,6 +912,99 @@ export interface Spread {
   p90: Values;
 }
 
+export type Year = number;
+/**
+ * Years of the ten with a shown value
+ */
+export type SideYears = number;
+
+/**
+ * lifetime/<CODE>.json: the first ten years of life of every birth year against the latest ten (docs/design/lifetime.md)
+ */
+export interface Lifetime {
+  /**
+   * Changes only when a file's shape changes in a way an older site build cannot read
+   */
+  schema_version: 1;
+  data_version: string;
+  /**
+   * ISO 3166-1 alpha-3
+   */
+  code: string;
+  name: string;
+  /**
+   * By measurement ID; only those whose series is shown
+   */
+  measurements: {
+    "days.max_at_least_32.2c"?: Measurement;
+    "days.min_at_most_0c"?: Measurement;
+    "precipitation.total"?: Measurement;
+  };
+}
+export interface Measurement {
+  /**
+   * The source of the shown series, as in manifest.json sources
+   */
+  source: string;
+  unit: string;
+  /**
+   * The latest ten years, the same in every country
+   */
+  latest: {
+    first_year: Year;
+    last_year: Year;
+    years: SideYears;
+    /**
+     * The first of the ten years with a value; null without any
+     */
+    first_shown: number | null;
+    /**
+     * The last of the ten years with a value; null without any
+     */
+    last_shown: number | null;
+    /**
+     * Mean of the years with a value; null with fewer than 7
+     */
+    value: number | null;
+  };
+  /**
+   * One row for each birth year with a value in its first ten years, in order
+   */
+  births: Birth[];
+}
+export interface Birth {
+  /**
+   * The first of the ten years; the last is nine later
+   */
+  birth_year: number;
+  /**
+   * Years of the ten with a shown value
+   */
+  years: number;
+  first_shown: Year;
+  last_shown: Year;
+  /**
+   * Mean of the years with a value; null with fewer than 7
+   */
+  value: number | null;
+  /**
+   * The latest mean less this one; null when result gives no comparison
+   */
+  change: number | null;
+  /**
+   * The lower end of the change's 95 % interval
+   */
+  change_low: number | null;
+  /**
+   * The upper end of the change's 95 % interval
+   */
+  change_high: number | null;
+  /**
+   * more and fewer: the interval is above or below zero; unclear: it includes zero; rare: both means are under 1 day a year; few_*: fewer than 7 years with a value on that side
+   */
+  result: "more" | "fewer" | "unclear" | "rare" | "few_first_years" | "few_latest_years";
+}
+
 /**
  * stations/<CODE>.json: every station assigned to the country (docs/design/stations.md)
  */

@@ -104,7 +104,7 @@ describe("chart groups", () => {
     ]);
     expect(countryCharts(data, "NIU").map((g) => g.id)).toEqual(["emissions"]);
     expect(countryCharts(data, "KEN").map((g) => [g.id, g.charts.length])).toEqual([
-      ["temperature", 1],
+      ["temperature", 2],
     ]);
     expect(countryCharts(data, "WLD").map((g) => g.id)).toEqual(["other"]);
   });

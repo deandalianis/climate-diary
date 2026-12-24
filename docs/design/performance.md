@@ -105,6 +105,11 @@ in English. CLIMATEDIARY-44 had written the charts' paths as steps from point to
 draws the same picture, and the words that the page's scripts seldom need are fetched
 ([translations](translations.md)).
 
+The [frost-free season](frost-free-season.md) (CLIMATEDIARY-142) was measured the same way, on a trial
+set made of release 2026.12.24 with `DX70`, `DP1X` and the season of a run of the pipeline. It adds 8 KB to Germany's
+page: 174 KB and 1.90 s in English, 179 KB in French, 189 KB and 2.04 s in Greek. The home page and its map
+load no more than before.
+
 ### The home page's map
 
 These limits are for the home page without its map (Dean, 2026-12-23). MapLibre and its

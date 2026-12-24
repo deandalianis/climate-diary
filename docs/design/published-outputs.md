@@ -180,7 +180,9 @@ CLIMATEDIARY-52). The code is `publish/restricted.py`.
   without a flag is not. GSOY gives one flag per value, the most frequent among the
   days behind it ([station source terms](../research/station-source-terms.md)), so a
   value flagged otherwise may still hold some ECA&D days. So **every value of a station
-  and measurement with one flagged value is restricted**, whatever its own flag.
+  and measurement with one flagged value is restricted**, whatever its own flag. A
+  [frost-free season](frost-free-season.md) counts as flagged when the freeze data of any of its station's
+  years are, also of a year without a season.
 - **Which series.** A station-derived country series combines its source's used values
   at the stations assigned to the country, so a series with one used restricted value is
   restricted as a whole: every year of it, its decades, normals, trends and

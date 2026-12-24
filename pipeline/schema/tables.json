@@ -603,7 +603,7 @@
           "name": "attributes",
           "type": "string",
           "unit": null,
-          "description": "The source's raw attribute string, unchanged."
+          "description": "The source's raw attribute string, unchanged. For a frost-free season: those of the last and the first freeze, then the source flags of all the station's years, joined by semicolons."
         },
         {
           "name": "quality",

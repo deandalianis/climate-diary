@@ -41,7 +41,7 @@ assignment, aggregation) read only them.
 | `source_flag` | string, null | GHCN-Daily source code of the daily values (`W`, `S`, ...) |
 | `extreme_month`, `extreme_day` | int8, null | Date of an extreme value; the day is null in the CoCoRaHS form and where GSOY writes day `99` (not known) |
 | `extreme_repeated` | bool, null | `true` if the extreme happened more than once (`+`), `false` if blank, null otherwise |
-| `attributes` | string, null | The source's raw attribute string, unchanged, so nothing is lost by parsing it |
+| `attributes` | string, null | The source's raw attribute string, unchanged, so nothing is lost by parsing it (joined strings for a frost-free season, below) |
 
 A missing value is a missing row: GSOY writes an empty field, and an empty field becomes no
 row. GSOY's yearly files have no days-missing counts (see the research note), so the table

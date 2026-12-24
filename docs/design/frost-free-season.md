@@ -198,7 +198,9 @@ flowchart LR
   publish step reads them there. Otherwise 60 stations would have lost the terms.
 - A row whose `DT32` contradicts its dates, or whose freeze has no known day, gives no season. The
   archive has none.
+- **On the site** it is the 28th measurement in the map's list, among the temperatures, and adds 8 KB to a country page
+  ([performance](performance.md#what-a-country-pages-largest-paint-waits-for)).
 - **Memory.** The seasons are 909,413 more rows (3.6 %) in GSOY's 26.4 million station values, whose sorting for
   the downloads was the publish step's peak. They are now sorted 5,000 stations at a time: with the
   seasons in, writing the table takes 7.0 GB where the old way takes 13.7, and gives the same rows in the
-  same order.
+  same order. The whole publish step then peaked at 11.9 GB (13.9 before the seasons).

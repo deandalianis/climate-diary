@@ -261,7 +261,10 @@ export default {
         "arrosé ou le plus neigeux, plus grande hauteur de neige).",
       extreme_day: "Jour de cet extrême\u202f; vide quand la source ne le connaît pas.",
       extreme_repeated: "true quand l’extrême s’est produit plus d’un jour.",
-      attributes: "Chaîne d’attributs brute de la source, inchangée.",
+      attributes:
+        "Chaîne d’attributs brute de la source, inchangée. Pour une période sans gel\u00a0: " +
+        "celles du dernier et du premier gel, puis les indicateurs de source de toutes les " +
+        "années de la station, séparés par des points-virgules.",
       quality:
         "used, ou la règle qui a écarté la valeur\u00a0: out_of_bounds, synoptic_source, " +
         "partial_year, implausible_zero ou implausible_amounts.",

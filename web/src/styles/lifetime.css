@@ -51,16 +51,15 @@ html:not(.js) .lifetime {
   border-color: var(--accent);
 }
 
+.lifetime .status {
+  margin: 0;
+}
+
 .lifetime .error {
   max-width: 20rem;
   color: var(--accent);
   font-weight: 600;
   font-size: var(--type-small);
-}
-
-.lifetime .error:empty,
-.lifetime .status:empty {
-  display: none;
 }
 
 .lifetime button {

@@ -44,10 +44,10 @@ export const RESULT = {
   title: (country: string, born: number) => `${country}, for someone born in ${born}`,
   average: "Each number is an average over the country's weather stations; your town may differ.",
   none: (country: string) =>
-    `${country} has no comparison: none of the three measurements has enough years there.`,
+    `${country} has no comparison for any birth year. Each measurement says why.`,
   overlap: (first: Years, latest: Years) =>
     `Your first ten years, ${span(first)}, share years with the latest ten, ${span(latest)}, so ` +
-    `they cannot be compared yet. Birth years up to ${latest.first - 10} can.`,
+    `they cannot be compared yet. Only birth years up to ${latest.first - 10} can be compared.`,
   source: (source: string) => `Source: ${source}`,
   restricted: "Not for commercial use",
   countryPage: (country: string) => `Every year and more measurements for ${country}`,
@@ -146,7 +146,12 @@ export const MISSING = {
       ? "No year can be shown here, for want of records; a country needs 30."
       : `Only ${years} ${years === 1 ? "year" : "years"} can be shown here, for want of records; ` +
         "a country needs 30.",
-  notApplicable: "No station here has ever recorded such a day.",
+  noBaseline:
+    "The records here cover too little of 1991–2020, the years every country series needs.",
+  neverReached: (years: number) =>
+    years === 1
+      ? "The one year with records here has no such day."
+      : `None of the ${years} years with records here has such a day.`,
   absent: "No weather station here measures this in the data.",
 } as const;
 
@@ -165,7 +170,8 @@ export const HOW = {
       "chances.",
     "The interval covers chance between years only. It does not cover stations that moved, " +
       "changed instruments, opened or closed, so the stations behind the two sides can differ. " +
-      "A yearly count or total can miss up to 60 days, and nothing is added for them.",
+      "A yearly count or total can miss up to 60 days, and nothing is added for them, so it can " +
+      "be low. Where one period has more gaps than the other, that alone makes a difference.",
     "Twenty years of the record are used here, and all of them in the trends on the country " +
       "pages. They answer different questions, so they can differ. Neither says why something " +
       "changed.",

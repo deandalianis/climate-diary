@@ -9,11 +9,13 @@ import { cardWords, comparableBirths, resultHtml } from "../src/lib/lifetime/car
 import { chartSvg, ticks, yearTicks } from "../src/lib/lifetime/chart";
 import {
   birthYears,
+  hasComparison,
   hasLifetime,
   lifetimeCountries,
   lifetimeData,
   type Birth,
   type LifetimeMeasurement,
+  type MissingMeasurement,
   type ShownMeasurement,
 } from "../src/lib/lifetime/page";
 import { LIFETIME_PATH, NAVIGATION, navigation } from "../src/lib/paths";
@@ -184,13 +186,25 @@ describe("a thin record", () => {
   });
 
   it("says why there is no series", () => {
-    const missing = (status: "not_enough_data" | "not_applicable" | "absent", shownYears = 0) =>
-      said({ id: FROST, status, shownYears })[1];
+    const missing = (status: MissingMeasurement["status"], shownYears = 0, neverReached = 0) =>
+      said({ id: FROST, status, shownYears, neverReached, noBaseline: false })[1];
     expect(missing("not_enough_data", 12)).toMatch(/^Only 12 years can be shown here/);
     expect(missing("not_enough_data", 1)).toMatch(/^Only 1 year can be shown here/);
     expect(missing("not_enough_data")).toMatch(/^No year can be shown here/);
-    expect(missing("not_applicable")).toBe("No station here has ever recorded such a day.");
+    // Such a record can be very short, so the sentence speaks of its years only.
+    expect(missing("not_applicable", 0, 2)).toBe(
+      "None of the 2 years with records here has such a day.",
+    );
+    expect(missing("not_applicable", 0, 1)).toBe("The one year with records here has no such day.");
     expect(missing("absent")).toMatch(/^No weather station here/);
+  });
+
+  it("says that a record lacks the baseline, not that there are no records", () => {
+    const files = sampleFiles();
+    files["series/KEN.json"].measurements[RAIN].reason[60] = "no 1991–2020 baseline";
+    expect(said(lifetimeData(open(files), "KEN").measurements[2]!)[1]).toMatch(
+      /^The records here cover too little of 1991–2020/,
+    );
   });
 
   it("joins neighbouring birth years into runs", () => {
@@ -234,16 +248,27 @@ describe("the result", () => {
   });
 
   it("says once that a late birth year overlaps the latest ten years", () => {
-    const words = text(resultHtml(data([shown([row(2006)]), shown([], {}, RAIN)]), 2007));
+    const words = text(resultHtml(data([shown([row(2006)]), shown([row(1990)], {}, RAIN)]), 2007));
     expect(words).toMatch(/^Your first ten years, 2007–2016, share years with the latest ten/);
-    expect(words).toContain("Birth years up to 2006 can.");
+    expect(words).toContain("Only birth years up to 2006 can be compared.");
     expect(words).not.toContain("no comparison");
     expect(text(resultHtml(data([shown([row(2006)])]), 2006))).toContain("More hot days");
   });
 
   it("says that a country has none of the three", () => {
-    const words = text(resultHtml(data([{ id: HOT, status: "absent", shownYears: 0 }]), 1980));
-    expect(words).toContain("has no comparison: none of the three measurements");
+    const absent = { shownYears: 0, noBaseline: false, neverReached: 0 };
+    const words = text(resultHtml(data([{ id: HOT, status: "absent", ...absent }]), 1980));
+    expect(words).toContain("has no comparison for any birth year");
+    const late = row(1980, { ...none, value: 23.3, result: "few_latest_years" });
+    const ended = text(resultHtml(data([shown([late], { value: null, years: 2 })]), 1980));
+    expect(ended).toContain("has no comparison for any birth year");
+    expect(ended).not.toContain("your town may differ");
+  });
+
+  it("does not speak of averages where this birth year has none", () => {
+    const words = text(resultHtml(data([shown([row(1980)])]), 1950));
+    expect(words).not.toContain("your town may differ");
+    expect(words).not.toContain("any birth year");
   });
 });
 
@@ -288,7 +313,13 @@ describe("the data of the page", () => {
   it("carries the pipeline's rows and yearly values unchanged", () => {
     const files = sampleFiles();
     const [hot, frost, rain] = lifetimeData(open(), "ISL").measurements;
-    expect(hot).toEqual({ id: HOT, status: "not_applicable", shownYears: 0 });
+    expect(hot).toEqual({
+      id: HOT,
+      status: "not_applicable",
+      shownYears: 0,
+      noBaseline: false,
+      neverReached: 76,
+    });
     expect(frost).toMatchObject({
       id: FROST,
       restricted: true,
@@ -312,6 +343,18 @@ describe("the data of the page", () => {
       "not_enough_data",
     ]);
     expect(birthYears(data)).toEqual({ first: 1900, last: 2025 });
+  });
+
+  it("knows a country none of whose birth years compare", () => {
+    const files = sampleFiles();
+    for (const { births } of Object.values<{ births: Birth[] }>(
+      files["lifetime/KEN.json"].measurements,
+    ))
+      for (const birth of births) Object.assign(birth, none, { result: "few_latest_years" });
+    const data = open(files);
+    expect(hasComparison(data, "GRC")).toBe(true);
+    expect(hasComparison(data, "KEN")).toBe(false);
+    expect(hasComparison(data, "ATA")).toBe(false);
   });
 
   it("finds a set that lacks a comparison for a series it shows", () => {

@@ -23,6 +23,7 @@ import { nearbyCountries } from "../../lib/nearby";
 import { countryImage } from "../../lib/og";
 import { DATA_PATH, countryPath, countrySlug } from "../../lib/paths";
 import { lifetimePath } from "../../lib/lifetime/address";
+import { hasComparison } from "../../lib/lifetime/page";
 import { PAGE as LIFETIME } from "../../lib/lifetime/messages";
 import { projectionsModel } from "../../lib/projections";
 import { countryMeta, siteUrl } from "../../lib/seo";
@@ -135,7 +136,7 @@ const sections = [
         </div>
       )}
 
-      {dataSet().lifetime(code) && (
+      {hasComparison(dataSet(), code) && (
         <p>
           <a href={lifetimePath(code)}>{LIFETIME.fromCountry}</a>
         </p>

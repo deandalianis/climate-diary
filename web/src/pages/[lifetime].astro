@@ -50,7 +50,7 @@ const years = birthYears(data);
             <option value={code}>{name}</option>
           ))}
         </select>
-        <p id="lifetime-country-error" class="error" data-country-error></p>
+        <p id="lifetime-country-error" class="error" role="alert" data-country-error></p>
       </div>
       <div class="field">
         <label for="lifetime-born">{PAGE.born}</label>
@@ -66,7 +66,7 @@ const years = birthYears(data);
         <p id="lifetime-born-hint" class="muted small">
           {PAGE.bornHint(years)}
         </p>
-        <p id="lifetime-born-error" class="error" data-born-error></p>
+        <p id="lifetime-born-error" class="error" role="alert" data-born-error></p>
       </div>
       <button type="submit">{PAGE.submit}</button>
       <p class="private muted small">{PAGE.private}</p>

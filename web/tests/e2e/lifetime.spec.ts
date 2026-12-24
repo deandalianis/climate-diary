@@ -65,7 +65,9 @@ test("the keyboard alone makes a choice, which a link in the page does not lose"
   await expect(title(page, "Iceland, for someone born in 1960")).toBeFocused();
   await expect(card(page, FROST).getByRole("heading")).toHaveText("Fewer frost days");
   await expect(card(page, FROST)).toContainText("Not for commercial use");
-  await expect(card(page, HOT)).toContainText("No station here has ever recorded such a day.");
+  await expect(card(page, HOT)).toContainText(
+    "None of the 76 years with records here has such a day.",
+  );
 
   // A link within the page does not lose the choice.
   await page.locator("a.skip").press("Enter");
@@ -103,9 +105,11 @@ test("a wrong year is refused in words and leaves the address alone", async ({ p
   await expect(country(page)).toBeFocused();
   await country(page).selectOption("GRC");
   await born(page).fill("80");
-  await show(page).click();
+  await born(page).press("Enter");
   await expect(
-    page.getByText("Write the year you were born with four digits, from 1900 to 2025."),
+    page
+      .getByRole("alert")
+      .getByText("Write the year you were born with four digits, from 1900 to 2025."),
   ).toBeVisible();
   await expect(born(page)).toBeFocused();
   await expect(born(page)).toHaveAttribute("aria-invalid", "true");

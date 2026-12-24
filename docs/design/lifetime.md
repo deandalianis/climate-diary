@@ -51,8 +51,9 @@ Why these years:
 decade. With fewer, there is a sentence in place of the number, saying which side is short,
 how many of its years have values and, where some birth years of that country can be
 compared, which. Years without a value are left out, never filled. A country that has no
-series of a measurement (fewer than 30 shown years) says that instead, and one where the
-threshold is never reached says so: that is an answer, not a gap.
+series of a measurement says why: no baseline in 1991–2020, or fewer than 30 shown years. One
+where the threshold is never reached says in how many years with records that holds, as they
+can be few.
 
 When _Y_ moves on a year and a country's new values are late, its latest side can fall to 6
 years and every comparison of that measurement with it. The publish step therefore names the
@@ -164,7 +165,7 @@ release and nothing promises what is not there.
 
 A page of its own, **`/lifetime/`**, "Lifetime" in the navigation after Countries: the
 question starts from the reader, not from a country, and a page can be shared. Each country
-page whose country has a comparison links to it with the country filled in.
+page whose country has a comparison for at least one birth year links to it with the country filled in.
 
 ```mermaid
 flowchart TB

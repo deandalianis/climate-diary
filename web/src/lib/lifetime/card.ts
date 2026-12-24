@@ -60,8 +60,9 @@ export function cardWords(
     birth: null,
   });
   if (entry.status !== "shown") {
-    if (entry.status === "not_applicable") return without(MISSING.notApplicable);
+    if (entry.status === "not_applicable") return without(MISSING.neverReached(entry.neverReached));
     if (entry.status === "absent") return without(MISSING.absent);
+    if (entry.noBaseline) return without(MISSING.noBaseline);
     return without(MISSING.tooFewYears(entry.shownYears));
   }
 
@@ -131,16 +132,18 @@ function card(entry: LifetimeEntry, born: number): string {
 
 /** The whole result for a country and a birth year, but for its heading. */
 export function resultHtml(data: LifetimeData, born: number): string {
-  const shown = data.measurements.filter((entry) => entry.status === "shown");
-  const usable = shown.filter((entry) => entry.comparison.latest.value !== null);
+  const usable = data.measurements.filter(
+    (entry) => entry.status === "shown" && comparableBirths(entry.comparison.births).length > 0,
+  ) as ShownMeasurement[];
   const link = `<p><a href="${countryPath(data.code)}">${escapeHtml(RESULT.countryPage(data.name))}</a></p>`;
   // Said once where it holds for all there is to compare, rather than on every card.
-  if (usable.length > 0 && usable.every((entry) => overlaps(entry, born))) {
-    return paragraph(RESULT.overlap(firstTen(born), latestTen(usable[0]!)), "notice") + link;
+  const [one] = usable;
+  const sameYears = usable.every((entry) => latestTen(entry).first === latestTen(one!).first);
+  if (one && sameYears && overlaps(one, born)) {
+    return paragraph(RESULT.overlap(firstTen(born), latestTen(one)), "notice") + link;
   }
+  const numbers = data.measurements.some((entry) => cardWords(entry, born).birth !== null);
+  const notice = one ? (numbers ? RESULT.average : "") : RESULT.none(data.name);
   const cards = data.measurements.map((entry) => card(entry, born)).join("");
-  return (
-    paragraph(shown.length === 0 ? RESULT.none(data.name) : RESULT.average, "notice") +
-    `<div class="cards">${cards}</div>${link}`
-  );
+  return (notice && paragraph(notice, "notice")) + `<div class="cards">${cards}</div>${link}`;
 }

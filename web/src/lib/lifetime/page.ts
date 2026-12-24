@@ -6,6 +6,7 @@ import type { DataSet } from "../data/load";
 import type { Countries, Lifetime } from "../data/schema";
 import { sortedCountries } from "../data/site";
 import type { BirthYears } from "./address";
+import { comparableBirths } from "./card";
 
 /** The measurements compared, in page order. */
 export const LIFETIME_MEASUREMENTS = [
@@ -40,6 +41,10 @@ export interface MissingMeasurement {
   status: "not_enough_data" | "not_applicable" | "absent";
   /** Years that can be shown, too few for a series. */
   shownYears: number;
+  /** No year can be shown, as too few lie in 1991–2020. */
+  noBaseline: boolean;
+  /** Years with records in which the threshold was never reached. */
+  neverReached: number;
 }
 
 export type LifetimeEntry = ShownMeasurement | MissingMeasurement;
@@ -53,6 +58,13 @@ export interface LifetimeData {
 /** Whether the set has comparisons; one made before they existed has none. */
 export function hasLifetime(data: DataSet): boolean {
   return data.manifest.files.some((file) => file.path.startsWith("lifetime/"));
+}
+
+/** Whether any birth year can be compared for a country, for whatever measurement. */
+export function hasComparison(data: DataSet, code: string): boolean {
+  return Object.values(data.lifetime(code)?.measurements ?? {}).some(
+    ({ births }) => comparableBirths(births).length > 0,
+  );
 }
 
 /** The countries the page offers, by name. The world has no day counts of its own. */
@@ -86,7 +98,14 @@ export function lifetimeData(data: DataSet, code: string): LifetimeData {
       const comparison = comparisons[id];
       const entry = entries[id];
       if (index?.status !== "shown") {
-        return { id, status: index?.status ?? "absent", shownYears: index?.shown_years ?? 0 };
+        const reasons = entry?.reason ?? [];
+        return {
+          id,
+          status: index?.status ?? "absent",
+          shownYears: index?.shown_years ?? 0,
+          noBaseline: reasons.includes("no 1991–2020 baseline"),
+          neverReached: reasons.filter((reason) => reason === "threshold never reached").length,
+        };
       }
       if (!comparison || !entry) throw new Error(`${path} lacks the shown series ${id}`);
       return {

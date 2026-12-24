@@ -234,6 +234,7 @@ The sources of a file:
 | `comparison-era5.json` | The station source of each row, `cckp_era5` and `naturalearth` |
 | `stations/<CODE>.json`, `station-counts/<measurement>.json` | The station sources whose stations they list or count, and `naturalearth` |
 | `stations/<CODE>/<measurement>/<first year>.json` | The station source of its values, and `naturalearth` |
+| `lifetime/<CODE>.json` | The source of every series it compares, and `naturalearth` |
 | `measurements.json` | Every source with a country series |
 | `tables/station-years.parquet` and `-restricted` | The station sources |
 | `tables/stations.parquet`, `country-decadal.parquet`, `country-trends.parquet`, `country-smoothed.parquet`, and the last three's `-restricted` | The station sources and `naturalearth` |
@@ -258,6 +259,7 @@ data/publish/2026.11.28/
   countries.json
   series/<CODE>.json        one per country or region with a series
   map/<measurement>.json    one per measurement with country values
+  lifetime/<CODE>.json      one per country with a shown series of one of its measurements
   comparison-era5.json      only when a reference country has both series
   stations/<CODE>.json      one per country with stations (stations.md)
   stations/<CODE>/<measurement>/<first year>.json   their values, for a run of years
@@ -448,6 +450,14 @@ reference country that has both series, in the order the methodology names them,
 fewer than 10), `trend_end_year`, `trend_since_1971` (`station` and `era5`, each
 `per_decade`, `low` and `high`, or `null`) and `trends_differ`. The file is optional: a set
 without an ERA5 series, or whose comparison has none of the reference countries, has none.
+
+### `lifetime/<CODE>.json`
+
+Hot days, frost days and rain in the first ten years of life of every birth year against the
+latest ten ([weather in your lifetime](lifetime.md), which has the fields, the interval and
+the words). Its numbers follow from the rounded values of `series/<CODE>.json`. The code is
+`publish/lifetime.py`; the run's output names the countries with too few of the latest ten
+years.
 
 ### Parquet tables
 
@@ -641,6 +651,9 @@ valid ([data downloads](data-downloads.md), "URLs").
   source file, with a numbered suffix for a rerun without new source data; values are
   rounded by unit in the JSON and the Parquet files alike; a release holds the manifest,
   each Parquet table, and the site's JSON files in one zip.
+- 2026-12-24, CLIMATEDIARY-116: the set holds a comparison for every birth year and country
+  ([weather in your lifetime](lifetime.md)). The files are optional, so `schema_version`
+  stays 1.
 - 2026-12-23, CLIMATEDIARY-35: the set holds station files for the site, cut by country,
   measurement and years ([stations](stations.md)). They are optional, so `schema_version`
   stays 1.

@@ -32,7 +32,7 @@ SCHEMA_DIR = Path(__file__).parents[1] / "schema"
 SCHEMAS = {
     name: json.loads((SCHEMA_DIR / f"{name}.schema.json").read_text("utf-8"))
     for name in ("manifest", "measurements", "countries", "series", "map", "comparison")
-    + ("stations", "station-values", "station-counts")
+    + ("stations", "station-values", "station-counts", "lifetime")
 }
 MOMENT = datetime(2026, 12, 3, 10, 15, tzinfo=UTC)
 
@@ -48,6 +48,8 @@ def schema_for(path: str) -> str:
         return "station-counts"
     if path.startswith("stations/"):
         return "stations" if path.count("/") == 1 else "station-values"
+    if path.startswith("lifetime/"):
+        return "lifetime"
     if path == "comparison-era5.json":
         return "comparison"
     return path.removesuffix(".json")
@@ -89,6 +91,7 @@ def test_folder_has_the_layout_of_the_contract(published: Path) -> None:
     files = sorted(p.relative_to(published).as_posix() for p in published.rglob("*") if p.is_file())
     assert files == [
         "countries.json",
+        "lifetime/BIG.json",
         "manifest.json",
         "map/days.min_at_most_-17.8c.json",
         "map/degree_days.heating.json",
@@ -515,6 +518,7 @@ def test_cli_prints_every_file_with_its_size(
     assert "Published data version 2026.11.28" in printed
     for path in ("countries.json", "series/BIG.json", "tables/station-years.parquet"):
         assert path in printed
+    assert "Lifetime comparisons of 1 countries." in printed
     assert "Largest map file: map/" in printed
 
 
@@ -778,6 +782,7 @@ def test_each_file_names_the_sources_it_is_made_from(published: Path) -> None:
     assert sources["series/WLD.json"] == ["cckp_era5", "gsoy", "naturalearth", "noaa_gml"]
     assert sources["series/NON.json"] == ["cckp_era5", "naturalearth"]
     assert sources["series/BIG.json"] == ["cckp_era5", *stations]  # ERA5 runs beside
+    assert sources["lifetime/BIG.json"] == ["gsoy", "naturalearth"]
     assert sources["series/SML.json"] == stations  # GHCN-Monthly says why GSOY stands in
     assert sources["map/temperature.mean.json"] == ["cckp_era5", *stations]
     assert sources["map/precipitation.total.json"] == ["gsoy", "naturalearth"]
@@ -859,6 +864,7 @@ def test_restricted_values_are_only_in_files_marked_restricted(published: Path) 
     restricted = {path: entry["restricted"] for path, entry in files.items() if entry["restricted"]}
     assert restricted == {
         "countries.json": ["gsoy"],
+        "lifetime/BIG.json": ["gsoy"],  # its precipitation
         "map/precipitation.total.json": ["gsoy"],
         "series/BIG.json": ["gsoy"],
         "series/SML.json": ["ghcnm"],  # why GSOY stands in: GHCN-Monthly's shown years
@@ -874,6 +880,17 @@ def test_restricted_values_are_only_in_files_marked_restricted(published: Path) 
         "tables/country-trends-restricted.parquet": ["ghcnm", "gsoy"],
         "tables/station-years-restricted.parquet": ["ghcnm", "gsoy"],
     }
+
+
+def test_lifetimes_follow_from_the_published_series(published: Path) -> None:
+    series = read(published, "series/BIG.json")["measurements"]["precipitation.total"]
+    rain = read(published, "lifetime/BIG.json")["measurements"]["precipitation.total"]
+    assert (rain["latest"]["first_year"], rain["latest"]["last_year"]) == (2011, 2020)
+    assert rain["births"][-1]["birth_year"] == 2001
+    values = series["value"][1980 - series["first_year"] :][:10]
+    row = next(row for row in rain["births"] if row["birth_year"] == 1980)
+    assert (row["years"], row["value"]) == (10, round(sum(values) / 10, 1))
+    assert row["change"] == round(rain["latest"]["value"] - row["value"], 1)
 
 
 def test_a_series_with_one_restricted_value_is_restricted_as_a_whole(published: Path) -> None:

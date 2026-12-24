@@ -297,4 +297,8 @@ older commits still hold it.
   as releases; the site builds from the newest data release (Dean), so no pinned version
   and no workflow commits.
 
+- 2026-12-24, CLIMATEDIARY-116: decision 5 has one exception, the small charts of
+  [weather in your lifetime](lifetime.md): the reader's birth year makes them, so the page
+  draws them itself as simple SVG instead of loading Plot.
+
 Later changes are added here with their date and work item.

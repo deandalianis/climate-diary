@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lifetime.schema.json",
+  "title": "Weather in a lifetime, one country",
+  "description": "lifetime/<CODE>.json: the first ten years of life of every birth year against the latest ten (docs/design/lifetime.md)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "data_version", "code", "name", "measurements"],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Changes only when a file's shape changes in a way an older site build cannot read"
+    },
+    "data_version": {
+      "type": "string",
+      "pattern": "^\\d{4}\\.\\d{2}\\.\\d{2}(\\.[1-9]\\d*)?$"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 3166-1 alpha-3"
+    },
+    "name": {
+      "type": "string"
+    },
+    "measurements": {
+      "type": "object",
+      "description": "By measurement ID; only those whose series is shown",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "days.max_at_least_32.2c": {
+          "$ref": "#/$defs/measurement"
+        },
+        "days.min_at_most_0c": {
+          "$ref": "#/$defs/measurement"
+        },
+        "precipitation.total": {
+          "$ref": "#/$defs/measurement"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "year": {
+      "type": "integer",
+      "minimum": 1700,
+      "maximum": 2200
+    },
+    "shown_year": {
+      "type": ["integer", "null"],
+      "minimum": 1700,
+      "maximum": 2200
+    },
+    "side_years": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "description": "Years of the ten with a shown value"
+    },
+    "number": {
+      "type": ["number", "null"]
+    },
+    "measurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "unit", "latest", "births"],
+      "properties": {
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$",
+          "description": "The source of the shown series, as in manifest.json sources"
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1
+        },
+        "latest": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["first_year", "last_year", "years", "first_shown", "last_shown", "value"],
+          "description": "The latest ten years, the same in every country",
+          "properties": {
+            "first_year": {
+              "$ref": "#/$defs/year"
+            },
+            "last_year": {
+              "$ref": "#/$defs/year"
+            },
+            "years": {
+              "$ref": "#/$defs/side_years"
+            },
+            "first_shown": {
+              "$ref": "#/$defs/shown_year",
+              "description": "The first of the ten years with a value; null without any"
+            },
+            "last_shown": {
+              "$ref": "#/$defs/shown_year",
+              "description": "The last of the ten years with a value; null without any"
+            },
+            "value": {
+              "$ref": "#/$defs/number",
+              "description": "Mean of the years with a value; null with fewer than 7"
+            }
+          }
+        },
+        "births": {
+          "type": "array",
+          "description": "One row for each birth year with a value in its first ten years, in order",
+          "items": {
+            "$ref": "#/$defs/birth"
+          }
+        }
+      }
+    },
+    "birth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "birth_year",
+        "years",
+        "first_shown",
+        "last_shown",
+        "value",
+        "change",
+        "change_low",
+        "change_high",
+        "result"
+      ],
+      "properties": {
+        "birth_year": {
+          "type": "integer",
+          "minimum": 1900,
+          "maximum": 2200,
+          "description": "The first of the ten years; the last is nine later"
+        },
+        "years": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10,
+          "description": "Years of the ten with a shown value"
+        },
+        "first_shown": {
+          "$ref": "#/$defs/year"
+        },
+        "last_shown": {
+          "$ref": "#/$defs/year"
+        },
+        "value": {
+          "$ref": "#/$defs/number",
+          "description": "Mean of the years with a value; null with fewer than 7"
+        },
+        "change": {
+          "$ref": "#/$defs/number",
+          "description": "The latest mean less this one; null when result gives no comparison"
+        },
+        "change_low": {
+          "$ref": "#/$defs/number",
+          "description": "The lower end of the change's 95 % interval"
+        },
+        "change_high": {
+          "$ref": "#/$defs/number",
+          "description": "The upper end of the change's 95 % interval"
+        },
+        "result": {
+          "enum": ["more", "fewer", "unclear", "rare", "few_first_years", "few_latest_years"],
+          "description": "more and fewer: the interval is above or below zero; unclear: it includes zero; rare: both means are under 1 day a year; few_*: fewer than 7 years with a value on that side"
+        }
+      },
+      "if": {
+        "properties": {
+          "result": {
+            "enum": ["more", "fewer", "unclear"]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "value": {
+            "type": "number"
+          },
+          "change": {
+            "type": "number"
+          },
+          "change_low": {
+            "type": "number"
+          },
+          "change_high": {
+            "type": "number"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "change": {
+            "type": "null"
+          },
+          "change_low": {
+            "type": "null"
+          },
+          "change_high": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  }
+}

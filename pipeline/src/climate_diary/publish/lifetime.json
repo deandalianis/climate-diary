@@ -1,0 +1,8 @@
+{
+  "measurements": ["days.max_at_least_32.2c", "days.min_at_most_0c", "precipitation.total"],
+  "side_years": 10,
+  "min_years": 7,
+  "first_birth_year": 1900,
+  "interval": 0.95,
+  "rare_under_days": 1
+}

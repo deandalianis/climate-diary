@@ -12,6 +12,7 @@ each field, the rounding, the data version and the release are in
 | `series.schema.json`         | `series/<CODE>.json`                              |
 | `map.schema.json`            | `map/<measurement>.json`                          |
 | `projections.schema.json`    | `projections/<CODE>.json`                         |
+| `lifetime.schema.json`       | `lifetime/<CODE>.json`                            |
 | `comparison.schema.json`     | `comparison-era5.json`                            |
 | `stations.schema.json`       | `stations/<CODE>.json`                            |
 | `station-values.schema.json` | `stations/<CODE>/<measurement>/<first year>.json` |

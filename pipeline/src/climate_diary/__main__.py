@@ -462,6 +462,9 @@ def _publish(args: argparse.Namespace) -> int:
         print(f"Projections of {summary['projections']} countries.")
     else:
         print("No CMIP6 projections in the stage outputs; the set is published without them.")
+    print(f"Lifetime comparisons of {summary['lifetimes']} countries.")
+    for measurement, codes in summary["lifetime_short"].items():
+        print(f"  {measurement}: too few of the latest ten years for {', '.join(codes)}")
     if largest:
         print(f"Largest map file: {largest['path']}, {largest['gzip_bytes']:,} bytes gzipped.")
     return 0

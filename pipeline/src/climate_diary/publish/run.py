@@ -17,6 +17,7 @@ from climate_diary import __version__
 from climate_diary.publish import (
     comparison,
     licences,
+    lifetime,
     projections,
     restricted,
     site,
@@ -143,6 +144,7 @@ class Build:
     sources: dict[str, set[str]]  # the sources each of those files is made from
     restricted: dict[str, set[str]]  # the sources whose restricted values each file holds
     info: dict[str, site.MeasurementInfo]
+    lifetime_short: dict[str, list[str]]  # countries too short of latest years, by measurement
 
 
 def restricted_path(path: str) -> str:
@@ -234,7 +236,7 @@ def build(inputs: Inputs, version: str) -> Build:
         shown_sources | with_shapes | site.compared_sources(countries),
         is_restricted.in_countries(countries),
     )
-    for code, document in site.series_documents(
+    series_files = site.series_documents(
         series,
         every_decadal,
         every_trend,
@@ -244,11 +246,20 @@ def build(inputs: Inputs, version: str) -> Build:
         all_series=all_series,
         smoothed=every_smoothed,
         trends_differ=inputs.trends_differ,
-    ).items():
+    )
+    for code, document in series_files.items():
         add(
             f"series/{code}.json",
             site.dumps(document),
             licences.series_file_sources(document),
+            is_restricted.in_series_file(document),
+        )
+    lifetimes = lifetime.documents(series_files, version)
+    for code, document in lifetimes.items():
+        add(
+            f"lifetime/{code}.json",
+            site.dumps(document),
+            lifetime.file_sources(document),
             is_restricted.in_series_file(document),
         )
     for measurement, document in site.map_documents(series, info, countries, version).items():
@@ -321,7 +332,7 @@ def build(inputs: Inputs, version: str) -> Build:
             add_table(GRIDDED_TABLES[role].format(source=source), table, made_from)
     if "scenarios" in inputs.projections:
         _add_projections(inputs, version, countries, keys, add)
-    return Build(out, sources, restricted_in, info)
+    return Build(out, sources, restricted_in, info, lifetime.without_latest(lifetimes))
 
 
 def _add_projections(
@@ -506,6 +517,8 @@ def _run(
         "series": sum(1 for path in built.contents if path.startswith("series/")),
         "maps": len(maps),
         "projections": sum(1 for path in built.contents if path.startswith("projections/")),
+        "lifetimes": sum(1 for path in built.contents if path.startswith("lifetime/")),
+        "lifetime_short": built.lifetime_short,
         "seconds": round(time.monotonic() - started, 1),
     }
 

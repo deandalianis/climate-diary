@@ -98,7 +98,10 @@ export interface DataSet {
   ranking(): Ranking | null;
   /** The stations of a country, or `null` when the set has none for it. */
   stations(code: string): Stations | null;
-  /** The set's station files (docs/design/stations.md), which the site serves as they are. */
+  /**
+   * The set's station files (docs/design/stations.md) and those of the towns
+   * (docs/design/lifetime.md), which the site serves as they are.
+   */
   stationFiles(): string[];
 }
 
@@ -202,7 +205,8 @@ export function openDataSet(dir: string): DataSet {
     compare: (code) => read(`compare/${code}.json`, validators.compare),
     ranking: () => read("ranking.json", validators.ranking),
     stations: (code) => read(`stations/${code}.json`, validators.stations),
-    stationFiles: () => [...listed.keys()].filter((p) => /^station(s|-counts)\//.test(p)),
+    stationFiles: () =>
+      [...listed.keys()].filter((p) => /^(station(s|-counts)|town(s|-stations))\//.test(p)),
   };
 }
 

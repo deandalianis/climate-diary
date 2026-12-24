@@ -1,12 +1,13 @@
 // Weather in your lifetime (docs/design/lifetime.md): the address, the words of every kind
 // of result, the chart and a set without the files.
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { parseHTML } from "linkedom";
 import { afterEach, describe, expect, it } from "vitest";
 import { openDataSet } from "../src/lib/data/load";
 import { birthYear, lifetimePath, readChoice, writeChoice } from "../src/lib/lifetime/address";
-import { cardWords, comparableBirths, resultHtml } from "../src/lib/lifetime/card";
+import { cardWords, comparableBirths, resultHtml, townResultHtml } from "../src/lib/lifetime/card";
 import { chartSvg, ticks, yearTicks } from "../src/lib/lifetime/chart";
+import { HOW, PAGE, TOWN } from "../src/lib/lifetime/messages";
 import {
   birthYears,
   hasComparison,
@@ -16,8 +17,19 @@ import {
   type Birth,
   type LifetimeMeasurement,
   type MissingMeasurement,
+  townSettings,
   type ShownMeasurement,
 } from "../src/lib/lifetime/page";
+import {
+  foldTown,
+  readTowns,
+  searchTowns,
+  townById,
+  townEntry,
+  townsNamed,
+  type Match,
+} from "../src/lib/lifetime/towns";
+import type { TownStations, Towns } from "../src/lib/data/schema";
 import { LIFETIME_PATH, NAVIGATION, navigation } from "../src/lib/paths";
 import { pagePaths } from "../src/lib/seo";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
@@ -90,16 +102,23 @@ const text = (html: string) =>
 describe("the address", () => {
   it("keeps the country and the birth year after the #", () => {
     expect(writeChoice("GRC", 1980)).toBe("#country=grc&born=1980");
-    expect(readChoice("#country=grc&born=1980")).toEqual({ code: "GRC", born: "1980" });
+    expect(readChoice("#country=grc&born=1980")).toEqual({ code: "GRC", town: null, born: "1980" });
     expect(lifetimePath("GRC")).toBe("/lifetime/#country=grc");
-    expect(readChoice("#country=grc")).toEqual({ code: "GRC", born: "" });
+    expect(readChoice("#country=grc")).toEqual({ code: "GRC", town: null, born: "" });
   });
 
   it("gives what it can of an odd address, and nothing of another", () => {
-    expect(readChoice("#country=GRC&born=80")).toEqual({ code: "GRC", born: "80" });
-    expect(readChoice("#country=../x&born=1980")).toEqual({ code: null, born: "1980" });
+    expect(readChoice("#country=GRC&born=80")).toEqual({ code: "GRC", town: null, born: "80" });
+    expect(readChoice("#country=../x&born=1980")).toEqual({ code: null, town: null, born: "1980" });
     expect(readChoice("#main")).toBeNull();
     expect(readChoice("")).toBeNull();
+  });
+
+  it("keeps a town by its number, and no other text", () => {
+    expect(writeChoice("GRC", 1980, 264371)).toBe("#country=grc&town=264371&born=1980");
+    expect(readChoice("#country=grc&town=264371&born=1980")?.town).toBe(264371);
+    for (const wrong of ["", "0", "-1", "1.5", "athens", "12345678901"])
+      expect(readChoice(`#country=grc&town=${wrong}`)?.town, wrong).toBeNull();
   });
 
   it("takes four digits between the first and last birth year", () => {
@@ -382,5 +401,157 @@ describe("a set without comparisons", () => {
       "Data",
       "About",
     ]);
+  });
+});
+
+describe("the towns of a country", () => {
+  const files = sampleFiles();
+  const list = readTowns(files["towns/GRC.json"] as Towns);
+  const names = (matches: Match[]) =>
+    matches.map(({ town, other }) => [town.id, ...(other ? [other] : [])]);
+
+  it("are found by any name, a word in one, and without case, accents or a final sigma", () => {
+    expect(names(searchTowns(list, "sampl"))).toEqual([[101]]);
+    expect(names(searchTowns(list, "exam"))).toEqual([[102]]);
+    expect(names(searchTowns(list, "ΔΕΙΓΜΑΤΟΠΟΛΗ"))).toEqual([[101, "Δειγματόπολη"]]);
+    expect(names(searchTowns(list, "echantillon"))).toEqual([[101, "Échantillonville"]]);
+    expect(names(searchTowns(list, "twin"))).toEqual([[103], [104]]);
+    expect(names(searchTowns(list, "ampleton"))).toEqual([]);
+    expect(names(searchTowns(list, " - "))).toEqual([]);
+  });
+
+  it("fold their names as the pipeline does (tests/test_geonames.py)", () => {
+    for (const [name, typed] of [
+      ["Αθήνα", "ΑΘΗΝΑ"],
+      ["Βόλος", "βολοσ"],
+      ["Saint-Étienne", "saint etienne"],
+      ["L’Haÿ-les-Roses", "l'hay les roses"],
+      ["Diyarbakır", "diyarbakir"],
+      ["İzmir", "izmir"],
+      ["Płock", "plock"],
+      ["Gießen", "giessen"],
+      ["Tromsø", "tromso"],
+    ] as const)
+      expect(foldTown(name), name).toBe(foldTown(typed));
+    expect(foldTown("Βόλος")).toBe("βολοσ");
+  });
+
+  it("put the town of exactly that name before larger ones that start with it", () => {
+    const towns = { id: [1, 2], name: ["Yorktown", "York"], other_names: [[], []] };
+    const file = { schema_version: 1, code: "USA", regions: [], towns: { ...towns } } as object;
+    const both = readTowns({
+      ...file,
+      towns: { ...towns, region: [null, null], part: [1, 1] },
+    } as unknown as Towns);
+    expect(names(searchTowns(both, "york"))).toEqual([[2], [1]]);
+  });
+
+  it("are taken as typed only where one has that name", () => {
+    expect(names(townsNamed(list, "port example"))).toEqual([[102]]);
+    expect(names(townsNamed(list, "Twinham"))).toEqual([[103], [104]]);
+    expect(names(townsNamed(list, "Twinham, South Sample"))).toEqual([[104]]);
+    expect(names(townsNamed(list, "Sample"))).toEqual([]);
+    expect(townById(list, 105)?.name).toBe("Farbury");
+    expect(townById(list, 1)).toBeNull();
+  });
+
+  it("are offered only for a set that has them", () => {
+    expect(townSettings(open())).toMatchObject({ countries: ["GRC"], decimals: { [HOT]: 1 } });
+    const old = Object.fromEntries(Object.entries(files).filter(([path]) => !/^town/.test(path)));
+    expect(townSettings(open(old))).toBeNull();
+  });
+});
+
+describe("the result of a town", () => {
+  const files = sampleFiles();
+  const data = open(files);
+  const settings = townSettings(data)!;
+  const list = readTowns(files["towns/GRC.json"] as Towns);
+  const file = files["town-stations/GRC/1.json"] as TownStations;
+  const country = lifetimeData(data, "GRC");
+  const entries = (id: number, year: number) =>
+    ([HOT, FROST, RAIN] as const).map((m) =>
+      townEntry(file, townById(list, id)!, m, year, settings),
+    );
+  const html = (id: number, year: number, of = country) =>
+    townResultHtml(
+      {
+        town: townById(list, id)!,
+        country: of,
+        entries: entries(id, year),
+        latest: townById(list, id)!.part === null ? null : { first: 2016, last: 2025 },
+        countryName: (code) => (code === "TCD" ? "Chad" : code),
+      },
+      year,
+    );
+  const station = (id: number, year: number) =>
+    entries(id, year).map((e) => (e.status === "station" ? e.station.name : e.births.length));
+
+  it("is of the nearest station that has the birth year, for each measurement", () => {
+    expect(station(101, 1980)).toEqual(["SAMPLETON AIRPORT", "SAMPLETON AIRPORT", "BORDER SAMPLE"]);
+    expect(station(101, 1960)[0]).toBe("BORDER SAMPLE");
+    // The nearest has no frost days for 1960, and no other station answers.
+    expect(station(101, 1960)[1]).toBeGreaterThan(0);
+    expect(station(102, 1980)).toEqual(["PORT EXAMPLE", "PORT EXAMPLE", 0]);
+  });
+
+  it("gives the numbers of the file, not its own", () => {
+    const [hot] = entries(101, 1980);
+    const { births } = file.stations[0]!.records[HOT]!;
+    const at = births.birth_year.indexOf(1980);
+    expect(hot).toMatchObject({
+      shown: { comparison: { births: [{ change: births.change[at], result: births.result[at] }] } },
+    });
+  });
+
+  it("names the station, where it is, its years and its terms, and what it is not", () => {
+    const said = text(html(101, 1980));
+    for (const words of [
+      "Station: SAMPLETON AIRPORT",
+      "4 km from the town",
+      "12 m lower than the town",
+      "Record: 1975–2025, 51 years with a value",
+      "Station: BORDER SAMPLE, in Chad",
+      "150 m higher than the town",
+      "Not for commercial use",
+      "one weather station near the town",
+      "not adjusted for",
+      "the station's, not the town's",
+      "The cards come from different stations.",
+    ])
+      expect(said).toContain(words);
+    const port = text(html(102, 1980));
+    expect(port).toContain("Less than 1 km from the town");
+    expect(port).toContain("At about the height of the town");
+    expect(port).not.toContain("different stations");
+    expect(port).not.toContain("Not for commercial use");
+  });
+
+  it("states the limits the pipeline chooses by", () => {
+    const rules = JSON.parse(
+      readFileSync("../pipeline/src/climate_diary/publish/town-rules.json", "utf8"),
+    ) as Record<string, number>;
+    const limits = `within ${rules["max_km"]} km and ${rules["max_height_difference_m"]} m of`;
+    for (const words of [TOWN.none("X"), TOWN.noneForThis, HOW.towns])
+      expect(words).toContain(limits);
+    for (const words of [TOWN.none("X"), HOW.towns])
+      expect(words).toContain(`${rules["min_values"]} years of records`);
+    expect(PAGE.privateTown).toContain(`at least ${rules["min_part_towns"]} towns`);
+  });
+
+  it("says why there is none, and links to the country only where that has a result", () => {
+    const none = html(105, 1980);
+    expect(text(none)).toContain("No weather station can answer for Farbury.");
+    expect(none).toContain('href="#country=grc&amp;born=1980"');
+    expect(none).not.toContain("<article");
+    expect(text(none)).not.toContain("one weather station near");
+    const bare = html(105, 1980, { ...country, measurements: country.measurements.slice(0, 0) });
+    expect(bare).not.toContain("<a ");
+
+    const early = text(html(103, 1950));
+    expect(early).toContain("No station near has values in 7 of your first ten years, 1950–1959.");
+    expect(early).toContain("Birth years that can be compared here: 1972–2006.");
+    expect(early).toContain("No weather station within 75 km and 200 m of the town's height");
+    expect(text(html(101, 2010))).toContain("share years with the latest ten");
   });
 });

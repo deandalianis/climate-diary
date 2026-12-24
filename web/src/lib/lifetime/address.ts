@@ -1,6 +1,6 @@
 // The address of a comparison (docs/design/lifetime.md, "Where it sits"):
 // `/lifetime/#country=grc&born=1980`. It follows the #, so a birth year stays in the
-// browser: it reaches neither the host nor analytics.
+// browser: it reaches neither the host nor analytics. So does a town: `&town=264371`.
 import { LIFETIME_PATH, codeFromSlug, countrySlug } from "../paths";
 import { parseYear } from "../years";
 
@@ -13,6 +13,8 @@ export interface BirthYears {
 export interface Choice {
   /** A code (`GRC`), or null where none is chosen. */
   code: string | null;
+  /** The GeoNames ID of a town, or null where the address names none (or no number). */
+  town: number | null;
   /** The birth year as typed. */
   born: string;
 }
@@ -29,13 +31,19 @@ export function readChoice(hash: string): Choice | null {
   const country = params.get("country");
   const born = params.get("born");
   if (country === null && born === null) return null;
-  return { code: codeFromSlug(country?.toLowerCase() ?? ""), born: born?.trim() ?? "" };
+  const town = params.get("town")?.trim() ?? "";
+  return {
+    code: codeFromSlug(country?.toLowerCase() ?? ""),
+    town: /^[1-9]\d{0,9}$/.test(town) ? Number(town) : null,
+    born: born?.trim() ?? "",
+  };
 }
 
-/** `#country=grc&born=1980`; without a birth year, the country alone. */
-export function writeChoice(code: string, born?: number): string {
+/** `#country=grc&town=264371&born=1980`, with a town and a birth year where they are given. */
+export function writeChoice(code: string, born?: number, town?: number): string {
   const country = `#country=${countrySlug(code)}`;
-  return born === undefined ? country : `${country}&born=${born}`;
+  const place = town === undefined ? country : `${country}&town=${town}`;
+  return born === undefined ? place : `${place}&born=${born}`;
 }
 
 /** The page with a country filled in. */

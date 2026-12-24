@@ -1,0 +1,221 @@
+// The town field of the lifetime page (docs/design/lifetime.md, "How a town is found"): an
+// ARIA combobox with a list popup, like Find a country in the header. The towns of a country
+// are fetched when the field is first used, and searched in the browser.
+import { ERRORS, TOWN_FIELD } from "../lib/lifetime/messages";
+import {
+  searchTowns,
+  townById,
+  townLabel,
+  townsNamed,
+  type Match,
+  type Town,
+  type TownList,
+} from "../lib/lifetime/towns";
+import { stepOption } from "../lib/search";
+
+/** Rows shown at once; more only make the list long. */
+const SHOWN = 50;
+
+export interface TownField {
+  /** Offers the towns of a country, or none for null, and empties the field. */
+  offer(code: string | null): void;
+  /** Fills the field with a town of an address. False where the country has no such town. */
+  fill(id: number): Promise<boolean>;
+  /**
+   * The town in the field: null where it is empty, and undefined where what was typed is not
+   * one town, which the field then says.
+   */
+  chosen(): Promise<Town | null | undefined>;
+  say(message: string): void;
+  focus(): void;
+}
+
+export function mountTownField(
+  root: HTMLElement,
+  load: (code: string) => Promise<TownList>,
+): TownField {
+  const find = <T extends Element>(selector: string) => root.querySelector<T>(selector)!;
+  const input = find<HTMLInputElement>("[data-town]");
+  const popup = find<HTMLElement>("[data-town-popup]");
+  const list = find<HTMLElement>("[role=listbox]");
+  const note = find("[data-town-note]");
+  const status = find("[data-town-status]");
+  const error = find("[data-town-error]");
+
+  let country: string | null = null;
+  let town: Town | null = null;
+  let found: Match[] = [];
+  let active = -1;
+
+  const say = (message: string): void => {
+    error.textContent = message;
+    if (message) input.setAttribute("aria-invalid", "true");
+    else input.removeAttribute("aria-invalid");
+  };
+
+  const mark = (next: number, reveal = true): void => {
+    list.children[active]?.setAttribute("aria-selected", "false");
+    active = next;
+    const option = list.children[active];
+    if (!option) return input.removeAttribute("aria-activedescendant");
+    option.setAttribute("aria-selected", "true");
+    input.setAttribute("aria-activedescendant", option.id);
+    if (reveal) option.scrollIntoView({ block: "nearest" });
+  };
+
+  const hide = (): void => {
+    mark(-1);
+    popup.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+  };
+
+  const option = ({ town: { id, name, region }, other }: Match): HTMLLIElement => {
+    const item = document.createElement("li");
+    item.id = `lifetime-town-${id}`;
+    item.setAttribute("role", "option");
+    item.setAttribute("aria-selected", "false");
+    const main = document.createElement("span");
+    main.textContent = other ?? name;
+    const rest = document.createElement("span");
+    rest.className = "where";
+    rest.textContent = [other === null ? null : name, region].filter(Boolean).join(", ");
+    item.append(main, " ", rest);
+    return item;
+  };
+
+  const tell = (text: string): void => {
+    note.textContent = text;
+    status.textContent = text;
+  };
+
+  /** Shows what the typed text finds, with the first town ready for Enter. */
+  const show = async (first = true): Promise<void> => {
+    const [code, text] = [country, input.value];
+    if (code === null) return;
+    /** Whether the field still asks the same. */
+    const current = () => code === country && text === input.value;
+    let towns: TownList;
+    const waiting = setTimeout(() => {
+      if (!current()) return;
+      list.replaceChildren();
+      tell(TOWN_FIELD.loading);
+      popup.hidden = false;
+    }, 150);
+    try {
+      towns = await load(code);
+    } catch {
+      if (!current()) return;
+      hide();
+      return say(ERRORS.towns);
+    } finally {
+      clearTimeout(waiting);
+    }
+    if (!current() || document.activeElement !== input) return;
+    const all = searchTowns(towns, text);
+    mark(-1);
+    found = all.slice(0, SHOWN);
+    list.replaceChildren(...found.map(option));
+    list.scrollTop = 0;
+    popup.hidden = false;
+    input.setAttribute("aria-expanded", String(found.length > 0));
+    tell(all.length === 0 ? TOWN_FIELD.noMatch : TOWN_FIELD.matches(found.length, all.length));
+    if (first) mark(found.length > 0 ? 0 : -1);
+  };
+
+  const choose = (next: Town): void => {
+    town = next;
+    input.value = townLabel(next);
+    say("");
+    status.textContent = "";
+    hide();
+  };
+
+  input.addEventListener("focus", () => {
+    // Fetched before the first letter; an error shows once the reader types.
+    if (country !== null) load(country).catch(() => {});
+  });
+  input.addEventListener("input", () => {
+    town = null;
+    say("");
+    if (input.value.trim() === "") hide();
+    else void show();
+  });
+  input.addEventListener("click", () => {
+    if (popup.hidden && !town && input.value.trim() !== "") void show();
+  });
+  input.addEventListener("keydown", (event) => {
+    if (event.isComposing) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      if (!popup.hidden) mark(stepOption(active, step, found.length));
+      else if (input.value.trim() !== "") {
+        void show(false).then(() => mark(stepOption(-1, step, found.length)));
+      }
+    } else if (event.key === "Enter") {
+      // The first Enter takes the town, the next one submits the form.
+      const match = popup.hidden ? undefined : found[active];
+      if (!match) return;
+      event.preventDefault();
+      choose(match.town);
+    } else if (event.key === "Escape" && !popup.hidden) {
+      event.preventDefault();
+      hide();
+    } else if (event.key === "Home" || event.key === "End") {
+      mark(-1);
+    }
+  });
+  input.addEventListener("blur", hide);
+
+  // The list takes no focus: it stays in the field while a town is pressed or scrolled to.
+  popup.addEventListener("mousedown", (event) => event.preventDefault());
+  const optionAt = (event: Event): number => {
+    const item = (event.target as Element).closest("[role=option]");
+    return item ? Array.prototype.indexOf.call(list.children, item) : -1;
+  };
+  list.addEventListener("click", (event) => {
+    const match = found[optionAt(event)];
+    if (match) choose(match.town);
+  });
+  list.addEventListener("mousemove", (event) => {
+    const at = optionAt(event);
+    if (at >= 0 && at !== active) mark(at, false);
+  });
+
+  return {
+    offer(code) {
+      country = code;
+      town = null;
+      input.value = "";
+      say("");
+      hide();
+      root.hidden = code === null;
+    },
+    async fill(id) {
+      const code = country;
+      if (code === null) return false;
+      const known = townById(await load(code), id);
+      if (code !== country) return true; // the reader has moved on
+      if (known) choose(known);
+      return known !== null;
+    },
+    async chosen() {
+      const [code, text] = [country, input.value.trim()];
+      if (code === null || text === "") return null;
+      if (town) return town;
+      try {
+        const named = townsNamed(await load(code), text);
+        if (named.length === 1) {
+          choose(named[0]!.town);
+          return named[0]!.town;
+        }
+        say(named.length > 1 ? ERRORS.townSeveral(text) : ERRORS.townUnknown(text));
+      } catch {
+        say(ERRORS.towns);
+      }
+      return undefined;
+    },
+    say,
+    focus: () => input.focus(),
+  };
+}

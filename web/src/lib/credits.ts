@@ -16,10 +16,13 @@ const EMISSIONS_DATASET: Link = {
   label: "doi:10.5281/zenodo.5569234",
   href: "https://doi.org/10.5281/zenodo.5569234",
 };
-const CC_BY_4: Link = {
+export const CC_BY_4: Link = {
   label: "CC BY 4.0 licence",
   href: "https://creativecommons.org/licenses/by/4.0/",
 };
+
+/** Where the towns of the lifetime page come from. */
+export const GEONAMES: Link = { label: "GeoNames", href: "https://www.geonames.org/" };
 
 export interface SourceCredit {
   /** The source ID of the pipeline (`gsoy`, ...). */
@@ -169,6 +172,22 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
     ],
   },
   {
+    id: "geonames",
+    name: "GeoNames, places with 1,000 people or more",
+    use: "The towns a reader can choose in Weather in your lifetime, with their names in several languages, places and heights. Data releases made since the towns were added hold them.",
+    credit:
+      "GeoNames. Climate Diary keeps the names in the languages of the site and of each country, leaves out places that are gone, and adds the weather stations near each town; GeoNames does not endorse this site.",
+    terms: "CC BY 4.0.",
+    links: [
+      CC_BY_4,
+      GEONAMES,
+      {
+        label: "Read me of the files",
+        href: "https://download.geonames.org/export/dump/readme.txt",
+      },
+    ],
+  },
+  {
     id: "naturalearth",
     name: "Natural Earth country boundaries, 1:10m",
     use: "Country shapes: which country a station is in, the weighting of the grids, and the map.",
@@ -209,6 +228,7 @@ const SHORT_NAMES: readonly (readonly [id: string, name: string])[] = [
   ["gwis_burned_area", "GWIS (European Commission)"],
   ["noaa_gml", "NOAA GML and Scripps"],
   ["nsidc_sea_ice", "NSIDC"],
+  ["geonames", "GeoNames"],
   ["naturalearth", "Made with Natural Earth"],
 ];
 

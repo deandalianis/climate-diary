@@ -25,6 +25,11 @@ export const PAGE = {
   bornHint: (years: Years) => `Four digits, ${years.first} to ${years.last}`,
   submit: "Show the change",
   private: "The year stays in your browser: it is not sent to us, and this page has no analytics.",
+  privateTown:
+    "The year and the town stay in your browser: they are not sent to us, and this page has no " +
+    "analytics. For a town, the page asks us for the towns of its country and for the weather " +
+    "stations of the area around it, which holds at least 100 towns or all of the country's. " +
+    "The address of a result holds the town and the year, so a link you share does too.",
   loading: "Loading the comparison…",
   noScript:
     "This page needs JavaScript to compare. The pages of the countries have every yearly value " +
@@ -33,7 +38,33 @@ export const PAGE = {
   fromCountry: "Weather in your lifetime: compare your first ten years here with the latest ten",
 } as const;
 
+/** The field for a town (docs/design/lifetime.md, "Towns"). */
+export const TOWN_FIELD = {
+  label: "Town (optional)",
+  hint: "Leave it empty for the whole country",
+  list: "Towns",
+  loading: "Loading the towns…",
+  matches: (shown: number, found: number) =>
+    found > shown
+      ? `The first ${shown} of ${found} matches. Type more to narrow them.`
+      : found === 1
+        ? "1 match."
+        : `${found} matches.`,
+  noMatch: "No town in the list starts with this.",
+  noTowns: (country: string) =>
+    `No weather station can answer for a town in ${country}, so the comparison is the country's.`,
+  credit: "Town names and places:",
+  source: "GeoNames",
+  licence: "CC BY 4.0",
+} as const;
+
 export const ERRORS = {
+  townUnknown: (typed: string) =>
+    `“${typed}” is not in the list of towns. Choose one from the list, or leave the field empty.`,
+  townSeveral: (typed: string) =>
+    `Several towns are called “${typed}”. Choose one from the list, or leave the field empty.`,
+  townGone: "The town in this address is not in the list. Choose one, or leave the field empty.",
+  towns: "The towns could not be loaded. Try again, or leave the field empty.",
   country: "Choose a country.",
   born: (years: Years) =>
     `Write the year you were born with four digits, from ${years.first} to ${years.last}.`,
@@ -51,6 +82,42 @@ export const RESULT = {
   source: (source: string) => `Source: ${source}`,
   restricted: "Not for commercial use",
   countryPage: (country: string) => `Every year and more measurements for ${country}`,
+} as const;
+
+/** What a town's result says of the stations behind it. */
+export const TOWN = {
+  title: (town: string, country: string, born: number) =>
+    `${town}, ${country}, for someone born in ${born}`,
+  oneStation:
+    "Each card shows the record of one weather station near the town. It is not adjusted for " +
+    "times when the station moved, got new instruments or was read at another hour.",
+  notTheTown:
+    "The numbers and their intervals are the station's, not the town's. The town can differ, " +
+    "more so by the sea or at another height, and a neighbouring station may show no clear change.",
+  differentStations: "The cards come from different stations.",
+  station: (name: string) => `Station: ${name}`,
+  stationAbroad: (name: string, country: string) => `Station: ${name}, in ${country}`,
+  /** `km` is a whole number, 0 for less than half a kilometre. */
+  distance: (km: number) => (km < 1 ? "Less than 1 km from the town" : `${km} km from the town`),
+  height: (higher: number) =>
+    higher === 0
+      ? "At about the height of the town"
+      : higher > 0
+        ? `${higher} m higher than the town`
+        : `${-higher} m lower than the town`,
+  record: (record: Years, years: number) =>
+    `Record: ${span(record)}, ${years} ${years === 1 ? "year" : "years"} with a value`,
+  none: (town: string) =>
+    `No weather station can answer for ${town}. It takes one within 75 km and 200 m of the ` +
+    "town's height, with 30 years of records or more that reach into the latest ten. The " +
+    "stations near may be too far, too high or too low, have too few years, or have ended.",
+  noneForThis:
+    "No weather station within 75 km and 200 m of the town's height has a long enough record " +
+    "of this that reaches into the latest ten years.",
+  noneForYear: (first: Years) =>
+    `No station near has values in 7 of your first ten years, ${span(first)}.`,
+  country: (country: string, born: number) =>
+    `The average of the weather stations of ${country}, for someone born in ${born}`,
 } as const;
 
 /** The headings, which give the answer, and what is counted. */
@@ -176,5 +243,13 @@ export const HOW = {
       "pages. They answer different questions, so they can differ. Neither says why something " +
       "changed.",
   ],
+  /** After the others, where the set has towns. */
+  towns:
+    "For a town, the page takes the nearest weather station within 75 km and 200 m of its " +
+    "height that has 30 years of records or more, with enough of your first ten years and of " +
+    "the latest ten. That can be another station for rain than for hot days, and another one " +
+    "for another birth year, so two results can differ because their stations do. Stations " +
+    "near each other can share a change of instruments or of the hour of reading, so their " +
+    "agreeing does not prove a change of the weather.",
   methodology: "The methodology",
 } as const;

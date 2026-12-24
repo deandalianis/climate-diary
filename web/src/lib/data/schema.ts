@@ -1321,6 +1321,158 @@ export interface RankedStations {
 }
 
 /**
+ * towns/<CODE>.json: the towns a reader can choose (docs/design/lifetime.md, "Towns"). Only countries with a town that has a station
+ */
+export interface Towns {
+  /**
+   * Changes only when a file's shape changes in a way an older site build cannot read
+   */
+  schema_version: 1;
+  /**
+   * ISO 3166-1 alpha-3
+   */
+  code: string;
+  /**
+   * The regions the towns lie in
+   */
+  regions: string[];
+  /**
+   * One list per field, the largest town first
+   */
+  towns: {
+    /**
+     * GeoNames ID
+     */
+    id: number[];
+    name: string[];
+    /**
+     * In the site's and the country's languages, where a search would tell them from the name
+     */
+    other_names: string[][];
+    /**
+     * Index in regions
+     */
+    region: (number | null)[];
+    /**
+     * The town-stations/<CODE>/<part>.json that has the town; null: no weather station can answer for it
+     */
+    part: (number | null)[];
+  };
+}
+
+export type RecordYear = number;
+/**
+ * Nearest first; each answers for a birth year no nearer one does
+ *
+ * @minItems 1
+ */
+export type Nearest = [[number, number, number], ...[number, number, number][]];
+
+/**
+ * town-stations/<CODE>/<part>.json: the stations that answer for towns, and their comparisons by birth year (docs/design/lifetime.md, "Towns")
+ */
+export interface TownStations {
+  /**
+   * Changes only when a file's shape changes in a way an older site build cannot read
+   */
+  schema_version: 1;
+  /**
+   * ISO 3166-1 alpha-3
+   */
+  code: string;
+  part: number;
+  /**
+   * The latest ten years of each measurement, as in the countries' lifetime files
+   */
+  measurements: {
+    "days.max_at_least_32.2c"?: TownMeasurement;
+    "days.min_at_most_0c"?: TownMeasurement;
+    "precipitation.total"?: TownMeasurement;
+  };
+  /**
+   * By GeoNames ID
+   */
+  towns: {
+    [k: string]: Answers;
+  };
+  stations: Station[];
+}
+export interface TownMeasurement {
+  source: string;
+  unit: string;
+  first_year: RecordYear;
+  last_year: RecordYear;
+}
+/**
+ * The stations that answer for the town, by measurement
+ */
+export interface Answers {
+  "days.max_at_least_32.2c"?: Nearest;
+  "days.min_at_most_0c"?: Nearest;
+  "precipitation.total"?: Nearest;
+}
+export interface Station {
+  id: string;
+  name: string | null;
+  /**
+   * ISO 3166-1 alpha-3; can differ from the town's
+   */
+  country: string | null;
+  elevation: number;
+  /**
+   * The records the station answers from
+   */
+  records: {
+    "days.max_at_least_32.2c"?: Record;
+    "days.min_at_most_0c"?: Record;
+    "precipitation.total"?: Record;
+  };
+}
+export interface Record {
+  /**
+   * Whether a supplier's terms keep the record from commercial use
+   */
+  restricted: boolean;
+  first_year: RecordYear;
+  /**
+   * One value per year from first_year to the last year with a value; null: no value
+   */
+  values: (number | null)[];
+  /**
+   * The latest ten years: how many have a value, the first and last that do, and their mean
+   */
+  latest: {
+    years: number;
+    first_shown: RecordYear;
+    last_shown: RecordYear;
+    value: number;
+  };
+  /**
+   * One list per field, for the birth years with enough values, in order; the fields are those of lifetime.schema.json
+   */
+  births: {
+    birth_year: number[];
+    /**
+     * Years with a value of the first ten
+     */
+    years: number[];
+    first_shown: RecordYear[];
+    last_shown: RecordYear[];
+    /**
+     * Mean of the first ten years
+     */
+    value: number[];
+    /**
+     * The latest mean less this one; null when the result is rare
+     */
+    change: (number | null)[];
+    change_low: (number | null)[];
+    change_high: (number | null)[];
+    result: ("more" | "fewer" | "unclear" | "rare")[];
+  };
+}
+
+/**
  * stations/<CODE>.json: every station assigned to the country (docs/design/stations.md)
  */
 export interface Stations {

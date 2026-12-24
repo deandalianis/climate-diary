@@ -5,14 +5,7 @@
   "type": "object",
   "description": "town-stations/<CODE>/<part>.json: the stations that answer for towns, and their comparisons by birth year (docs/design/lifetime.md, \"Towns\")",
   "additionalProperties": false,
-  "required": [
-    "schema_version",
-    "code",
-    "part",
-    "measurements",
-    "towns",
-    "stations"
-  ],
+  "required": ["schema_version", "code", "part", "measurements", "towns", "stations"],
   "properties": {
     "schema_version": {
       "const": 1,
@@ -34,13 +27,13 @@
       "additionalProperties": false,
       "properties": {
         "days.max_at_least_32.2c": {
-          "$ref": "#/$defs/measurement"
+          "$ref": "#/$defs/townMeasurement"
         },
         "days.min_at_most_0c": {
-          "$ref": "#/$defs/measurement"
+          "$ref": "#/$defs/townMeasurement"
         },
         "precipitation.total": {
-          "$ref": "#/$defs/measurement"
+          "$ref": "#/$defs/townMeasurement"
         }
       }
     },
@@ -63,20 +56,15 @@
     }
   },
   "$defs": {
-    "year": {
+    "recordYear": {
       "type": "integer",
       "minimum": 1700,
       "maximum": 2200
     },
-    "measurement": {
+    "townMeasurement": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "source",
-        "unit",
-        "first_year",
-        "last_year"
-      ],
+      "required": ["source", "unit", "first_year", "last_year"],
       "properties": {
         "source": {
           "type": "string",
@@ -87,10 +75,10 @@
           "minLength": 1
         },
         "first_year": {
-          "$ref": "#/$defs/year"
+          "$ref": "#/$defs/recordYear"
         },
         "last_year": {
-          "$ref": "#/$defs/year"
+          "$ref": "#/$defs/recordYear"
         }
       }
     },
@@ -128,29 +116,17 @@
     "station": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "id",
-        "name",
-        "country",
-        "elevation",
-        "records"
-      ],
+      "required": ["id", "name", "country", "elevation", "records"],
       "properties": {
         "id": {
           "type": "string",
           "minLength": 1
         },
         "name": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": ["string", "null"]
         },
         "country": {
-          "type": [
-            "string",
-            "null"
-          ],
+          "type": ["string", "null"],
           "pattern": "^[A-Z]{3}$",
           "description": "ISO 3166-1 alpha-3; can differ from the town's"
         },
@@ -179,28 +155,19 @@
     "record": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "restricted",
-        "first_year",
-        "values",
-        "latest",
-        "births"
-      ],
+      "required": ["restricted", "first_year", "values", "latest", "births"],
       "properties": {
         "restricted": {
           "type": "boolean",
           "description": "Whether a supplier's terms keep the record from commercial use"
         },
         "first_year": {
-          "$ref": "#/$defs/year"
+          "$ref": "#/$defs/recordYear"
         },
         "values": {
           "type": "array",
           "items": {
-            "type": [
-              "number",
-              "null"
-            ]
+            "type": ["number", "null"]
           },
           "description": "One value per year from first_year to the last year with a value; null: no value"
         },
@@ -208,12 +175,7 @@
           "type": "object",
           "description": "The latest ten years: how many have a value, the first and last that do, and their mean",
           "additionalProperties": false,
-          "required": [
-            "years",
-            "first_shown",
-            "last_shown",
-            "value"
-          ],
+          "required": ["years", "first_shown", "last_shown", "value"],
           "properties": {
             "years": {
               "type": "integer",
@@ -221,10 +183,10 @@
               "maximum": 10
             },
             "first_shown": {
-              "$ref": "#/$defs/year"
+              "$ref": "#/$defs/recordYear"
             },
             "last_shown": {
-              "$ref": "#/$defs/year"
+              "$ref": "#/$defs/recordYear"
             },
             "value": {
               "type": "number"
@@ -267,13 +229,13 @@
             "first_shown": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/year"
+                "$ref": "#/$defs/recordYear"
               }
             },
             "last_shown": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/year"
+                "$ref": "#/$defs/recordYear"
               }
             },
             "value": {
@@ -286,40 +248,26 @@
             "change": {
               "type": "array",
               "items": {
-                "type": [
-                  "number",
-                  "null"
-                ]
+                "type": ["number", "null"]
               },
               "description": "The latest mean less this one; null when the result is rare"
             },
             "change_low": {
               "type": "array",
               "items": {
-                "type": [
-                  "number",
-                  "null"
-                ]
+                "type": ["number", "null"]
               }
             },
             "change_high": {
               "type": "array",
               "items": {
-                "type": [
-                  "number",
-                  "null"
-                ]
+                "type": ["number", "null"]
               }
             },
             "result": {
               "type": "array",
               "items": {
-                "enum": [
-                  "more",
-                  "fewer",
-                  "unclear",
-                  "rare"
-                ]
+                "enum": ["more", "fewer", "unclear", "rare"]
               }
             }
           }

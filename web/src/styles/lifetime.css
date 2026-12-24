@@ -47,6 +47,86 @@ html:not(.js) .lifetime {
   width: 9rem;
 }
 
+/* The town field and its list, as Find a country in the header has them. */
+.lifetime .town {
+  position: relative;
+  width: 20rem;
+}
+
+.lifetime .field[hidden],
+.lifetime .note:empty {
+  display: none;
+}
+
+.lifetime .note {
+  max-width: 20rem;
+}
+
+.lifetime .town input {
+  width: 100%;
+}
+
+.lifetime .popup {
+  position: absolute;
+  z-index: 10;
+  top: 4.75rem;
+  right: 0;
+  left: 0;
+  overflow: hidden;
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.lifetime .popup[hidden] {
+  display: none;
+}
+
+.lifetime .popup p {
+  padding: var(--step-2) var(--step-3);
+  color: var(--muted);
+  font-size: var(--type-small);
+}
+
+.lifetime .popup ul {
+  max-height: 16rem;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.lifetime .popup li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--step-2);
+  min-height: 2.75rem;
+  padding: var(--step-2) var(--step-3);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.lifetime .popup li[aria-selected="true"] {
+  background: var(--surface-2);
+  box-shadow: inset 3px 0 var(--focus);
+}
+
+/* High-contrast modes drop backgrounds and shadows. */
+@media (forced-colors: active) {
+  .lifetime .popup li[aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+.lifetime .popup .where {
+  color: var(--muted);
+  font-size: var(--type-small);
+}
+
 .lifetime [aria-invalid="true"] {
   border-color: var(--accent);
 }
@@ -114,13 +194,15 @@ html:not(.js) .lifetime {
 
 .lifetime figcaption,
 .lifetime .years,
+.lifetime .station,
 .lifetime .about,
 .lifetime .source {
   color: var(--muted);
   font-size: var(--type-small);
 }
 
-.lifetime .years {
+.lifetime .years,
+.lifetime .station {
   margin: 0 0 var(--step-3);
   padding: 0;
   list-style: none;

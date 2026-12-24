@@ -62,6 +62,16 @@ export function compareFilePath(dataVersion: string, code: string): string {
   return `/files/${dataVersion}/compare/${countrySlug(code)}.json`;
 }
 
+/** The towns of a country, which a reader of the lifetime page chooses from. */
+export function townsPath(dataVersion: string, code: string): string {
+  return `/files/${dataVersion}/towns/${code}.json`;
+}
+
+/** The weather stations for the towns of one part of a country. */
+export function townStationsPath(dataVersion: string, code: string, part: number): string {
+  return `/files/${dataVersion}/town-stations/${code}/${part}.json`;
+}
+
 /** The privacy and cookies page, linked from the footer and the About page. */
 export const PRIVACY_PATH = "/privacy/";
 

@@ -25,6 +25,7 @@ const RESTRICTED_FILES = [
   "series/ISL.json",
   "series/XNE.json",
   "stations/ISL/precipitation.total/1950.json",
+  "town-stations/GRC/1.json",
 ];
 // A second made-up source under ERA5's ID, since the site treats that source in its own
 // way: a comparison line, and the headline of a country whose stations make no series.
@@ -681,6 +682,108 @@ function stationFiles(countries) {
   return files;
 }
 
+/**
+ * Made-up towns and the stations near them (docs/design/lifetime.md, "Towns"). In Greece:
+ * a town whose station starts late, so that a farther one over the border answers for older
+ * readers; one whose station has no rain, with a second name; two of one name; and one
+ * without a station.
+ */
+function townFiles() {
+  const list = [
+    [101, "Sampleton", ["Δειγματόπολη", "Échantillonville"], 0, 1],
+    [102, "Port Example", [], 1, 1],
+    [103, "Twinham", [], 0, 1],
+    [104, "Twinham", [], 1, 1],
+    [105, "Farbury", [], 1, null],
+  ];
+  const [hot, frost, rain] = LIFETIME;
+  const record = (id, from, i, restricted = false) => {
+    const base = { [hot]: 20, [frost]: 30, [rain]: 500 }[id];
+    const step = { [hot]: 0.4, [frost]: -0.05, [rain]: 0 }[id];
+    const all = years.map((y) =>
+      y < from ? null : round(base + step * (y - 1950) + wave(y, i) * (id === rain ? 40 : 4), 1),
+    );
+    const { latest, births } = madeUpLifetime({ id, source: SAMPLE_SOURCE, unit: "", value: all });
+    const { years: reported, first_shown, last_shown, value } = latest;
+    const rows = births.filter((row) => row.value !== null);
+    return {
+      restricted,
+      first_year: from,
+      values: all.slice(from - FIRST),
+      latest: { years: reported, first_shown, last_shown, value },
+      births: Object.fromEntries(
+        Object.keys(rows[0]).map((field) => [field, rows.map((row) => row[field])]),
+      ),
+    };
+  };
+  return {
+    "towns/GRC.json": {
+      schema_version: 1,
+      code: "GRC",
+      regions: ["North Sample", "South Sample"],
+      towns: {
+        id: list.map((t) => t[0]),
+        name: list.map((t) => t[1]),
+        other_names: list.map((t) => t[2]),
+        region: list.map((t) => t[3]),
+        part: list.map((t) => t[4]),
+      },
+    },
+    "town-stations/GRC/1.json": {
+      schema_version: 1,
+      code: "GRC",
+      part: 1,
+      measurements: Object.fromEntries(
+        LIFETIME.map((id) => [
+          id,
+          {
+            source: SAMPLE_SOURCE,
+            unit: MEASUREMENTS[id].unit,
+            first_year: LAST - 9,
+            last_year: LAST,
+          },
+        ]),
+      ),
+      towns: {
+        101: {
+          [hot]: [
+            [0, 4, -12],
+            [1, 38, 150],
+          ],
+          [frost]: [[0, 4, -12]],
+          [rain]: [[1, 38, 150]],
+        },
+        102: { [hot]: [[2, 0, 0]], [frost]: [[2, 0, 0]] },
+        103: { [hot]: [[0, 21, 40]] },
+        104: { [hot]: [[2, 9, -3]] },
+      },
+      stations: [
+        {
+          id: "GRT00000001",
+          name: "SAMPLETON AIRPORT",
+          country: "GRC",
+          elevation: 88,
+          records: { [hot]: record(hot, 1975, 1), [frost]: record(frost, 1975, 2) },
+        },
+        {
+          id: "XXT00000002",
+          name: "BORDER SAMPLE",
+          country: "TCD",
+          elevation: 250,
+          records: { [hot]: record(hot, 1955, 3), [rain]: record(rain, 1955, 4, true) },
+        },
+        {
+          id: "GRT00000003",
+          name: "PORT EXAMPLE",
+          country: "GRC",
+          elevation: 3,
+          records: { [hot]: record(hot, 1960, 5), [frost]: record(frost, 1960, 6) },
+        },
+      ],
+    },
+  };
+}
+
 const madeUpValue = (m, base, year, i) =>
   round(
     m.kind === "ratio"
@@ -870,7 +973,7 @@ export function sampleFiles() {
       countries: mapCountries,
     };
   }
-  Object.assign(files, stationFiles(COUNTRIES));
+  Object.assign(files, stationFiles(COUNTRIES), townFiles());
   files["countries.json"] = countries;
   files["measurements.json"] = Object.fromEntries(
     Object.entries(MEASUREMENTS).map(([id, m]) => [id, { ...m, sources: [sampleSourceOf(id)] }]),

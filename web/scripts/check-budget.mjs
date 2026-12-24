@@ -30,6 +30,8 @@ export const DATA_LIMITS = [
   [/^files\/[^/]+\/support\/[^/]+\.json$/, 60_000],
   [/^files\/[^/]+\/lifetime\/[^/]+\.json$/, 30_000],
   [/^files\/[^/]+\/compare\/[^/]+\.json$/, 30_000],
+  [/^files\/[^/]+\/towns\/[^/]+\.json$/, 250_000],
+  [/^files\/[^/]+\/town-stations\/[^/]+\/[^/]+\.json$/, 350_000],
   [/^files\/[^/]+\/station-counts\/[^/]+\.json$/, 30_000],
   [/^files\/[^/]+\/stations\/[^/]+\.json$/, 1_200_000],
   [/^files\/[^/]+\/stations\/[^/]+\/[^/]+\/[^/]+\.json$/, 300_000],

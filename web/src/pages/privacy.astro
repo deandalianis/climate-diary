@@ -4,7 +4,7 @@
 import "../styles/content.css";
 import Base from "../layouts/Base.astro";
 import { dataSet } from "../lib/data/load";
-import { hasLifetime } from "../lib/lifetime/page";
+import { hasLifetime, townSettings } from "../lib/lifetime/page";
 import { CONTACT_PATH, LIFETIME_PATH, REPOSITORY } from "../lib/paths";
 import { CONSENT_KEY } from "../lib/consent";
 import { GA_MEASUREMENT_ID, WEB3FORMS_ACCESS_KEY } from "../lib/settings";
@@ -14,6 +14,7 @@ import PageBand from "../components/PageBand.astro";
 const measurementId = GA_MEASUREMENT_ID;
 const streamCookie = `_ga_${measurementId.replace(/^G-/, "")}`;
 const contactForm = WEB3FORMS_ACCESS_KEY !== "";
+const hasTowns = townSettings(dataSet()) !== null;
 ---
 
 <Base
@@ -172,6 +173,16 @@ const contactForm = WEB3FORMS_ACCESS_KEY !== "";
             <a href={LIFETIME_PATH}>Weather in your lifetime</a> has no analytics at all, whatever
             you chose: the year you were born stays in your browser and in the address there, after
             the <code>#</code>, a part browsers do not send.
+            {hasTowns && (
+              <>
+                {" "}
+                So does a town you choose there. For it, the page asks this site for the list of
+                towns of the country and for the weather stations of the area around the town, which
+                holds at least 100 towns or all of the country's, so the request shows the country
+                and that area but not the town. Your browser's history and any link you share hold
+                the whole address, with the town and the year.
+              </>
+            )}
           </p>
         )}
         <p>Google signals and personalised advertising are switched off.</p>

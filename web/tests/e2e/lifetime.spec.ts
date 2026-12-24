@@ -1,6 +1,7 @@
 // Weather in your lifetime (docs/design/lifetime.md), on desktop and phone. In the sample
 // set Greece has all three measurements from 1959, Kenya hot days from 1975 only, Iceland
-// no hot days, and Antarctica nothing.
+// no hot days, and Antarctica nothing. Only Greece has towns (townFiles in
+// scripts/sample-set.mjs).
 import type { Page } from "@playwright/test";
 import { expect, test } from "./site";
 
@@ -9,6 +10,7 @@ const born = (page: Page) => page.getByLabel("Year you were born");
 const show = (page: Page) => page.getByRole("button", { name: "Show the change" });
 const title = (page: Page, name: string) => page.getByRole("heading", { level: 2, name });
 const card = (page: Page, id: string) => page.locator(`[data-measurement="${id}"]`);
+const town = (page: Page) => page.getByRole("combobox", { name: "Town (optional)" });
 const HOT = "days.max_at_least_32.2c";
 const FROST = "days.min_at_most_0c";
 const RAIN = "precipitation.total";
@@ -114,6 +116,91 @@ test("a wrong year is refused in words and leaves the address alone", async ({ p
   await expect(born(page)).toBeFocused();
   await expect(born(page)).toHaveAttribute("aria-invalid", "true");
   await expect(page).toHaveURL(/\/lifetime\/$/);
+});
+
+test("a town has the record of its nearest station, and the country's is a link away", async ({
+  page,
+  hasTouch,
+}) => {
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(new URL(request.url()).pathname));
+  await page.goto("/lifetime/");
+  await expect(town(page)).toBeHidden();
+  await country(page).selectOption("GRC");
+
+  // By another of its names, in another script and without its accent.
+  await town(page).fill("δειγματ");
+  const option = page.getByRole("option", { name: "Δειγματόπολη Sampleton, North Sample" });
+  await expect(option).toHaveAttribute("aria-selected", "true");
+  if (hasTouch) await option.tap();
+  else await option.click();
+  await expect(town(page)).toHaveValue("Sampleton, North Sample");
+  await expect(page.getByRole("listbox", { name: "Towns" })).toBeHidden();
+  expect(asked.filter((path) => path.includes("/town-stations/"))).toEqual([]);
+
+  await born(page).fill("1983");
+  if (hasTouch) await show(page).tap();
+  else await show(page).click();
+  await expect(title(page, "Sampleton, Greece, for someone born in 1983")).toBeFocused();
+  await expect(page).toHaveURL(/#country=grc&town=101&born=1983$/);
+  const body = page.locator("[data-result-body]");
+  await expect(body).toContainText("one weather station near the town");
+  await expect(body).toContainText("The cards come from different stations.");
+  const hot = card(page, HOT);
+  await expect(hot).toContainText("Station: SAMPLETON AIRPORT");
+  await expect(hot).toContainText("4 km from the town");
+  await expect(hot).toContainText("Record: 1975–2025, 51 years with a value");
+  await expect(hot).not.toContainText("Not for commercial use");
+  await expect(card(page, RAIN)).toContainText("Station: BORDER SAMPLE, in Chad");
+  await expect(card(page, RAIN)).toContainText("Not for commercial use");
+
+  // Only the country's files, from this site, and neither the town nor the year in a request.
+  const data = asked.filter((path) => path.startsWith("/files/") || /town/.test(path));
+  expect(data.every((path) => /\/(lifetime\/|towns\/|town-stations\/)grc/i.test(path))).toBe(true);
+  expect(asked.filter((path) => /101|1983|sampleton/i.test(path))).toEqual([]);
+
+  await page.reload();
+  await expect(town(page)).toHaveValue("Sampleton, North Sample");
+  await expect(hot).toContainText("SAMPLETON AIRPORT");
+  await body.getByRole("link", { name: /average of the weather stations of Greece/ }).click();
+  await expect(title(page, "Greece, for someone born in 1983")).toBeVisible();
+  await expect(town(page)).toHaveValue("");
+});
+
+test("a town without a station says so, and an unclear name is not guessed", async ({ page }) => {
+  await page.goto("/lifetime/#country=grc&town=105&born=1980");
+  await expect(title(page, "Farbury, Greece, for someone born in 1980")).toBeVisible();
+  await expect(page.getByText(/^No weather station can answer for Farbury\./)).toBeVisible();
+  await expect(page.locator("[data-result-body] article")).toHaveCount(0);
+
+  await town(page).fill("Twinham");
+  await expect(page.locator("[data-town-popup]").getByRole("option")).toHaveCount(2);
+  await page.keyboard.press("Escape");
+  await show(page).click();
+  await expect(page.getByText("Several towns are called “Twinham”.")).toBeVisible();
+  await expect(town(page)).toBeFocused();
+
+  // The keyboard alone: the second Twinham, then its year.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(town(page)).toHaveValue("Twinham, South Sample");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(title(page, "Twinham, Greece, for someone born in 1980")).toBeFocused();
+  await expect(page).toHaveURL(/town=104/);
+
+  await town(page).fill("Nowhere");
+  await expect(page.locator("[data-town-popup]")).toContainText("No town in the list");
+  await show(page).click();
+  await expect(page.getByText("“Nowhere” is not in the list of towns.")).toBeVisible();
+
+  await country(page).selectOption("KEN");
+  await expect(town(page)).toBeHidden();
+  await expect(page.getByText(/No weather station can answer for a town in Kenya/)).toBeVisible();
+
+  await page.goto("/lifetime/#country=grc&town=999&born=1980");
+  await expect(page.getByText("The town in this address is not in the list.")).toBeVisible();
 });
 
 test("the birth year is in no request, script or not", async ({ page, browser, baseURL }) => {

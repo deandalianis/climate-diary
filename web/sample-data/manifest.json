@@ -741,6 +741,35 @@
       "sources": [
         "sample"
       ]
+    },
+    {
+      "bytes": 17021,
+      "commercial_use": false,
+      "licences": [
+        "mit",
+        "sample-noncommercial"
+      ],
+      "path": "town-stations/GRC/1.json",
+      "restricted": [
+        "sample"
+      ],
+      "sha256": "88428749fbaea31c1c7715ad6b0a5cf5cd36c6ecf52519ad52aff13287098f4b",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
+      "bytes": 298,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "towns/GRC.json",
+      "restricted": [],
+      "sha256": "3e2fba16ee70a94f02b930a6a84a09605ed5fb72f993143971c19c729e2ff1c1",
+      "sources": [
+        "sample"
+      ]
     }
   ],
   "generated_at": "2000-01-01T00:00:00Z",

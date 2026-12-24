@@ -7,6 +7,7 @@ import type { Countries, Lifetime } from "../data/schema";
 import { sortedCountries } from "../data/site";
 import type { BirthYears } from "./address";
 import { comparableBirths } from "./card";
+import type { TownSettings } from "./towns";
 
 /** The measurements compared, in page order. */
 export const LIFETIME_MEASUREMENTS = [
@@ -72,6 +73,23 @@ export function lifetimeCountries(countries: Countries): { code: string; name: s
   return sortedCountries(countries)
     .filter((country) => country.kind === "country")
     .map(({ code, name }) => ({ code, name }));
+}
+
+/** What the page needs to offer towns, or null for a set that has none. */
+export function townSettings(data: DataSet): TownSettings | null {
+  const { files, sources } = data.manifest;
+  const countries = files.flatMap(({ path }) => /^towns\/([A-Z]{3})\.json$/.exec(path)?.[1] ?? []);
+  if (countries.length === 0) return null;
+  const used = new Set(
+    files.filter(({ path }) => path.startsWith("town-stations/")).flatMap((file) => file.sources),
+  );
+  return {
+    countries,
+    sources: Object.fromEntries([...used].map((id) => [id, sourceLabel(id, sources)])),
+    decimals: Object.fromEntries(
+      LIFETIME_MEASUREMENTS.map((id) => [id, data.measurements()[id]?.decimals ?? 0]),
+    ) as TownSettings["decimals"],
+  };
 }
 
 /** The birth years the page takes: up to the last year any country has a value for. */

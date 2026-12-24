@@ -1,10 +1,21 @@
 // The lifetime page's form and result (docs/design/lifetime.md, "Where it sits"). The choice
 // is kept after the # of the address, so the birth year never leaves the browser.
 import { birthYear, readChoice, writeChoice, type BirthYears } from "../lib/lifetime/address";
-import { resultHtml } from "../lib/lifetime/card";
-import { ERRORS, PAGE, RESULT } from "../lib/lifetime/messages";
-import type { LifetimeData } from "../lib/lifetime/page";
-import { lifetimeFilePath } from "../lib/paths";
+import { resultHtml, townResultHtml } from "../lib/lifetime/card";
+import { ERRORS, PAGE, RESULT, TOWN, TOWN_FIELD } from "../lib/lifetime/messages";
+import { LIFETIME_MEASUREMENTS, type LifetimeData } from "../lib/lifetime/page";
+import { readTowns, townEntry, type Town, type TownSettings } from "../lib/lifetime/towns";
+import type { TownStations, Towns } from "../lib/data/schema";
+import { kept } from "../lib/map/files";
+import { lifetimeFilePath, townsPath, townStationsPath } from "../lib/paths";
+import { mountTownField } from "./town-field";
+
+/** What the form asks for; `town` is null for the whole country. */
+interface Choice {
+  code: string;
+  town: Town | null;
+  year: number;
+}
 
 export function initLifetime(): void {
   const root = document.querySelector<HTMLElement>("[data-lifetime]");
@@ -24,18 +35,28 @@ export function initLifetime(): void {
     last: Number(root.dataset["last"]),
   };
 
-  const loaded = new Map<string, Promise<LifetimeData>>();
-  function load(code: string): Promise<LifetimeData> {
-    let data = loaded.get(code);
-    if (!data) {
-      data = fetch(lifetimeFilePath(version, code)).then((response) => {
-        if (!response.ok) throw new Error(`${response.status} for ${response.url}`);
-        return response.json() as Promise<LifetimeData>;
-      });
-      loaded.set(code, data);
-      data.catch(() => loaded.delete(code)); // so that the next try asks again
-    }
-    return data;
+  // Null for a set made before the towns were added.
+  const settings = JSON.parse(root.dataset["towns"] ?? "null") as TownSettings | null;
+  const field = root.querySelector<HTMLElement>("[data-town-field]");
+  const note = find("country-note");
+  const towns =
+    settings && field
+      ? mountTownField(field, async (code) =>
+          readTowns(await kept<Towns>(townsPath(version, code))),
+        )
+      : null;
+
+  const load = (code: string) => kept<LifetimeData>(lifetimeFilePath(version, code));
+  const countryName = (code: string): string =>
+    [...country.options].find((option) => option.value === code)?.text.trim() ?? code;
+
+  /** The town field for the chosen country, emptied. */
+  function offerTowns(): void {
+    if (!settings || !towns) return;
+    const code = country.value;
+    const has = settings.countries.includes(code);
+    towns.offer(has ? code : null);
+    note.textContent = code && !has ? TOWN_FIELD.noTowns(countryName(code)) : "";
   }
 
   function say(field: HTMLElement, place: Element, message: string): void {
@@ -44,12 +65,42 @@ export function initLifetime(): void {
     else field.removeAttribute("aria-invalid");
   }
 
-  /** The choice in the form, or null after saying what is wrong with it. */
-  function checked(): { code: string; year: number } | null {
+  /** The choice in the form, or what to go to after saying what is wrong with it. */
+  async function checked(): Promise<Choice | { wrong: { focus(): void } }> {
+    const code = country.value;
     const year = birthYear(born.value, allowed);
-    say(country, errors.country, country.value ? "" : ERRORS.country);
+    say(country, errors.country, code ? "" : ERRORS.country);
     say(born, errors.born, year === null ? ERRORS.born(allowed) : "");
-    return country.value && year !== null ? { code: country.value, year } : null;
+    const town = towns ? await towns.chosen() : null;
+    if (!code) return { wrong: country };
+    if (town === undefined) return { wrong: towns! };
+    return year === null ? { wrong: born } : { code, town, year };
+  }
+
+  /** The heading and the body of a result. */
+  async function resultOf({ code, town, year }: Choice): Promise<[string, string]> {
+    // Together: the country's file has its name and whether it has a result to link to.
+    const [data, file] = await Promise.all([
+      load(code),
+      town?.part == null ? null : kept<TownStations>(townStationsPath(version, code, town.part)),
+    ]);
+    if (!town || !settings) return [RESULT.title(data.name, year), resultHtml(data, year)];
+    const latest = file ? Object.values(file.measurements)[0]! : null;
+    return [
+      TOWN.title(town.name, data.name, year),
+      townResultHtml(
+        {
+          town,
+          country: data,
+          entries: file
+            ? LIFETIME_MEASUREMENTS.map((id) => townEntry(file, town, id, year, settings))
+            : [],
+          latest: latest && { first: latest.first_year, last: latest.last_year },
+          countryName,
+        },
+        year,
+      ),
+    ];
   }
 
   /** The address of what is shown, put back when a link such as "Skip to content" changes it. */
@@ -62,15 +113,17 @@ export function initLifetime(): void {
     result.hidden = true;
   }
 
-  async function show(code: string, year: number, focus: boolean): Promise<void> {
+  const addressOf = ({ code, town, year }: Choice) => writeChoice(code, year, town?.id);
+
+  async function show(choice: Choice, focus: boolean): Promise<void> {
     const request = ++latest;
-    shownAddress = writeChoice(code, year);
+    shownAddress = addressOf(choice);
     status.textContent = PAGE.loading;
     try {
-      const data = await load(code);
+      const [title, html] = await resultOf(choice);
       if (request !== latest) return; // a later choice is on its way
-      heading.textContent = RESULT.title(data.name, year);
-      body.innerHTML = resultHtml(data, year);
+      heading.textContent = title;
+      body.innerHTML = html;
       status.textContent = "";
       result.hidden = false;
       if (focus) heading.focus();
@@ -82,7 +135,7 @@ export function initLifetime(): void {
   }
 
   /** Fills the form from the address and shows its result where it has a whole choice. */
-  function follow(): void {
+  async function follow(): Promise<void> {
     const choice = readChoice(location.hash);
     if (!choice) {
       if (location.hash.length > 1 && shownAddress) history.replaceState(null, "", shownAddress);
@@ -94,24 +147,49 @@ export function initLifetime(): void {
     born.value = choice.born;
     say(country, errors.country, "");
     say(born, errors.born, "");
+    offerTowns();
+    const request = ++latest;
+    if (known && towns && choice.town !== null && settings!.countries.includes(choice.code!)) {
+      const problem = await towns.fill(choice.town).then(
+        (found) => (found ? null : ERRORS.townGone),
+        () => ERRORS.towns,
+      );
+      if (request !== latest) return;
+      if (problem) {
+        clear();
+        return towns.say(problem);
+      }
+    }
     if (known && !choice.born) return clear(); // a country page's link: the year is still to come
-    const whole = checked();
-    if (whole) void show(whole.code, whole.year, false);
-    else clear();
+    const whole = await checked();
+    if (request !== latest) return;
+    if ("wrong" in whole) clear();
+    else await show(whole, false);
+  }
+
+  async function submit(): Promise<void> {
+    const request = ++latest;
+    const choice = await checked();
+    if (request !== latest) return;
+    if ("wrong" in choice) {
+      clear();
+      return choice.wrong.focus();
+    }
+    const address = addressOf(choice);
+    if (location.hash !== address) history.pushState(null, "", address);
+    await show(choice, true);
   }
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const choice = checked();
-    if (!choice) {
-      clear();
-      (country.value ? born : country).focus();
-      return;
-    }
-    const address = writeChoice(choice.code, choice.year);
-    if (location.hash !== address) history.pushState(null, "", address);
-    void show(choice.code, choice.year, true);
+    void submit();
   });
-  window.addEventListener("hashchange", follow);
-  follow();
+  // A choice on its way is of the fields as they were.
+  country.addEventListener("change", () => {
+    latest++;
+    status.textContent = "";
+    offerTowns();
+  });
+  window.addEventListener("hashchange", () => void follow());
+  void follow();
 }

@@ -8,8 +8,9 @@ import "../styles/lifetime.css";
 import PageBand from "../components/PageBand.astro";
 import Base from "../layouts/Base.astro";
 import { dataSet } from "../lib/data/load";
-import { HOW, PAGE } from "../lib/lifetime/messages";
-import { birthYears, hasLifetime, lifetimeCountries } from "../lib/lifetime/page";
+import { CC_BY_4, GEONAMES } from "../lib/credits";
+import { HOW, PAGE, TOWN_FIELD } from "../lib/lifetime/messages";
+import { birthYears, hasLifetime, lifetimeCountries, townSettings } from "../lib/lifetime/page";
 import { COUNTRIES_PATH } from "../lib/paths";
 
 export function getStaticPaths() {
@@ -18,6 +19,8 @@ export function getStaticPaths() {
 
 const data = dataSet();
 const years = birthYears(data);
+const towns = townSettings(data); // null for a set without the files
+const how = towns ? [...HOW.paragraphs, HOW.towns] : HOW.paragraphs;
 ---
 
 {/* Without analytics: the address holds the birth year. */}
@@ -38,20 +41,53 @@ const years = birthYears(data);
     data-version={data.manifest.data_version}
     data-first={years.first}
     data-last={years.last}
+    data-towns={towns && JSON.stringify(towns)}
   >
     {/* The fields have no name, so nothing is sent even if the form is submitted before the
         script runs. */}
     <form class="card" data-form novalidate autocomplete="off">
       <div class="field">
         <label for="lifetime-country">{PAGE.country}</label>
-        <select id="lifetime-country" data-country aria-describedby="lifetime-country-error">
+        <select
+          id="lifetime-country"
+          data-country
+          aria-describedby="lifetime-country-note lifetime-country-error"
+        >
           <option value="">{PAGE.chooseCountry}</option>
           {lifetimeCountries(data.countries()).map(({ code, name }) => (
             <option value={code}>{name}</option>
           ))}
         </select>
+        <p id="lifetime-country-note" class="note muted small" data-country-note></p>
         <p id="lifetime-country-error" class="error" role="alert" data-country-error></p>
       </div>
+      {towns && (
+        <div class="field town" data-town-field hidden>
+          <label for="lifetime-town">{TOWN_FIELD.label}</label>
+          <input
+            id="lifetime-town"
+            type="text"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="lifetime-towns"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            data-town
+            aria-describedby="lifetime-town-hint lifetime-town-error"
+          />
+          <div class="popup" data-town-popup hidden>
+            <ul id="lifetime-towns" role="listbox" aria-label={TOWN_FIELD.list} tabindex="-1" />
+            <p aria-hidden="true" data-town-note />
+          </div>
+          <p class="visually-hidden" role="status" data-town-status />
+          <p id="lifetime-town-hint" class="muted small">
+            {TOWN_FIELD.hint}
+          </p>
+          <p id="lifetime-town-error" class="error" role="alert" data-town-error />
+        </div>
+      )}
       <div class="field">
         <label for="lifetime-born">{PAGE.born}</label>
         <input
@@ -69,7 +105,13 @@ const years = birthYears(data);
         <p id="lifetime-born-error" class="error" role="alert" data-born-error></p>
       </div>
       <button type="submit">{PAGE.submit}</button>
-      <p class="private muted small">{PAGE.private}</p>
+      <p class="private muted small">{towns ? PAGE.privateTown : PAGE.private}</p>
+      {towns && (
+        <p class="private muted small">
+          {TOWN_FIELD.credit} <a href={GEONAMES.href}>{TOWN_FIELD.source}</a>,{" "}
+          <a href={CC_BY_4.href}>{TOWN_FIELD.licence}</a>
+        </p>
+      )}
     </form>
     <p class="status" role="status" data-status></p>
 
@@ -81,7 +123,7 @@ const years = birthYears(data);
 
   <section class="prose" aria-labelledby="how">
     <h2 id="how">{HOW.title}</h2>
-    {HOW.paragraphs.map((text) => (
+    {how.map((text) => (
       <p>{text}</p>
     ))}
     <p>

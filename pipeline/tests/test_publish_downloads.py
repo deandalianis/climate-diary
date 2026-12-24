@@ -6,7 +6,7 @@ from pathlib import Path
 
 import polars as pl
 import pytest
-from publish_fixtures import write_projections, write_stage_outputs
+from publish_fixtures import write_glaciers, write_projections, write_stage_outputs
 
 from climate_diary.assign.run import INVENTORY_COLUMNS
 from climate_diary.publish import licences
@@ -14,12 +14,14 @@ from climate_diary.publish.run import run
 from climate_diary.publish.tables import COUNTRY_SERIES_SCHEMA, csv_bytes
 from climate_diary.sources.cckp_cmip6.levels.run import SCHEMA as LEVELS_SCHEMA
 from climate_diary.sources.cckp_cmip6.run import SCHEMA as SCENARIO_SCHEMA
+from climate_diary.sources.wgms_fog.run import BALANCE_SCHEMA, GLACIERS_SCHEMA
 from climate_diary.station_tables import OBSERVATIONS_SCHEMA
 from climate_diary.trends.run import DECADAL_SCHEMA, SMOOTHED_SCHEMA, TRENDS_SCHEMA
 
 TABLES_DOC = Path(__file__).parents[1] / "schema" / "tables.json"
 MOMENT = datetime(2026, 12, 3, 10, 15, tzinfo=UTC)
 CSV_TABLES = {"country-series", "country-decadal", "country-trends", "country-smoothed"}
+CSV_TABLES |= {"glaciers", "glacier-balance"}
 # The columns each table is written with, as the stages that make them declare them
 WRITTEN = {
     "country-series": list(COUNTRY_SERIES_SCHEMA),
@@ -30,6 +32,8 @@ WRITTEN = {
     "station-years": [*OBSERVATIONS_SCHEMA, "quality"],
     "projections": list(SCENARIO_SCHEMA),
     "warming-levels": list(LEVELS_SCHEMA),
+    "glaciers": list(GLACIERS_SCHEMA),
+    "glacier-balance": list(BALANCE_SCHEMA),
 }
 # The tables the fixtures write with every column, in order
 WHOLE = CSV_TABLES | {"projections", "warming-levels"}
@@ -40,6 +44,7 @@ TYPES = {"string": pl.String, "boolean": pl.Boolean, "list of strings": pl.List(
 def published(tmp_path_factory: pytest.TempPathFactory) -> Path:
     work = tmp_path_factory.mktemp("stages")
     stages = write_projections(write_stage_outputs(work / "out"), work, levels=True)
+    write_glaciers(stages, work)
     out = tmp_path_factory.mktemp("publish")
     run(stages, out, now=lambda: MOMENT)
     return out / "2026.11.28"
@@ -99,7 +104,7 @@ def test_a_csv_table_carries_the_terms_of_its_parquet_partner(published: Path) -
     manifest = json.loads((published / "manifest.json").read_text("utf-8"))
     entries = {entry["path"]: entry for entry in manifest["files"]}
     csvs = [path for path in entries if path.endswith(".csv")]
-    assert len(csvs) == 21
+    assert len(csvs) == 23
     for path in csvs:
         partner = entries[path.removesuffix(".csv") + ".parquet"]
         for key in ("sources", "restricted", "licences", "commercial_use"):

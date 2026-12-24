@@ -152,6 +152,7 @@ jobs:
           uv run --locked climate-diary compare-era5
           uv run --locked climate-diary gcb-fossil-co2
           uv run --locked climate-diary gwis-burned-area
+          uv run --locked climate-diary wgms-fog --previous ../web/.data/release/manifest.json
 
       # Only when the live release has them: the refresh keeps what is live. Both reuse the
       # cache; the warming levels read only new or changed grids.

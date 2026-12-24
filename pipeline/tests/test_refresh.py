@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from climate_diary.__main__ import EXIT_FAILED, EXIT_UNCHANGED, main
-from climate_diary.refresh import CHECKED_SOURCES, drop_problems
+from climate_diary.refresh import CHECKED_SOURCES, drop_problems, summary
 
 
 def _file(name: str, sha: str) -> dict:
@@ -202,3 +202,24 @@ def test_check_drop_fails_without_countries(tmp_path: Path) -> None:
     old = _set(tmp_path / "old", _countries(10))
     (tmp_path / "new").mkdir()
     assert main(["check-drop", str(tmp_path / "new"), "--previous", str(old)]) == EXIT_FAILED
+
+
+def _with_glaciers(folder: Path, counts: list[int]) -> Path:
+    (folder / "glaciers").mkdir()
+    for i, count in enumerate(counts):
+        document = {"glaciers": [{"id": n} for n in range(count)]}
+        (folder / "glaciers" / f"C{i}.json").write_text(json.dumps(document), "utf-8")
+    return folder
+
+
+def test_check_drop_refuses_fewer_glaciers(tmp_path: Path) -> None:
+    old = _with_glaciers(_set(tmp_path / "old", _countries(10)), [60, 40])
+    fewer = _with_glaciers(_set(tmp_path / "fewer", _countries(10)), [60, 34])
+    assert drop_problems(fewer, old) == ["glaciers dropped from 100 to 94"]
+    enough = _with_glaciers(_set(tmp_path / "enough", _countries(10)), [60, 35])
+    assert drop_problems(enough, old) == []
+    none = _set(tmp_path / "none", _countries(10))
+    assert drop_problems(none, old) == ["glaciers dropped from 100 to 0"]
+    assert drop_problems(old, none) == []  # the first set with glaciers
+    assert summary(enough, old)[-1] == "glaciers: 100 -> 95"
+    assert not any("glaciers" in line for line in summary(none, none))

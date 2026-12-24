@@ -7,6 +7,7 @@ from pathlib import Path
 import polars as pl
 from shapely.geometry import box
 from test_cckp_cmip6_levels import SLOPES, write_model
+from wgms_fixture import database_zip
 
 from climate_diary.aggregate.run import run as aggregate
 from climate_diary.assign.boundaries import Country, write_boundaries
@@ -16,6 +17,8 @@ from climate_diary.sources.cckp_cmip6.levels.run import run as cckp_levels
 from climate_diary.sources.cckp_cmip6.parse import PERCENTILES, PERIODS, SCENARIOS
 from climate_diary.sources.cckp_cmip6.run import run as cckp_cmip6
 from climate_diary.sources.cckp_era5.compare import run as compare_era5
+from climate_diary.sources.wgms_fog import REPORT as GLACIER_REPORT
+from climate_diary.sources.wgms_fog.run import run as wgms_fog
 from climate_diary.trends.method import load_method
 from climate_diary.trends.run import compute
 from climate_diary.trends.run import run as trends_run
@@ -392,6 +395,28 @@ def write_fires(out: Path) -> None:
             ],
         },
     )
+
+
+def write_glaciers(out: Path, work: Path) -> None:
+    """The outputs of `wgms-fog`, written by the real stage from the fixture. Its glaciers of
+    Norway, Peru and Switzerland are put in BIG, those of Kyrgyzstan and the United States in
+    NON; the others have no country here."""
+
+    def moved(text: str) -> str:
+        for real, made_up in (("NO", "BG"), ("PE", "BG"), ("CH", "BG"), ("KG", "NN"), ("US", "NN")):
+            text = text.replace(f"\n{real},", f"\n{made_up},")
+        return text
+
+    file = work / "DOI-WGMS-FoG-2026-02-10.zip"
+    file.write_bytes(database_zip(glacier=moved))
+    wgms_fog(data_dir=out, file=file)
+    report = json.loads((out / GLACIER_REPORT).read_text("utf-8"))
+    # As a download has it
+    report["files"][0] |= {
+        "url": f"https://wgms.ch/downloads/{file.name}",
+        "last_modified": "Tue, 10 Feb 2026 09:00:00 GMT",
+    }
+    _write_json(out / GLACIER_REPORT, report)
 
 
 # CCKP anomaly of each percentile at the first period, SSP1-1.9; each later period and

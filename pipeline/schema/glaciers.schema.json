@@ -1,0 +1,273 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "glaciers.schema.json",
+  "title": "Glaciers of one country",
+  "description": "glaciers/<CODE>.json: the yearly mass balance and running total of the glaciers with enough years (docs/design/glaciers.md). The arrays of a glacier have one entry per year from first_year to its last year",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "data_version",
+    "code",
+    "name",
+    "source",
+    "unit",
+    "min_years",
+    "measured",
+    "glaciers"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Changes only when a file's shape changes in a way an older site build cannot read"
+    },
+    "data_version": {
+      "type": "string",
+      "pattern": "^\\d{4}\\.\\d{2}\\.\\d{2}(\\.[1-9]\\d*)?$"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 3166-1 alpha-3"
+    },
+    "name": {
+      "type": "string"
+    },
+    "source": {
+      "const": "wgms_fog",
+      "description": "Source ID, as in manifest.json sources"
+    },
+    "unit": {
+      "const": "m w.e.",
+      "description": "Unit of every balance and total: metres of water equivalent, averaged over the glacier"
+    },
+    "min_years": {
+      "type": "integer",
+      "description": "Years in a row, not counting spread ones, a glacier needs to be in this file"
+    },
+    "measured": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Glaciers of the country with any yearly value; all are in the tables"
+    },
+    "glaciers": {
+      "type": "array",
+      "minItems": 1,
+      "description": "By name",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "short_name",
+          "full_names",
+          "latitude",
+          "longitude",
+          "parent",
+          "parent_name",
+          "front",
+          "front_year",
+          "front_year_uncertainty",
+          "calving",
+          "years",
+          "first_year",
+          "balance",
+          "total",
+          "status",
+          "method",
+          "calving_by_year",
+          "stretches",
+          "lead"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The glacier's number at WGMS"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "short_name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The source's short name, in capitals without accents"
+          },
+          "full_names": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Every full name the source gives, in several languages"
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "parent": {
+            "type": ["integer", "null"],
+            "description": "Number of the glacier this one is, or once was, a part of"
+          },
+          "parent_name": {
+            "type": ["string", "null"]
+          },
+          "front": {
+            "enum": ["land", "cliff", "lake", "marine", "shelf", null],
+            "description": "What the glacier ended in when last recorded; null: not known, which is not the same as on land"
+          },
+          "front_year": {
+            "type": ["integer", "null"]
+          },
+          "front_year_uncertainty": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "description": "How many years earlier or later the record of the front can be"
+          },
+          "calving": {
+            "enum": ["included", "left_out", "not_stated"],
+            "description": "Whether the source says that ice lost by calving is in the values: in all of them, left out of any, or not stated"
+          },
+          "years": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Years with a value"
+          },
+          "first_year": {
+            "type": "integer",
+            "description": "Year of the first entry of the arrays"
+          },
+          "balance": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": ["number", "null"]
+            },
+            "description": "The yearly mass balance as reported; null in a missing year. Not all the ice gained or lost: see calving"
+          },
+          "total": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": ["number", "null"]
+            },
+            "description": "Running total within a stretch; null in a missing year and where there is no total"
+          },
+          "status": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": ["preliminary", "recent", "reported", null]
+            },
+            "description": "reported: not marked preliminary by the source, which does not make it final"
+          },
+          "method": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": ["spread", "reconstructed", null]
+            },
+            "description": "How a value was made that was not measured in its year; null in a missing year and where the source says neither"
+          },
+          "calving_by_year": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": ["included", "left_out", "not_stated", null]
+            },
+            "description": "calving, of each year"
+          },
+          "stretches": {
+            "type": "array",
+            "minItems": 1,
+            "description": "The runs of years without a gap, oldest first",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "first_year",
+                "last_year",
+                "total_from",
+                "total",
+                "no_total",
+                "calving",
+                "preliminary",
+                "recent",
+                "spread",
+                "reconstructed"
+              ],
+              "properties": {
+                "first_year": {
+                  "type": "integer"
+                },
+                "last_year": {
+                  "type": "integer"
+                },
+                "total_from": {
+                  "type": ["integer", "null"],
+                  "description": "First year of the running total: that of the stretch, or later where the glacier ended in water until then"
+                },
+                "total": {
+                  "type": ["number", "null"],
+                  "description": "Sum of the balances from total_from to last_year"
+                },
+                "no_total": {
+                  "enum": ["calving_left_out", "ends_in_water", null],
+                  "description": "Why there is no running total, or null where there is one: calving_left_out, the source says that ice lost by calving is not in the values; ends_in_water, the glacier ends in the sea, a lake or an ice shelf and the source does not say that calving is in them"
+                },
+                "calving": {
+                  "enum": ["included", "left_out", "not_stated"],
+                  "description": "Whether the source says that ice lost by calving is in the values of the total (of the whole stretch without one): in all of them, left out of any, or not stated. A page that shows the total shows this beside it"
+                },
+                "preliminary": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "uniqueItems": true,
+                  "description": "Years the source calls preliminary"
+                },
+                "recent": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "uniqueItems": true,
+                  "description": "Years of the release's newest year, which later releases often change"
+                },
+                "spread": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "uniqueItems": true,
+                  "description": "Years that share a measurement of several years, divided over them"
+                },
+                "reconstructed": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "uniqueItems": true,
+                  "description": "Years the source calls reconstructed"
+                }
+              }
+            }
+          },
+          "lead": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Place in stretches, from 0, of the one to lead with: the latest with min_years years or more"
+          }
+        }
+      }
+    }
+  }
+}

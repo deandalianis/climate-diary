@@ -274,7 +274,7 @@ year), `stretch` (1 for the first), `total` (running), `total_from` (its first y
 by name. Each has `id`, `name`, `short_name`, `full_names`, `latitude`, `longitude`, `parent`,
 `parent_name`, `front`, `front_year`, `front_year_uncertainty`, `calving`, `years`, `first_year`, and
 arrays with one entry per year from `first_year` on, `null` in a missing year: `balance`, `total`,
-`status`, `method` (also `null` where empty) and `calving`. `stretches` lists every stretch with
+`status`, `method` (also `null` where empty) and `calving_by_year`. `stretches` lists every stretch with
 `first_year`, `last_year`, `total_from`, `total`, `no_total`, `calving` (of the years in the total, or of
 the whole stretch without one) and the years in it that are `preliminary`, `recent`, `spread` and
 `reconstructed`; `lead` is the place of the leading one in that list, from 0.

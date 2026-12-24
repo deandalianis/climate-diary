@@ -800,6 +800,272 @@
           "description": "Those models, as <model>-<variant>."
         }
       ]
+    },
+    {
+      "name": "glaciers",
+      "title": "Glaciers",
+      "stem": "glaciers",
+      "formats": ["parquet", "csv"],
+      "rows": "One per glacier with a yearly mass balance: its names, place and front, and its leading stretch, the latest with 10 years or more without a gap.",
+      "key": ["glacier"],
+      "columns": [
+        {
+          "name": "source",
+          "type": "string",
+          "unit": null,
+          "description": "Source ID (wgms_fog)."
+        },
+        {
+          "name": "glacier",
+          "type": "integer",
+          "unit": null,
+          "description": "The glacier's number at the World Glacier Monitoring Service."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "unit": null,
+          "description": "Name in Latin letters, with the number where two glaciers of a country share it."
+        },
+        {
+          "name": "short_name",
+          "type": "string",
+          "unit": null,
+          "description": "The source's short name, in capitals without accents."
+        },
+        {
+          "name": "full_names",
+          "type": "string",
+          "unit": null,
+          "description": "Every full name the source gives, separated by ' | '."
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "unit": null,
+          "description": "ISO 3166-1 alpha-3 code, from the country the source gives."
+        },
+        {
+          "name": "latitude",
+          "type": "number",
+          "unit": "degrees north",
+          "description": "A point on the upper part of the glacier's tongue."
+        },
+        {
+          "name": "longitude",
+          "type": "number",
+          "unit": "degrees east",
+          "description": "A point on the upper part of the glacier's tongue."
+        },
+        {
+          "name": "parent",
+          "type": "integer",
+          "unit": null,
+          "description": "Number of the glacier this one is, or once was, a part of."
+        },
+        {
+          "name": "parent_name",
+          "type": "string",
+          "unit": null,
+          "description": "Name of that glacier."
+        },
+        {
+          "name": "front",
+          "type": "string",
+          "unit": null,
+          "description": "What the glacier ended in when last recorded: land, cliff, lake, marine or shelf (an ice shelf). Empty: not known."
+        },
+        {
+          "name": "front_year",
+          "type": "integer",
+          "unit": "year",
+          "description": "Year of that record."
+        },
+        {
+          "name": "front_year_uncertainty",
+          "type": "integer",
+          "unit": "years",
+          "description": "How many years earlier or later the record can be."
+        },
+        {
+          "name": "calving",
+          "type": "string",
+          "unit": null,
+          "description": "Whether the source says that ice lost by calving is in the values: included (in all of them), left_out (of any) or not_stated."
+        },
+        {
+          "name": "first_year",
+          "type": "integer",
+          "unit": "year",
+          "description": "First year with a value."
+        },
+        {
+          "name": "last_year",
+          "type": "integer",
+          "unit": "year",
+          "description": "Last year with a value."
+        },
+        {
+          "name": "years",
+          "type": "integer",
+          "unit": "years",
+          "description": "Years with a value."
+        },
+        {
+          "name": "qualifies",
+          "type": "boolean",
+          "unit": null,
+          "description": "Whether a stretch without a gap holds 10 years or more that are not spread; only these glaciers are in glaciers/<CODE>.json."
+        },
+        {
+          "name": "lead_first_year",
+          "type": "integer",
+          "unit": "year",
+          "description": "First year of the leading stretch."
+        },
+        {
+          "name": "lead_last_year",
+          "type": "integer",
+          "unit": "year",
+          "description": "Its last year."
+        },
+        {
+          "name": "lead_total_from",
+          "type": "integer",
+          "unit": "year",
+          "description": "First year of its running total."
+        },
+        {
+          "name": "lead_total",
+          "type": "number",
+          "unit": "unit",
+          "description": "The balances from that year to the last, added up. The mass balance as reported, not all the ice gained or lost."
+        },
+        {
+          "name": "lead_no_total",
+          "type": "string",
+          "unit": null,
+          "description": "Why there is no running total: calving_left_out (the source says calving is not in the values) or ends_in_water (the glacier ends in the sea, a lake or an ice shelf, and the source does not say that calving is in them); empty where there is one."
+        },
+        {
+          "name": "lead_calving",
+          "type": "string",
+          "unit": null,
+          "description": "Whether the source says that ice lost by calving is in the values of the total (of the stretch without one): included (in all of them), left_out (of any) or not_stated."
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "unit": null,
+          "description": "Unit of lead_total: metres of water equivalent."
+        }
+      ]
+    },
+    {
+      "name": "glacier-balance",
+      "title": "Yearly mass balance of glaciers",
+      "stem": "glacier-balance",
+      "formats": ["parquet", "csv"],
+      "rows": "One per glacier and hydrological year with a value; a missing year has no row.",
+      "key": ["glacier", "year"],
+      "columns": [
+        {
+          "name": "source",
+          "type": "string",
+          "unit": null,
+          "description": "Source ID (wgms_fog)."
+        },
+        {
+          "name": "glacier",
+          "type": "integer",
+          "unit": null,
+          "description": "The glacier's number at WGMS, as in the table of glaciers."
+        },
+        {
+          "name": "country",
+          "type": "string",
+          "unit": null,
+          "description": "ISO 3166-1 alpha-3 code."
+        },
+        {
+          "name": "year",
+          "type": "integer",
+          "unit": "year",
+          "description": "Hydrological year, nearly always the calendar year its melt season ends in."
+        },
+        {
+          "name": "balance",
+          "type": "number",
+          "unit": "unit",
+          "description": "Yearly mass balance as reported, averaged over the glacier. Not all the ice gained or lost: see calving."
+        },
+        {
+          "name": "uncertainty",
+          "type": "number",
+          "unit": "unit",
+          "description": "The source's random error of the balance; empty where it gives none."
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "unit": null,
+          "description": "preliminary (the source says so), recent (the release's newest year, which later releases often change) or reported (neither, which does not make it final)."
+        },
+        {
+          "name": "method",
+          "type": "string",
+          "unit": null,
+          "description": "spread (its share of a measurement of several years) or reconstructed, where the source says so in fixed words; empty otherwise."
+        },
+        {
+          "name": "calving",
+          "type": "string",
+          "unit": null,
+          "description": "Whether the source says that ice lost by calving is in the balance: included, left_out or not_stated."
+        },
+        {
+          "name": "stretch",
+          "type": "integer",
+          "unit": null,
+          "description": "Number of the run of years without a gap, from 1."
+        },
+        {
+          "name": "total",
+          "type": "number",
+          "unit": "unit",
+          "description": "Running total of the balances within the stretch, from total_from. Do not compare totals of different years."
+        },
+        {
+          "name": "total_from",
+          "type": "integer",
+          "unit": "year",
+          "description": "First year of the running total."
+        },
+        {
+          "name": "total_calving",
+          "type": "string",
+          "unit": null,
+          "description": "Whether the source says that ice lost by calving is in the years added up so far: included (in all of them), left_out (of any) or not_stated."
+        },
+        {
+          "name": "total_open",
+          "type": "boolean",
+          "unit": null,
+          "description": "Whether a preliminary or recent year is in the total so far."
+        },
+        {
+          "name": "no_total",
+          "type": "string",
+          "unit": null,
+          "description": "Why there is no running total: calving_left_out (the source says calving is not in the values) or ends_in_water (the glacier ends in the sea, a lake or an ice shelf, and the source does not say that calving is in them); empty where there is one."
+        },
+        {
+          "name": "unit",
+          "type": "string",
+          "unit": null,
+          "description": "Unit of the balance, uncertainty and total: metres of water equivalent."
+        }
+      ]
     }
   ]
 }

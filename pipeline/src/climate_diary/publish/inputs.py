@@ -26,6 +26,10 @@ from climate_diary.sources.cckp_era5.compare import MEASUREMENT as COMPARED
 from climate_diary.sources.cckp_era5.compare import OUTPUT as COMPARISON
 from climate_diary.sources.geonames import SNAPSHOT_REPORT
 from climate_diary.sources.geonames import SOURCE as GEONAMES
+from climate_diary.sources.wgms_fog import BALANCE as GLACIER_BALANCE
+from climate_diary.sources.wgms_fog import GLACIERS
+from climate_diary.sources.wgms_fog import REPORT as GLACIER_REPORT
+from climate_diary.sources.wgms_fog import SOURCE as WGMS
 from climate_diary.trends.gridded import GRIDDED_SOURCES
 
 YEARLY = "{source}-country-yearly.parquet"
@@ -88,6 +92,8 @@ class Inputs:
     comparison: dict | None = None  # cckp_era5-comparison.json, where there is an ERA5 series
     # the CMIP6 projections, where made: role (scenarios, levels) -> table
     projections: dict[str, Path] = field(default_factory=dict)
+    # the glaciers, where read: role (glaciers, balance) -> table
+    glaciers: dict[str, Path] = field(default_factory=dict)
     reports: dict[str, dict] = field(default_factory=dict)  # source -> its run report
     source_files: dict[str, list[SourceFile]] = field(default_factory=dict)
     # source whose files carry no Last-Modified -> the day they were fetched, or None
@@ -419,6 +425,22 @@ def _projections(inputs: Inputs) -> None:
     inputs.fetched[CMIP6] = fetched
 
 
+def _glaciers(inputs: Inputs) -> None:
+    """The tables of `wgms-fog`, where there are any, checked against their report and to be
+    matched to these boundaries."""
+    data_dir, command = inputs.data_dir, "climate-diary wgms-fog"
+    if not _present(data_dir, GLACIERS, GLACIER_BALANCE, GLACIER_REPORT):
+        return
+    report = _report(data_dir, GLACIER_REPORT, command)
+    for role, name in (("glaciers", GLACIERS), ("balance", GLACIER_BALANCE)):
+        inputs.glaciers[role] = _checked(data_dir, name, report, GLACIER_REPORT, command)
+    boundaries = (report.get("inputs") or {}).get(BOUNDARIES)
+    if boundaries != sha256(inputs.files["boundaries"]):
+        raise PublishError(f"{GLACIERS} was not matched to this {BOUNDARIES}; run `{command}`")
+    inputs.reports[WGMS] = report
+    inputs.source_files[WGMS] = _unique(_files_in(report.get("files")))
+
+
 def find_inputs(data_dir: Path) -> Inputs:
     """Every input of the publish stage, each checked against the report of its stage, and
     the stages checked to come from one another's outputs."""
@@ -459,6 +481,7 @@ def find_inputs(data_dir: Path) -> Inputs:
     if ERA5 in inputs.series:
         _comparison(inputs)
     _projections(inputs)
+    _glaciers(inputs)
     return inputs
 
 

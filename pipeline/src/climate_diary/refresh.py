@@ -98,14 +98,20 @@ def _stations(countries: dict) -> int:
     return sum(int(country.get("stations") or 0) for country in countries.values())
 
 
+def _glaciers(folder: Path) -> int | None:
+    """How many glaciers the country files of a set hold; None where it has none."""
+    files = sorted((Path(folder) / "glaciers").glob("*.json"))
+    return sum(len(read_json(path).get("glaciers") or []) for path in files) if files else None
+
+
 def _too_low(new: float, old: float, tolerance: float) -> bool:
     return new < old * (1 - tolerance)
 
 
 def drop_problems(new_dir: Path, old_dir: Path, tolerance: float = TOLERANCE) -> list[str]:
     """Every drop of the set in `new_dir` from the one in `old_dir` beyond `tolerance`:
-    fewer stations, fewer shown series of a measurement, or more of its series whose last
-    year moved back; a source the live set has and the new one lacks, or files gone. An
+    fewer stations or glaciers, fewer shown series of a measurement, or more of its series
+    whose last year moved back; a source the live set has and the new one lacks, or files gone. An
     empty list means the new set may be published."""
     new_manifest = read_json(Path(new_dir) / "manifest.json")
     old_manifest = read_json(Path(old_dir) / "manifest.json")
@@ -125,6 +131,10 @@ def drop_problems(new_dir: Path, old_dir: Path, tolerance: float = TOLERANCE) ->
     stations = (_stations(new), _stations(old))
     if _too_low(*stations, tolerance):
         problems.append(f"stations dropped from {stations[1]} to {stations[0]}")
+
+    glaciers, before_them = _glaciers(new_dir), _glaciers(old_dir)
+    if before_them and _too_low(glaciers or 0, before_them, tolerance):
+        problems.append(f"glaciers dropped from {before_them} to {glaciers or 0}")
 
     new_series, old_series = _series(new), _series(old)
     for measurement, before in sorted(old_series.items()):
@@ -168,4 +178,7 @@ def summary(new_dir: Path, old_dir: Path) -> list[str]:
     )
     if lost := sorted(with_towns[0] - with_towns[1]):
         lines.append(f"  no town has a station any more in {', '.join(lost)}")
+    glaciers = _glaciers(new_dir), _glaciers(old_dir)
+    if glaciers != (None, None):
+        lines.append(f"glaciers: {glaciers[1] or 0} -> {glaciers[0] or 0}")
     return lines

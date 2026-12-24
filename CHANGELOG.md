@@ -27,6 +27,9 @@ The revamp: a static site fed by a reproducible data pipeline replaces the 2023 
 - [Towns](docs/design/lifetime.md#towns) in weather in your lifetime: the comparison for a town, from
   the nearest weather station with a long enough record, with town names from GeoNames
   (`climate-diary towns`) and the new `towns/` and `town-stations/` files.
+- [Glaciers](docs/design/glaciers.md) in the data: the yearly mass balance of the measured
+  glaciers and its running total, from the World Glacier Monitoring Service
+  (`climate-diary wgms-fog`). The country pages do not show them yet.
 - [Fires](docs/design/fires.md) in the data: the area that burned in each country since 2002,
   how much of it was cropland and how long the fire season lasted, from the Global Wildfire
   Information System (`climate-diary gwis-burned-area`). The country pages do not show them

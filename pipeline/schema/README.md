@@ -19,6 +19,7 @@ each field, the rounding, the data version and the release are in
 | `towns.schema.json`          | `towns/<CODE>.json`                               |
 | `town-stations.schema.json`  | `town-stations/<CODE>/<part>.json`                |
 | `comparison.schema.json`     | `comparison-era5.json`                            |
+| `glaciers.schema.json`       | `glaciers/<CODE>.json`                            |
 | `stations.schema.json`       | `stations/<CODE>.json`                            |
 | `station-values.schema.json` | `stations/<CODE>/<measurement>/<first year>.json` |
 | `station-counts.schema.json` | `station-counts/<measurement>.json`               |

@@ -44,6 +44,10 @@
     "name": "Global Wildfire Information System (GWIS), monthly burned area from MODIS MCD64A1, European Commission Joint Research Centre",
     "licences": ["cc-by-4.0"]
   },
+  "wgms_fog": {
+    "name": "Fluctuations of Glaciers database, yearly mass balance of glaciers, World Glacier Monitoring Service (WGMS)",
+    "licences": ["wgms"]
+  },
   "cckp_era5": {
     "name": "ERA5 mean temperature (Copernicus Climate Change Service), World Bank Climate Change Knowledge Portal",
     "licences": ["cc-by-4.0"]

@@ -304,4 +304,8 @@ older commits still hold it.
 - 2026-12-24, CLIMATEDIARY-37: the UN M49 regions have reserved codes too (`XUE`), and the
   [compare page](compare.md) is a second exception to decision 5, as a reader chooses its lines.
 
+- 2026-12-24, CLIMATEDIARY-114: decision 8 extended. A glacier's year is not a calendar year
+  and its running total has no place in the common tables, so the glaciers have two tables of
+  their own ([glaciers](glaciers.md)).
+
 Later changes are added here with their date and work item.

@@ -23,6 +23,7 @@ flowchart LR
   other["&lt;source&gt;-country-series.parquet<br/>(NOAA GML, NSIDC, ERA5, Global Carbon Budget, GWIS)"] --> pub
   era5["cckp_era5-country-yearly.parquet,<br/>-decadal, -trends and -smoothed,<br/>cckp_era5-comparison.json"] --> pub
   proj["cckp_cmip6-country-projections.parquet<br/>and -warming-levels.parquet<br/>(if made)"] --> pub
+  glac["wgms_fog-glaciers.parquet<br/>and -glacier-balance.parquet<br/>(if made)"] --> pub
   pub["climate-diary publish<br/>check, round, shape"] --> set["data/publish/&lt;version&gt;/<br/>manifest, JSON, Parquet"]
   set --> rel["climate-diary release<br/>GitHub release data-&lt;version&gt;"]
 ```
@@ -44,6 +45,7 @@ this run reads.
 
 The CMIP6 projections are there only when they were made ("Projections" below): without
 them the set is published as before, and with them they are checked like every other input.
+So are the [glaciers](glaciers.md), which must also have been matched to these boundaries.
 
 At the end the run prints every file with its size and gzip size, largest last. It fails
 if the largest map file is over 300 KB gzipped (the budget the site loads whole when a
@@ -87,6 +89,7 @@ the run, so a new source must add its unit.
 | million tonnes | 3 | CO2 emissions of a country |
 | hectares | 0 | area burned by fires |
 | months | 0 | length of the fire season |
+| m w.e. | 3 | mass balance of glaciers, in metres of water equivalent |
 | tonnes per person | 3 | CO2 emissions per person |
 
 - Trend rates and their bounds (per decade) and `mean_anomaly` have one decimal more than
@@ -136,6 +139,7 @@ for every file (CLIMATEDIARY-49).
 | `noaa-gml` (public domain) | `noaa_gml` | yes |
 | `nsidc` (citation required) | `nsidc_sea_ice` | yes |
 | `cc-by-4.0` | `cckp_era5`, `cckp_cmip6`, `gcb_fossil_co2`, `gwis_burned_area`, `geonames` | yes |
+| `wgms` (citation required) | `wgms_fog` | yes |
 | `natural-earth` (public domain) | `naturalearth` | yes |
 
 A station source carries the licence of every supplier whose terms were read and whose
@@ -251,6 +255,7 @@ The sources of a file:
 | `tables/<other source>-country-series` | The source, and `naturalearth` where it has rows of countries (`gcb_fossil_co2` and `gwis_burned_area`, not the world's and polar `noaa_gml` and `nsidc_sea_ice`) |
 | `projections/<CODE>.json` | `cckp_cmip6`, the source that gave the country's offset, and `naturalearth` |
 | `tables/cckp_cmip6-country-projections.parquet`, `cckp_cmip6-warming-levels.parquet` and their `-restricted` | `cckp_cmip6`, every source that gave an offset in the table, and `naturalearth` |
+| `glaciers/<CODE>.json`, `tables/wgms_fog-glaciers`, `tables/wgms_fog-glacier-balance` | `wgms_fog` and `naturalearth` |
 
 `manifest.json` itself is the list of the set and has no entry in it.
 
@@ -284,6 +289,7 @@ data/publish/2026.11.28/
   tables/cckp_cmip6-country-projections-restricted.parquet
   tables/cckp_cmip6-warming-levels.parquet              only when they were made
   tables/cckp_cmip6-warming-levels-restricted.parquet
+  glaciers/<CODE>.json      one per country with a glacier of 10 years in a row (glaciers.md)
 ```
 
 Codes are ISO 3166-1 alpha-3 for countries and the reserved codes for areas that are not
@@ -320,7 +326,7 @@ Sources are the station sources `gsoy` (NOAA NCEI GSOY) and `ghcnm` (NOAA NCEI
 GHCN-Monthly), both required, every source with a `<source>-country-series.parquet`
 (now `noaa_gml`, `nsidc_sea_ice`, `cckp_era5`, `gcb_fossil_co2` and `gwis_burned_area`) and `naturalearth` (the boundaries the
 station assignment used); `geonames` (the town list of the
-repository); `cckp_cmip6` where there are projections. Licence, credit and citation come from `publish/sources.json`,
+repository); `cckp_cmip6` where there are projections and `wgms_fog` where there are glaciers. Licence, credit and citation come from `publish/sources.json`,
 or from the source's run report where that file has none; they are those of `NOTICE.md`.
 `licences` come from `publish/sources.json` alone.
 The site's credits come from this list (architecture, decision 8).
@@ -499,8 +505,8 @@ file carries the licences of that source (and of the boundaries) and no other's 
 projection tables aside, below). All are
 sorted by their key and rounded as above. The rows of a station source that hold or are
 computed from restricted values are in the `-restricted` table of the same columns
-("Restricted values"). The country series, decadal, trend and smoothed-line tables also
-have a CSV version of the same rows (`.csv`), and `pipeline/schema/tables.json` describes
+("Restricted values"). The country series, decadal, trend and smoothed-line tables, and those
+of the glaciers, also have a CSV version of the same rows (`.csv`), and `pipeline/schema/tables.json` describes
 every column of every table.
 
 | `<table>` | Sources | Rows | Columns |
@@ -511,6 +517,7 @@ every column of every table.
 | `country-decadal` | Station sources and ERA5 | One per code, measurement and period (decade or 30-year normal), given or not | As the trends stage writes it ([decadal values and trends](country-trends.md)): `kind`, `first_year`, `last_year`, `years`, `value`, `anomaly`, `change`, `given`, `reason` |
 | `country-trends` | Station sources and ERA5 | One per code, measurement and period (`since_1971`, `record`) | As the trends stage writes it: the OLS `rate` per decade with its 95 % interval, `theil_sen`, `mean_year` and `mean_anomaly` (where the line sits), `r1`, `n_eff`, `given`, `reason` |
 | `country-smoothed` | Station sources and ERA5 | One per code, measurement and shown year with an anomaly | As the trends stage writes it ([the smoothed line](country-trends.md#the-tables)): `year`, `anomaly_smooth` (rounded as anomalies are), `anomaly_unit`, `line`, both values empty where the year is in no line |
+| `glaciers`, `glacier-balance` | WGMS | One per glacier; one per glacier and year with a value | As the `wgms-fog` stage writes them ([glaciers](glaciers.md#a-table-of-its-own)) |
 
 The names are the release's asset names, so they must be unique there; a source ID has
 underscores only, so `<source>-<table>` splits at the first hyphen. The folder `tables/`
@@ -644,6 +651,8 @@ valid ([data downloads](data-downloads.md), "URLs").
 
 ## Decisions
 
+- 2026-12-24, CLIMATEDIARY-114: the [glaciers](glaciers.md) have two tables and a file per
+  country of their own. They are optional, so `schema_version` stays 1.
 - 2026-12-24, CLIMATEDIARY-118: a source's own series of countries can go without a map file,
   as the [fires](fires.md) do: a total of hectares mostly tells how large a country is.
   `schema_version` stays 1.

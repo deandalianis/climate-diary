@@ -17,7 +17,7 @@ flowchart TD
   cache[("Actions cache<br/>pipeline/data/cache")] --> src
   src["Download the sources<br/>gsoy, ghcnm, noaa-gml, nsidc-sea-ice"] --> changed{"check-sources:<br/>a file changed?"}
   changed -->|no| stop["End: nothing published"]
-  changed -->|yes| run["The rest of the pipeline<br/>quality … compare-era5,<br/>gcb-fossil-co2, gwis-burned-area,<br/>projections if live"]
+  changed -->|yes| run["The rest of the pipeline<br/>quality … compare-era5,<br/>gcb-fossil-co2, gwis-burned-area, wgms-fog,<br/>projections if live"]
   run --> publish["publish"] --> drop{"check-drop:<br/>a drop over 5 %?"}
   drop -->|yes| fail["Fail: nothing published"]
   drop -->|no| build{"Build the site from the set<br/>and check it"}
@@ -36,14 +36,16 @@ flowchart TD
    run ends there, green, with nothing published. ERA5 is not checked: it changes once a
    year and needs `assign` first, and it is read whenever the rest runs, which GHCN-Monthly's
    near-daily updates make most weeks. The
-   [CO2 emissions](co2-emissions.md) and [fires](fires.md) are the same. **Run workflow** with *force* runs on anyway, and
+   [CO2 emissions](co2-emissions.md), [fires](fires.md) and [glaciers](glaciers.md) are the same. **Run workflow** with *force* runs on anyway, and
    *version* gives a rerun without new source data its version (`2026.12.03.1`;
    [published outputs](published-outputs.md), "Data version").
 4. **Pipeline.** The other stages in the order of a full run, then `publish`. A station
    source run that is partial (exit code 2: some archive files rejected, below the limit)
    goes on, and so do the stages after it, which exit 2 for the same input; the run's
    summary names the source, and the set lists the rejected files ([published
-   outputs](published-outputs.md), "Partial source runs"). Any other failure stops it. The version is the date of
+   outputs](published-outputs.md), "Partial source runs"). Any other failure stops it, except that
+   `wgms-fog` goes on with its last good version, with a warning, when a new one cannot be used
+   ([glaciers](glaciers.md#the-run)). The version is the date of
    the newest source file; when a release already has it (a source changed again on the
    same day, or a forced run without *version*), the set is published again with the next
    free rerun number, `2026.12.07.1`.
@@ -58,7 +60,7 @@ flowchart TD
 6. **Checks.** Nothing is published unless both pass:
    - `climate-diary check-drop` compares the new set with the live one and fails on a drop
      of more than 5 % (Dean, 2026-12-03): in the total of stations (`countries.json`), in
-     the shown series of any measurement, or in the files of the manifest; on any series
+     the [glaciers](glaciers.md) of the country files, in the shown series of any measurement, or in the files of the manifest; on any series
      whose last year moved back in more than 5 % of a measurement's series (so the single
      CO2 or sea ice series may not end earlier at all, the case CLIMATEDIARY-47 raised); and
      on any source of the live set that the new one lacks. It also names the countries whose

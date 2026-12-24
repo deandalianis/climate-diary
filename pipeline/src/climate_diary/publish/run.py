@@ -19,6 +19,7 @@ from climate_diary.assign.boundaries import area_km2, read_boundaries
 from climate_diary.publish import (
     compare,
     comparison,
+    glaciers,
     licences,
     lifetime,
     projections,
@@ -37,6 +38,7 @@ from climate_diary.publish.inputs import (
     rejected,
     sha256,
 )
+from climate_diary.sources.wgms_fog import SOURCE as WGMS
 
 MANIFEST = "manifest.json"
 MAP_LIMIT_GZIP_BYTES = 300 * 1000  # the largest map file, gzipped (published-outputs.md)
@@ -354,6 +356,12 @@ def build(inputs: Inputs, version: str) -> Build:
             add_table(table_path(source, f"country-{role}"), table, {source, licences.BOUNDARIES})
     if "scenarios" in inputs.projections:
         _add_projections(inputs, version, countries, keys, add)
+    if inputs.glaciers:
+        measured, balance = glaciers.read_tables(inputs.glaciers)
+        for role, table in (("glaciers", measured), ("glacier-balance", balance)):
+            add_table(table_path(WGMS, role), table, glaciers.FILE_SOURCES)
+        for code, document in glaciers.documents(measured, balance, names, version).items():
+            add(f"glaciers/{code}.json", site.dumps(document), glaciers.FILE_SOURCES)
     return Build(out, sources, restricted_in, info, lifetime.without_latest(lifetimes))
 
 

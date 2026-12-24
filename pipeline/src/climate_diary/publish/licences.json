@@ -131,6 +131,12 @@
     "commercial_use": true,
     "conditions": "Covers the values of the Met Office's historic station data (GHCN-Monthly source flag <): listed on data.gov.uk under the Open Government Licence. Credit the Met Office and link the licence."
   },
+  "wgms": {
+    "name": "WGMS data policy: open access, citation required",
+    "url": "https://wgms.ch/data_policy/",
+    "commercial_use": true,
+    "conditions": "Open access under the requirement of correct citation, which WGMS says corresponds to CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/): cite the database version as its entry in this list of sources does and say what was changed. WGMS asks users to check the data, which can hold errors."
+  },
   "wmo": {
     "name": "WMO climate reports, exchanged under WMO Resolution 40 and the WMO Unified Data Policy",
     "url": "https://weather.gov/media/im/wmo_827_enCG-XII-Res40.pdf",

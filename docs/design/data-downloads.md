@@ -23,13 +23,14 @@ flowchart LR
 | `manifest.json` | publish | The version, sources, licences and every file with its checksum |
 | `site-data.zip`, `site-data-restricted.zip` | release | The JSON files the site reads, restricted ones apart; the restricted zip also holds `LICENCES.md`, their terms |
 | `<source>-<table>.parquet` and `-restricted.parquet` | publish | The tables of [published outputs](published-outputs.md#parquet-tables) |
-| `<source>-<table>.csv` and `-restricted.csv` | publish | CSV versions of the country series, decadal, trend and smoothed-line tables (below) |
+| `<source>-<table>.csv` and `-restricted.csv` | publish | CSV versions of the country series, decadal, trend and smoothed-line tables, and of the two [glacier](glaciers.md) tables (below) |
 | `country/<code>.csv` | site build | One country's series as its page shows them (below) |
 
 ### CSV tables
 
 The publish stage writes a CSV version beside each `country-series`, `country-decadal`,
 `country-trends` and `country-smoothed` table of every source, `-restricted` ones included,
+and beside `wgms_fog-glaciers` and `wgms_fog-glacier-balance`,
 from the same rows, so the two hold the same numbers
 ([names](published-outputs.md#parquet-tables)). The station tables stay Parquet only: the
 `station-years` tables are about 70 MB compressed together and would pass a gigabyte as

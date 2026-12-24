@@ -10,7 +10,13 @@ from pathlib import Path
 import polars as pl
 import pytest
 from jsonschema import Draft202012Validator
-from publish_fixtures import read_table, write_era5_stages, write_fires, write_stage_outputs
+from publish_fixtures import (
+    read_table,
+    write_era5_stages,
+    write_fires,
+    write_glaciers,
+    write_stage_outputs,
+)
 
 from climate_diary.__main__ import main
 from climate_diary.publish import comparison, licences, site
@@ -33,7 +39,7 @@ SCHEMAS = {
     name: json.loads((SCHEMA_DIR / f"{name}.schema.json").read_text("utf-8"))
     for name in ("manifest", "measurements", "countries", "series", "map", "comparison")
     + ("stations", "station-values", "station-counts", "lifetime", "compare")
-    + ("ranking", "regions", "towns", "town-stations")
+    + ("ranking", "regions", "towns", "town-stations", "glaciers")
 }
 MOMENT = datetime(2026, 12, 3, 10, 15, tzinfo=UTC)
 
@@ -49,7 +55,7 @@ def schema_for(path: str) -> str:
         return "station-counts"
     if path.startswith("stations/"):
         return "stations" if path.count("/") == 1 else "station-values"
-    if path.startswith(("lifetime/", "compare/", "towns/", "town-stations/")):
+    if path.startswith(("lifetime/", "compare/", "towns/", "town-stations/", "glaciers/")):
         return path.split("/")[0]
     if path == "comparison-era5.json":
         return "comparison"
@@ -406,6 +412,81 @@ def test_fires_are_published_without_a_map(tmp_path: Path) -> None:
     file = next(f for f in manifest["files"] if f["path"] == path)
     assert file["sources"] == ["gwis_burned_area", "naturalearth"]
     assert file["commercial_use"] is True and file["restricted"] == []
+
+
+@pytest.fixture(scope="module")
+def with_glaciers(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    work = tmp_path_factory.mktemp("glaciers")
+    stages = write_stage_outputs(work / "out")
+    write_glaciers(stages, work)
+    run(stages, work / "publish", now=lambda: MOMENT)
+    return work / "publish" / "2026.11.28"
+
+
+def test_glaciers_have_a_file_per_country_and_tables_of_all(with_glaciers: Path) -> None:
+    assert [p.name for p in (with_glaciers / "glaciers").iterdir()] == ["BIG.json", "NON.json"]
+    for code in ("BIG", "NON"):
+        document = read(with_glaciers, f"glaciers/{code}.json")
+        Draft202012Validator(SCHEMAS["glaciers"]).validate(document)
+    big = read(with_glaciers, "glaciers/BIG.json")
+    assert (big["name"], big["unit"], big["min_years"]) == ("Big", "m w.e.", 10)
+    names = ["Austdalsbreen", "Glaciar Yanamarey", "Rhonegletscher"]
+    assert [g["name"] for g in big["glaciers"]] == names
+    # The Columbia Glacier of Alaska has three years, so it is in the tables only, but the
+    # other one keeps the number that tells them apart
+    other = read(with_glaciers, "glaciers/NON.json")
+    assert (other["measured"], len(other["glaciers"])) == (5, 4)
+    assert other["glaciers"][0]["name"] == "Columbia Glacier (WGMS 76)"
+
+    glaciers = pl.read_parquet(with_glaciers / "tables/wgms_fog-glaciers.parquet")
+    assert glaciers.height == 8
+    assert glaciers.filter(~pl.col("qualifies"))["glacier"].to_list() == [156]
+    assert "glaciers" not in str(read(with_glaciers, "measurements.json"))
+
+
+def test_the_arrays_of_a_glacier_follow_its_years_and_stretches(with_glaciers: Path) -> None:
+    rhone = read(with_glaciers, "glaciers/BIG.json")["glaciers"][2]
+    assert (rhone["first_year"], rhone["years"], len(rhone["balance"])) == (1885, 48, 141)
+    for name in ("total", "status", "method", "calving_by_year"):
+        assert len(rhone[name]) == 141
+    gap = 1910 - 1885
+    assert rhone["balance"][gap] is rhone["status"][gap] is rhone["calving_by_year"][gap] is None
+    first, lead = rhone["stretches"][0], rhone["stretches"][rhone["lead"]]
+    assert (first["first_year"], first["last_year"], first["no_total"]) == (1885, 1909, None)
+    assert first["total"] == rhone["total"][gap - 1]
+    assert first["total"] == pytest.approx(sum(rhone["balance"][:gap]), abs=0.002)
+    assert (lead["first_year"], lead["last_year"]) == (2007, 2025)
+    assert (lead["total_from"], lead["total"], lead["no_total"]) == (None, None, "ends_in_water")
+    assert lead["recent"] == [2025] and lead["calving"] == "not_stated"
+
+    austdalsbreen = read(with_glaciers, "glaciers/BIG.json")["glaciers"][0]
+    (whole,) = austdalsbreen["stretches"]
+    assert whole["calving"] == "included" and whole["preliminary"] == [2025]
+    assert whole["total"] == austdalsbreen["total"][-1]
+
+
+def test_glaciers_carry_the_terms_of_wgms(with_glaciers: Path) -> None:
+    manifest = read(with_glaciers, "manifest.json")
+    source = next(s for s in manifest["sources"] if s["id"] == "wgms_fog")
+    assert source["licences"] == ["wgms"] and source["date"] == "2026-02-10"
+    assert source["citation"].endswith("https://doi.org/10.5904/wgms-fog-2026-02-10")
+    files = {f["path"]: f for f in manifest["files"]}
+    for path in ("glaciers/BIG.json", "tables/wgms_fog-glaciers.csv"):
+        assert files[path]["sources"] == ["naturalearth", "wgms_fog"]
+        assert files[path]["commercial_use"] is True and files[path]["restricted"] == []
+
+
+def test_glaciers_matched_to_other_boundaries_are_refused(tmp_path: Path) -> None:
+    stages = write_stage_outputs(tmp_path / "out")
+    write_glaciers(stages, tmp_path)
+    path = stages / "wgms_fog-report.json"
+    report = json.loads(path.read_text("utf-8"))
+    path.write_text(json.dumps(report | {"inputs": {"boundaries.geojson": "0" * 64}}), "utf-8")
+    with pytest.raises(PublishError, match="run `climate-diary wgms-fog`"):
+        run(stages, tmp_path / "publish")
+    path.unlink()  # a run that stopped half-way leaves tables without a report
+    with pytest.raises(PublishError, match="run `climate-diary wgms-fog`"):
+        run(stages, tmp_path / "publish")
 
 
 def test_parquet_tables_join_station_and_source_series(published: Path) -> None:

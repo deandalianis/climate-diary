@@ -46,6 +46,11 @@ python tools/run_tests.py
 Before committing, format and lint the parts you change; CI fails on unformatted
 files.
 
+GitHub runs no checks by itself, on a pull request or on `main`: CI is started by hand,
+so run the tests and checks yourself. In a fork you can start it on your branch from the
+Actions tab; someone with write access to a repository can also run
+`gh workflow run ci.yml --ref <branch>`.
+
 In `pipeline/` (ruff, for Python):
 
 ```sh

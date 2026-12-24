@@ -41,7 +41,7 @@ The 404 page is the answer to any unknown address, so it has no canonical URL or
   deployed site is built from a data release and is indexable; CI refuses a build where
   a page other than the 404 page is `noindex` or two pages share a title or description
   ([deploy](deploy.md), "Data").
-- **Previews.** Cloudflare serves every preview and per-deploy address with
+- **Per-deploy addresses.** Cloudflare serves every per-deploy address with
   `X-Robots-Tag: noindex`; their canonical URLs name the production site.
 - **Robots.** `/robots.txt` allows everything, so that crawlers can read the `noindex`,
   and names the sitemap.

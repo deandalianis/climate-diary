@@ -7,7 +7,7 @@ bundled a 753 KB GeoJSON into its main script and loaded several Grafana apps pe
 ## What is measured
 
 `npm run budget` in `web/` judges the built site in `dist/`. CI runs it after the build of
-the data release, on pull requests and on `main`, so a site over budget is not deployed.
+the data release, on any branch it is started on, so a site over budget is not deployed.
 Only builds of `main` carry the analytics settings, so only they are measured with the
 consent banner.
 

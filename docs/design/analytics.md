@@ -17,8 +17,8 @@ its pages on 2026-12-03.
   (not from `.env` files), trims them and stops the build on a value of the wrong shape.
   `astro.config.mjs` is the one caller; pages and the CSP get the same values from it.
 - In the deploy they are GitHub repository variables of the same names, given to the CI
-  job's build step **only for pushes to `main`** ([deploy](deploy.md), "Build settings").
-  Pull request previews, forks and local builds have none.
+  job's build step **only for runs on `main`** ([deploy](deploy.md), "Build settings").
+  Other branches, forks and local builds have none.
 - A changed variable takes effect with the next build of `main`.
 
 ## Consent

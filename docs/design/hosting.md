@@ -42,15 +42,14 @@ The site is static files built by Astro, deployed from GitHub Actions
 
 - Build minutes: the site is built in GitHub Actions, where standard runners are free
   for public repositories [GH7]. The pages read do not say whether a direct upload
-  counts against Cloudflare's 500 builds a month; a data refresh twice a week and pull requests
-  are expected to stay well below it.
+  counts against Cloudflare's 500 builds a month; a data refresh twice a week and runs
+  started by hand are expected to stay well below it.
 - 20,000 files and 25 MiB per file: country and measurement pages are far below this;
   the CLIMATEDIARY-28 deploy should still fail early if either is passed.
 - Large downloads (Parquet, CSV) stay on GitHub releases: under 2 GiB per file, no
   stated limit on total size or bandwidth [GH6].
-- Fork pull requests: whether an Actions-based (direct upload) deploy previews them
-  depends on the workflow; secrets are not given to fork pull requests, so expect no
-  preview there.
+- Pull requests get no preview: CI is started by hand and deploys `main` only
+  ([deploy](deploy.md)).
 - A Direct Upload project cannot be switched to the Git integration later [CF10].
 
 ### Analytics (for CLIMATEDIARY-45)
@@ -85,7 +84,7 @@ Cloudflare Registrar must use Cloudflare nameservers [D5].
 
 ```mermaid
 flowchart LR
-  actions["GitHub Actions<br/>build web/"] -->|wrangler pages deploy| pages["Cloudflare Pages<br/>headers, previews"]
+  actions["GitHub Actions<br/>build web/"] -->|wrangler pages deploy| pages["Cloudflare Pages<br/>headers"]
   releases["GitHub releases<br/>data downloads"] --> visitor["Visitor"]
   pages -->|HTTPS| visitor
 ```

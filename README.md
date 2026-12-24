@@ -14,7 +14,8 @@ site, in English, [French and Greek](docs/design/translations.md), shows what is
 works out no climate number itself.
 
 **Being rebuilt.** The 2023 site is offline. The new one is deployed from `main` to
-<https://climatediary.org>, built from a published
+<https://climatediary.org> by a CI run that is started by hand (`gh workflow run ci.yml --ref main`)
+or by the data refresh, never by a push or pull request, and built from a published
 [data release](https://github.com/deandalianis/climate-diary/releases)
 ([how](docs/design/deploy.md)). With a Google Analytics ID set for the deploy, it counts
 visits only for visitors who accept; a fork or a local build has no analytics

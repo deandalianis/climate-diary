@@ -96,9 +96,16 @@ data and the social preview images, drawn at build time, in
 
 ## Deploy
 
-CI builds the site from the newest data release and deploys every
-push to `main`, and every new release of the [data refresh](../docs/design/refresh.md), to <https://climatediary.org> (Cloudflare Pages) and every pull
-request from this repository to a preview. The response headers (HSTS,
+CI is started by hand; no push or pull request starts it:
+
+```sh
+gh workflow run ci.yml --ref main
+```
+
+On `main` the run tests, builds the site from the newest data release and deploys it to
+<https://climatediary.org> (Cloudflare Pages); on another branch it tests and builds, and
+deploys nothing. The [data refresh](../docs/design/refresh.md) starts it too, after a new
+release. The response headers (HSTS,
 caching and the rest) are in `deploy/_headers`; the CSP is built by
 `contentSecurityPolicy()` in `scripts/security-headers.mjs`. The build writes both to
 `dist/_headers`, with the hashes of the inline scripts, and stops if a page has an inline

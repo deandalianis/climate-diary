@@ -9,12 +9,11 @@ with CORS `*` and no security headers (review F14, F27).
 ```mermaid
 flowchart LR
   rel["GitHub release<br/>data-&lt;version&gt;"] --> ci
-  push["Push to main,<br/>pull request or<br/>data refresh"] --> ci["CI job<br/>lint, tests,<br/>build, check"]
-  push --> e2e["Browser test jobs<br/>two parts"]
+  start["Started by hand<br/>or by the<br/>data refresh"] --> ci["CI job<br/>lint, tests,<br/>build, check"]
+  start --> e2e["Browser test jobs<br/>two parts"]
   ci -->|artifact web/dist| deploy["Deploy job<br/>wrangler pages deploy"]
   e2e -->|both pass| deploy
-  deploy -->|main| prod["climatediary.org"]
-  deploy -->|pull request| preview["&lt;branch&gt;.climate-diary.pages.dev<br/>noindex"]
+  deploy -->|run on main only| prod["climatediary.org"]
 ```
 
 - **One workflow.** The deploy is a job of `.github/workflows/ci.yml` that needs the CI
@@ -24,18 +23,23 @@ flowchart LR
   uploads it with `wrangler pages deploy` (Direct Upload project `climate-diary`). It
   checks out only `web/.nvmrc`, for the same Node as the build, and only its last step
   reads the two secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-- **Production and previews.** A push to `main`, and a CI run started on `main` by hand or by
-  the [data refresh](refresh.md), deploy to production
-  (`--branch=main`, the project's production branch). A pull request from a branch of this
-  repository deploys a preview under its branch name; Cloudflare serves every preview
-  address with `X-Robots-Tag: noindex`. Pull requests from forks and from Dependabot get
-  no secrets, so they get no preview; their CI still runs. A branch named `main` or
-  `www` gets none either, since it would take the production or the `www` address.
-- **Order.** Deploys of one branch queue (job concurrency per branch). Before deploying to
-  production, the job checks that its commit is still the tip of `main` and skips otherwise,
-  so a slow run of an older commit cannot replace a newer deploy. A new commit on a pull
-  request cancels the older run, deploy included; a Direct Upload only takes effect when
-  it completes.
+- **Started by hand.** No push or pull request starts the workflow (CLIMATEDIARY-148,
+  Dean): a merge is neither tested on GitHub nor deployed until someone runs it, with
+  **Run workflow** on the Actions tab or
+
+  ```sh
+  gh workflow run ci.yml --ref main
+  ```
+
+  The [data refresh](refresh.md) stays automatic (Dean): after publishing a release on its
+  schedule, it starts the workflow on `main` itself.
+- **Production only.** A run on `main` deploys to production (`--branch=main`, the
+  project's production branch). A run on another branch tests and builds, and deploys
+  nothing; there are no previews.
+- **Order.** Runs of one commit of a branch queue, and so do deploys. Before deploying, the job checks
+  that its commit is still the tip of `main`, so a slow run of an older commit cannot
+  replace a newer deploy. When `main` has moved on, the job fails and nothing is deployed:
+  start a new run.
 - **Wrangler** is installed at a pinned version in a step of its own, without the secrets,
   so no install script of its dependencies sees the token. It is not added to `web/`: it
   pulls in large native packages that no local step needs. Dependabot does not see that
@@ -45,15 +49,15 @@ flowchart LR
 - **Build settings.** The site is built once, in the CI job's "Type check and build web"
   step, and the deploy job uploads that build unchanged. A setting the build reads, such
   as `PUBLIC_GA_MEASUREMENT_ID` ([analytics](analytics.md), "Build settings"), goes in
-  that step's `env` (from a repository variable), not in the deploy job. The same build
-  goes to previews, so a setting meant for production only is set only for pushes to
+  that step's `env` (from a repository variable), not in the deploy job. Runs on other
+  branches build too, so a setting meant for production only is set only for runs on
   `main`.
 - **Limits.** The build stops when the site passes the Pages limits: 20,000 files, or one
   file over 25 MiB.
 
 ## Data
 
-Every site CI builds, for production and for previews alike, is built from the newest
+Every site CI builds, on `main` or another branch, is built from the newest
 data release, never from the sample (CLIMATEDIARY-69; the sample was deployed, marked
 noindex, until the first release that could go out). The newest is the highest version
 among the releases tagged `data-<version>`, drafts and pre-releases left out
@@ -70,17 +74,17 @@ build another.
   the 404 page is `noindex`, a page does not link the release, the Data page links no
   download of it, `_redirects` does not send `/data/latest/` to it
   ([data downloads](data-downloads.md), "URLs"), or two pages share a title or a
-  description. So a push to `main` cannot deploy a build from the sample.
+  description. So CI cannot deploy a build from the sample.
 - **A new release.** The [data refresh](refresh.md) publishes it and starts CI on
   `main` with its version, which deploys it. A release made by hand goes live with the
-  next push to `main`, or **Run workflow** on CI.
+  next run of CI on `main`.
 - **Taking a release off.** Mark it a pre-release or a draft and run CI on `main`: the
   site goes back to the newest release left.
 - **Schema changes.** A change to `pipeline/schema/` must leave the released set valid
   (a new field is optional), or go in with a release that has the new shape: otherwise
   the build fails and nothing is deployed. Since the site builds from the newest release,
   such a release is published as a pre-release, the code is merged, and then the
-  pre-release mark is taken off, which makes it the newest.
+  pre-release mark is taken off, which makes it the newest, and CI is run on `main`.
 
 ## Headers
 
@@ -96,7 +100,7 @@ there ([analytics](analytics.md)), and one with the contact form adds its servic
 | Header                        | Value                                                                                                                                                                                                                                                                                                                   | Why                                                                                                                                                                                                                                                                                                |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Content-Security-Policy`     | `default-src 'none'`, then `'self'` for scripts (plus inline script hashes), styles, images, fonts, fetches, workers and the web app manifest; `data:` and `blob:` images for MapLibre (its controls use `data:` icons); `base-uri 'none'`, `form-action 'self'`, `frame-ancestors 'none'`, `upgrade-insecure-requests` | Only the site's own origin; there are no basemap tiles, third-party fonts or third-party scripts (the site serves its own Inter, [site shell](site-shell.md)) apart from analytics after consent. The map (CLIMATEDIARY-20) loads MapLibre's worker from its own file, so workers need no `blob:`. |
-| `Strict-Transport-Security`   | `max-age=31536000; includeSubDomains`                                                                                                                                                                                                                                                                                   | HTTPS only for a year, for `climatediary.org` and every subdomain of it. Previews send it too.                                                                                                                                                                                                     |
+| `Strict-Transport-Security`   | `max-age=31536000; includeSubDomains`                                                                                                                                                                                                                                                                                   | HTTPS only for a year, for `climatediary.org` and every subdomain of it. Per-deploy addresses send it too.                                                                                                                                                                                         |
 | `X-Content-Type-Options`      | `nosniff`                                                                                                                                                                                                                                                                                                               |                                                                                                                                                                                                                                                                                                    |
 | `Referrer-Policy`             | `strict-origin-when-cross-origin`                                                                                                                                                                                                                                                                                       | Other sites see only the origin.                                                                                                                                                                                                                                                                   |
 | `Permissions-Policy`          | every powerful feature off (camera, microphone, geolocation, …)                                                                                                                                                                                                                                                         | The site uses none of them.                                                                                                                                                                                                                                                                        |
@@ -133,8 +137,8 @@ CLIMATEDIARY-124), a custom domain of the Pages project. HTTP redirects to HTTPS
 redirect (301) to the same path and query on `climatediary.org`. These are Bulk Redirects
 in Dean's Cloudflare account, since `_redirects` cannot match hosts. They stay for good:
 the old address is in links and embeds outside the project. They match those two hosts
-only, so branch previews and the `<hash>.climate-diary.pages.dev` address every deploy
-gets, which Cloudflare marks noindex, still open.
+only, so the `<hash>.climate-diary.pages.dev` address every deploy gets, which Cloudflare
+marks noindex, still opens.
 
 ## Checking
 

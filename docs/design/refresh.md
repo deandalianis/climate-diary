@@ -73,8 +73,9 @@ flowchart TD
 7. **Release and deploy.** A second job runs `climate-diary release`
    ([published outputs](published-outputs.md), "The release"); a third starts the CI
    workflow on `main` with the new version and waits for it, so a failed deploy fails the
-   refresh run. CI builds the site from that release, checks it and deploys it
-   ([deploy](deploy.md)). Each job has only the permission it needs: the first a read-only
+   refresh run. CI tests what `main` holds then, builds the site from that release, checks
+   it and deploys it ([deploy](deploy.md)), so code merged since the last run goes live with
+   the data. Each job has only the permission it needs: the first a read-only
    token, the second `contents: write`, the third `actions: write`. Dean decided on 2026-12-03 that a run that passes its
    checks publishes and deploys without waiting for approval.
 
@@ -91,7 +92,9 @@ release is tagged at its commit and the site deploys from `main`.
 - A deploy that fails after the release was made fails the run as well (the third job
   waits for CI), so the email goes out. The release is then the newest while the site still
   shows the one before, and later runs compare with it: fix the cause and run CI on `main`,
-  or mark the release a pre-release to take it off.
+  or mark the release a pre-release to take it off. A merge to `main` while CI runs is one
+  such cause: nothing is deployed until a new run is started
+  (`gh workflow run ci.yml --ref main`).
 - Taking a bad release off the site: mark it a pre-release or a draft, then run CI on
   `main`; the site goes back to the newest release left.
 

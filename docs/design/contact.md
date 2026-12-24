@@ -13,7 +13,7 @@ has. Facts about Web3Forms were read from its documentation [W1] on that day.
 | `PUBLIC_WEB3FORMS_ACCESS_KEY` | `/contact/` and `/contact/sent/`, links to the form in the footer, the map's "i" and the privacy page, the form service in the CSP | No contact page and no link to one, privacy requests go to GitHub issues, the CSP allows no other site's forms |
 
 It is read like the [analytics settings](analytics.md) ("Build settings"): no default, and
-in the deploy a GitHub repository variable given to the build step **only for pushes to
+in the deploy a GitHub repository variable given to the build step **only for runs on
 `main`**. Web3Forms says the key is public [W1]: it is written into the page. It names the
 mailbox without showing it.
 

@@ -150,7 +150,7 @@ flowchart LR
   validates the outputs against the schema and sanity checks (country count, year
   range, no large unexplained jumps from the last version), publishes a new release,
   rebuilds the site and deploys it. A failed check stops the deploy and the live site
-  keeps the last good data. Pull requests run the pipeline on fixtures only.
+  keeps the last good data. CI's tests run the pipeline on fixtures only.
   Each run fits a standard runner (6-hour job limit).
 - **Storage between runs.** Raw downloads (and the CMIP6 answers and warming-level
   summaries) are kept in the free Actions cache, which may be evicted at any time and then

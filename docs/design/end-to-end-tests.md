@@ -64,11 +64,14 @@ from screenshots for the item and is not checked here.
 | One part on CI   | 12 minutes | `globalTimeout`, chosen by `GITHUB_ACTIONS`             |
 | A CI job         | 20 minutes | `timeout-minutes` of `ci` and `e2e` in `ci.yml`         |
 
-The test's limit stops a hung test; the others only a run that has stopped getting anywhere.
+The test's limit stops a hung test (one marked `test.slow()` gets three times as long, 180 s).
+The others are wall-clock limits for a hang outside any test, so they are set well above a
+healthy run.
 
 The map is drawn in software, which takes every processor it is given, so the number of
 tests running at once follows the machine: one below eight logical processors, as on
-GitHub's runners (four), and two from eight up ("On a developer's machine").
+GitHub's runners (four), and two from eight up. That threshold was not measured; two was, on
+24 logical processors ("On a developer's machine").
 Measured on a CI runner (28 tests, CLIMATEDIARY-99, 2026-12-04), two runs each:
 
 | Workers | The run            | Longest test | Failures      |
@@ -97,14 +100,17 @@ other steps and a slow installation of the browser, which once took seven minute
 Measured on 24 logical processors (CLIMATEDIARY-149, 2026-12-24 and 25) with the whole suite,
 213 tests run and 48 left out by design, two at once:
 
-| The computer                  | The run  | Both builds | Longest test               |
-| ----------------------------- | -------- | ----------- | -------------------------- |
-| Nothing else running          | 7.5 min  | 19 s        | 39 s (allowed 180 s)       |
-| Busy, 95% with the run itself | 11.8 min | 44 s        | 70 s, the next 41 s (60 s) |
+| The computer                         | The run  | Both builds | Longest tests (allowed)   |
+| ------------------------------------ | -------- | ----------- | ------------------------- |
+| Nothing else running                 | 7.5 min  | 19 s        | 39 s (180 s), 30 s (60 s) |
+| Other work at about 75% (95% in all) | 11.8 min | 44 s        | 70 s (180 s), 41 s (60 s) |
 
-Before this the limits were 12 minutes for the run and 90 s for the server start. A busier
-computer went past both: a run stopped at 12 minutes with none of its tests failed, and two
-runs stopped before the first test, the site not yet built (CLIMATEDIARY-147). On GitHub
+All tests passed in both. Before this the limits were 12 minutes for the run and 90 s for the
+server start, so the busy run had 12 seconds to spare. On a fuller computer healthy runs went
+past both (CLIMATEDIARY-147): a run stopped at 12 minutes with 200 tests passed, none failed
+and 14 not yet run, and two runs stopped before the first test, the site not built in 90 s.
+The new limits are margins above these, not measurements of a full computer: 30 minutes is
+2.5 times the busy run, and 5 minutes more than three times the old server limit. On GitHub
 the run's limit is still 12 minutes, as a part takes about five there.
 
 The number of tests at once, on 54 tests of the map on a quiet computer:
@@ -118,9 +124,12 @@ The number of tests at once, on 54 tests of the map on a quiet computer:
 Two finish much sooner than one and keep each test nearly as short; four save little and
 double each test's time, which a busy computer then doubles again. If single tests run into
 their 60 s on a very busy computer, give each more of it, at about half as long again for the
-run (measured on a quiet computer only):
+run (measured on a quiet computer only). `tools/run_tests.py` cannot pass this on, so run the
+other suites with it and the browser tests from `web/`:
 
 ```sh
+python tools/run_tests.py --no-e2e
+cd web
 npm run test:e2e -- --workers=1
 ```
 

@@ -26,8 +26,8 @@ const server = (dir: string, at: string, measurementId: string) => ({
   url: at,
   // A developer's own `npm run preview` holds Astro's preview lock; this one need not wait.
   reuseExistingServer: false,
-  // The build counts as part of the start: 19 s for both on a quiet computer, 44 s at 95%
-  // load, over 90 s on a full one (docs/design/end-to-end-tests.md, "Time limits").
+  // The build counts as part of the start, and on a busy computer has taken more than 90 s
+  // (docs/design/end-to-end-tests.md, "Time limits").
   timeout: 300_000,
   // The sample set whatever the developer's DATA_DIR or .data/ names, and the contact form
   // with a made-up key, which nothing is sent with.

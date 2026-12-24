@@ -602,6 +602,8 @@ def test_a_failed_download_keeps_what_was_read_and_the_last_outputs(
 
     def fail_at_the_third(url: str, folder: Path, name: str, *, max_bytes: int) -> CachedFile:
         if name == "tasmin.nc":
+            bucket.fetch(url, folder, name, max_bytes=max_bytes)
+            bucket.downloaded.remove(name)
             raise DownloadError("connection lost")
         return bucket.fetch(url, folder, name, max_bytes=max_bytes)
 

@@ -3,6 +3,7 @@
 // entries as the series file gives them, with the measurement and source details their
 // words need. Served as /files/<version>/page/<code>.json and fetched only when a reader
 // chooses a period other than 1991–2020.
+import { areaOf, type LandOf } from "./country";
 import type { DataSet } from "./data/load";
 import type { Manifest, Measurements, Series } from "./data/schema";
 import { mapStateOptions } from "./data/site";
@@ -11,6 +12,8 @@ import { isFires } from "./fires";
 
 export interface PageData {
   code: string;
+  /** The area of the world or a region, null for a country. */
+  area: LandOf | null;
   /** The last year a reference period may end in, as on the map. */
   latest: number;
   /** Every shown series of the country, keyed by measurement ID. */
@@ -38,6 +41,7 @@ export function pageData(data: DataSet, code: string): PageData | null {
   if (Object.keys(series).length === 0) return null;
   return {
     code,
+    area: areaOf(code, country.kind),
     latest: latestYear(mapStateOptions(data)),
     series,
     sources: data.manifest.sources,

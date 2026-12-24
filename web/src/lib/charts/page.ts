@@ -1,5 +1,5 @@
 // The charts of a country page, grouped (docs/design/country-charts.md, "Groups").
-import { landOf } from "../country";
+import { areaOf } from "../country";
 import type { DataSet } from "../data/load";
 import { isFires } from "../fires";
 import { DEFAULT_PERIOD } from "../reference";
@@ -35,7 +35,7 @@ export function countryCharts(data: DataSet, code: string): ChartGroup[] {
         measurement,
         data.manifest.sources,
         DEFAULT_PERIOD,
-        landOf(code),
+        areaOf(code, country.kind),
       );
       return model ? [model] : [];
     });

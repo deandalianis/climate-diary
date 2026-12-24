@@ -8,7 +8,7 @@ import { chartInner } from "../src/lib/charts/figure";
 import { chartModel, trendLine, type ChartPoint } from "../src/lib/charts/model";
 import { countryCharts } from "../src/lib/charts/page";
 import { drawChart, roundAttributes, tickLabel } from "../src/lib/charts/render";
-import { rebaseEntry } from "../src/lib/reference";
+import { DEFAULT_PERIOD, rebaseEntry } from "../src/lib/reference";
 import { openDataSet } from "../src/lib/data/load";
 import type { Measurements } from "../src/lib/data/schema";
 import { readoutOf, xOfYear, yearAtX } from "../src/islands/chart-readout";
@@ -333,7 +333,11 @@ describe("chartModel", () => {
     delete era5.comparison;
     const headline = model("temperature.max", era5, maximum);
     expect(headline.title).toBe("Maximum temperature, ERA5 reanalysis");
-    expect(headline.summary.join(" ")).not.toContain("so ERA5 is shown"); // as for the world
+    expect(headline.summary.join(" ")).toMatch(
+      /so ERA5 is shown\. This data version lists no weather station values of maximum temperature here/,
+    );
+    const world = chartModel("temperature.max", era5, maximum, sources, DEFAULT_PERIOD, "world")!;
+    expect(world.summary.join(" ")).not.toContain("so ERA5 is shown");
     const chad = sample["series/TCD.json"].measurements["temperature.mean"] as SeriesEntry;
     expect(model("temperature.max", chad, maximum).summary.join(" ")).toMatch(
       /do not make a country series, so ERA5 is shown\. .* have values in \d+ years/,

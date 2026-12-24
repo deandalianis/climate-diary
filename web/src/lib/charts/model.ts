@@ -235,7 +235,7 @@ function smoothLine(entry: SeriesEntry): SmoothLine | null {
 /**
  * The chart of measurement `id` of a country, from its series entry: as published, or
  * re-based on `period` (lib/reference.ts), which the chart's words then name. `land` says
- * whose land a mean of countries is over.
+ * whose land a mean of countries is over, `null` that it is the series of one country.
  */
 export function chartModel(
   id: string,
@@ -243,7 +243,7 @@ export function chartModel(
   measurement: Measurement,
   sources: Manifest["sources"],
   period: Period = DEFAULT_PERIOD,
-  land: LandOf = "world",
+  land: LandOf | null = null,
 ): ChartModel | null {
   const base = periodLabel(period);
   const anomalyUnit = entry.anomaly_unit;
@@ -402,7 +402,7 @@ export function chartModel(
     );
     summary.push(finding);
   }
-  const covered = landShareNote(entry, land);
+  const covered = landShareNote(entry, land ?? "world");
   if (covered) summary.push(covered);
   if (smooth) {
     summary.push(
@@ -431,9 +431,7 @@ export function chartModel(
     }
     if (era5) {
       // Not for the world and regions, where ERA5 stands in for nothing
-      const records = entry.station_series
-        ? stationRecords(entry, sources, measurement.name.toLowerCase())
-        : null;
+      const records = land ? null : stationRecords(entry, sources, measurement.name.toLowerCase());
       if (records) {
         summary.push(
           "The weather station records here do not make a country series, so ERA5 is shown. " +

@@ -48,6 +48,10 @@ export const WORLD = "WLD";
 
 export const landOf = (code: string): LandOf => (code === WORLD ? "world" : "region");
 
+/** As `landOf`, but `null` for a country, whose series is no mean of countries. */
+export const areaOf = (code: string, kind: "country" | "region"): LandOf | null =>
+  kind === "region" ? landOf(code) : null;
+
 /**
  * What the station series of the world or a region stands on, in a sentence: the share of the
  * land its countries cover in its last shown year; `null` for any other series.

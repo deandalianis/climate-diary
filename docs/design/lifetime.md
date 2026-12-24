@@ -1,8 +1,9 @@
 # Weather in your lifetime
 
-Design for CLIMATEDIARY-116. A reader chooses the year they were born and a country, and
-reads in plain sentences how hot days, frost days and rain there have changed since: their
-first ten years of life against the latest ten. The pipeline works out every number; the
+Design for CLIMATEDIARY-116, with towns added in CLIMATEDIARY-121 ("[Towns](#towns)"). A
+reader chooses the year they were born and a country, or a town in it, and reads in plain
+sentences how hot days, frost days and rain there have changed since: their first ten years
+of life against the latest ten. The pipeline works out every number; the
 page picks the rows of the chosen birth year and puts them into words.
 
 ## What is compared
@@ -206,8 +207,196 @@ flowchart TB
 their numbers as parameters and none joined from pieces, so that CLIMATEDIARY-44 can move
 them into message files.
 
-**Countries only.** The world has no day counts of its own, only a mean of anomalies. Towns
-may follow.
+**No world.** The world has no day counts of its own, only a mean of anomalies.
+
+## Towns
+
+A reader may also name a town. The page then shows the record of **the nearest weather
+station that can answer for it**, for each measurement on its own, instead of the country's
+average. The sides, the 7 of 10 years, the interval, "rare" and the words are those above;
+this section holds what differs. The numbers below were measured on the GSOY archive of
+2026-11-28, for people born in 1975 against 2016–2025.
+
+### How a town is found
+
+From a **bundled list**, never by asking a geocoding service, so that no one learns what a
+reader typed. After the country is chosen, a town field offers matches as the reader types.
+
+- **The list** is [GeoNames](https://www.geonames.org/)' `cities1000`: 172,000 places with
+  1,000 people or more, or the seat of a district, with place, height, region and population.
+  Its licence is CC BY 4.0, read on 2026-12-24 in the
+  [readme of the files](https://download.geonames.org/export/dump/readme.txt); it is credited
+  next to the form and with the other sources. Places marked abandoned, destroyed or
+  historical are left out.
+- **It is a snapshot in the repository** (`publish/towns.tsv.xz`, about 3.5 MB, with the
+  addresses, dates and SHA-256 of the files it was made from in `publish/towns.json`), written
+  by `climate-diary towns`. GeoNames changes every day and keeps no old versions: a download on
+  each refresh would alter the set each time and stop it when GeoNames is down, and towns do
+  not move. Run the command again when towns are missing or misnamed.
+- **Names in several scripts.** Each town has its main name and, from GeoNames' names by
+  language, those in the site's languages (English, French, Greek) and in the languages of its
+  country, each with its language; historic names and nicknames are left out. So "Athens",
+  "Athènes", "Αθήνα" and "αθηνα" find one town. A new language of the site is added to the
+  command's list. Names without a language are left out: they double the United States' list
+  for spellings such as "Neu Jorck".
+- **Typed plainly.** Case, accents and the Greek final sigma do not matter, letters without an
+  accent of their own count as their plain ones (ı, ł, ø, đ, ß, æ), and hyphens and apostrophes
+  count as spaces: "diyarbakir", "plock" and "saint etienne" find their towns.
+- **Matches** start a name, or a word in it; larger towns come first. Each shows the
+  name that matched, the main name where that is another, and its region, since there are 23
+  Clintons in the United States.
+- **Its country** is GeoNames', where the site has that country; otherwise (Kosovo, which has
+  no ISO code) the country whose shape holds the town, as for stations. A town in neither is
+  left out.
+
+### Which station
+
+A station can answer for a town, a measurement and a birth year when:
+
+| Rule | Limit | Why |
+|---|---|---|
+| Distance | 75 km at most | See below |
+| Height | At most 200 m above or below the town | See below |
+| Length of record | Values in 30 years or more, with no gap of 10 years or more | A country's series needs 30 too, and the interval was tested down to 30. A gap that long usually means that the station changed ([methodology](methodology.md#station-normals-and-anomalies)), so only the record after the last such gap is used |
+| Each side | Values in 7 of its 10 years | As for a country |
+
+**The nearest one is taken**, not the best looking. For someone born in 1950 that can be another
+station than for someone born in 1990, as records start in different years, and
+another for rain than for hot days.
+
+A station over a border counts, as weather does not stop there, and its country is named. The
+station's years and values are those of GSOY that passed the quality rules, rounded as
+published; the latest ten years are the same as for the countries.
+
+**Why 75 km and 200 m.** Pairs of stations show how far one can stand in for another. The
+median difference between the two, for the latest ten years:
+
+| Between them | Hot days (of all pairs with some) | Frost days | Rain |
+|---|---|---|---|
+| 20–30 km, under 50 m of height | 3.4 days | 9.4 days | 5.5 % |
+| 50–75 km, under 50 m | 4.0 days | 10.0 days | 7.3 % |
+| 100–150 km, under 50 m | 5.4 days | 11.1 days | 9.3 % |
+| 50–75 km, 100–200 m | 6.0 days | 14.7 days | 13.9 % |
+| 50–75 km, 200–300 m | 8.5 days | 20.6 days | 19.6 % |
+| 50–75 km, 300–500 m | 12.7 days | 30.3 days | 24.2 % |
+
+Distance matters little up to 75 km; height matters much more, and beyond 200 m the difference
+is over twice that of level neighbours. Going from 50 to 75 km raises the share of towns with
+a station from 55 to 81 % in France and from 71 to 95 % in Great Britain (hot days). Weighing
+height against distance within the limits was tried and made the typical difference at most a
+tenth smaller, so the nearest stays: it can be said in one word.
+
+**What stays different within the limits.** Over all pairs within them:
+
+| | Hot days | Frost days | Rain |
+|---|---|---|---|
+| Difference in level, median and 90th percentile | 4.5 and 17 days | 10.8 and 31 days | 7.5 and 26 % |
+| Difference in the change since 1975–1984, the same | 4.4 and 17 days | 7.8 and 21 days | 6.2 and 16 % |
+| Typical size of that change itself | 7.1 days | 12.7 days | 8.4 % |
+
+Even stations under 10 km apart differ by 3.7 hot days in their change. A coast makes more of a
+difference: between a station within 5 km of the sea and one over 25 km inland the median is
+9.1 hot days (52 pairs) and 18 frost days (81 pairs), about twice that of two inland ones. A
+rule for coasts would rest on those few pairs, so there is none. Instead the page says beside
+every result that the numbers and the interval are the station's, not the town's, and that the
+town can differ, more so by the sea or at another height; and it gives the distance and the
+height difference.
+
+**A missing height.** A station without one cannot be checked and is left out. For 387 towns
+(Thessaloniki among them) GeoNames' height model has none, because their cell is sea: every
+one lies within 8 km of a coast. They take the elevation GeoNames gives separately, or 0 m.
+
+**How many towns.** For some birth year, 38 % of the list (68 countries) have a station for hot days, 37 % (60
+countries) for frost days and 37 % (54 countries) for rain. That is nearly every town in the
+United States, Germany and Great Britain and four in five in France. In Greece it is 52 % for
+hot days, 39 % for frost days and none for rain. India and Japan have none: their records in
+GSOY stop too early or have too many gaps.
+
+**Stations drop out.** The latest ten years move on, and a record that has ended stops
+answering. Greece's stations for hot and frost days all have exactly 7 of 2016–2025: without
+newer values, every Greek town loses its station when the latest years become 2017–2026. That
+is right, since the record is then no longer about the latest years. The refresh check names
+the countries that lose all their towns, and stops nothing.
+
+### Does the interval hold for one station?
+
+A station's years vary more than a country's average. With the years of 1,000 to 1,200 real
+stations a measurement put in random order, so that nothing changes, a change was wrongly
+called clear in 2.9 % (hot days), 3.4 % (frost days) and 4.3 % (rain) of cases; with each
+station's own persistence kept, in 3.3, 4.1 and 4.6 %. All are within the 5 % promised.
+
+In the real order, this is what the nearest other station within the limits says where a
+station's change is clear:
+
+| | Hot days | Frost days | Rain |
+|---|---|---|---|
+| Clear in the same direction | 62 % | 62 % | 22 % |
+| Clear in the opposite direction | 0.9 % | 1.9 % | 0.6 % |
+
+So the page says that a neighbouring station may well show no clear change.
+
+What it does not cover weighs more here: nothing averages out a station that moved, changed its
+instruments or changed the hour of its daily reading. Neighbours can share such a change, so
+comparing them does not reveal it. In the United States the kind of station matters: for people
+born in 1950, stations of the volunteer network (`USC`) have a median change of −3.4 hot days
+and airports and other first-order stations (`USW`) +3.5; paired within the limits the
+volunteers' is lower in 79 % of 467 cases, by 6 days in the median. For 1975 it is lower by 4.3
+days. A move of the daily reading from the afternoon to the morning is a known cause of such a
+gap, but the data here does not prove it is this one. The page names moves, instruments and
+reading hours with every result, not only under "How this is worked out".
+
+### When no station answers
+
+| Case | What the page says |
+|---|---|
+| The country has no town with a station | Under the country, as soon as it is chosen: no weather station there can answer for a town, so the comparison is the country's. No town field |
+| The town has no station for any of the three | One sentence in place of the cards, with the limits, and that the record may be too short or have ended |
+| None for one measurement | The same in that card |
+| Stations are near, but none for this birth year | Which birth years they can answer for |
+
+Under every town result, also one without a station, is a link to the country's result for the
+same birth year, but only where the country has one. In Belgium, Italy, Czechia and Poland
+among others a town can have a station while the country has too few for an average; there the
+town is the only answer.
+
+**Different stations.** Three in ten towns with all three measurements do not get them from one
+station. A line above the cards says so where it happens, and "How this is worked out" says that
+another birth year can use another station.
+
+### Files
+
+The pipeline chooses the stations and works out every number (`publish/towns.py`); the browser
+takes the first station of the town's list that has a row for the birth year.
+
+| File | Holds |
+|---|---|
+| `towns/<CODE>.json` | The towns of a country, largest first: GeoNames ID, name, other names, region, and which file below has it (null: no station) |
+| `town-stations/<CODE>/<part>.json` | For the towns of one part of the country: each town's stations by measurement, nearest first, with distance and height difference; and each station's name, country, elevation, yearly values and rows by birth year |
+
+- **Only countries with a town that has a station** have files.
+- **A town's list is short.** A station is listed only if it answers for a birth year that no
+  nearer one does.
+- **Rows by column.** The rows of a station's birth years are one list per field, which takes
+  a third of the space of one object per year.
+- **Parts.** All of the United States would be over 40 MB. A country whose file is over 1.2 MB is
+  halved, by the middle town from west to east or from south to north, whichever is longer,
+  until each part is under it, but never into parts of fewer than 100 towns, which wins over
+  the size. That gives 132 parts, 42 of them in the United States, the largest 270 KB gzipped.
+- **Terms.** Both kinds of file are made from GSOY, GeoNames (CC BY 4.0) and Natural Earth. A
+  town list holds no climate values. A part holds values, so it is restricted where one of its
+  records is, as station files are ([stations](stations.md#restricted-values)). The mark is per
+  station and measurement: such a card says "Not for commercial use".
+- The files are optional and name no data version, as the station files. A set without them
+  has no town field.
+
+### Privacy
+
+The town goes after the `#` with the birth year, `#country=grc&town=264371&born=1980`, by its
+GeoNames ID, which stays the same in the next release. Matching happens in the browser. What
+the host sees is a request for the country's list and for one part: the country, and in a
+country cut into parts which one, each with 100 towns or more. The page says that, and that a
+link you share holds the town and the year. Cutting by town or by birth year would have been
+smaller and would have told the host both.
 
 ## Options considered
 
@@ -217,6 +406,9 @@ may follow.
 | Latest years | The same for every country | Each country's own last ten | A record that ended in 2012 would be called "latest" |
 | Chance | Welch's interval with persistence | Plain Welch; a spread pooled over the record | Too narrow (above); pooling assumes that hot days vary as much where there were 2 as where there are 12 |
 | Computed | Pipeline | Browser | See above |
+| Town names | A bundled list of towns | The stations' own names | "LARISSA, GR" is an airport's; most towns have no station of their name, and none is in Greek |
+| Town list | GeoNames, 1,000 people or more | Natural Earth's populated places (public domain) | 7,300 for the whole world: too few |
+| Which station | The nearest that can answer | An average of several near ones | Stations that start and stop would shift the average, which the country's method corrects and ten years of a few stations cannot |
 | Address | After `#` | Query, as on the map | A shared link would send the birth year to the host |
 
 ## Tests
@@ -226,6 +418,12 @@ may follow.
   the schema.
 - Site, unit: the address and its rules, the sentence of every `result` and of every kind of
   missing record, the chart's marks, a set without the files.
+- Towns, pipeline: the limits of distance and height, the gap and the 30 years, the nearest
+  first and only while it adds a birth year, a station over a border, a height at sea, parts,
+  restricted stations, names; the country of a town.
+- Towns, site: matching in Greek, French and without accents, the station chosen for a birth
+  year, every case without one, the address; end to end on desktop and phone, with no request
+  that holds the town or the birth year.
 - End to end, on desktop and phone: choose by keyboard and by touch, read the result, reload
   the address, a thin record and a country without records.
 
@@ -233,3 +431,4 @@ may follow.
 
 - 2026-12-24, CLIMATEDIARY-116: settled as above while building the item, under Dean's
   standing instruction to go ahead with the most correct option; Dean can change any of it.
+- 2026-12-24, CLIMATEDIARY-121: towns, settled as in "Towns" under the same instruction.

@@ -7,7 +7,7 @@ export default {
   lead:
     "{total} pays et territoires selon la tendance de leur température moyenne, {first}–{last}. " +
     "L’ordre est moins certain qu’il n’y paraît.",
-  sureTitle: "Un rang est-il sûr\u202f?",
+  sureTitle: "À quel point un rang est-il sûr\u202f?",
   sure:
     "Les fourchettes de rangs sont larges\u00a0: la moitié d’entre elles s’étendent sur {median} " +
     "rangs ou plus. Seuls {upper} des {total} sont nettement dans la moitié supérieure, et " +

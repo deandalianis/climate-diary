@@ -32,6 +32,8 @@ export interface LangParts {
   places: Readonly<Record<string, Forms>>;
   measurements: Readonly<Record<string, Forms>>;
   data: DataWords;
+  /** Where the rest of the words is, on a page that carries only the first of them. */
+  later?: string;
 }
 
 /** Attributes of the element a message's tag becomes; `a2` is a second `<a>`. */

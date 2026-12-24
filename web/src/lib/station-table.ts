@@ -53,7 +53,7 @@ export function listStations(
     .sort((a, b) => Number(b.reported) - Number(a.reported) || l.compare(a.name, b.name));
   const summary = l.t("stations.summary", {
     reported: l.count(reported),
-    every: every.length,
+    every: l.count(every.length),
     name: l.measurement(m.id, m.name),
     year,
   });

@@ -8,11 +8,13 @@ import { chartInner } from "../src/lib/charts/figure";
 import { chartModel, trendLine, type ChartPoint } from "../src/lib/charts/model";
 import { countryCharts } from "../src/lib/charts/page";
 import { drawChart, roundAttributes, tickLabel } from "../src/lib/charts/render";
+import { relativePath } from "../src/lib/charts/draw";
 import { DEFAULT_PERIOD, rebaseEntry } from "../src/lib/reference";
 import { openDataSet } from "../src/lib/data/load";
 import type { Measurements } from "../src/lib/data/schema";
 import { readoutOf, xOfYear, yearAtX } from "../src/islands/chart-readout";
 import { PALETTES, seriesColour, type PaletteName } from "../src/lib/map/colour";
+import { pathPoints } from "./helpers/path-points";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
 import { langOf } from "../src/lib/i18n/server";
 
@@ -570,6 +572,20 @@ describe("drawChart", () => {
     expect(
       roundAttributes('<g transform="translate(69.99999,12.345)"><text>0.125</text></g>'),
     ).toBe('<g transform="translate(69.9,12.3)"><text>0.125</text></g>');
+  });
+
+  it("gives each point of a path from the last one, without drifting from the picture", () => {
+    expect(relativePath("M52,198.6L54.2,198.1L56.5,198.1L58.7,200ZM60,3.5Z")).toBe(
+      "M52,198.6l2.2-.5 2.3,0 2.2,1.9ZM60,3.5Z",
+    );
+    expect(relativePath("M0,0L-6,0")).toBe("M0,0l-6,0");
+    expect(relativePath("M0,0L-6,0L-9,1")).toBe("M0,0l-6,0-3,1");
+    expect(relativePath("M1,1C2,2,3,3,4,4")).toBe("M1,1C2,2,3,3,4,4");
+    // A long series ends where it did.
+    const points = Array.from({ length: 300 }, (_, i) => [50 + i * 2.2, (i * 7919) % 200]);
+    const ends = points.map(([x, y]) => [x!.toFixed(1), y!.toFixed(1)] as const);
+    const path = relativePath(`M${ends.map((end) => end.join(",")).join("L")}`);
+    expect(pathPoints(path)).toEqual(ends.map((end) => end.map(Number)));
   });
 
   it("labels ticks with as few decimals as they need", () => {

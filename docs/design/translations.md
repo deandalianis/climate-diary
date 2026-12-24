@@ -44,6 +44,12 @@ does not run and the CSP does not cover; `scripts/security-headers.mjs` leaves i
 hashes, as it does `application/ld+json`. Script files hold no texts and are the same for all
 languages, so the 150 KB limit is not touched by adding a language.
 
+A country page, the heaviest, carries only the few words its scripts need at once (`page`,
+`reference`). The rest comes in one file per language,
+`/files/<version>/words/<language>.<hash>.json`, fetched together with the data when the reader
+picks another reference period or opens the list of stations (`later: true` in the page's
+`words`; `moreWords()` in the script).
+
 The data files the scripts fetch (`/files/<version>/…`) are not made per language. What they
 give in English words (names, sources, reasons) is looked up again by its ID or code.
 
@@ -104,7 +110,8 @@ page, for the texts that only scripts write (`tests/e2e/languages.spec.ts`).
 `<html lang>`; a canonical address of its own; `hreflang` alternates for `en`, `fr`, `el` and
 `x-default` (English), on every page but the 404s; `og:locale` (`en_GB`, `fr_FR`, `el_GR`) with
 the others as `og:locale:alternate`; its own title and description, within the same 60
-characters and unlike any other page's of its language; `inLanguage` in the structured data.
+characters (a few very long names of territories pass them) and unlike any other page's of its
+language; `inLanguage` in the structured data.
 `sitemap.xml` lists every page in every language, each with its alternates. The three pages of
 a country describe one dataset, so they share its `@id`, the English address.
 
@@ -129,8 +136,8 @@ kept. In the phone's menu the three links are written out.
 | Per cent | as now (`95 %`) | `95 %` | `95%` |
 | Date | 24 December 2026 | 24 décembre 2026; 1er janvier | 24 Δεκεμβρίου 2026 |
 
-- Rounding is the same code in every language; only the separators differ. English output does
-  not change.
+- Rounding is the same code in every language; only the separators differ. Counts from
+  1,000 carry the thousands sign everywhere, English included.
 - Ranges of signed or decimal numbers are written in words ("+0,21 à +0,35", "+0,21 έως +0,35"),
   years with an en dash.
 - French puts a narrow no-break space before `;`, `!`, `?` and `%` and a no-break space before
@@ -227,7 +234,7 @@ Measured on the release of 2026-12-24, which has 279 places and 223 glacier page
 |---|---|---|
 | Pages | 512 | 1,536 |
 | Files in `dist/` (the host allows 20,000) | 7,252 | 8,834 |
-| Build on Dean's computer, busy with other work | 1 min 54 s | 6 min 6 s |
+| Build on Dean's computer | 1 min 54 s | 3 min 28 s to 6 min 6 s, as busy |
 | `dist/` | 427 MB | 717 MB |
 
 Nothing has to be left out: glacier pages are cheap (30 ms and 57 KB each), and the station,
@@ -271,6 +278,7 @@ IPCC's and WMO's texts and of the national weather services (Météo-France, Ε�
 | emissions (fossil CO2) | émissions (CO2 fossile) | εκπομπές (CO2 από ορυκτά καύσιμα) |
 | burned area | surface brûlée | καμένη έκταση |
 | glacier; mass balance | glacier ; bilan de masse | παγετώνας· ισοζύγιο μάζας |
+| running total (of the balance) | cumul | σωρευτικό άθροισμα |
 | calving | vêlage | απόσπαση παγόβουνων |
 | metre water equivalent | mètre équivalent eau | μέτρο ισοδύναμου νερού |
 | preliminary value | valeur provisoire | προκαταρκτική τιμή |

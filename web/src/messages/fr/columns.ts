@@ -5,18 +5,18 @@ import type { TableTexts } from "../../lib/i18n/server";
 export default {
   "country-csv": {
     title: "CSV d’un pays",
-    rows: "Une par mesure, ligne et année des séries que montre la page d’un pays.",
+    rows: "Une par mesure, courbe et année des séries que montre la page d’un pays.",
     columns: {
       country: "Code ISO 3166-1 alpha-3, code d’une région (regions.json), ou WLD, XAR, XAN.",
       measurement: "Identifiant de la mesure.",
-      line: "shown pour la série que montre la page\u202f; comparison pour une ligne tracée à côté.",
-      source: "Identifiant de la source de la ligne.",
+      line: "shown pour la série que montre la page\u202f; comparison pour une courbe tracée à côté.",
+      source: "Identifiant de la source de la courbe.",
       year: "Année.",
       value:
-        "Valeur du pays\u202f; vide sur les lignes de comparaison et quand l’année n’est pas " +
+        "Valeur du pays\u202f; vide sur les courbes de comparaison et quand l’année n’est pas " +
         "affichée.",
       unit: "Unité de value.",
-      anomaly: "Par rapport à la normale 1991–2020 (chaque ligne par rapport à la sienne).",
+      anomaly: "Par rapport à la normale 1991–2020 (chaque courbe par rapport à la sienne).",
       anomaly_low: "Borne inférieure de la fourchette à 95\u202f% de l’anomalie.",
       anomaly_high: "Borne supérieure de la fourchette à 95\u202f% de l’anomalie.",
       anomaly_unit: "Unité de l’anomalie.",
@@ -42,9 +42,9 @@ export default {
         "nsidc_sea_ice, cckp_era5, gcb_fossil_co2, gwis_burned_area).",
       country:
         "Code ISO 3166-1 alpha-3, ou WLD (monde), XAR (Arctique), XAN (Antarctique), ou code " +
-        "d’une région du monde dans regions.json (XEU Europe, XUE Europe du Sud). Les lignes des " +
-        "régions recoupent celles de leurs pays\u00a0: écartez-les avant d’additionner des pays " +
-        "ou d’en faire la moyenne.",
+        "d’une région du monde dans regions.json (XEU Europe, XUE Europe méridionale). Les " +
+        "lignes des régions recoupent celles de leurs pays\u00a0: écartez-les avant " +
+        "d’additionner des pays ou d’en faire la moyenne.",
       measurement: "Identifiant de la mesure, comme indiqué sous Mesures.",
       year:
         "Année civile (degrés-jours\u00a0: l’année de chauffage ou de climatisation qui s’y " +
@@ -62,7 +62,7 @@ export default {
         "pour les autres sources.",
       anomaly:
         "Écart à la normale 1991–2020 (ou rapport à celle-ci, en\u202f% de la normale, pour les " +
-        "cumuls de précipitations et le jour le plus pluvieux).",
+        "cumuls de précipitations et le jour le plus arrosé).",
       anomaly_unit:
         "Unité de l’anomalie et de sa fourchette\u00a0: l’unité de la mesure, ou\u202f% of " +
         "normal\u202f; vide quand il n’y a pas d’anomalies.",
@@ -105,7 +105,7 @@ export default {
     rows:
       "Une par source, pays ou région, mesure et période\u00a0: chaque décennie (du type " +
       "1991–2000) et les normales sur 30 ans 1961–1990 et 1991–2020, données ou non. Les séries " +
-      "de stations et celles d’ERA5 sont dans des tableaux séparés.",
+      "de stations et celles d’ERA5 sont dans des tables séparées.",
     columns: {
       source: "Identifiant de la source de la série.",
       country:
@@ -135,7 +135,7 @@ export default {
     title: "Tendances",
     rows:
       "Une par source, pays ou région, mesure et fenêtre\u00a0: since_1971 et record. Les séries " +
-      "de stations et celles d’ERA5 sont dans des tableaux séparés.",
+      "de stations et celles d’ERA5 sont dans des tables séparées.",
     columns: {
       source: "Identifiant de la source de la série.",
       country:
@@ -180,7 +180,7 @@ export default {
     rows:
       "Une par source, pays ou région, mesure et année affichée ayant une anomalie\u00a0: la " +
       "courbe lissée que la page d’un pays trace à travers les anomalies annuelles (LOWESS sur " +
-      "20 ans). Les séries de stations et celles d’ERA5 sont dans des tableaux séparés.",
+      "20 ans). Les séries de stations et celles d’ERA5 sont dans des tables séparées.",
     columns: {
       source: "Identifiant de la source de la série.",
       country:
@@ -213,7 +213,7 @@ export default {
       elevation: "Altitude\u202f; vide quand la source n’en a pas.",
       first_year:
         "Première année ayant une valeur, avant les règles de qualité\u202f; vide pour une " +
-        "station sans valeur d’une mesure que lit la chaîne de traitement.",
+        "station qui n’a de valeur pour aucune des mesures que lit la chaîne de traitement.",
       last_year: "Dernière année ayant une valeur, avant les règles de qualité.",
       country_iso3:
         "Pays auquel la station est rattachée, ISO 3166-1 alpha-3\u202f; vide pour une station " +
@@ -243,8 +243,7 @@ export default {
     columns: {
       source: "Source de stations\u00a0: gsoy ou ghcnm.",
       station:
-        "Identifiant de la station\u202f; jointure avec le tableau stations sur source et " +
-        "station.",
+        "Identifiant de la station\u202f; jointure avec la table stations sur source et station.",
       year: "Année que la source attribue à la valeur.",
       measurement: "Identifiant de la mesure.",
       source_measurement: "Code que la source elle-même donne à la mesure (TAVG).",
@@ -256,7 +255,7 @@ export default {
         "l’origine de la valeur (la section Sources les énumère avec leurs conditions).",
       extreme_month:
         "Mois d’une valeur extrême (température la plus élevée ou la plus basse, jour le plus " +
-        "pluvieux ou le plus neigeux, plus grande hauteur de neige).",
+        "arrosé ou le plus neigeux, plus grande hauteur de neige).",
       extreme_day: "Jour de cet extrême\u202f; vide quand la source ne le connaît pas.",
       extreme_repeated: "true quand l’extrême s’est produit plus d’un jour.",
       attributes: "Chaîne d’attributs brute de la source, inchangée.",
@@ -336,7 +335,9 @@ export default {
       glacier: "Numéro du glacier au Service mondial de surveillance des glaciers (WGMS).",
       name: "Nom en lettres latines, avec le numéro quand deux glaciers d’un pays portent le même.",
       short_name: "Nom court de la source, en capitales sans accents.",
-      full_names: "Tous les noms complets que donne la source, séparés par ’ | ’.",
+      full_names:
+        "Tous les noms complets que donne la source, séparés par une barre verticale entourée " +
+        "d’espaces ( | ).",
       country: "Code ISO 3166-1 alpha-3, d’après le pays que donne la source.",
       latitude: "Un point de la partie supérieure de la langue du glacier.",
       longitude: "Un point de la partie supérieure de la langue du glacier.",
@@ -344,8 +345,8 @@ export default {
       parent_name: "Nom de ce glacier.",
       front:
         "Ce sur quoi se terminait le glacier au dernier relevé\u00a0: land (terre), cliff " +
-        "(falaise), lake (lac), marine (mer) ou shelf (plateforme de glace). Vide\u00a0: non " +
-        "connu.",
+        "(falaise de glace), lake (lac), marine (mer) ou shelf (plateforme de glace). " +
+        "Vide\u00a0: non connu.",
       front_year: "Année de ce relevé.",
       front_year_uncertainty: "De combien d’années le relevé peut être antérieur ou postérieur.",
       calving:
@@ -361,8 +362,8 @@ export default {
       lead_last_year: "Sa dernière année.",
       lead_total_from: "Première année de son cumul.",
       lead_total:
-        "Somme des bilans de cette année à la dernière. C’est le bilan de masse tel que déclaré, " +
-        "pas toute la glace gagnée ou perdue.",
+        "Somme des bilans de cette année à la dernière. C’est le bilan de masse tel que " +
+        "communiqué, pas toute la glace gagnée ou perdue.",
       lead_no_total:
         "Pourquoi il n’y a pas de cumul\u00a0: calving_left_out (la source dit que le vêlage " +
         "n’est pas compris dans les valeurs) ou ends_in_water (le glacier se termine dans la " +
@@ -372,7 +373,7 @@ export default {
         "Indique si la source dit que la glace perdue par vêlage est comprise dans les valeurs " +
         "du cumul (ou de la période sans cumul)\u00a0: included (dans toutes), left_out (absente " +
         "d’une au moins) ou not_stated.",
-      unit: "Unité de lead_total\u00a0: mètres d’équivalent en eau.",
+      unit: "Unité de lead_total\u00a0: mètres équivalent eau.",
     },
   },
   "glacier-balance": {
@@ -382,11 +383,11 @@ export default {
       "de ligne.",
     columns: {
       source: "Identifiant de la source (wgms_fog).",
-      glacier: "Numéro du glacier au WGMS, comme dans le tableau des glaciers.",
+      glacier: "Numéro du glacier au WGMS, comme dans la table des glaciers.",
       country: "Code ISO 3166-1 alpha-3.",
       year: "Année hydrologique, presque toujours l’année civile où se termine sa saison de fonte.",
       balance:
-        "Bilan de masse annuel tel que déclaré, en moyenne sur le glacier. Pas toute la glace " +
+        "Bilan de masse annuel tel que communiqué, en moyenne sur le glacier. Pas toute la glace " +
         "gagnée ou perdue\u00a0: voir calving.",
       uncertainty:
         "Erreur aléatoire du bilan selon la source\u202f; vide quand elle n’en donne pas.",
@@ -415,7 +416,7 @@ export default {
         "n’est pas compris dans les valeurs) ou ends_in_water (le glacier se termine dans la " +
         "mer, un lac ou une plateforme de glace, et la source ne dit pas que le vêlage est " +
         "compris)\u202f; vide quand il y en a un.",
-      unit: "Unité du bilan, de l’incertitude et du cumul\u00a0: mètres d’équivalent en eau.",
+      unit: "Unité du bilan, de l’incertitude et du cumul\u00a0: mètres équivalent eau.",
     },
   },
 } as const satisfies TableTexts;

@@ -2,10 +2,10 @@
 export default {
   title: "Comparer des pays et des régions",
   description:
-    "Tracez côte à côte le climat annuel de cinq pays ou régions au plus, ou du monde entier, " +
-    "chacun par rapport à sa propre normale 1991–2020, avec sa tendance depuis 1971.",
+    "Tracez côte à côte le climat annuel de cinq lieux au plus (pays, régions du monde ou monde " +
+    "entier), chacun par rapport à sa propre normale 1991–2020, avec sa tendance depuis 1971.",
   lead:
-    "Jusqu’à cinq pays ou régions, ou le monde entier, pour une même mesure, chacun par rapport " +
+    "Jusqu’à cinq lieux (pays, régions ou monde entier) pour une même mesure, chacun par rapport " +
     "à sa propre normale 1991–2020.",
   measurement: "Mesure",
   place: "Pays ou région",
@@ -31,12 +31,12 @@ export default {
   noticeFull: "Le graphique contient au plus {most} lieux. Retirez-en un pour en ajouter un autre.",
   noticeAlready: "{place}\u00a0: déjà sur le graphique.",
   noticeEmpty: "Aucun lieu n’est choisi. Ajoutez-en un pour tracer le graphique.",
-  noticeUnknown: "Laissés de côté, car ces données n’ont pas de tels lieux\u00a0: {places}.",
+  noticeUnknown: "Lieux laissés de côté, car absents de ces données\u00a0: {places}.",
   noticeRepeated: "Un lieu nommé deux fois n’est tracé qu’une fois.",
   noticeExtra: "Seuls les {most} premiers lieux sont tracés.",
   noticeMeasurement:
-    "Ces données n’ont pas de telle mesure à comparer\u202f; c’est donc la température moyenne " +
-    "qui est affichée.",
+    "Ces données ne permettent pas de comparer cette mesure\u202f; c’est donc la température " +
+    "moyenne qui est affichée.",
   noticeNone: "Aucun des lieux choisis n’a de série pour cette mesure\u00a0: {name}.",
 
   figure: "{name}\u00a0: {places}",
@@ -58,10 +58,10 @@ export default {
   noTrend: "Pas de tendance",
   noTrendWhy: "Pas de tendance\u00a0: {reason}",
   noClearTrend: "pas de tendance nette",
-  land: "Moyenne des pays disposant de relevés, qui représentaient {share} de ses terres en {year}.",
+  land: "Moyenne des pays disposant de relevés, qui couvraient {share} des terres en {year}.",
   most:
-    "{place:The} {place:agree, select, p {représentent} other {représente}} {share} de ses " +
-    "terres.",
+    "{place:The} {place:agree, select, p {représentent} other {représente}} {share} des terres " +
+    "de la région.",
   missingCountry: "Pas assez de données pour établir une série ici.",
   missingRegion:
     "Pas de série\u00a0: les années où les pays disposant de relevés couvrent la moitié des " +
@@ -69,7 +69,7 @@ export default {
   missingWorld:
     "Pas de série\u00a0: les années où les pays disposant de relevés couvrent un quart des " +
     "terres sont trop peu nombreuses.",
-  missingAbsent: "Ces données n’en ont pas de série ici.",
+  missingAbsent: "Ces données ne contiennent pas de série pour cette mesure ici.",
   missingNotApplicable: "Sans objet ici.",
   untested:
     "La page ne dit pas lequel des lieux choisis a changé le plus vite\u00a0: des intervalles " +

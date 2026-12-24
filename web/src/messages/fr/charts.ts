@@ -75,15 +75,7 @@ export default {
   era5DayAndNight:
     "ERA5 est une reconstitution du temps par un modèle, en moyenne sur toute la superficie. Ses " +
     "maximales et minimales quotidiennes peuvent être nettement moins marquées que celles que " +
-    "mesure une station\u00a0: lisez leur évolution, pas leur niveau. Ne concluez pas d’ERA5 que " +
-    "les journées ou les nuits se sont réchauffées plus vite\u00a0: elle n’est pas assez sûre " +
-    "pour cela.",
-
-  prompt:
-    "Pointez le graphique, ou sélectionnez-le et utilisez les touches fléchées, pour lire les " +
-    "valeurs d’une année.",
-  chart: "Graphique",
-  roleDescription: "graphique",
-  readout: "{year}\u00a0: {values}",
-  readoutNone: "{year}\u00a0: pas de valeur",
+    "mesure une station\u00a0: lisez leur évolution, pas leur niveau. Ne vous fondez pas sur " +
+    "ERA5 pour dire si ce sont les journées ou les nuits qui se sont réchauffées le plus " +
+    "vite\u00a0: elle n’est pas assez sûre pour cela.",
 } as const;

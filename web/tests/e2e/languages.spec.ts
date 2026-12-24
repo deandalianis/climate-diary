@@ -1,7 +1,7 @@
 // A journey in French and one in Greek (docs/design/translations.md), for the texts that only
 // scripts write: the map's card, a comparison, a country page's readout and its new period.
 import type { Page } from "@playwright/test";
-import { expect, KENYA, openMap, pointAt, test, tooltip, tooltipText } from "./site";
+import { expect, GREENLAND, KENYA, openMap, pointAt, test, tooltip, tooltipText } from "./site";
 
 const WORDS = {
   fr: {
@@ -12,6 +12,7 @@ const WORDS = {
     greece: "Grèce",
     against: "Par rapport à",
     axis: "°C par rapport à 1961–1990",
+    stations: /^Stations ayant mesuré .*, dont \d+ avec une valeur en \d{4}/,
     redrawn: "La page est tracée par rapport à 1961–1990.",
     readout: /^\d{4}\u00a0: .*\d,\d/,
   },
@@ -23,6 +24,7 @@ const WORDS = {
     greece: "Ελλάδα",
     against: "Σε σχέση με",
     axis: "°C σε σχέση με 1961–1990",
+    stations: /^Από τους \d+ σταθμούς που έχουν μετρήσει/,
     redrawn: "Η σελίδα σχεδιάστηκε σε σχέση με 1961–1990.",
     readout: /^\d{4}: .*\d,\d/,
   },
@@ -54,6 +56,12 @@ for (const locale of ["fr", "el"] as const) {
       `/${locale}/country/ken/`,
     );
 
+    // A country without a page has no name in what the page carries.
+    if (!hasTouch) {
+      await pointAt(page, GREENLAND, hasTouch);
+      await expect(page.locator("[data-card-name]")).toHaveText("GRL");
+    }
+
     await page.goto(`/${locale}/compare/?m=temperature.mean&places=grc`);
     await page.getByLabel(words.places, { exact: true }).selectOption("KEN");
     await press(page.getByRole("button", { name: words.add, exact: true }));
@@ -72,6 +80,17 @@ for (const locale of ["fr", "el"] as const) {
     await expect(page.getByRole("status").filter({ hasText: "1961–1990" })).toHaveText(
       words.redrawn,
     );
+
+    // Its list of stations, whose words the page fetches only now.
+    const wordFiles: string[] = [];
+    page.on("request", (request) => {
+      if (/\/words\//.test(request.url())) wordFiles.push(request.url());
+    });
+    await page.goto(`/${locale}/country/ken/`);
+    expect(wordFiles).toEqual([]);
+    await press(page.locator("[data-stations-open]"));
+    await expect(page.locator("[data-stations-status]")).toHaveText(words.stations);
+    expect(wordFiles).toHaveLength(1);
     expect(errors).toEqual([]);
   });
 

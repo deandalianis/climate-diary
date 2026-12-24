@@ -502,8 +502,8 @@ export default {
     "% of normal": "% της κανονικής τιμής",
   },
   reasons: {
-    "threshold reached nearly every day": "το όριο επιτυγχάνεται σχεδόν κάθε ημέρα",
-    "threshold never reached": "το όριο δεν επιτεύχθηκε ποτέ",
+    "threshold reached nearly every day": "σχεδόν όλες οι ημέρες φτάνουν το όριο",
+    "threshold never reached": "καμία ημέρα δεν έφτασε ποτέ το όριο",
     "no station takes part": "δεν συμμετέχει κανένας σταθμός",
     "no station takes part this year": "δεν συμμετέχει κανένας σταθμός αυτό το έτος",
     "station normals did not settle":

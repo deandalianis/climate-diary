@@ -98,7 +98,7 @@ const first = measurements.find((m) => m.id === "temperature.mean") ?? measureme
           </table>
         </div>
         <p class="muted terms" data-stations-terms hidden>
-          <span aria-hidden="true">†</span>
+          <span aria-hidden="true">†</span>{" "}
           <Fragment
             set:html={l.html("stations.terms", {}, { a: { href: l.path("/about/#suppliers") } })}
           />

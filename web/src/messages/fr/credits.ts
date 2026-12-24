@@ -15,8 +15,8 @@ export default {
   era5Use:
     "Température sur une grille\u00a0: affichée pour les pays dont les stations ne donnent pas " +
     "de série et, à côté d’une série de stations, comme courbe de comparaison avec ses propres " +
-    "tendances. Ses précipitations, quand la version des données les contient, ne sont qu’une " +
-    "courbe de comparaison.",
+    "tendances. Les précipitations d’ERA5, quand la version des données les contient, ne sont " +
+    "qu’une courbe de comparaison.",
   era5Note:
     "Les moyennes par pays sont calculées par Climate Diary sur les contours des pays de Natural " +
     "Earth\u202f; ce ne sont pas des produits de la Banque mondiale, et la Banque mondiale ne " +

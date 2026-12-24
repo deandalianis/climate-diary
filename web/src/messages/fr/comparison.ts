@@ -2,8 +2,8 @@
 export default {
   heading: "Comparaison des stations et d’ERA5",
   lead:
-    "Les pays sur lesquels la méthode a été testée, avec la série des stations de chaque pays à " +
-    "côté d’ERA5, telles que les contient cette version des données.",
+    "Les pays sur lesquels la méthode a été testée, avec, à côté d’ERA5, leurs séries de " +
+    "stations, telles que les contient cette version des données.",
   sameSource: "Série des stations de chacun\u00a0: {source}.",
   columnCountry: "Pays",
   columnSource: "Série des stations",

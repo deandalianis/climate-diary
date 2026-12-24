@@ -671,7 +671,7 @@ export function countryPage(l: Lang, data: DataSet, code: string): CountryPage {
     facts.push({
       id: "stations",
       label: l.t("country.stations"),
-      figure: `${stations}`,
+      figure: l.count(stations),
       unit: null,
       // The stations' source, where the headline series is theirs.
       note: temperature && !temperature.reanalysis ? temperature.source : null,

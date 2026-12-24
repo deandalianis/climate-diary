@@ -13,11 +13,11 @@ export default {
     "<span>{last}</span>\u00a0: écart de chaque année à la moyenne <span2>{base}</span2>. " +
     "Source\u00a0: {source}.",
   gaps:
-    "Hachuré, {spans}\u00a0: pas de valeur, car {years, plural, one {l’année ne remplit} other " +
-    "{les années ne remplissent}} pas la <a>règle de couverture</a>.",
+    "Hachuré, {spans}\u00a0: pas de valeur, car {years, plural, one {l’année ne respecte} other " +
+    "{les années ne respectent}} pas la <a>règle de couverture</a>.",
   gapsWhy:
-    "Hachuré, {spans}\u00a0: pas de valeur, car {years, plural, one {l’année ne remplit} other " +
-    "{les années ne remplissent}} pas la <a>règle de couverture</a> ({reasons}).",
+    "Hachuré, {spans}\u00a0: pas de valeur, car {years, plural, one {l’année ne respecte} other " +
+    "{les années ne respectent}} pas la <a>règle de couverture</a> ({reasons}).",
   downloadPng: "Télécharger en PNG",
   downloadSvg: "Télécharger en SVG",
   restricted:

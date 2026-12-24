@@ -2,7 +2,7 @@
 export default {
   own: "Περιοχή με δικές της χρονοσειρές",
   continent: "Ήπειρος, με τις περιοχές της",
-  regionOf: "Περιοχή: {place}",
+  regionOf: "Περιοχή {place:of}",
   regions: "Περιοχές",
   worldAndPoles: "Ο κόσμος και οι πολικές περιοχές",
   notShown:

@@ -120,6 +120,20 @@ describe("the list of a country page", () => {
     );
   });
 
+  it("writes how many stations there are as the language does", () => {
+    const columns = Object.fromEntries(
+      Object.entries(stations.stations).map(([key, column]) => [
+        key,
+        Array.from({ length: 1200 }, () => (column as unknown[])[1]),
+      ]),
+    ) as unknown as Stations["stations"];
+    const summary = (locale: "en" | "fr" | "el") =>
+      listStations(langOf(locale), { ...stations, stations: columns }, null, rain, 1995).summary;
+    expect(summary("en")).toContain("1,200 stations");
+    expect(summary("fr")).toContain("1\u202f200");
+    expect(summary("el")).toContain("1.200");
+  });
+
   it("filters by name without accents, and by ID", () => {
     const names = (filter: string) =>
       listStations(en, stations, values, rain, 1995, filter).rows.map((row) => row.id);

@@ -17,6 +17,7 @@ import lifetime from "./lifetime";
 import map from "./map";
 import meta from "./meta";
 import methodology from "./methodology";
+import page from "./page";
 import privacy from "./privacy";
 import projections from "./projections";
 import ranking from "./ranking";
@@ -45,6 +46,7 @@ export default {
   map,
   meta,
   methodology,
+  page,
   privacy,
   projections,
   ranking,

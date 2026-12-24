@@ -27,6 +27,7 @@ const MAP_WORKER = /\/maplibre-gl-worker[^/]*\.mjs$/;
 export const DATA_LIMITS = [
   [/^files\/[^/]+\/map\/[^/]+\.json$/, 300_000],
   [/^files\/[^/]+\/page\/[^/]+\.json$/, 60_000],
+  [/^files\/[^/]+\/words\/[^/]+\.json$/, 30_000],
   [/^files\/[^/]+\/support\/[^/]+\.json$/, 60_000],
   [/^files\/[^/]+\/lifetime\/[^/]+\.json$/, 30_000],
   [/^files\/[^/]+\/compare\/[^/]+\.json$/, 30_000],

@@ -2,7 +2,7 @@
 // loads the country's stations, and the values of one measurement at a time, when the
 // reader asks for them.
 import type { Stations, StationValues } from "../lib/data/schema";
-import { pageLang } from "../lib/i18n/client";
+import { moreWords, pageLang } from "../lib/i18n/client";
 import { attempts, type LoadingView } from "../lib/map/loading";
 import { listStations } from "../lib/station-table";
 import { loadStations, loadStationValues, runOf, type StationMeasurement } from "../lib/stations";
@@ -18,7 +18,7 @@ const PAGE = 50;
 export function initStationList(): void {
   const root = document.querySelector<HTMLElement>("[data-stations]");
   if (!root) return;
-  const l = pageLang();
+  let l = pageLang();
   const part = <T extends HTMLElement>(name: string): T => {
     const element = root.querySelector<T>(`[data-stations-${name}]`);
     if (!element) throw new Error(`The station list's ${name} is missing`);
@@ -104,7 +104,7 @@ export function initStationList(): void {
   const view: LoadingView = {
     loading() {
       loading = true;
-      status.textContent = l.t("stations.loading");
+      status.textContent = l.t("page.stationsLoading");
       retry = null;
     },
     done() {
@@ -115,8 +115,8 @@ export function initStationList(): void {
     },
     failed(error, again) {
       console.error(error);
-      status.textContent = l.t("stations.failed");
-      open.textContent = l.t("stations.again");
+      status.textContent = l.t("page.stationsFailed");
+      open.textContent = l.t("page.stationsAgain");
       open.hidden = false;
       retry = again;
       // The rows no longer fit what is chosen above them; the choices stay, to pick another.
@@ -132,13 +132,14 @@ export function initStationList(): void {
     const of = Number(year.value);
     return run(
       async () => {
-        const stations = await loadStations(version, code);
+        const [stations] = await Promise.all([loadStations(version, code), moreWords()]);
         const first = runOf(stations, m.id, of);
         const values = first === null ? null : await loadStationValues(version, code, m.id, first);
         return { stations, values, measurement: m, year: of };
       },
       (loaded) => {
         loading = false;
+        l = pageLang();
         shown = loaded;
         draw();
       },

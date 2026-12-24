@@ -38,7 +38,7 @@ export default {
     "{place}\u00a0: aucune station météorologique ne peut répondre pour une ville\u202f; la " +
     "comparaison est donc celle du pays.",
   townCredit: "Noms et positions des villes\u00a0: <a>GeoNames</a>, <a2>CC BY 4.0</a2>",
-  townNear: "près de {town}",
+  townNear: "vers {town}",
 
   errorTownUnknown:
     "«\u00a0{typed}\u00a0» n’est pas dans la liste des villes. Choisissez une ville de la liste, " +
@@ -71,8 +71,8 @@ export default {
   townResult: "{town}, {place}, pour une personne née en {born}",
   oneStation:
     "Chaque encadré montre les relevés d’une seule station météorologique proche de la ville. " +
-    "Ils ne sont pas corrigés des périodes où la station a été déplacée, a reçu de nouveaux " +
-    "instruments ou a été relevée à une autre heure.",
+    "Ils ne sont pas corrigés des effets d’un déplacement de la station, d’un changement " +
+    "d’instruments ou d’un changement d’heure de relevé.",
   notTheTown:
     "Les chiffres et leurs intervalles sont ceux de la station, et non ceux de la ville. La " +
     "ville peut s’en écarter, surtout au bord de la mer ou à une autre altitude, et une station " +
@@ -196,8 +196,8 @@ export default {
     "changement n’est dit net que si tout l’intervalle se trouve du même côté de zéro.",
   howTests:
     "Trois mesures sont testées à la fois. Même si rien n’avait changé, jusqu’à environ une page " +
-    "sur sept en dirait au moins une nette, et essayer d’autres années ou d’autres pays ajoute " +
-    "des occasions.",
+    "sur sept annoncerait un changement net pour au moins l’une d’elles, et essayer d’autres " +
+    "années ou d’autres pays augmente ce risque.",
   howStations:
     "L’intervalle ne couvre que le hasard d’une année à l’autre. Il ne couvre pas les stations " +
     "déplacées, celles dont les instruments ont changé, ni celles qui ont ouvert ou fermé\u202f; " +

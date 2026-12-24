@@ -48,7 +48,7 @@ export default {
   columnLicences: "Licences",
   columnLatest: "Dernière version",
   unzipped: "{size} <span>décompressé</span>",
-  latest: "dernière",
+  latest: "dernière version",
   latestOf: "Dernière version de {file}",
   noCsvYet:
     "Cette version n’a pas encore de tables CSV\u00a0: elles arriveront avec la prochaine " +
@@ -76,7 +76,7 @@ export default {
     "valeurs soumises à restriction, venant de <a>fournisseurs</a> dont les conditions " +
     "interdisent l’usage commercial, a <code>-restricted</code> dans son nom, comme les tables " +
     "soumises à restriction, et ne peut pas être utilisé à des fins commerciales. L’adresse du " +
-    "CSV d’un pays reste la même d’une version à l’autre, sauf si cela change.",
+    "CSV d’un pays reste la même d’une version à l’autre, sauf si cette restriction change.",
   countryList: "Le CSV de chaque pays et région ({count})",
   columnPlace: "Pays ou région",
 
@@ -94,8 +94,8 @@ export default {
   columnType: "Type",
   columnUnit: "Unité",
   columnMeaning: "Signification",
-  unitIn: "dans <code>{column}</code>",
-  unitInPerDecade: "dans <code>{column}</code>, par décennie",
+  unitIn: "selon <code>{column}</code>",
+  unitInPerDecade: "selon <code>{column}</code>, par décennie",
   typeString: "texte",
   typeInteger: "entier",
   typeNumber: "nombre",

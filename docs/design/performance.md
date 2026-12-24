@@ -40,6 +40,7 @@ Data files, gzipped, each one:
 | ------------------------------------------------------ | ------- |
 | `files/<version>/map/*.json`                           | 300 KB  |
 | `files/<version>/page/*.json`                          | 60 KB   |
+| `files/<version>/words/*.json`                         | 30 KB   |
 | `files/<version>/support/*.json`                       | 60 KB   |
 | `files/<version>/lifetime/*.json`                      | 30 KB   |
 | `files/<version>/compare/*.json`                       | 30 KB   |

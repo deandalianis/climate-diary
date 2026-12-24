@@ -74,11 +74,4 @@ export default {
     "highs and lows can be clearly milder than those a station measures, so read their " +
     "change, not their level. Do not judge from ERA5 whether days or nights warmed faster: " +
     "it is not sure enough for that.",
-
-  // The readout.
-  prompt: "Point at the chart, or focus it and use the arrow keys, for a year's values.",
-  chart: "Chart",
-  roleDescription: "chart",
-  readout: "{year}: {values}",
-  readoutNone: "{year}: no value",
 } as const;

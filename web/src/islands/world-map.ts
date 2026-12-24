@@ -529,7 +529,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
         : describe(code);
     card.open.hidden = !hasPage(code);
     card.open.href = hasPage(code) ? pageOf(code) : "";
-    card.open.textContent = l.t("map.openPlace", { place: formsOf(code) });
+    card.open.textContent = hasPage(code) ? l.t("map.openPlace", { place: formsOf(code) }) : "";
   };
   const fillStationCard = (hit: StationHit) => {
     card.name.textContent = hit.title;
@@ -540,7 +540,8 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     const code = hit.code;
     card.open.hidden = code === null || !hasPage(code);
     card.open.href = code !== null && hasPage(code) ? stationsPageOf(code) : "";
-    card.open.textContent = code === null ? "" : l.t("map.allStations", { place: formsOf(code) });
+    card.open.textContent =
+      code !== null && hasPage(code) ? l.t("map.allStations", { place: formsOf(code) }) : "";
   };
   const showCard = (
     subject: string | StationHit,

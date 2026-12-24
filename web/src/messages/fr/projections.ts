@@ -6,13 +6,13 @@ export default {
   heading:
     "Projections\u00a0: ce que montrent les modèles selon différentes trajectoires d’émissions",
   lead:
-    "Ce ne sont pas des prévisions. Pour {place:the}, elles montrent comment la température " +
-    "moyenne évolue dans les modèles climatiques (CMIP6) si le monde suit l’une de trois " +
-    "trajectoires d’émissions. Les politiques actuelles mènent à un réchauffement mondial " +
-    "d’environ 2,8 °C au-dessus des niveaux préindustriels au cours de ce siècle, entre la " +
-    "trajectoire intermédiaire et la trajectoire élevée (<a>PNUE, Emissions Gap Report " +
-    "2025</a>). Ce chiffre est une moyenne mondiale mesurée à partir d’une autre période de " +
-    "référence\u202f; il ne peut donc pas se lire dans les valeurs ci-dessous, qui sont des " +
+    "Ces projections ne sont pas des prévisions. Pour {place:the}, elles montrent comment la " +
+    "température moyenne évolue dans les modèles climatiques (CMIP6) si le monde suit l’une des " +
+    "trois trajectoires d’émissions retenues ici. Les politiques actuelles mènent à un " +
+    "réchauffement mondial d’environ 2,8 °C au-dessus des niveaux préindustriels au cours de ce " +
+    "siècle, entre la trajectoire intermédiaire et la trajectoire élevée (<a>PNUE, Emissions Gap " +
+    "Report 2025</a>). Ce chiffre est une moyenne mondiale mesurée à partir d’une autre période " +
+    "de référence\u202f; il ne peut donc pas se lire dans les valeurs ci-dessous, qui sont des " +
     "écarts à la moyenne 1991–2020 du pays.",
   title: "Température moyenne, passée et projetée",
   axis: "{unit} par rapport à {base}",
@@ -31,7 +31,7 @@ export default {
   columnPeriod: "Période",
   upperEnd:
     "Le haut de chaque fourchette vient en partie de modèles qui se réchauffent plus vite que ne " +
-    "le soutiennent d’autres éléments de preuve\u202f; il est donc moins probable que le bas " +
+    "l’indiquent les autres éléments disponibles\u202f; il est donc moins probable que le bas " +
     "(GIEC, 2021).",
   offset:
     "Les modèles donnent des changements par rapport à {models}. Pour les comparer à {base}, " +

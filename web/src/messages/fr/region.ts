@@ -2,7 +2,7 @@
 export default {
   own: "Région qui a ses propres séries",
   continent: "Continent, avec ses régions",
-  regionOf: "Région\u00a0: {place}",
+  regionOf: "Région {place:of}",
   regions: "Régions",
   worldAndPoles: "Le monde et les régions polaires",
   notShown:

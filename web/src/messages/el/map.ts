@@ -40,12 +40,12 @@ export default {
   dataVersion: "Έκδοση δεδομένων <a>{version}</a>",
   dataSample: "Έκδοση δεδομένων <span>{version}</span>",
 
-  controls: "Χειριστήρια του χάρτη",
+  controls: "Στοιχεία ελέγχου του χάρτη",
   measurementAndView: "Μέτρηση και προβολή",
   measurement: "Μέτρηση",
   notMapped: "{name} (χωρίς χάρτη)",
   viewChoice: "Προβολή",
-  viewDifference: "Διαφορά από {period}",
+  viewDifference: "Διαφορά από το {period}",
   viewShare: "Ποσοστό της κανονικής τιμής {period}",
   viewValue: "Τιμή",
   stations: "Μετεωρολογικοί σταθμοί",
@@ -63,24 +63,24 @@ export default {
   from: "Από",
   to: "Έως",
   worldsLand: "Η ξηρά του κόσμου",
-  nameNoReference: "{name} · χωρίς αναφορά για {period}",
+  nameNoReference: "{name} · χωρίς τιμή αναφοράς για {period}",
 
   sentenceWarmer:
-    "{year}: {above} από {shown, plural, one {# χώρα} other {# χώρες}} με δεδομένα πάνω από την " +
-    "κανονική θερμοκρασία {period}.",
+    "{year}: σε {above} από {shown, plural, one {# χώρα} other {# χώρες}} με δεδομένα, η " +
+    "θερμοκρασία ήταν πάνω από την κανονική τιμή {period}.",
   sentenceColder:
-    "{year}: {above} από {shown, plural, one {# χώρα} other {# χώρες}} με δεδομένα κάτω από την " +
-    "κανονική θερμοκρασία {period}.",
+    "{year}: σε {above} από {shown, plural, one {# χώρα} other {# χώρες}} με δεδομένα, η " +
+    "θερμοκρασία ήταν κάτω από την κανονική τιμή {period}.",
   sentenceWetter:
-    "{year}: {above} από {shown, plural, one {# χώρα} other {# χώρες}} με δεδομένα πάνω από τον " +
-    "κανονικό υετό {period}.",
+    "{year}: σε {above} από {shown, plural, one {# χώρα} other {# χώρες}} με δεδομένα, ο υετός " +
+    "ήταν πάνω από την κανονική τιμή {period}.",
 
   placeYear: "{place}, {year}: {text}",
   against: "{anomaly} σε σχέση με {period}",
   againstEra5: "{anomaly} σε σχέση με {period}, επανανάλυση ERA5",
   era5ValueOnly:
     "Επανανάλυση ERA5, μόνο αποκλίσεις σε αυτόν τον χάρτη: {anomaly} σε σχέση με {period}",
-  noReferenceInline: "χωρίς αναφορά για {period}",
+  noReferenceInline: "χωρίς τιμή αναφοράς για {period}",
   supportStations: "{stations, plural, one {# σταθμός} other {# σταθμοί}}",
   support:
     "{stations, plural, one {# σταθμός} other {# σταθμοί}} σε {boxes, plural, one {# κελί " +
@@ -95,8 +95,8 @@ export default {
   canvasStations:
     "Παγκόσμιος χάρτης. Τα πλήκτρα με τα βέλη {projection, select, globe {γυρίζουν την υδρόγειο} " +
     "other {μετακινούν τον χάρτη}}, το συν και το πλην αλλάζουν τη μεγέθυνση. Επιλέγεται ο " +
-    "σταθμός ή η ομάδα στο κέντρο, αλλιώς η χώρα· το Enter ανοίγει τη σελίδα της ή μεγεθύνει " +
-    "στην ομάδα.",
+    "σταθμός ή η ομάδα στο κέντρο, αλλιώς η χώρα· το Enter ανοίγει την αντίστοιχη σελίδα ή " +
+    "μεγεθύνει στην ομάδα.",
   noCountry: "Δεν υπάρχει χώρα στο κέντρο του χάρτη.",
 
   stationText: "{place}. Υψόμετρο: {elevation}. Έτη με δεδομένα: {years}.",

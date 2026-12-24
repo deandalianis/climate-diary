@@ -47,8 +47,8 @@ export default {
     "valeurs\u00a0: ECA&D, HadISD, HISTALP et SACA&D. De plus, l’avis de la NOAA sur les résumés " +
     "synoptiques venant d’autres pays que les États-Unis dit que ces résumés, et les produits " +
     "qui en sont dérivés, ne doivent pas être transmis à d’autres. La <a>page Données</a> " +
-    "signale chaque fichier qui ne peut pas être utilisé à des fins commerciales. Ce qui a été " +
-    "lu des conditions de chaque fournisseur se trouve dans les recherches (en anglais) sur " +
+    "signale chaque fichier qui ne peut pas être utilisé à des fins commerciales. Ce que l’on a " +
+    "pu lire des conditions de chaque fournisseur se trouve dans les recherches (en anglais) sur " +
     "<a2>les fournisseurs de GSOY</a2> et sur <a3>ceux de GHCN-Monthly</a3>.",
   unsettled:
     "Aucune condition propre n’a été trouvée pour les fournisseurs de GSOY qui suivent. Leurs " +

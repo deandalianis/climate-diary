@@ -3,7 +3,7 @@
 import type { StationCounts, Stations, StationValues } from "./data/schema";
 import { formatNumber, formatValue } from "./format";
 import type { Lang } from "./i18n/lang";
-import { kept } from "./map/files";
+import { kept } from "./fetched";
 import { stationCountsPath, stationsPath, stationValuesPath } from "./paths";
 import { valueIn } from "./years";
 

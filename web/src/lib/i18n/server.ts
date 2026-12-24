@@ -1,6 +1,8 @@
 // The languages with all their messages, for the build only: a browser reads the part its
 // page carries (client.ts).
+import { createHash } from "node:crypto";
 import type { DataSet } from "../data/load";
+import { laterWordsPath } from "../paths";
 import el from "../../messages/el";
 import elColumns from "../../messages/el/columns";
 import elNames from "../../messages/el/names";
@@ -113,6 +115,8 @@ export interface ScriptWords {
   /** Forms of a place the scripts write by themselves, besides those in the messages. */
   placeForms?: readonly string[];
   measurements?: readonly string[];
+  /** The rest is fetched when a script needs it (`laterWords`), so the page stays light. */
+  later?: boolean;
 }
 
 /** The forms of names that messages ask for: `{place:In}` asks for `in`. */
@@ -123,10 +127,29 @@ function formsIn(messages: readonly Readonly<Record<string, string>>[]): Set<str
   );
 }
 
+/** What the scripts of a country page say once the reader redraws it or lists its stations. */
+export const LATER_NAMESPACES = [
+  "charts",
+  "country",
+  "reference",
+  "sources",
+  "stations",
+] as const satisfies readonly Namespace[];
+
+/** The words that country pages fetch, and their address, which changes with them. */
+export function laterWords(l: Lang, data: DataSet): { path: string; body: string } {
+  const body = scriptWords(l, data, {
+    namespaces: LATER_NAMESPACES,
+    measurements: Object.keys(data.measurements()),
+  });
+  const hash = createHash("sha256").update(body).digest("hex").slice(0, 8);
+  return { path: laterWordsPath(data.manifest.data_version, l.locale, hash), body };
+}
+
 /** What a page carries for its scripts (client.ts), as JSON inside a data block. */
 export function scriptWords(l: Lang, data: DataSet, words: ScriptWords): string {
   const { messages, data: dataWords } = PARTS[l.locale];
-  const { namespaces = [], places = [], placeForms = [], measurements = [] } = words;
+  const { namespaces = [], places = [], placeForms = [], measurements = [], later } = words;
   const names = data.countries();
   const published = data.measurements();
   const kept = new Set([...formsIn(namespaces.map((n) => messages[n]!)), ...placeForms]);
@@ -143,7 +166,8 @@ export function scriptWords(l: Lang, data: DataSet, words: ScriptWords): string 
     measurements: Object.fromEntries(
       measurements.map((id) => [id, l.measurement(id, published[id]?.name)]),
     ),
-    data: dataWords,
+    data: later ? { units: {}, reasons: {}, reasonPatterns: [] } : dataWords,
+    ...(later && { later: laterWords(l, data).path }),
   };
   // Nothing in it may close the block.
   return JSON.stringify(parts).replaceAll("<", "\\u003c");

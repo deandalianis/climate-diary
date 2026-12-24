@@ -48,7 +48,7 @@ export function readoutOf(l: Lang, row: HTMLTableRowElement, headers: readonly s
     }
     column += span;
   }
-  return l.t("charts.readout", { year: year ? text(year) : "", values: parts.join(", ") });
+  return l.t("page.readout", { year: year ? text(year) : "", values: parts.join(", ") });
 }
 
 function setUp(l: Lang, plot: HTMLElement): void {
@@ -81,15 +81,15 @@ function setUp(l: Lang, plot: HTMLElement): void {
   });
   if (drawings.length === 0) return;
 
-  const prompt = l.t("charts.prompt");
+  const prompt = l.t("page.prompt");
   readout.hidden = false;
   readout.textContent = prompt;
   plot.tabIndex = 0;
   plot.setAttribute("role", "group");
-  plot.setAttribute("aria-roledescription", l.t("charts.roleDescription"));
+  plot.setAttribute("aria-roledescription", l.t("page.roleDescription"));
   plot.setAttribute(
     "aria-label",
-    `${figure.querySelector("figcaption :is(h2, h3, h4)")?.textContent ?? l.t("charts.chart")}`,
+    `${figure.querySelector("figcaption :is(h2, h3, h4)")?.textContent ?? l.t("page.chart")}`,
   );
 
   let current: number | null = null;
@@ -109,7 +109,7 @@ function setUp(l: Lang, plot: HTMLElement): void {
       d.cursor.setAttribute("visibility", "visible");
     }
     readout.textContent =
-      year === null ? prompt : (rows.get(year) ?? l.t("charts.readoutNone", { year }));
+      year === null ? prompt : (rows.get(year) ?? l.t("page.readoutNone", { year }));
   };
 
   const point = (event: PointerEvent) => {

@@ -15,14 +15,14 @@ export default {
   sourceMean:
     "<strong>Stations météorologiques, température moyenne\u00a0:</strong> Global Historical " +
     "Climatology Network Monthly (GHCN-Monthly) de la NOAA, version 4, sous sa forme " +
-    "ajustée\u00a0: la NOAA corrige les stations pour les déplacements, les nouveaux instruments " +
-    "et les changements d’heure d’observation. L’année d’une station ne compte que si les douze " +
-    "mois ont une valeur.",
+    "ajustée\u00a0: la NOAA corrige les séries des effets des déplacements de stations, des " +
+    "nouveaux instruments et des changements d’heure d’observation. L’année d’une station ne " +
+    "compte que si les douze mois ont une valeur.",
   sourceOthers:
     "<strong>Stations météorologiques, tout le reste\u00a0:</strong> Global Summary of the Year " +
     "(GSOY) de la NOAA\u00a0: températures maximale et minimale, extrêmes, pluie et neige, " +
     "nombres de jours et degrés-jours. La qualité de GSOY est contrôlée, mais ses valeurs ne " +
-    "sont pas ajustées pour les changements survenus aux stations.",
+    "sont pas corrigées des changements survenus aux stations.",
   sourceEra5:
     "<strong>Réanalyse ERA5</strong> (Copernicus, via la Banque mondiale)\u00a0: une " +
     "reconstitution du temps passé par un modèle météorologique alimenté par des observations, " +
@@ -66,8 +66,8 @@ export default {
   baseline:
     "Les résultats sont donnés par rapport à {base}, la période standard de l’Organisation " +
     "météorologique mondiale. C’est la <strong>période de référence</strong>\u00a0: une anomalie " +
-    "de zéro, ou 100\u202f% de la normale pour la pluie, signifie la même chose que pendant " +
-    "cette période.",
+    "de zéro, ou 100\u202f% de la normale pour la pluie, correspond à la moyenne de cette " +
+    "période.",
   normals:
     "Une station n’a pas besoin de couvrir la période de référence. La chaîne de traitement " +
     "estime ensemble toutes les normales des stations d’un pays, à partir des années que les " +
@@ -94,8 +94,8 @@ export default {
   coverageTitle: "Quand une année est affichée",
   coverage: "L’année d’un pays n’est affichée que si ces deux conditions sont remplies\u00a0:",
   coverageBoxes:
-    "des stations ont une valeur dans au moins {share} des mailles où le pays en a jamais eu " +
-    "une\u202f;",
+    "des stations ont une valeur dans au moins {share} des mailles où le pays a déjà eu au moins " +
+    "une station\u202f;",
   coverageStations:
     "au moins {stations} stations ont une valeur, ou {few} pour un pays de {area} km² au plus.",
   coverageGap:
@@ -106,7 +106,7 @@ export default {
   band:
     "Pour chaque année, les données indiquent combien de stations et de mailles l’appuient et, " +
     "quand plus d’une station a une valeur, une <strong>fourchette d’incertitude</strong>\u00a0: " +
-    "la fourchette à {share} de la valeur du pays quand les stations sont retirées au sort, " +
+    "la fourchette à {share} de la valeur du pays quand on tire de nouveau les stations au sort, " +
     "{times} fois. Elle montre à quel point la valeur dépend des stations qui se trouvent avoir " +
     "une valeur. Elle ne couvre pas les changements survenus aux stations elles-mêmes.",
 
@@ -133,11 +133,11 @@ export default {
     "Une seconde estimation, moins sensible aux années inhabituelles (la pente de Theil–Sen), " +
     "figure dans les tables de données à titre de contrôle.",
   trendsSmooth:
-    "La chaîne de traitement ne cherche pas de points de rupture et n’ajuste pas de " +
-    "courbes\u00a0: sur des séries courtes ou lacunaires, ils changeaient à chaque nouvelle " +
-    "année de données. Elle calcule aussi une courbe lissée sur {years} années, simple repère " +
-    "visuel.{drawn, select, yes { Les graphiques des pays la tracent en trait épais et pâle et " +
-    "n’en lisent aucun chiffre.} other {}}",
+    "La chaîne de traitement ne cherche pas de points de rupture et n’ajuste aucune tendance " +
+    "courbe\u00a0: sur des séries courtes ou lacunaires, ces résultats changeaient à chaque " +
+    "nouvelle année de données. Elle calcule en revanche une courbe lissée sur {years} années, " +
+    "simple repère visuel.{drawn, select, yes { Les graphiques des pays la tracent en trait " +
+    "épais et pâle et n’en tirent aucun chiffre.} other {}}",
 
   chosenTitle: "Stations, ERA5, et laquelle vous voyez",
   chosenMean:
@@ -156,8 +156,8 @@ export default {
     "Les températures maximale et minimale d’ERA5 sont moins sûres que sa moyenne, surtout sous " +
     "les tropiques. Ce sont des moyennes sur toute une superficie, souvent moins marquées que ce " +
     "que mesure une station\u202f; leur évolution en dit donc plus que leur niveau. Elles ne " +
-    "sont pas assez sûres pour dire si les journées ou les nuits d’un pays se sont réchauffées " +
-    "plus vite.",
+    "sont pas assez sûres pour dire si, dans un pays, ce sont les journées ou les nuits qui se " +
+    "sont réchauffées le plus vite.",
   era5Islands:
     "Les petites îles n’ont ni maximale ni minimale d’ERA5\u00a0: le modèle leur attribue l’air " +
     "au-dessus de la mer, où le jour et la nuit diffèrent à peine. La règle écarte tout lieu où " +
@@ -172,10 +172,10 @@ export default {
     "tendances. Quand l’écart entre les deux tendances depuis 1971 dépasse la somme de leurs " +
     "deux marges d’erreur à 95\u202f%, la page du pays le dit et donne les deux.",
   era5Map:
-    "Sur la carte, les pays affichés d’après ERA5 sont en pointillés. La carte ne contient que " +
-    "leurs anomalies, car les valeurs d’ERA5 sur toute la superficie d’un pays ne sont pas " +
-    "mélangées à celles des stations\u00a0: l’affichage des valeurs ne montre aucun chiffre pour " +
-    "eux, et leurs pages donnent les valeurs.",
+    "Sur la carte, les pays affichés d’après ERA5 sont couverts de petits points. La carte ne " +
+    "contient que leurs anomalies, car les valeurs d’ERA5 sur toute la superficie d’un pays ne " +
+    "sont pas mélangées à celles des stations\u00a0: l’affichage des valeurs ne montre aucun " +
+    "chiffre pour eux, et leurs pages donnent les valeurs.",
   era5Anomalies:
     "Seules les anomalies sont comparées. ERA5 fait la moyenne de toute la superficie d’un pays, " +
     "alors que les stations se trouvent là où les gens vivent et mesurent, souvent plus bas et " +
@@ -195,8 +195,8 @@ export default {
     "{more, select, yes {Les températures moyenne, maximale et minimale du monde sont celles " +
     "d’ERA5} other {La température moyenne du monde est celle d’ERA5}}\u00a0: la moyenne de tous " +
     "les pays, pondérée par la superficie de leurs terres, Antarctique compris. Il s’agit des " +
-    "terres du monde, et non des terres et des océans\u202f; elle se réchauffe donc plus vite " +
-    "que les chiffres mondiaux cités dans l’actualité.",
+    "terres du monde, et non des terres et des océans\u202f; le réchauffement y est donc plus " +
+    "rapide que dans les chiffres mondiaux cités dans l’actualité.",
   worldOthers:
     "Pour toutes les autres mesures de la carte, la série du monde est la moyenne des pays que " +
     "la carte colore, pondérée par la superficie de leurs terres. Une année n’est affichée que " +
@@ -224,7 +224,7 @@ export default {
     "adapte les couleurs à l’ampleur des variations de ce lieu. Les deux images d’un même pays " +
     "peuvent donc être différentes.",
   stripesGap:
-    "Une année sans valeur, parce qu’elle ne remplit pas la <a>règle de couverture</a>, est une " +
+    "Une année sans valeur, parce qu’elle ne respecte pas la <a>règle de couverture</a>, est une " +
     "lacune hachurée. Rien n’est comblé.",
 
   readTitle: "Comment lire chaque mesure",
@@ -237,7 +237,7 @@ export default {
   readExtremes: "Températures la plus élevée et la plus basse de l’année",
   readExtremesHow:
     "Anomalie de l’extrême annuel de chaque station, en moyenne sur le pays. Ce n’est pas le " +
-    "record du pays, qui augmenterait simplement en ajoutant des stations.",
+    "record du pays, qui augmenterait du seul fait d’ajouter des stations.",
   readRain: "Précipitations et jour le plus arrosé",
   readRainHow: "Pourcentage de la normale.",
   readDays: "Jours au-dessus ou au-dessous d’un seuil",
@@ -267,7 +267,7 @@ export default {
   limitsTitle: "Limites connues",
   limitsAdjusted:
     "Sauf pour la température moyenne de GHCN-Monthly, les relevés des stations ne sont pas " +
-    "ajustés pour les déplacements, les nouveaux instruments ou les changements d’heure " +
+    "corrigés des effets des déplacements, des nouveaux instruments ou des changements d’heure " +
     "d’observation. De tels changements peuvent fausser une tendance.",
   limitsCities: "Aucun ajustement n’est fait pour la chaleur supplémentaire des villes.",
   limitsFew:
@@ -284,8 +284,8 @@ export default {
 
   comingTitle: "Pas encore sur le site",
   coming:
-    "La chaîne de traitement calcule déjà {absent}, mais les données que lit ce site ne {them, " +
-    "select, yes {les} other {le}} contiennent pas encore.",
+    "La chaîne de traitement calcule déjà {absent}, mais {them, select, yes {tout cela} other " +
+    "{cela}} ne figure pas encore dans les données que lit ce site.",
   comingEra5Trends: "les tendances des séries ERA5",
   comingEra5Lines: "une courbe de comparaison ERA5 à côté de chaque série de stations",
   comingEra5More:
@@ -293,12 +293,12 @@ export default {
     "stations",
   comingSmooth: "la courbe lissée",
   comingProjections:
-    "des projections de température (des modèles climatiques CMIP6, selon cinq scénarios " +
+    "des projections de température (issues des modèles climatiques CMIP6, selon cinq scénarios " +
     "d’émissions futures)",
   comingEmissions: "les émissions de CO2 fossile de chaque pays",
   comingUndrawn: "D’ici là, les graphiques des pays ne tracent {undrawn}.",
-  comingNoSmooth: "pas de courbe lissée",
-  comingNoLine: "pas de courbe ERA5 à côté de la série des stations",
+  comingNoSmooth: "aucune courbe lissée",
+  comingNoLine: "aucune courbe ERA5 à côté de la série des stations",
   comingModels:
     "Les projections sont des résultats de modèles sur l’avenir, et non des observations.",
 } as const;

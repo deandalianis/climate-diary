@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parseMessage, type Node } from "../src/lib/i18n/format";
 import { LOCALES, type Locale } from "../src/lib/i18n/names";
-import { langOf } from "../src/lib/i18n/server";
+import { langOf, LATER_NAMESPACES } from "../src/lib/i18n/server";
 import type { NameTable, TableTexts } from "../src/lib/i18n/server";
 import el from "../src/messages/el";
 import elColumns from "../src/messages/el/columns";
@@ -369,9 +369,12 @@ describe("the words a page carries for its scripts", () => {
       }
     }
     const carried = /namespaces:\s*\[([^\]]*)\]/.exec(read(page))?.[1] ?? "";
+    // Those a page fetches, which `moreWords()` brings before the texts are used.
+    const later: string[] = /later: true/.test(read(page)) ? [...LATER_NAMESPACES] : [];
     const missing = [...needed].filter(
       (namespace) =>
         namespace !== "common" &&
+        !later.includes(namespace) &&
         !carried.includes(`"${namespace}"`) &&
         !ALLOWED[page]?.includes(namespace),
     );

@@ -129,6 +129,11 @@ export function pageFilePath(dataVersion: string, code: string): string {
   return `/files/${dataVersion}/page/${countrySlug(code)}.json`;
 }
 
+/** The words a country page fetches for its scripts (lib/i18n/server.ts, `laterWords`). */
+export function laterWordsPath(dataVersion: string, locale: string, hash: string): string {
+  return `/files/${dataVersion}/words/${locale}.${hash}.json`;
+}
+
 /** The warming stripes image of a country or region; the path carries no data version. */
 export function stripesPath(code: string, format: "svg" | "png"): string {
   return `/stripes/${countrySlug(code)}.${format}`;

@@ -24,7 +24,7 @@ export default {
   legendValueLog: "{name} ({unit}, échelle logarithmique)",
   legendEra5: "Réanalyse ERA5\u00a0: un modèle, pas des stations",
   legendEra5Value: "Réanalyse ERA5\u00a0: seulement des anomalies sur cette carte",
-  noRecords: "Pas de relevés pour cette année",
+  noRecords: "Aucun relevé pour cette année",
   stationReported: "Station avec une valeur",
   stationNone: "Sans valeur",
   stationGroup: "Groupe\u00a0: plus clair si plus de stations en ont une",

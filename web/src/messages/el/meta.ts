@@ -50,7 +50,7 @@ export default {
   imageLine: "Γραμμή: {name}, μία τιμή ανά έτος.",
   imageShapes: "Περιγράμματα χωρών: Natural Earth.",
   imageLicence: "Άδεια: {licence}.",
-  imageConcept: "Ιδέα των λωρίδων του {author}, {address}, CC BY 4.0.",
+  imageConcept: "Οι λωρίδες είναι ιδέα του {author}, {address}, CC BY 4.0.",
   imageTerms: "Όροι των δεδομένων: {address}",
   imageVersion: "έκδοση δεδομένων {version}",
   altStripes:

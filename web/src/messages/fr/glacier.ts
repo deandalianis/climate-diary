@@ -78,8 +78,8 @@ export default {
     "la valeur prend en compte a ajouté plus qu’il n’a retiré. Toutes les valeurs ne prennent " +
     "pas tout en compte.",
   hydrological:
-    "Chaque année est une année hydrologique, désignée par l’année civile où se termine sa " +
-    "saison de fonte, ou presque toujours. Ne la comparez pas à des valeurs d’années civiles.",
+    "Chaque année est une année hydrologique, désignée, presque toujours, par l’année civile où " +
+    "se termine sa saison de fonte. Ne la comparez pas à des valeurs d’années civiles.",
   incomplete:
     "Une valeur peut aussi omettre de la glace pour d’autres raisons\u00a0: pour certains " +
     "glaciers, la source signale certaines années plus de pertes que n’en contient la valeur. " +
@@ -88,9 +88,10 @@ export default {
 
   marksHeading: "Lacunes et années marquées",
   gaps:
-    "Aucune valeur n’a été communiquée pour {spans}. {count, plural, one {Cette année n’est pas " +
-    "à zéro\u00a0: la base de données n’en donne pas de valeur annuelle.} other {Ces années ne " +
-    "sont pas à zéro\u00a0: la base de données n’en donne pas de valeur annuelle.}}",
+    "Aucune valeur n’a été communiquée pour {spans}. {count, plural, one {Cette année ne vaut " +
+    "pas zéro\u00a0: la base de données ne donne pas de valeur annuelle pour elle.} other {Ces " +
+    "années ne valent pas zéro\u00a0: la base de données ne donne pas de valeur annuelle pour " +
+    "elles.}}",
   noGaps: "Aucune année ne manque entre la première et la dernière.",
   preliminary:
     "La source dit {count, plural, one {cette année provisoire} other {ces années " +

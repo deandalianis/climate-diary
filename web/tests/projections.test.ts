@@ -7,6 +7,7 @@ import { drawProjections } from "../src/lib/charts/projections";
 import { openDataSet, type DataSet } from "../src/lib/data/load";
 import type { Projections } from "../src/lib/data/schema";
 import { projectionsModel } from "../src/lib/projections";
+import { pathPoints } from "./helpers/path-points";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
 import { langOf } from "../src/lib/i18n/server";
 
@@ -179,7 +180,8 @@ describe("the projections chart", () => {
       const paths = [...svg.querySelectorAll(".c-line path, .c-trend path")];
       expect(paths).toHaveLength(2);
       for (const path of paths) {
-        const xs = [...path.getAttribute("d")!.matchAll(/[ML]([\d.]+),/g)].map((m) => Number(m[1]));
+        const xs = pathPoints(path.getAttribute("d")!).map(([x]) => x);
+        expect(xs.length).toBeGreaterThan(1);
         expect(Math.max(...xs)).toBeLessThanOrEqual(Math.max(...dots) + 0.1);
       }
       expect(svg.textContent).toContain("Observed");

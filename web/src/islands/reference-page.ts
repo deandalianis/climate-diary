@@ -8,7 +8,7 @@ import { chartInner, chartMissing } from "../lib/charts/figure";
 import { chartModel } from "../lib/charts/model";
 import { latestTile, sourceLabel } from "../lib/country";
 import { formatAnomaly } from "../lib/format";
-import { pageLang } from "../lib/i18n/client";
+import { moreWords, pageLang } from "../lib/i18n/client";
 import { stripeColour } from "../lib/map/colour";
 import { pageFilePath } from "../lib/paths";
 import {
@@ -280,6 +280,7 @@ async function apply(root: HTMLElement, period: Period): Promise<void> {
       loadData(root.dataset.version ?? "", root.dataset.code ?? ""),
       import("../lib/charts/draw"),
       loadStripes(),
+      moreWords(),
     ]);
     if (turn !== drawn) return;
     restore();

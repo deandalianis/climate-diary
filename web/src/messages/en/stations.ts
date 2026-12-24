@@ -29,7 +29,4 @@ export default {
   about:
     "Years with data count any measurement. Values that failed the <a>quality checks</a> are " +
     "left out.",
-  loading: "Loading the stations…",
-  failed: "The stations could not be loaded.",
-  again: "Try again",
 } as const;

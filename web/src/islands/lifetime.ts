@@ -7,7 +7,7 @@ import { resultHtml, townResultHtml } from "../lib/lifetime/card";
 import { LIFETIME_MEASUREMENTS, type LifetimeData } from "../lib/lifetime/page";
 import { readTowns, townEntry, type Town, type TownSettings } from "../lib/lifetime/towns";
 import type { TownStations, Towns } from "../lib/data/schema";
-import { kept } from "../lib/map/files";
+import { kept } from "../lib/fetched";
 import { lifetimeFilePath, townsPath, townStationsPath } from "../lib/paths";
 import { mountTownField } from "./town-field";
 

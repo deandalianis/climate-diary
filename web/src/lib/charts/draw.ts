@@ -35,6 +35,37 @@ export function roundAttributes(svg: string): string {
   );
 }
 
+/** Tenths of a pixel as SVG writes them shortest: `-.5`, `2`, `12.3`. */
+const short = (tenths: number): string => String(tenths / 10).replace(/^(-?)0\./, "$1.");
+
+/**
+ * A path of moves and lines with each point given from the last one: the same picture, as every
+ * step is between two rounded points, in text that compresses far better, since a series goes on
+ * by the same step each year. Any other path is left as it is.
+ */
+export function relativePath(d: string): string {
+  if (!/^(?:[ML]-?[\d.]+,-?[\d.]+|Z)+$/.test(d)) return d;
+  let [x, y] = [0, 0];
+  let start: [number, number] = [0, 0];
+  let line = false;
+  return d.replace(/([MLZ])(?:([^,MLZ]+),([^MLZ]+))?/g, (_, command: string, px, py) => {
+    if (command === "Z") {
+      [x, y] = start;
+      line = false;
+      return "Z";
+    }
+    const to: [number, number] = [Math.round(Number(px) * 10), Math.round(Number(py) * 10)];
+    const [dx, dy] = [short(to[0] - x), short(to[1] - y)];
+    const moved = command === "M";
+    const lead = moved ? "M" : !line ? "l" : dx.startsWith("-") ? "" : " ";
+    const point = moved ? `${short(to[0])},${short(to[1])}` : dx + (dy[0] === "-" ? "" : ",") + dy;
+    [x, y] = to;
+    if (moved) start = to;
+    line = !moved;
+    return lead + point;
+  });
+}
+
 export interface Drawing {
   svg: string;
   /** Where years fall on the drawing, for the readout: x of the first and last year. */
@@ -51,7 +82,10 @@ export function markup(plot: Element, size: Size): string {
   plot.setAttribute("class", `chart-svg chart-${size}`);
   plot.setAttribute("aria-hidden", "true");
   plot.setAttribute("focusable", "false");
-  return roundAttributes(plot.outerHTML);
+  return roundAttributes(plot.outerHTML).replace(
+    / d="([^"]*)"/g,
+    (_, d: string) => ` d="${relativePath(d)}"`,
+  );
 }
 
 /**

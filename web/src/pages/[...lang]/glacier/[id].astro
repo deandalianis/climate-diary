@@ -102,7 +102,7 @@ const reasons = stretches.filter(({ stretch }) => stretch.no_total !== null);
 <Base
   {...glacierMeta(l, model)}
   structuredData={glacierLd(l, siteUrl(Astro.site), model)}
-  words={{ namespaces: ["charts"] }}
+  words={{ namespaces: ["page"] }}
 >
   <nav class="crumbs" aria-label={l.t("glacier.breadcrumb")}>
     <a href={l.path(COUNTRIES_PATH)}>{l.t("glacier.countries")}</a>

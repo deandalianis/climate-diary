@@ -366,12 +366,15 @@ function line(
   );
 }
 
+/** The size of a text, smaller where it would not fit the width. */
+function fittedSize(text: string, size: number, weight: Weight = 400, width = INNER): number {
+  const natural = textWidth(text, size, weight);
+  return natural > width ? Math.floor((size * width * 10) / natural) / 10 : size;
+}
+
 /** A line shrunk as far as it must be to fit the width. */
 function fitted(text: string, options: Line, width = INNER): string {
-  const natural = textWidth(text, options.size, options.weight ?? 400);
-  const size =
-    natural > width ? Math.floor((options.size * width * 10) / natural) / 10 : options.size;
-  return line(text, { ...options, size });
+  return line(text, { ...options, size: fittedSize(text, options.size, options.weight, width) });
 }
 
 /** Words put into at most `most` lines of the width; the last line takes what is left. */
@@ -579,8 +582,11 @@ function globeParts(l: Lang, card: Card, globe: GlobeGraphic): string[] {
       ),
     );
   }
-  wrap(card.title, 48, 2, COLUMN, 800).forEach((text, i) => {
-    parts.push(fitted(text, { y: 166 + i * 52, size: 48, weight: 800, tracking: -0.03 }, COLUMN));
+  // One size for the whole title: the one its longest line needs.
+  const title = wrap(card.title, 48, 2, COLUMN, 800);
+  const size = Math.min(...title.map((text) => fittedSize(text, 48, 800, COLUMN)));
+  title.forEach((text, i) => {
+    parts.push(line(text, { y: 166 + i * 52, size, weight: 800, tracking: -0.03 }));
   });
   if (card.text) {
     wrap(card.text, 22, 4, COLUMN - 40).forEach((text, i) => {

@@ -478,7 +478,8 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     type MapStateOptions,
     type Projection,
   } from "../../lib/map-state";
-  import { loadJson, loadMeasurementFiles, mapAgainst } from "../../lib/map/files";
+  import { loadJson } from "../../lib/fetched";
+  import { loadMeasurementFiles, mapAgainst } from "../../lib/map/files";
   import { pageLang } from "../../lib/i18n/client";
   import type { MessageKey } from "../../lib/i18n/lang";
   import { initReferenceControl } from "../../islands/reference-control";

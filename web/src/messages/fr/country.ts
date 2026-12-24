@@ -142,9 +142,9 @@ export default {
   emissionsNote:
     "CO2 issu de la combustion du charbon, du pétrole et du gaz et de la fabrication du ciment, " +
     "compté dans le pays où il est émis. Il ne comprend ni l’utilisation des terres, ni les " +
-    "navires et avions internationaux, ni les biens qu’un pays importe. Le CO2 se mélange dans " +
-    "toute l’atmosphère\u00a0: les émissions d’un pays ne déterminent donc pas sa propre " +
-    "température.",
+    "transports maritimes et aériens internationaux, ni les biens qu’un pays importe. Le CO2 se " +
+    "mélange dans toute l’atmosphère\u00a0: les émissions d’un pays ne déterminent donc pas sa " +
+    "propre température.",
   emissionsData: "Données\u00a0: <a>Global Carbon Project</a>, <a2>{licence}</a2>.",
   emissionsPerPerson: "Les émissions par habitant sont calculées par Climate Diary.",
   restrictedCharts: "<a>Utilisation commerciale interdite</a>\u00a0: {names}.",

@@ -70,13 +70,6 @@ const glaciers = countryGlaciers(l, dataSet(), code);
 const stationList = dataSet().stations(code);
 // Readers can redraw the page against another reference period (reference-period.md).
 const referenceData = page.hasData ? pageData(dataSet(), code) : null;
-// Those the page's scripts name: a chart drawn again, the station list's choice.
-const scriptMeasurements = [
-  ...new Set([
-    ...chartGroups.flatMap((group) => group.charts.map((chart) => chart.id)),
-    ...(stationList?.measurements ?? []).map(({ id }) => id),
-  ]),
-];
 // The trend sentence stands in words where no tile gives the trend.
 const trendInTiles = page.facts.some((f) => f.id === "trend");
 // Every source of the series shown, once.
@@ -121,10 +114,7 @@ const num = { span: { class: "num" } };
   {...countryMeta(l, page)}
   image={countryImage(l, dataSet(), code)}
   structuredData={countryLd(l, dataSet(), siteUrl(Astro.site), page)}
-  words={{
-    namespaces: ["charts", "country", "reference", "sources", "stations"],
-    measurements: scriptMeasurements,
-  }}
+  words={{ namespaces: ["page", "reference"], later: true }}
 >
   <CountryHero slot="top" page={page} stripes={shownStripes} />
 

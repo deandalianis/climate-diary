@@ -4,8 +4,8 @@ export default {
   description: "Ce que Climate Diary enregistre sur votre appareil, ce qu’il mesure, et vos choix.",
   leadCounted: "Les visites ne sont comptées que si vous l’autorisez.",
   leadNotCounted: "Ce site ne mesure pas les visites.",
-  leadForm: "Il n’a ni comptes ni publicité.",
-  leadNoForm: "Il n’a ni comptes, ni formulaires de contact, ni publicité.",
+  leadForm: "Le site n’a ni comptes ni publicité.",
+  leadNoForm: "Le site n’a ni comptes, ni formulaires de contact, ni publicité.",
   translated:
     "Cette page est une traduction. En cas de différence avec la <a>version anglaise</a>, c’est " +
     "la version anglaise qui s’applique.",
@@ -30,8 +30,8 @@ export default {
     "<code>{key}</code> (stockage local)\u00a0: clair ou sombre, écrit quand vous utilisez le " +
     "bouton de thème. Il reste jusqu’à ce que vous l’effaciez.",
   storedConsent:
-    "<code>{key}</code> (stockage local)\u00a0: si vous avez accepté ou refusé la mesure " +
-    "d’audience, écrit au moment de votre choix. Il reste jusqu’à ce que vous le changiez ou " +
+    "<code>{key}</code> (stockage local)\u00a0: votre choix d’accepter ou de refuser la mesure " +
+    "d’audience, écrit au moment où vous le faites. Il reste jusqu’à ce que vous le changiez ou " +
     "l’effaciez.",
   storedVisitor:
     "<code>_ga</code> (cookie, seulement après votre accord)\u00a0: un nombre aléatoire qui " +
@@ -83,8 +83,9 @@ export default {
     "le titre de la page, la langue de votre navigateur, la taille de votre écran et des détails " +
     "sur le navigateur et l’appareil\u202f;",
   sentVisit:
-    "le nombre aléatoire des cookies, s’il s’agit d’une première visite ou du début d’une " +
-    "visite, et combien de temps la page a été à l’écran\u202f;",
+    "le nombre aléatoire enregistré dans les cookies, une indication précisant s’il s’agit d’une " +
+    "première visite ou du début d’une visite, et la durée pendant laquelle la page a été à " +
+    "l’écran\u202f;",
   sentIp:
     "votre adresse IP, comme pour toute connexion. Google déclare que Google Analytics " +
     "n’enregistre ni ne conserve les adresses IP individuelles des visiteurs de l’Union " +
@@ -142,11 +143,11 @@ export default {
     "cookies dans votre navigateur.",
   rights:
     "Le droit européen de la protection des données vous permet de demander à voir, à corriger " +
-    "ou à supprimer les données personnelles qui vous concernent, d’en limiter l’utilisation ou " +
-    "de vous y opposer, et d’en recevoir une copie\u202f; vous pouvez aussi introduire une " +
-    "réclamation auprès de votre autorité de protection des données. Les visites ne sont connues " +
-    "que par le nombre du cookie <code>_ga</code>\u202f; conservez-le donc si vous voulez que " +
-    "les données sur vos visites puissent être retrouvées.",
+    "ou à supprimer les données personnelles qui vous concernent, ou à en recevoir une copie. " +
+    "Vous pouvez aussi demander la limitation de leur utilisation ou vous y opposer, et " +
+    "introduire une réclamation auprès de votre autorité de protection des données. Les visites " +
+    "ne sont connues que par le nombre du cookie <code>_ga</code>\u202f; conservez-le donc si " +
+    "vous voulez que les données sur vos visites puissent être retrouvées.",
 
   askTitle: "Pouvons-nous compter votre visite\u202f?",
   ask:

@@ -268,11 +268,19 @@ export default {
     SDN: ["Soudan", "le"],
     SEN: ["Sénégal", "le"],
     SGP: ["Singapour", "none"],
-    SGS: ["Géorgie du Sud-et-les îles Sandwich du Sud", "la"],
+    SGS: [
+      "Géorgie du Sud et îles Sandwich du Sud",
+      "les",
+      {
+        the: "la Géorgie du Sud et les îles Sandwich du Sud",
+        of: "de la Géorgie du Sud et des îles Sandwich du Sud",
+        in: "en Géorgie du Sud et aux îles Sandwich du Sud",
+      },
+    ],
     SHN: ["Sainte-Hélène", "none"],
     SJM: [
       "Svalbard et Jan Mayen",
-      "le",
+      "les",
       {
         the: "le Svalbard et Jan Mayen",
         of: "du Svalbard et de Jan Mayen",
@@ -373,9 +381,9 @@ export default {
       "Antarctique (région)",
       "la",
       {
-        the: "la région Antarctique",
-        of: "de la région Antarctique",
-        in: "dans la région Antarctique",
+        the: "la région antarctique",
+        of: "de la région antarctique",
+        in: "dans la région antarctique",
       },
     ],
     XAR: ["Arctique", "la", { in: "dans l’Arctique" }],
@@ -440,10 +448,10 @@ export default {
     "degree_days.heating": ["degrés-jours de chauffage (base 18,3 °C)", "les"],
     "degree_days.cooling": ["degrés-jours de refroidissement (base 18,3 °C)", "les"],
     "co2.concentration.global_marine_surface": [
-      "CO2 de l’atmosphère, moyenne mondiale à la surface des mers",
+      "CO2 atmosphérique, moyenne mondiale à la surface des mers",
       "le",
     ],
-    "co2.concentration.mauna_loa": ["CO2 de l’atmosphère au Mauna Loa", "le"],
+    "co2.concentration.mauna_loa": ["CO2 atmosphérique au Mauna Loa", "le"],
     "co2.emissions.fossil": ["émissions de CO2 fossile", "les"],
     "co2.emissions.fossil_per_person": ["émissions de CO2 fossile par habitant", "les"],
     "fires.burned_area": ["surface brûlée par les feux", "la"],
@@ -453,11 +461,8 @@ export default {
       "la",
     ],
     "sea_ice.extent.mean": ["étendue de la banquise, moyenne de l’année", "la"],
-    "sea_ice.extent.lowest_month": ["étendue de la banquise au mois le plus bas de l’année", "la"],
-    "sea_ice.extent.highest_month": [
-      "étendue de la banquise au mois le plus haut de l’année",
-      "la",
-    ],
+    "sea_ice.extent.lowest_month": ["étendue de la banquise, mois du minimum annuel", "la"],
+    "sea_ice.extent.highest_month": ["étendue de la banquise, mois du maximum annuel", "la"],
   },
   units: {
     "°C": "°C",
@@ -493,7 +498,7 @@ export default {
   },
   reasonPatterns: [
     ["fewer than (\\d+) of (\\d+) years shown", "moins de $1 années affichées sur $2"],
-    ["under (\\d+) % of the years shown", "moins de $1\u202f% des années affichées"],
+    ["under (\\d+) % of the years shown", "moins de $1\u202f% des années sont affichées"],
     ["fewer than (\\d+) shown years", "moins de $1 années affichées"],
     [
       "fewer than (\\d+) shown years in (\\d{4}–\\d{4})",

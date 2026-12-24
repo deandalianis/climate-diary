@@ -238,7 +238,8 @@ CO2 emissions.
 The country pages get a Fires section with CLIMATEDIARY-122. Until then the site leaves the
 measurements out where it opens a data set (`web/src/lib/data/load.ts`), so no chart, value,
 picker entry or "has data" mark shows them half-finished. Only the lists of measurements, sources
-and licences name them, because the files on the Data page hold them.
+and licences, and the credits built from them, name the fires or GWIS, because the files the site
+links to hold them.
 
 A release without fire values builds as before.
 

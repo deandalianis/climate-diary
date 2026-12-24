@@ -100,13 +100,16 @@ def season_length(months: list[float]) -> int | None:
 
 
 def _values(rows: pl.DataFrame) -> pl.DataFrame:
-    """One row per code and year: the burned area, its cropland part and the season."""
-    monthly = rows.group_by("code", "year", "month").agg(pl.sum("total"), pl.sum("croplands"))
+    """One row per code and year: the burned area, its cropland part and the season.
+
+    Sums are rounded, since the order they are added in, and so their last digits, change
+    from run to run; the source has at most 6 decimals."""
+    monthly = rows.group_by("code", "year", "month").agg(pl.sum("total", "croplands").round(6))
     return (
         monthly.group_by("code", "year")
         .agg(
-            pl.sum("total").alias(BURNED_AREA),
-            pl.sum("croplands").alias(CROPLAND),
+            pl.sum("total").round(6).alias(BURNED_AREA),
+            pl.sum("croplands").round(6).alias(CROPLAND),
             pl.col("total").alias("months"),
         )
         .with_columns(

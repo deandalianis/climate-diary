@@ -125,7 +125,7 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
   {
     id: "gwis_burned_area",
     name: "Global Wildfire Information System (GWIS), monthly burned area from MODIS MCD64A1",
-    use: "The area burned by fires in each country and year, and the length of the fire season. They are in the data to download; the pages do not show them yet.",
+    use: "The area burned by fires in each country and year, and the length of the fire season. Data releases made since the source was added hold them; the pages do not show them yet.",
     credit:
       "Global Wildfire Information System, European Commission Joint Research Centre, from NASA's burned area product MCD64A1. Climate Diary adds up the regions and months of each country and works out the fire season; the Commission does not endorse this site.",
     terms: "CC BY 4.0.",

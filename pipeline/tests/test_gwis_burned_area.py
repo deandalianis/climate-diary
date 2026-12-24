@@ -238,6 +238,14 @@ def test_adds_regions_months_and_land_cover(run_on: Callable, data_dir: Path) ->
     assert len(report["files"][0]["sha256"]) == 64
 
 
+def test_values_do_not_depend_on_the_order_of_the_sums(run_on: Callable, data_dir: Path) -> None:
+    head, *rows = lines()
+    run_on(FIXTURE)
+    first = (data_dir / SERIES).read_bytes()
+    run_on(joined([head, *reversed(rows)]))
+    assert (data_dir / SERIES).read_bytes() == first
+
+
 def test_zero_is_a_value_and_missing_has_no_row(run_on: Callable, data_dir: Path) -> None:
     report = run_on()
     # Malta: in the file with 0 everywhere, so nothing was seen to burn

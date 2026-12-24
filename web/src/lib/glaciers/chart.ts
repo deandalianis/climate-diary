@@ -62,6 +62,8 @@ function plot(
       tickFormat: (d: number) => (Number.isInteger(d) ? String(d) : ""),
       label: null,
     },
+    // The radius of a dot is in pixels, not scaled to the data.
+    r: { type: "identity" },
     y: {
       grid: true,
       nice: true,
@@ -154,7 +156,9 @@ export function drawBalances(
         className: `${gain ? "c-gain" : "c-loss"}${open ? " c-hollow" : ""}`,
       },
     );
-  const marked = shown.filter((y) => y.method !== null);
+  // A dot too where a bar alone would not say enough: none at zero, and a hollow one of a
+  // few pixels looks solid.
+  const marked = shown.filter((y) => y.method !== null || y.balance === 0 || isOpen(y));
   const marks: Plot.Markish[] = [
     Plot.rect(gapRects(gaps, domain.first, domain.last), {
       x1: "x1",

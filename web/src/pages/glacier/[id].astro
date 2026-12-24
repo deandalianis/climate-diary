@@ -228,11 +228,14 @@ const reasons = stretches.filter(({ stretch }) => stretch.no_total !== null);
       title={CHART.balanceTitle}
       axis={CHART.balanceAxis}
       legend={[
-        ...(shownYears.some((y) => y.balance! <= 0)
+        ...(shownYears.some((y) => y.balance! < 0)
           ? [{ key: "key-loss", label: CHART.balanceLegendLoss }]
           : []),
         ...(shownYears.some((y) => y.balance! > 0)
           ? [{ key: "key-gain", label: CHART.balanceLegendGain }]
+          : []),
+        ...(shownYears.some((y) => y.balance === 0)
+          ? [{ key: "key-zero", label: CHART.balanceLegendZero }]
           : []),
         ...gapLegend,
         ...markedLegend(shownYears),
@@ -299,6 +302,7 @@ const reasons = stretches.filter(({ stretch }) => stretch.no_total !== null);
                   {stretch.total_from !== null && stretch.total_from > stretch.first_year && (
                     <span class="muted"> {GLACIER.stretchFrom(stretch.total_from)}</span>
                   )}
+                  {totalIsOpen(stretch) && <span class="open muted">{GLACIER.stretchOpen}</span>}
                 </td>
                 <td>{GLACIER.calvingShort(stretch.calving)}</td>
               </tr>
@@ -385,6 +389,11 @@ const reasons = stretches.filter(({ stretch }) => stretch.no_total !== null);
   .facts dd {
     margin: 0;
     overflow-wrap: anywhere;
+  }
+
+  .open {
+    display: block;
+    font-size: 0.85rem;
   }
 
   .lead-total {

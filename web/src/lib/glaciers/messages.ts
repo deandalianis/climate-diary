@@ -29,6 +29,9 @@ export function spans(ranges: readonly Years[]): string {
 
 const years = (n: number) => `${n} ${n === 1 ? "year" : "years"}`;
 
+const oneYear = (ranges: readonly Years[]) =>
+  ranges.length === 1 && ranges[0]!.first === ranges[0]!.last;
+
 export const GLACIER = {
   countries: "Countries",
   title: (name: string, country: string) => `${name} (${country}): glacier mass balance`,
@@ -98,8 +101,8 @@ export const GLACIER = {
         `No running total is given for ${span(measured)}: the source says that ice lost by ` +
         "calving is not counted in some of these values.",
       ends_in_water:
-        `No running total is given for ${span(measured)}: the glacier ended in water, where ` +
-        "ice breaks off, and the source does not say that this loss is counted.",
+        `No running total is given for ${span(measured)}: the glacier may have ended in water, ` +
+        "where ice breaks off, and the source does not say that this loss is counted.",
     })[reason],
   stretchesHeading: "Stretches without a gap",
   stretchesNote:
@@ -109,6 +112,7 @@ export const GLACIER = {
   stretchTotal: "Running total",
   stretchFrom: (year: number) => `from ${year}`,
   stretchNone: "None",
+  stretchOpen: "Open to change",
 
   unitHeading: "What the numbers mean",
   unit:
@@ -130,21 +134,28 @@ export const GLACIER = {
     "a measurement.",
   noGaps: "No year is missing between the first and the last.",
   preliminary: (ranges: readonly Years[]) =>
-    `The source calls these years preliminary: ${spans(ranges)}.`,
+    `The source calls ${oneYear(ranges) ? "this year" : "these years"} preliminary: ` +
+    `${spans(ranges)}.`,
   recent: (ranges: readonly Years[]) =>
-    `These years are from the newest year of the database version, which later versions ` +
-    `often change: ${spans(ranges)}.`,
+    oneYear(ranges)
+      ? `${spans(ranges)} is the newest year of the database version, which later versions ` +
+        "often change."
+      : `These years are from the newest year of the database version, which later versions ` +
+        `often change: ${spans(ranges)}.`,
   spread: (ranges: readonly Years[]) =>
     `In ${spans(ranges)} a measurement of several years was divided over them: their sum was ` +
     "measured, the single years were not.",
   reconstructed: (ranges: readonly Years[]) =>
-    `The source calls these years reconstructed: ${spans(ranges)}.`,
+    `The source calls ${oneYear(ranges) ? "this year" : "these years"} reconstructed: ` +
+    `${spans(ranges)}.`,
 
   sampleHeading: "A sample of the ice",
   sample: (country: string, measured: number, published: number) =>
-    `${country} has ${measured} ${measured === 1 ? "glacier" : "glaciers"} with a yearly mass ` +
-    `balance in this database, ${published} of them with a page here. They are a sample, not ` +
-    "all of the country's ice.",
+    measured === 1
+      ? `${country} has 1 glacier with a yearly mass balance in this database, the one with a ` +
+        "page here. It is a sample, not all of the country's ice."
+      : `${country} has ${measured} glaciers with a yearly mass balance in this database, ` +
+        `${published} of them with a page here. They are a sample, not all of the country's ice.`,
   countryLink: (country: string) => `Climate records of ${country}`,
 
   sourceHeading: "Source",
@@ -157,16 +168,24 @@ export const GLACIER = {
 export const SECTION = {
   bar: "Glaciers",
   heading: "Glaciers",
-  lead: (country: string, measured: number, published: number) =>
-    `${country} has ${measured} ${measured === 1 ? "glacier" : "glaciers"} with a yearly mass ` +
-    `balance in the World Glacier Monitoring Service's database. ${published} of them ` +
-    `${published === 1 ? "has" : "have"} at least 10 years in a row and ` +
-    `${published === 1 ? "is" : "are"} listed here. They are a sample, not all of the ` +
-    "country's ice.",
-  note:
+  lead: (country: string, measured: number, published: number, minYears: number) => {
+    const run = `at least ${minYears} years without a gap`;
+    const divided = "not counting years divided from longer measurements";
+    return measured === 1
+      ? `${country} has 1 glacier with a yearly mass balance in the World Glacier Monitoring ` +
+          `Service's database. It has ${run}, ${divided}, and is listed here. It is a ` +
+          "sample, not all of the country's ice."
+      : `${country} has ${measured} glaciers with a yearly mass balance in the World Glacier ` +
+          `Monitoring Service's database. ${published} of them ` +
+          `${published === 1 ? "has" : "have"} ${run}, ${divided}, and ` +
+          `${published === 1 ? "is" : "are"} listed here. They are a sample, not all of the ` +
+          "country's ice.";
+  },
+  note: (minYears: number) =>
     "The running total is the sum of the mass balance as reported, over the latest stretch of " +
-    "years without a gap; −1 m w.e. is as much as a layer of ice about 1.1 m thick taken from " +
-    "the whole glacier. Totals of different years cannot be compared and are not added up.",
+    `years without a gap that is at least ${minYears} years long; −1 m w.e. is as much as a ` +
+    "layer of ice about 1.1 m thick taken from the whole glacier. Totals of different years " +
+    "cannot be compared and are not added up.",
   glacier: "Glacier",
   measured: "Years measured",
   total: "Running total",
@@ -177,7 +196,7 @@ export const SECTION = {
   none: (reason: NoTotal, years: Years) =>
     ({
       calving_left_out: `None for ${span(years)}: calving is not counted`,
-      ends_in_water: `None for ${span(years)}: ended in water, calving not stated as counted`,
+      ends_in_water: `None for ${span(years)}: may have ended in water, calving not stated`,
     })[reason],
   totalValue: (total: string, years: Years) => `${total}, ${span(years)}`,
   source: "Data: World Glacier Monitoring Service (WGMS).",
@@ -192,6 +211,8 @@ export const CHART = {
   totalLegend: "Running total",
   balanceLegendLoss: "Negative balance",
   balanceLegendGain: "Positive balance",
+  balanceLegendZero: "Balance of zero (a dot)",
+  legend: "Legend",
   gapLegend: "No value",
   openLegend: "Open to change (hollow)",
   spreadLegend: "Divided over years",

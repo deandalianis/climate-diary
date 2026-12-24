@@ -1,7 +1,7 @@
 ---
 // The Glaciers section of a country page (docs/design/glaciers.md, "The pages").
 import { DATA_PATH, glacierPath } from "../lib/paths";
-import { GLACIER, SECTION, span } from "../lib/glaciers/messages";
+import { GLACIER, SECTION } from "../lib/glaciers/messages";
 import { stretchSpan, totalText, type CountryGlaciers } from "../lib/glaciers/model";
 
 interface Props {
@@ -9,13 +9,13 @@ interface Props {
 }
 
 const { section } = Astro.props;
-const { name, glaciers, measured } = section;
+const { name, glaciers, measured, minYears } = section;
 ---
 
 <section id="glaciers" aria-labelledby="glaciers-heading">
   <h2 id="glaciers-heading">{SECTION.heading}</h2>
-  <p>{SECTION.lead(name, measured, glaciers.length)}</p>
-  <p class="muted">{SECTION.note}</p>
+  <p>{SECTION.lead(name, measured, glaciers.length, minYears)}</p>
+  <p class="muted">{SECTION.note(minYears)}</p>
   <div class="table-wrap">
     <table aria-labelledby="glaciers-heading">
       <thead>
@@ -33,7 +33,7 @@ const { name, glaciers, measured } = section;
             <th scope="row">
               <a href={glacierPath(g.id)}>{g.name}</a>
             </th>
-            <td class="num">{span(g.measured)}</td>
+            <td class="num">{GLACIER.measuredValue(g.measured, g.years)}</td>
             <td class="num">
               {g.lead.total === null
                 ? SECTION.none(g.lead.no_total!, stretchSpan(g.lead))

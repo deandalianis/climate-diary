@@ -4,7 +4,7 @@ import { parseHTML } from "linkedom";
 import { afterEach, describe, expect, it } from "vitest";
 import { DataError, openDataSet } from "../src/lib/data/load";
 import { drawBalances, drawTotals, totalPoints } from "../src/lib/glaciers/chart";
-import { spans } from "../src/lib/glaciers/messages";
+import { GLACIER, SECTION, spans } from "../src/lib/glaciers/messages";
 import {
   countryGlaciers,
   glacierEntries,
@@ -108,12 +108,36 @@ describe("a country's glaciers", () => {
     expect(section.glaciers[1]!.lead.no_total).toBe("ends_in_water");
   });
 
+  it("say which stretch a total is of, when a later one is too short", () => {
+    const files = sampleFiles();
+    const file = files["glaciers/ISL.json"] as {
+      glaciers: { lead: number; stretches: unknown[] }[];
+    };
+    file.glaciers[0]!.lead = 0;
+    const north = countryGlaciers(open(files), "ISL")!.glaciers[0]!;
+    expect([north.lead.first_year, north.lead.last_year]).toEqual([1990, 2000]);
+    expect(SECTION.note(10)).toContain("latest stretch of years without a gap that is at least 10");
+  });
+
+  it("are worded for one glacier as for one", () => {
+    expect(SECTION.lead("Kenya", 1, 1, 10)).not.toMatch(/of them|They/);
+    expect(GLACIER.sample("Kenya", 1, 1)).not.toMatch(/of them|They/);
+  });
+
   it("are none for a country without a glacier file", () => {
     expect(countryGlaciers(open(), "GRC")).toBeNull();
   });
 });
 
 describe("the glacier charts", () => {
+  it("mark a balance of zero, whose bar has no height, with a dot", () => {
+    const model = glacierModel(open(), 9002);
+    const dots = (years: typeof model.years) =>
+      (drawBalances(years, model.gaps, "wide", doc()).svg.match(/c-mark/g) ?? []).length;
+    const zeroed = model.years.map((y, i) => (i === 3 ? { ...y, balance: 0 } : y));
+    expect(dots(zeroed)).toBeGreaterThan(dots(model.years));
+  });
+
   it("start each stretch's total at zero and never join two stretches", () => {
     const model = glacierModel(open(), 9001);
     const points = totalPoints(model.glacier, model.years);

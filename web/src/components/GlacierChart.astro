@@ -26,7 +26,7 @@ const { id, title, axis, legend, first, last, wide, narrow } = Astro.props;
     <h3 id={`${id}-title`}>{title}</h3>
     <p class="chart-axis muted">{axis}</p>
   </figcaption>
-  <ul class="chart-legend" aria-label="Legend">
+  <ul class="chart-legend" aria-label={CHART.legend}>
     {legend.map((item) => (
       <li>
         <span class={`key ${item.key}`} />

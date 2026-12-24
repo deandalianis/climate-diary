@@ -334,7 +334,8 @@ is computed by the site: the values and running totals are the pipeline's.
   the gaps and marked years in words, the unit explained, the sample statement and the credit.
 - **Charts.** The running total of each stretch that has one, each from zero, and the yearly
   balances of every year; a glacier with no running total has the second alone. A missing year
-  is shaded, a `preliminary` or `recent` value hollow, a `spread` year a triangle and a
+  is shaded, a `preliminary` or `recent` value hollow (with a hollow dot on its bar), a
+  balance of zero a dot, a `spread` year a triangle and a
   `reconstructed` one a square. Each chart has the readout and a table of the same values; a
   run of missing years is one row. The yearly table says the calving of each year only where
   the years differ.

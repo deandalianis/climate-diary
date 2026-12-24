@@ -176,6 +176,8 @@ export interface CountryGlaciers {
   name: string;
   /** How many glaciers have a value, listed or not. */
   measured: number;
+  /** The years without a gap a glacier needs to be listed. */
+  minYears: number;
   glaciers: CountryGlacier[];
 }
 
@@ -186,6 +188,7 @@ export function countryGlaciers(data: DataSet, code: string): CountryGlaciers | 
   return {
     name: data.countries()[code]?.name ?? file.name,
     measured: file.measured,
+    minYears: file.min_years,
     glaciers: file.glaciers.map((glacier) => {
       const lead = glacier.stretches[glacier.lead]!;
       return {

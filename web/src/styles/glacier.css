@@ -69,6 +69,7 @@
 }
 
 .key-open,
+.key-zero,
 .key-spread,
 .key-reconstructed {
   width: 0.7rem;
@@ -79,6 +80,11 @@
 .key-open {
   border: 1.5px solid var(--text);
   border-radius: 50%;
+}
+
+.key-zero {
+  border-radius: 50%;
+  background: var(--text);
 }
 
 .key-spread {

@@ -983,7 +983,7 @@ describe("glacier pages (docs/design/glaciers.md)", () => {
     expect(page).toContain("A glacier in Iceland · measured 1990–2025, 34 years with a value");
     expect(page).toContain("On land (last recorded 2015, give or take 2 years)");
     expect(page).toContain("No value was reported for 2001–2002.");
-    expect(page).toContain("The source calls these years preliminary: 2024.");
+    expect(page).toContain("The source calls this year preliminary: 2024.");
     expect(page).toContain("newest year of the database version");
     expect(page).toContain("In 2006–2007 a measurement of several years was divided");
     expect(page).toContain("The source calls these years reconstructed: 1990–1991.");

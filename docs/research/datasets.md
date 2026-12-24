@@ -53,6 +53,7 @@ flowchart LR
     wdi["World Bank WDI"]
     cckp["World Bank CCKP<br/>(ERA5, CRU, CMIP6)"]
     crucy["CRU-CY"]
+    gwis["GWIS burned area"]
   end
   subgraph global["Global or hemisphere series"]
     gml["NOAA GML CO2"]
@@ -75,7 +76,7 @@ licence of each file. The manifest already lists each source's licence (decision
 | Licence | Sources | What it means for us |
 |---|---|---|
 | Public domain / CC0 | NOAA GML, NASA (GRACE, NASA-SSH) | Credit asked, no conditions. Do not imply endorsement. |
-| CC BY 4.0 | Global Carbon Budget (Zenodo), World Bank WDI and CCKP, ERA5 and all CDS data since 2 July 2025, CMIP6, WGMS | Credit and note changes. Fine. |
+| CC BY 4.0 | Global Carbon Budget (Zenodo), World Bank WDI and CCKP, ERA5 and all CDS data since 2 July 2025, CMIP6, WGMS, GWIS | Credit and note changes. Fine. |
 | UK Open Government Licence | HadEX3 | Credit, with a usage statement on redistribution. Fine. |
 | Cite, no named licence | NSIDC Sea Ice Index, PSMSL, NCEI products (GHCN) | Citation required. NOAA work is normally public domain, but no NCEI page could confirm it today (see "Open questions"). |
 | ODbL (share-alike) | CRU TS, CRU-CY (including CRU values taken from CCKP) | Published derived databases must also be ODbL. Possible, but those files cannot be CC BY. |
@@ -556,6 +557,143 @@ which CLIMATEDIARY-43 has to design.
   - Standard ETCCDI indices (hottest day, warm nights, heavy-precipitation days) can be
     computed from GHCN-Daily, streamed one year at a time from NOAA's S3 bucket.
   - This is the only path that is open, current and per station.
+
+### Fire
+
+Checked for CLIMATEDIARY-115 on 2026-12-24.
+
+The two sources measure different things. GWIS gives **burned area**. FIRMS gives
+**active fire detections**: points where a satellite saw heat when it passed over, which
+are not an area.
+
+#### GWIS burned area (MODIS MCD64A1)
+
+- **Publisher:** European Commission Joint Research Centre, Global Wildfire Information
+  System (GWIS). Country profiles
+  [user guide](https://data.effis.emergency.copernicus.eu/apps/country.profile/user_guide_2025.pdf)
+  (version 2025, October 2026) and
+  [downloads page](https://gwis.jrc.ec.europa.eu/apps/country.profile/downloads).
+- **What:** burned area in hectares per country and first-level region, split into
+  forest, savannas, shrublands and grasslands, croplands and other. The same pages offer
+  fire perimeters (GlobFire, from which the number of fires comes) and emissions.
+- **Years and step:** monthly, 2002–2025. A VIIRS series (VNP64A1) covers 2013–2025.
+- **Format and access:** one zipped CSV over HTTPS, no account or key.
+  - `https://data.effis.emergency.copernicus.eu/apps/country.profile/MCD64A1_burned_area_full_dataset_2002_2025.zip`
+    *(versioned: the years are in the name)*.
+  - Columns, read from the start of the file: `year, month, gid_0, country, gid_1,
+    region, forest, savannas, shrublands_grasslands, croplands, other`. A country is
+    the sum of its regions.
+  - The app also calls a JSON API at `https://cprof.effis.emergency.copernicus.eu/api/v3/`
+    (`banf?level=ADM0&value=GRC&...`). No documentation was found for it, so the adapter
+    should not depend on it.
+  - A separate weekly API
+    (`https://api2.effis.emergency.copernicus.eu/statistics/v2/gwis/weekly?country=GRC&year=2026`)
+    has the current year. Its 2025 total for Greece (42,189 ha) differs from the
+    country profile's (49,565 ha), and no description of its method was found. Do not
+    mix the two.
+- **Size:** 12.4 MB zipped, 65.7 MB unzipped (VIIRS: 11.2 MB zipped).
+- **Updates:** the file holds complete years; it was last changed on 2026-08-25. No
+  release schedule was found. The underlying product is
+  [about two months behind](https://gwis.jrc.ec.europa.eu/about-gwis/technical-background/burnt-areas).
+  Past values can change when the product is reprocessed.
+- **Licence:** CC BY 4.0 for content the EU owns
+  ([GWIS data licence](https://gwis.jrc.ec.europa.eu/about-gwis/data-license)), and the
+  [data and services page](https://gwis.jrc.ec.europa.eu/applications/data-and-services)
+  applies it to the data provided. Give credit and indicate changes.
+  - Suggested credit: "Burned area: Global Wildfire Information System, European
+    Commission Joint Research Centre (CC BY 4.0), from NASA MODIS MCD64A1. Summed per
+    country and year by Climate Diary."
+  - The CSV carries no licence text of its own.
+  - GWIS draws countries with
+    [GADM 3.6](https://data.effis.emergency.copernicus.eu/apps/country.profile/user_guide_2025.pdf),
+    whose [licence](https://gadm.org/license.html) forbids redistribution and commercial
+    use without permission. We would publish GWIS's totals, never GADM shapes. Whether
+    GADM's terms reach totals computed with its shapes could not be confirmed; we rely
+    on the licence the JRC gives.
+- **Small fires:** the guide reports a global omission error of 72.6% and a commission
+  error of 40.2% for the Collection 6 product, so much burning is missed. A pixel is
+  about 21 ha; burns much smaller than that are likely to be missed (our reading). The
+  [fire perimeters](https://data.effis.emergency.copernicus.eu/apps/country.profile/GF_README.txt)
+  drop fires under four pixels (about 86 ha), so fire counts miss more than burned area
+  does.
+- **Farm burning:** included, in the `croplands` column, so it can be shown apart. The
+  class includes mixed cropland and natural vegetation.
+- **Satellite breaks:** MCD64A1 combines the Terra and Aqua satellites.
+  [NASA set 1 December 2026 as Terra's last day of science data](https://science.nasa.gov/blogs/science-news/2026/11/17/nasas-terra-mission-to-end/),
+  so months after it should not be compared without a check. What the product will be built
+  from after that, and whether GWIS will move to another satellite, could not be
+  confirmed. The VIIRS series does not solve it: its satellite, Suomi NPP,
+  [was due to stop delivering on 2 November 2026](https://firms.modaps.eosdis.nasa.gov/content/notifications/firms/news.html).
+  MODIS and VIIRS totals differ (Greece 2025: 49,565 against 50,939 ha), so they must
+  not be joined.
+- **Season length:** yes, in months. GWIS defines the fire season as
+  [the months that make up 80% of the year's burned area](https://data.effis.emergency.copernicus.eu/apps/country.profile/user_guide_2025.pdf).
+- **Country codes:** GADM's `gid_0`, mostly ISO 3166-1 alpha-3, with its own codes for
+  some areas (Kosovo `XKO`, Akrotiri and Dhekelia `XAD`).
+- **Fit:** country series, directly: sum regions and months. No zonal statistics. The
+  API answers zero for countries with no burned area (Malta, Singapore); whether the CSV
+  lists those rows was not checked, and the adapter must not read a missing row as zero
+  without confirming it.
+
+#### NASA FIRMS active fire detections
+
+- **Publisher:** NASA, Fire Information for Resource Management System (FIRMS).
+  [Country summaries](https://firms.modaps.eosdis.nasa.gov/country/)
+- **What:** one row per detection, with position, date, time, confidence, fire radiative
+  power and, in the yearly files, a `type` (vegetation fire, volcano, other static
+  source, offshore). Not burned area.
+- **Years and step:** dated detections. Yearly country files cover MODIS 2000–2025,
+  VIIRS on Suomi NPP 2012–2025 and VIIRS on NOAA-20 2018–2025; none for NOAA-21 or 2026.
+- **Format and access:** CSV per country and year, and one zip of all countries per
+  sensor and year, no account. A country with no detections has no file.
+  - `https://firms.modaps.eosdis.nasa.gov/data/country/zips/modis_2025_all_countries.zip`
+  - The [API](https://firms.modaps.eosdis.nasa.gov/api/) needs a free `MAP_KEY`, and its
+    country endpoints are marked unavailable.
+- **Size:** 65 MB for MODIS 2025, about 330 MB for each VIIRS sensor in 2025.
+- **Updates:** the 2025 files are dated 2026-10-10. No schedule was found.
+- **Licence:** NASA
+  [promotes full and open sharing](https://firms.modaps.eosdis.nasa.gov/data/country/AttributesReadme.txt)
+  and asks anyone who passes the data on to follow the citation guidelines and copy or
+  link the disclaimer. No restriction on republishing was found.
+- **Small fires:** MODIS
+  [routinely detects fires of about 1,000 m²](https://modis-fire.umd.edu/files/MODIS_C6_C6.1_Fire_User_Guide_1.0.pdf),
+  but only while they burn at an overpass and are not hidden by cloud, smoke or canopy.
+  The VIIRS minimum was not confirmed.
+- **Farm burning:** included among vegetation fires; there is no separate class.
+- **Satellite breaks:** counts depend on the sensor, so MODIS and VIIRS are separate
+  series. NASA announced the end of Terra (MODIS) for 1 December 2026 and of Suomi NPP
+  (VIIRS) for 2 November 2026, which leaves NOAA-20 from 2018 as the VIIRS record that continues. Aqua's end
+  date was not confirmed.
+- **Country codes:** files are named by English country name. Which boundaries place a
+  detection in a country could not be confirmed.
+- **Season length:** yes, to the day, from the detection dates.
+- **Fit:** country series after counting detections per country and year. Low licence
+  risk, but large downloads and no area.
+
+#### Recommendation and choice
+
+**Use GWIS burned area from MODIS MCD64A1. Do not use FIRMS.**
+
+Chosen on 2026-12-24 as a delegated decision, not yet reviewed by Dean, who can change
+it.
+
+| Value per country and complete year | Unit | From |
+|---|---|---|
+| Burned area, all land cover | hectares | sum of all columns, regions and months |
+| of which on cropland | hectares | the `croplands` column |
+| Fire season length | months | fewest months that hold 80% of the year's burned area |
+
+- A visitor asks how much burned. Only burned area answers that; a detection count
+  depends on the sensor and on when it passed over.
+- MODIS has 24 complete years against VIIRS's 13, and the guide gives its error rates.
+- The total keeps farm burning, and the cropland value shows how much of it there is.
+- Publish 2002–2025. Add 2026 and later only once GWIS says how it treats the end of
+  Terra.
+- Publish no number of fires (the perimeters drop small fires and were rebuilt in a way
+  that [must not be mixed with the old release](https://data.effis.emergency.copernicus.eu/apps/country.profile/GF_README.txt)),
+  no emissions and no FIRMS counts.
+- The season rule is a method choice for CLIMATEDIARY-118, which also has to decide
+  what to show when a year burns too little for a season to mean anything.
 
 ## Ranking
 

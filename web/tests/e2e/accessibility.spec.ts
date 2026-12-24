@@ -85,8 +85,10 @@ test("the header holds all its parts, either side of its breakpoints", async ({
 }) => {
   test.skip(isMobile, "sets its own widths");
   for (const path of ["/", "/countries/", "/methodology/"]) {
-    await page.goto(path);
+    await open(page, path);
     await page.evaluate(() => document.fonts.ready);
+    // The widest header is the one with every page a set can have.
+    await expect(page.locator(".nav-wide li")).toHaveCount(7);
     for (const width of [1023, 1024, 1025, 1088, 1151, 1152, 1280]) {
       await page.setViewportSize({ width, height: 500 });
       const parts = await page.evaluate(() =>
@@ -105,10 +107,11 @@ test("the header holds all its parts, either side of its breakpoints", async ({
       for (const { part, right } of parts) {
         expect(right, `${part} on ${at}`).toBeLessThanOrEqual(width);
       }
-      // Room to spare beside the pages, as fonts are not as wide everywhere.
+      // Room to spare beside the pages: fonts are not as wide everywhere, and a scrollbar,
+      // which this browser does not show, takes 17 px on Windows.
       if (width >= 1024) {
         const [, nav, tools] = parts;
-        expect(tools!.left - nav!.right, at).toBeGreaterThanOrEqual(16);
+        expect(tools!.left - nav!.right, at).toBeGreaterThanOrEqual(32);
       }
     }
   }

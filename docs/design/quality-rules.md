@@ -37,6 +37,7 @@ They apply in this order, and a value gets the reason of the first one it fails.
 | `out_of_bounds` | A value below the lowest or above the highest plausible value of its measurement |
 | `synoptic_source` | A precipitation total or precipitation day count with source flag `S` |
 | `partial_year` | A count with no completeness rule (GSOY `DYTS`, `DYFG`, `DYHF`) in the current year |
+| `known_error` | The precipitation values of a station's years on a short [list of proven errors](#totals-that-only-the-neighbours-show-to-be-wrong) |
 | `implausible_zero` | A yearly precipitation total of 0.0 at a normally wet station, with the wettest day and the precipitation day counts of that station-year |
 | `implausible_amounts` | A very low precipitation total made of a normal number of rain days that each brought far too little (such as a unit error), with the wettest day and the precipitation day counts of that station-year |
 | `used` | Nothing: the value passed |
@@ -265,6 +266,222 @@ still decide what can be said: under 21 years of 1991–2020 there is no baselin
 series is not shown, and under 70 % of a window's years there is no trend, each with its
 reason.
 
+### Totals that only the neighbours show to be wrong
+
+CLIMATEDIARY-146. Two kinds of wrong totals pass the rules above, because the station's own
+yearly values look possible: very low totals with few rain days, and stations whose totals are
+far too high for many of their years. Comparing each station with its neighbours finds both.
+
+**Decision: no neighbour rule. The years of seven stations whose daily values prove the error are
+listed instead**, in `rules.json` under `known_errors`, each with its years and its reason. Their
+precipitation total, wettest day and three day counts of those years get `known_error`. This
+happens before the two rules above, so the wrong years do not count in the station's median.
+
+**How it was measured.** On the station values of release `data-2026.12.24`, with the rules
+above applied. A station's *share* is a year's total ÷ its median total, at stations with at
+least 10 totals and a median over 100 mm. *Neighbours* is the median share of the other
+stations within 150 km (the nearest 60 at most) in the same year, from at least 3 of them.
+95 % of the 2,233,308 station-years can be judged this way.
+
+| Station-years, neighbours near normal | Station-years | Stations | Countries |
+|---|---|---|---|
+| Share at most 0.1, neighbours at least 0.7 | 253 | 213 | 14 |
+| Share at most 0.2, neighbours at least 0.7 | 712 | 526 | 19 |
+| Share at most 0.3, neighbours at least 0.7 | 1,592 | 1,141 | 28 |
+| Share at least 3, neighbours at most 1.3 | 165 | 125 | 10 |
+| Share at least 4, neighbours at most 1.3 | 45 | 32 | 8 |
+
+Most are in Mexico, Brazil, India and Australia, which have hundreds or thousands of stations.
+(The 260 station-years that CLIMATEDIARY-143 counted are the first row, with every neighbour
+within 150 km.)
+
+**What such a rule would change on the site.** The country series and trends were computed again
+with the pipeline's own code, without the station-years of each row. No country gains or loses a shown year.
+
+| Left out | Shown country-years of the total that change by 5 points or more | Trends that become clear or stop being clear |
+|---|---|---|
+| Share at most 0.1 (253) | 2: Belgium 1958 (30 points), Austria 1945 (12) | none |
+| A careful rule: share at most 0.2, 5 neighbours at 0.7 or more, 6 robust deviations below the station's usual gap to them (471) | the same 2 | 1: Mexico's days with 2.5 mm or more, −0.37 days per decade both times, its limit moves from just above to just below zero |
+| Share at most 0.3 (1,592) | the same 2 and Guam 1993 (11) | the same 1 |
+| Share at least 3 (165) | none | none |
+
+Everywhere else the largest change is 2.4 points, in Mexico. So a rule would drop
+hundreds of values to correct two years, each made by one station-year.
+
+**Where one station-year matters.** A wrong value matters where few stations carry a country,
+and there a rule often has too few neighbours to work with. So the influence of every station-year
+was computed, whatever its neighbours: the change in the shown country value when it is left out,
+with the normals held. Canada and the United States, where thousands of stations share each
+year, were left out of this. In 1,394 station-years (137 stations, 30 countries) it is 5 points
+or more. Another 839 are the only station of a shown year, so their influence cannot be given.
+
+Most of that influence is no error. Two searches looked for the errors in it.
+
+*Months entered as dry.* In GHCN-Daily, which GSOY is made from, some months without data hold 0.0
+on every day. The daily values of all these stations, the only stations of a year included, were
+searched for such months. A month is **false** when it has 0.0 on every day measured (at least 15), the station's
+median for that month of the year is 8 mm or more, and at least two of the nearest six stations within
+150 km measured the whole month and every one of those had 20 mm or more. Many dry months turned out to
+be real, such as April 1955 in Lugano and November 2011 in Marienberg. No year with a single station
+has a month that meets the test, but only few of those stations have neighbours to compare.
+
+14 station-years have a false month. The rain it left out was estimated from the station's
+usual amount in that month and the neighbours' share of theirs. Putting that rain back gives a repaired
+value to compare with, if the rest of the station's year is right:
+
+| Country and year | Station and false months | Rain left out, % of a normal year | Country as it is | Repaired | Year left out |
+|---|---|---|---|---|---|
+| Belgium 1958 | Kapellebrug, January to November; rain from 1 December, when its record really starts | 89 | 76 | 105 | 106 |
+| Israel 1949 | Beer Sheva, February and March (68 to 196 mm at two stations) | 47 | 125 | 139 | 156 |
+| Israel 1964 | Har Kenaan, January to March | 61 | 117 | 128 | 131 |
+| Austria 1945 | Salzburg, February to December | 78 | 74 | 84 | 86 |
+| Israel 1963 | Har Kenaan, March, October to December | 49 | 93 | 102 | 105 |
+| Israel 1970 | Tel Aviv, November and December | 38 | 79 | 86 | 85 |
+| Israel 1961 | Har Kenaan, December (147 to 243 mm at four stations) | 27 | 112 | 116 | 119 |
+| Israel 1948 | Beer Sheva, November (42 and 103 mm at two stations) | 13 | 110 | 115 | 133 |
+| Puerto Rico 1909 | Caguas, November (79 to 575 mm at six stations) | 26 | 108 | 112 | 115 |
+| Guatemala 1998 | Frontera Amatenango, July (110 to 336 mm at five stations) | 13 | 128 | 132 | 102 |
+| US Virgin Islands 2023, Croatia 1928, Guam 1984, Guatemala 2006 | Cyril E. King Airport, Osijek, Yigo, Ignacio López Rayón, one month each | 3 to 7 | | | |
+
+The last four columns show why the influence of a year is not enough to list it. A false month can
+only make a total too low. Guatemala's 1998 is wrong by about 4 points, but leaving it out moves the country
+26 points the other way, because the rest of that station's year is very wet.
+
+*Everything else.* The influential station-years at a factor of 2 or more from their neighbours, with any
+number of neighbours, are these besides the ones above. 225 of the 1,394 have no neighbour at all.
+
+| Station | Years | What the daily values show |
+|---|---|---|
+| Tel Aviv | 1962 (623 mm, median 519; −24 points) | **Right**: rain in the normal months. Its neighbours look dry partly because Har Kenaan's false months are among them |
+| Beer Sheva | 1962, 1976, 1978 (64 to 74 mm; 8 to 24 points) | Dry years at the edge of the desert, with no false month found. Nothing against them |
+| Sonnblick (3,106 m), Austria | 1997 (3,460 mm, median 1,564; −28 points) | **A suspected break**: 2,630 to 3,460 mm in 1997, 1998, 2000 and 2001, where no other of its 110 years has more than 2,236 mm. Cause not known |
+| Frontera Amatenango, for Guatemala | 1997 (2,635 mm, median 1,014; −42 points) | **A doubtful period**: 1997 to 1999. Its 30 neighbours had 0.92 of normal in 1997, though the nearest had 2.1 times. Not proven wrong, apart from the false July of 1998, which made that total too low, not too high |
+| Yigo, Guam | 1988, 1993, 1996 (11 to 14 points) | **A doubtful period**: 319 mm in 1993 on 187 rain days, very little on most; low in many months of 1991 to 1998. Cause not known |
+
+The three doubtful periods matter. Without Sonnblick's 1997 to 2001, Austria falls from 124, 111,
+114 and 108 % of normal in the four years to 98, 97, 95 and 89, and its trend since 1971 goes from 2.19 points per decade
+(−0.14 to 4.52), not clear, to 2.11 (0.38 to 3.84), clear; leaving out 1997 alone also makes it clear. Without
+Frontera Amatenango's 1997 to 1999 seven Guatemalan years move by 5 points or more, and without
+Yigo's 1991 to 1998 eight in Guam. They stay in, because the values are not proven wrong, and
+a cause has to be looked for first.
+
+**The stations that are too high.** Karkaralinsk (KZ000036335) has 27 totals of 1,069 to 2,927 mm
+up to 1964 and 166 to 424 mm from 1966. Atasu (KZ000035582), 929 to 2,225 mm up to 1961 and
+153 to 344 mm from 1966. In their daily values up to 1965, 0.2 mm stands on about 200
+days a year, so that it rains on 339 to 362 days (75 to 139 afterwards), and 99 % of the amounts of 3 mm or more are
+whole millimetres (11 % afterwards), none of 100 or more. So tenths of a millimetre were read as
+millimetres. For Karkaralinsk
+that is most of its record, so its own median (1,643 mm) is wrong and no rule based on it can work.
+Naxçıvan (Azerbaijan, 1938 and 1939) and Jurun (Kazakhstan, 1938) show the same whole-millimetre
+amounts. Neither country's precipitation series is shown on the site (no 1991–2020 baseline), so
+this error reaches only the station values and the downloads.
+
+**The list.** A station's years are listed when its daily values prove the error, as above, and
+
+- the error itself moves a shown country total by 5 points or more, from the value as it is to the repaired one, and
+  leaving the year out comes closer to the repaired value than keeping it, or misses it by about as
+  much where a quarter or more of a normal year is missing; or
+- the error takes a quarter or more of the station's totals, so that its own median cannot be used.
+
+The 5 points are a limit for what is worth a hand-kept entry, not for what is wrong. Beer Sheva's
+1949 is the case at the edge: 156 probably overshoots as much as 125 falls short, but about half
+of the year's rain is missing. The false years of the same station next to a listed one go
+with it: Salzburg 1946 (0.0 until 30 April), and Har Kenaan 1961 and 1962 (December 1961; October and December 1962).
+
+| Station | Years | Totals dropped | What is wrong |
+|---|---|---|---|
+| Kapellebrug (NLE00102061; in the Netherlands, placed in Belgium by its coordinates) | 1958 | 1 | Months without data entered as dry |
+| Salzburg (AU000006306) | 1945–1946 | 2 | The same, 1 February 1945 to 30 April 1946 |
+| Har Kenaan (IS000004640) | 1961–1964 | 4 | The same, months between December 1961 and October 1964 |
+| Beer Sheva (IS000051690) | 1949 | 1 | The same, February and March |
+| Tel Aviv (IS000002011) | 1970 | 1 | The same, October to December |
+| Karkaralinsk (KZ000036335) | to 1965 | 27 | Tenths of a millimetre read as millimetres |
+| Atasu (KZ000035582) | to 1965 | 13 | The same |
+
+That is 49 station-years. October 1970 in Tel Aviv and October 1945 in Salzburg do not meet the test on their own,
+because a neighbour was dry too; they are in the middle or at the start of a run of zeros that does.
+
+Not listed: Guatemala 1998, Israel 1948 and Puerto Rico 1909, where the error is worth 3 to 5 points and leaving the
+year out is no better, or much worse. Beer Sheva's November 1948 is probably false but rests on two stations 69 and 95 km
+away, and that station can stay nearly dry when both are wet (0.5 mm in November 1983).
+
+**Why no rule**
+
+- *It changes too little.* The table above: two shown years, and no trend that matters. The
+  list's other false years pass it, since their totals are not low enough or have too few
+  neighbours.
+- *Its mistakes would fall where they do most harm.* 48 of
+  its 471 station-years were drawn at random and compared with the same station's other years, day
+  by day. 20 have more dry months, or a longer dry spell, than any other year of the station, and
+  in 10 more the amount on a middling rain day fell to 0.4 of the usual or less, on at least 0.4 of the usual number of rain days. The
+  other 18 are far too dry for the station, but its own days do not settle whether that is an
+  error. In a country with thousands of stations a right or wrong drop changes nothing, and in a country with five
+  one wrong drop changes the year by tens of points. How often that would happen is not known: the
+  search found one clear case, Tel Aviv 1962, and only at limits wider than the careful rule's.
+- *It cannot see the countries that need it most.* In 947 of the 4,733 shown country-years no
+  station has three neighbours to judge it by.
+- *Neighbours truly differ.* 240 stations in 20 countries have a normal 2.5 times that of their
+  neighbours or more. Nearly all of the clearest are real: Navacerrada, Säntis, Hamar-Daban,
+  Mount Abu, Owase. Taking the ratio of shares removes a steady difference, but not one storm,
+  one cyclone or one slope that a front missed.
+- *Neighbours can be wrong together.* Karkaralinsk and Atasu, 293 km apart, have the same
+  error in the same years, from the same source; two Dutch stations, Epe and Vaassen, have the
+  same false zeros in 1966.
+- *It costs structure.* The quality stage reads only the observations. A rule would need
+  coordinates, which come from a later stage, and a table of neighbours in memory.
+
+**Alternatives rejected**
+
+- *List every station-year the careful rule finds*: 471 entries nobody can check, for no
+  visible change.
+- *List Sonnblick, Frontera Amatenango 1997 and Yigo too*: only their neighbours and their other
+  years speak against them. Too little is better dropped than too much. Sonnblick needs a look of its own.
+- *Repair the years by leaving out only the false months*: GSOY gives yearly values only, and the
+  project does not repair values.
+- *Divide the Kazakh values by ten*: the project does not repair values, and the 0.2 mm on dry days
+  is not a measurement.
+- *Leave everything in*: Belgium would keep a false drought, 76 % of normal in 1958 where its other
+  two stations give 106 %.
+
+CLIMATEDIARY-143 rejected a list for its 150 stations. Here it is seven, each of them proven, in
+closed periods of which the last ended in 1970.
+
+**What it misses**
+
+- The other wrong totals counted above. They stay in the station values, the station map and the
+  downloads. Apart from the doubtful periods, no proven error left in is known to be worth 5 points
+  or more in a shown country total. Several small ones in the same year can add up.
+- False months at stations with fewer than two others within 150 km, such as Sarajevo in April and
+  May 1941, when it is Bosnia and Herzegovina's only station; and false months of which one
+  neighbour had less than 20 mm.
+- Months that are only partly false, and errors by less than a factor of 2 with no false month.
+- Errors that matter only for the other measurements. The search was made on the total.
+- Naxçıvan and Jurun, above: also 1929 and part of 1937, and part of 1949.
+- Errors that come later. The pipeline does not repeat the search: a new release can bring a new error, and values corrected
+  at the source would still be dropped until the entry is removed.
+
+**What it changes on the site.** Measured as above, for the listed station-years. No shown
+year and no normal is lost.
+
+| | Before | After |
+|---|---|---|
+| Belgium 1958, % of normal | 76 | 106 |
+| Austria 1945, 1946 | 74, 77 | 86, 79 |
+| Israel 1949 | 125 | 156 |
+| Israel 1961, 1962, 1963, 1964 | 112, 65, 93, 117 | 119, 71, 105, 131 |
+| Israel 1970 | 79 | 85 |
+| Belgium, normal 1991–2020 | 827 mm | 823 mm |
+| Belgium, decade 1951–1960 | 88 | 91 |
+| Israel, decades 1941–1950 and 1961–1970 | 104, 103 | 106, 107 |
+| Belgium, trend of the whole record, points per decade | 1.11 (0.49 to 1.74) | 1.01 (0.41 to 1.62) |
+| Belgium, trend since 1971 | 2.43 (−0.33 to 5.19) | 2.26 (−0.50 to 5.01) |
+| Israel, trend of the whole record | −0.90 (−3.66 to 1.87) | −1.28 (−4.11 to 1.55) |
+
+No trend of any of the five measurements becomes clear or stops being clear. Israel's days with
+2.5 mm or more come close, over the whole record: −0.69 days per decade (−1.39 to 0.01).
+Belgium's other years before 1971 move by about 1 point, because Kapellebrug's normal was too
+low. In 1945 Western Europe rises by 1.0 point and the world by 0.02.
+
 ### The current year
 
 The current year is the latest year in the source's observation table, so the result does
@@ -281,3 +498,7 @@ times five measurements, and 10 wettest days of synoptic zero years), nothing el
 
 `implausible_amounts` came later (CLIMATEDIARY-143): on the archive of 2026-12-06 it drops
 1,090 values (218 station-years times five measurements).
+
+`known_error` came with CLIMATEDIARY-146: on release `data-2026.12.24.1` it drops 245 values (49
+station-years times five measurements), and the other rules drop what they did. The stage's peak
+memory is the same, about 10.3 GB on the whole table.

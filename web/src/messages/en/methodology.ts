@@ -50,6 +50,8 @@ export default {
   dropped:
     "Values that cannot be right are dropped, such as a year with no rain at all at a station " +
     "that is normally wet, or a year whose rain amounts were recorded several times too small. " +
+    "So are a few years that a check of the daily values proved wrong, for example because " +
+    "months without data were entered as dry. " +
     "Some precipitation values taken from weather messages are dropped " +
     "too, as GSOY itself advises caution with them. The <a>quality rules</a> list every limit.",
 

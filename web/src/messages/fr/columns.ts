@@ -267,7 +267,7 @@ export default {
         "années de la station, séparés par des points-virgules.",
       quality:
         "used, ou la règle qui a écarté la valeur\u00a0: out_of_bounds, synoptic_source, " +
-        "partial_year, implausible_zero ou implausible_amounts.",
+        "partial_year, known_error, implausible_zero ou implausible_amounts.",
     },
   },
   projections: {

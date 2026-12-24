@@ -54,6 +54,7 @@ def test_fixture_stations(data: Path) -> None:
         "out_of_bounds",
         "synoptic_source",
         "partial_year",
+        "known_error",
         "implausible_zero",
         "implausible_amounts",
     ]

@@ -410,12 +410,77 @@ def test_other_values_of_the_current_year_are_used() -> None:
     assert statuses(row(5, "degree_days.heating", year=2030, source_measurement="HTDD")) == ["used"]
 
 
+KAPELLEBRUG = "NLE00102061"  # listed for 1958: its rain record starts in December
+KARKARALINSK = "KZ000036335"  # listed to 1965: tenths of a millimetre read as millimetres
+
+
+def test_the_precipitation_of_a_listed_year_is_dropped() -> None:
+    rain = [row(5, code, station=KAPELLEBRUG, year=1958) for code in (PRCP, WETTEST, *RAIN_DAYS)]
+    others = [
+        row(9, "temperature.mean", station=KAPELLEBRUG, year=1958),
+        row(5, "snowfall.total", station=KAPELLEBRUG, year=1958),
+        row(5, station=KAPELLEBRUG, year=1957),
+        row(5, station=KAPELLEBRUG, year=1959),
+        row(5, station="NLE00102062", year=1958),
+        row(5, station=KAPELLEBRUG, year=1958) | {"source": "other"},
+    ]
+    assert statuses(*rain, *others) == ["known_error"] * 5 + ["used"] * 6
+
+
+def test_every_listed_error() -> None:
+    known = load_rules().known_errors
+    assert known.measurements == (PRCP, WETTEST, *RAIN_DAYS)
+    assert {(e.source, e.station, e.first_year, e.last_year) for e in known.entries} == {
+        ("gsoy", KAPELLEBRUG, 1958, 1958),
+        ("gsoy", "AU000006306", 1945, 1946),
+        ("gsoy", "IS000004640", 1961, 1964),
+        ("gsoy", "IS000051690", 1949, 1949),
+        ("gsoy", "IS000002011", 1970, 1970),
+        ("gsoy", KARKARALINSK, 1901, 1965),
+        ("gsoy", "KZ000035582", 1939, 1965),
+    }
+    assert all(e.reason for e in known.entries)
+    for e in known.entries:
+        years = (e.first_year - 1, e.first_year, e.last_year, e.last_year + 1)
+        assert statuses(*(row(5, station=e.station, year=year) for year in years)) == [
+            "used",
+            "known_error",
+            "known_error",
+            "used",
+        ]
+
+
+def test_a_dry_year_is_not_judged_by_the_neighbours() -> None:
+    # A real drought at three stations, one dry station among wet ones, and a station on its
+    # own: no rule looks at other stations, so all are kept (docs/design/quality-rules.md).
+    shared = [row(60, station=name, year=1958) for name in ("A", "B", "C")]
+    alone = [row(60, station="D", year=1959), *(row(800, station=n, year=1959) for n in "ABC")]
+    normal = [row(800, station=name, year=year) for name in "ABCD" for year in range(1960, 1975)]
+    rows = [*shared, *alone, row(60, station="E", year=1958), *normal]
+    assert set(statuses(*rows)) == {"used"}
+
+
+def test_a_listed_year_does_not_count_in_the_median_of_its_station() -> None:
+    wrong = [row(1500, station=KARKARALINSK, year=1950 + i) for i in range(5)]
+    right = [row(90, station=KARKARALINSK, year=1970 + i) for i in range(3)]
+    zero = row(0, station=KARKARALINSK, year=1980)
+    # The median is 90 mm, too dry for a zero to be implausible; with the wrong years, 1,500 mm.
+    assert statuses(*wrong, *right, zero) == ["known_error"] * 5 + ["used"] * 4
+    same_elsewhere = [value | {"station": "A"} for value in (*wrong, *right, zero)]
+    assert statuses(*same_elsewhere)[-1] == "implausible_zero"
+
+
 def test_the_first_rule_that_fails_gives_the_reason() -> None:
     assert statuses(row(-1, source_flag="S")) == ["out_of_bounds"]
+    listed = {"station": KAPELLEBRUG, "year": 1958}
+    assert statuses(row(5, source_flag="S", **listed)) == ["synoptic_source"]
+    wet = [row(800, station=KAPELLEBRUG, year=year) for year in range(1960, 1965)]
+    assert statuses(row(0, **listed), *wet)[0] == "known_error"
     assert REASONS == (
         "out_of_bounds",
         "synoptic_source",
         "partial_year",
+        "known_error",
         "implausible_zero",
         "implausible_amounts",
     )

@@ -17,6 +17,7 @@ REASONS = (
     "out_of_bounds",
     "synoptic_source",
     "partial_year",
+    "known_error",
     "implausible_zero",
     "implausible_amounts",
 )
@@ -36,6 +37,25 @@ class SourceDrop:
     source: str
     source_flag: str
     measurements: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class KnownError:
+    """Years of one station whose daily values prove them wrong, first and last included."""
+
+    source: str
+    station: str
+    first_year: int
+    last_year: int
+    reason: str
+
+
+@dataclass(frozen=True)
+class KnownErrors:
+    """The `measurements` of these station-years are not used."""
+
+    measurements: tuple[str, ...]
+    entries: tuple[KnownError, ...]
 
 
 @dataclass(frozen=True)
@@ -81,6 +101,7 @@ class Rules:
     bounds: dict[str, tuple[float, float]]  # measurement -> lowest and highest plausible value
     dropped_sources: tuple[SourceDrop, ...]
     no_completeness_rule: dict[str, tuple[str, ...]]  # source -> its own measurement codes
+    known_errors: KnownErrors
     zero_total: ZeroTotal
     small_amounts: SmallAmounts
 
@@ -99,6 +120,10 @@ def load_rules() -> Rules:
         no_completeness_rule={
             source: tuple(codes) for source, codes in raw["no_completeness_rule"].items()
         },
+        known_errors=KnownErrors(
+            tuple(raw["known_errors"]["measurements"]),
+            tuple(KnownError(**entry) for entry in raw["known_errors"]["entries"]),
+        ),
         zero_total=ZeroTotal(
             zero["measurement"], tuple(zero["also_drop"]), zero["normal_over"], zero["min_years"]
         ),
@@ -143,6 +168,18 @@ def _partial_year(rules: Rules) -> pl.Expr:
         *(
             (pl.col("source") == source) & pl.col("source_measurement").is_in(codes)
             for source, codes in rules.no_completeness_rule.items()
+        ),
+    )
+
+
+def _known_error(rules: Rules) -> pl.Expr:
+    return pl.col("measurement").is_in(rules.known_errors.measurements) & pl.any_horizontal(
+        pl.lit(False),
+        *(
+            (pl.col("source") == error.source)
+            & (pl.col("station") == error.station)
+            & pl.col("year").is_between(error.first_year, error.last_year)
+            for error in rules.known_errors.entries
         ),
     )
 
@@ -213,6 +250,9 @@ def apply_rules(observations: pl.DataFrame, rules: Rules) -> pl.DataFrame:
         .then(pl.lit("synoptic_source"))
         .when(_partial_year(rules))
         .then(pl.lit("partial_year"))
+        # Before the medians below are taken, so that a wrong year does not count in them.
+        .when(_known_error(rules))
+        .then(pl.lit("known_error"))
         .otherwise(pl.lit(USED))
         .alias("quality")
     )

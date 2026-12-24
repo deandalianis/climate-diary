@@ -74,6 +74,9 @@ flowchart TD
   it. So are those of a year whose rain fell on a normal number of days but in amounts
   recorded several times too small, which looks like a drought in the total
   ([how it is told from one](quality-rules.md#precipitation-amounts-recorded-too-small)).
+  A few years whose daily values prove an error are kept in a
+  [list](quality-rules.md#totals-that-only-the-neighbours-show-to-be-wrong) and dropped;
+  stations are not judged by their neighbours.
 - **The current year is not used** for counts that have no completeness rule (days
   with thunder or fog), because GSOY publishes partial-year values for them.
 - **Source code `S`** (values derived from synoptic reports, which the GSOY readme
@@ -542,6 +545,9 @@ pipeline first runs on real GSOY data.
   only as a comparison line without a trend ([more from ERA5](era5-measurements.md)).
 - 2026-12-24, CLIMATEDIARY-143: precipitation years whose amounts were recorded several times
   too small are dropped ([quality rules](quality-rules.md#precipitation-amounts-recorded-too-small)).
+- 2026-12-25, CLIMATEDIARY-146: no rule compares a station with its neighbours; the precipitation
+  of seven stations' proven wrong years is dropped by a list
+  ([quality rules](quality-rules.md#totals-that-only-the-neighbours-show-to-be-wrong)).
 
 Later changes are added here with their date and work item.
 

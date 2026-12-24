@@ -262,7 +262,7 @@ export default {
         "των ετών του σταθμού, χωρισμένα με το σύμβολο «;».",
       quality:
         "used, ή ο κανόνας που απέρριψε την τιμή: out_of_bounds, synoptic_source, partial_year, " +
-        "implausible_zero ή implausible_amounts.",
+        "known_error, implausible_zero ή implausible_amounts.",
     },
   },
   projections: {

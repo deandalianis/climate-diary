@@ -609,7 +609,7 @@
           "name": "quality",
           "type": "string",
           "unit": null,
-          "description": "used, or the rule that dropped the value: out_of_bounds, synoptic_source, partial_year, implausible_zero or implausible_amounts."
+          "description": "used, or the rule that dropped the value: out_of_bounds, synoptic_source, partial_year, known_error, implausible_zero or implausible_amounts."
         }
       ]
     },

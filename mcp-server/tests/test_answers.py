@@ -1,0 +1,156 @@
+"""What every answer carries, how long it can be, and what is said when there is none."""
+
+import asyncio
+
+import pytest
+from conftest import run
+from test_examples import call
+
+from climate_diary_mcp import tools
+from climate_diary_mcp.server import build_server
+from climate_diary_mcp.tools import ToolFailure
+
+COMMON = ["data", "terms", "sources", "reference_period", "notes"]
+FIVE = ["GRC", "ISL", "KEN", "TCD", "WLD"]
+LARGEST = [
+    ("find_place", {"query": "a", "limit": 20}),
+    ("list_measurements", {}),
+    ("list_measurements", {"place": "GRC"}),
+    ("get_yearly_series", {"place": "GRC"}),
+    ("get_trends", {"place": "GRC"}),
+    ("compare_places", {"places": FIVE, "include_years": True}),
+    ("rank_countries", {"limit": 50}),
+    ("get_projections", {"place": "GRC", "all_scenarios": True, "warming_levels": True}),
+    ("get_sources", {}),
+    ("get_sources", {"source": "sample"}),
+    ("get_sources", {"place": "GRC"}),
+]
+
+
+def lengthen(site, path, years):
+    """Give every yearly array of a file as many years as a long real record has."""
+    content = site.read(path)
+    for series in content["measurements"].values():
+        for name, values in series.items():
+            if isinstance(values, list) and len(values) in (24, 76):
+                series[name] = (values * years)[:years]
+        series["first_year"] = 2026 - years
+    site.replace(path, content)
+
+
+@pytest.mark.parametrize("tool,arguments", LARGEST)
+def test_every_answer_has_the_common_part_and_is_short(site, store, tool, arguments):
+    for code in FIVE:
+        lengthen(site, f"series/{code}.json", 326)
+        if code != "NIU":
+            lengthen(site, f"compare/{code}.json", 326)
+    result = asyncio.run(call(build_server(store), tool, arguments))
+    assert not result.is_error, result.content[0].text
+    answer = result.structured_content
+    assert list(answer)[:5] == COMMON
+    assert answer["data"]["version"] and answer["reference_period"] == [1991, 2020]
+    assert isinstance(answer["terms"]["commercial_use"], bool)
+    assert len(result.content[0].text) <= tools.MAX_CHARACTERS
+
+
+def test_an_answer_too_long_keeps_the_newest_years_and_says_so(site, store):
+    lengthen(site, "series/GRC.json", 1500)
+    answer = run(store, tools.get_yearly_series, "GRC")
+    assert tools.size(answer) <= tools.MAX_CHARACTERS
+    assert answer["rows"][-1][0] == 2025
+    assert any("are left out to keep the answer short" in n for n in answer["notes"])
+
+
+def test_an_answer_names_only_the_sources_of_its_values(store):
+    answer = run(store, tools.get_yearly_series, "TCD")
+    assert [s["id"] for s in answer["sources"]] == ["cckp_era5"]
+    assert answer["terms"] == {
+        "commercial_use": True,
+        "non_commercial_licences": [],
+        "licences": ["mit"],
+    }
+
+
+def test_terms_that_forbid_commercial_use_are_said(store):
+    terms = run(store, tools.get_trends, "ISL", "precipitation.total")["terms"]
+    assert terms["commercial_use"] is False
+    assert terms["notice"].startswith("Not for commercial use")
+    assert terms["licences"] == ["mit", "sample-noncommercial"]
+
+
+def test_the_terms_follow_the_source_of_the_values_not_the_file(store):
+    """ISL's file holds restricted values of one source; its CO2 is of another and stays free."""
+    assert not run(store, tools.get_trends, "ISL")["terms"]["commercial_use"]
+    assert run(store, tools.get_trends, "ISL", "co2.emissions.fossil")["terms"]["commercial_use"]
+
+
+@pytest.mark.parametrize(
+    "tool,arguments,message",
+    [
+        (tools.get_trends, ("Narnia",), "Unknown place 'Narnia'"),
+        (tools.get_trends, ("Gree",), r"Did you mean: Greece \(GRC\)"),
+        (tools.get_trends, ("GRC", "rain"), "Unknown measurement 'rain'.*temperature.mean"),
+        (tools.get_trends, ("ATA",), "It has no series at all"),
+        (tools.compare_places, (["GRC", "greece"],), "Name each place once"),
+        (tools.compare_places, (["GRC", "NIU"],), "Niue .* has no mean temperature series"),
+        (tools.rank_countries, ("fastest", 5, "GRC"), "is not a region"),
+        (tools.rank_countries, ("fastest", 5, None, "WLD"), "only countries are ranked"),
+        (tools.get_projections, ("WLD",), "for countries only"),
+        (tools.get_sources, ("nobody",), "Unknown source 'nobody'"),
+        (tools.get_sources, (None, None, "temperature.mean"), "Give the place"),
+        (tools.get_sources, ("sample", "GRC"), "not both"),
+        (tools.get_yearly_series, ("GRC", "temperature.mean", 2000, 1990), "is after"),
+    ],
+)
+def test_no_answer_says_why(store, tool, arguments, message):
+    with pytest.raises(ToolFailure, match=message):
+        run(store, tool, *arguments)
+
+
+def test_names_ignore_case_and_accents(store):
+    for name in ("grc", "GREECE", "Gréece", "  greece "):
+        assert run(store, tools.get_trends, name)["place"]["code"] == "GRC"
+
+
+def test_years_outside_the_record_give_no_rows_and_the_years_there_are(store):
+    answer = run(store, tools.get_yearly_series, "GRC", first_year=1700, last_year=1800)
+    assert answer["rows"] == [] and "highest" not in answer
+    assert "from 1959 to 2025" in answer["notes"][-1]
+
+
+def test_a_series_without_trends_says_none_is_published(store):
+    answer = run(store, tools.get_trends, "GRC", "co2.emissions.fossil")
+    assert answer["trends"] == [] and tools.NO_TREND_PUBLISHED in answer["notes"]
+
+
+@pytest.mark.parametrize(
+    "drop,tool,arguments,message",
+    [
+        ("projections/", tools.get_projections, ("GRC",), "has no projections"),
+        ("compare/", tools.compare_places, (["GRC", "WLD"],), "has no comparisons"),
+        ("ranking", tools.rank_countries, (), "has no ranking"),
+    ],
+)
+def test_a_data_version_without_a_kind_of_file_says_so(site, store, drop, tool, arguments, message):
+    site.publish("2000.02.01", drop=(drop,))
+    with pytest.raises(ToolFailure, match=f"Data version 2000.02.01 {message}"):
+        run(store, tool, *arguments)
+
+
+def test_the_ranking_can_be_read_backwards_and_by_region(store):
+    fastest = run(store, tools.rank_countries)["rows"]
+    assert run(store, tools.rank_countries, "slowest")["rows"] == fastest[::-1]
+    southern = run(store, tools.rank_countries, "fastest", 10, "Southern Europe")
+    assert [row[3] for row in southern["rows"]] == ["GRC"]
+    assert southern["countries"] == len(fastest)
+
+
+def test_compared_years_say_which_values_are_missing(site, store):
+    content = site.read("compare/KEN.json")
+    series = content["measurements"]["temperature.mean"]
+    series["anomaly"][1960 - series["first_year"]] = None
+    site.replace("compare/KEN.json", content)
+    answer = run(store, tools.compare_places, ["GRC", "KEN"], include_years=True, first_year=1960)
+    assert answer["columns"] == ["year", "GRC", "KEN"]
+    assert answer["rows"][0][0] == 1960 and answer["rows"][0][2] is None
+    assert tools.EMPTY_CELL in answer["notes"]

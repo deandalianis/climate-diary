@@ -15,6 +15,17 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
 
+  - package-ecosystem: uv
+    directory: /mcp-server
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "[CLIMATEDIARY-11] "
+    groups:
+      mcp-server:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
   - package-ecosystem: npm
     directory: /web
     schedule:

@@ -62,6 +62,14 @@ jobs:
         run: uv run --locked ruff format --check
         working-directory: pipeline
 
+      - name: Lint the MCP server
+        run: uv run --locked ruff check
+        working-directory: mcp-server
+
+      - name: Check MCP server formatting
+        run: uv run --locked ruff format --check
+        working-directory: mcp-server
+
       - name: Install web dependencies
         run: npm ci
         working-directory: web
@@ -174,6 +182,50 @@ jobs:
           path: web/test-results/
           retention-days: 7
           if-no-files-found: ignore
+
+  # The MCP server runs on people's own computers, most of them Windows, with whatever
+  # Python and dependency versions they have (docs/design/mcp.md, "Tests"). The deploy of
+  # the site does not wait for this job.
+  mcp:
+    name: MCP server (${{ matrix.os }}, Python ${{ matrix.python }} ${{ matrix.resolution }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: "3.15"
+            resolution: ""
+          - os: windows-latest
+            python: "3.15"
+            resolution: ""
+          # The oldest Python and dependencies the package allows.
+          - os: ubuntu-latest
+            python: "3.11"
+            resolution: lowest-direct
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.12"
+          working-directory: mcp-server
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Run the tests
+        if: matrix.resolution == ''
+        run: uv run --locked --python ${{ matrix.python }} pytest
+        working-directory: mcp-server
+
+      # Resolving for the lowest versions rewrites the lock file in this checkout only.
+      - name: Run the tests with the lowest versions
+        if: matrix.resolution != ''
+        run: uv run --python ${{ matrix.python }} --resolution ${{ matrix.resolution }} pytest
+        working-directory: mcp-server
 
   deploy:
     name: Deploy to Cloudflare Pages

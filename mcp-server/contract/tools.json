@@ -1,0 +1,2819 @@
+[
+  {
+    "name": "find_place",
+    "title": "Find a place",
+    "description": "Find the code of a country or region by name.",
+    "annotations": {
+      "read_only_hint": true,
+      "open_world_hint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "description": "A name or code, such as Greece",
+          "type": "string"
+        },
+        "limit": {
+          "default": 10,
+          "maximum": 20,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    },
+    "outputSchema": {
+      "$defs": {
+        "Data": {
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "type": "string"
+            },
+            "release": {
+              "type": "string"
+            },
+            "note": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "version",
+            "release"
+          ],
+          "title": "Data",
+          "type": "object"
+        },
+        "LicenceLink": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "url"
+          ],
+          "title": "LicenceLink",
+          "type": "object"
+        },
+        "Match": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "region": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/Region"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "code",
+            "name",
+            "kind"
+          ],
+          "title": "Match",
+          "type": "object"
+        },
+        "Region": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "name"
+          ],
+          "title": "Region",
+          "type": "object"
+        },
+        "Source": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "credit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "credit"
+          ],
+          "title": "Source",
+          "type": "object"
+        },
+        "Terms": {
+          "additionalProperties": false,
+          "properties": {
+            "commercial_use": {
+              "type": "boolean"
+            },
+            "notice": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "non_commercial_licences": {
+              "items": {
+                "$ref": "#/$defs/LicenceLink"
+              },
+              "type": "array"
+            },
+            "licences": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "commercial_use",
+            "non_commercial_licences",
+            "licences"
+          ],
+          "title": "Terms",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/Data"
+        },
+        "terms": {
+          "$ref": "#/$defs/Terms"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "type": "array"
+        },
+        "reference_period": {
+          "description": "The years every anomaly is against",
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "matches": {
+          "items": {
+            "$ref": "#/$defs/Match"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "terms",
+        "sources",
+        "reference_period",
+        "notes",
+        "matches"
+      ],
+      "title": "FindPlace",
+      "type": "object"
+    }
+  },
+  {
+    "name": "list_measurements",
+    "title": "List measurements",
+    "description": "Which measurements there are (temperature, precipitation, CO2 and more), for all or for one place.",
+    "annotations": {
+      "read_only_hint": true,
+      "open_world_hint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "place": {
+          "anyOf": [
+            {
+              "description": "ISO 3166-1 alpha-3 code (GRC), WLD, a region code, or exact name",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      }
+    },
+    "outputSchema": {
+      "$defs": {
+        "Data": {
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "type": "string"
+            },
+            "release": {
+              "type": "string"
+            },
+            "note": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "version",
+            "release"
+          ],
+          "title": "Data",
+          "type": "object"
+        },
+        "LicenceLink": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "url"
+          ],
+          "title": "LicenceLink",
+          "type": "object"
+        },
+        "ListedMeasurement": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "anomaly_unit": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "sources": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "status": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "first_year": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "last_year": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "source": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "commercial_use": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "unit",
+            "anomaly_unit"
+          ],
+          "title": "ListedMeasurement",
+          "type": "object"
+        },
+        "Place": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "page": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "name",
+            "kind",
+            "page"
+          ],
+          "title": "Place",
+          "type": "object"
+        },
+        "Source": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "credit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "credit"
+          ],
+          "title": "Source",
+          "type": "object"
+        },
+        "Terms": {
+          "additionalProperties": false,
+          "properties": {
+            "commercial_use": {
+              "type": "boolean"
+            },
+            "notice": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "non_commercial_licences": {
+              "items": {
+                "$ref": "#/$defs/LicenceLink"
+              },
+              "type": "array"
+            },
+            "licences": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "commercial_use",
+            "non_commercial_licences",
+            "licences"
+          ],
+          "title": "Terms",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/Data"
+        },
+        "terms": {
+          "$ref": "#/$defs/Terms"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "type": "array"
+        },
+        "reference_period": {
+          "description": "The years every anomaly is against",
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "place": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Place"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "measurements": {
+          "items": {
+            "$ref": "#/$defs/ListedMeasurement"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "terms",
+        "sources",
+        "reference_period",
+        "notes",
+        "measurements"
+      ],
+      "title": "ListMeasurements",
+      "type": "object"
+    }
+  },
+  {
+    "name": "get_yearly_series",
+    "title": "Yearly values",
+    "description": "The value of a measurement for one place, year by year, with the highest and lowest year.",
+    "annotations": {
+      "read_only_hint": true,
+      "open_world_hint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "place": {
+          "description": "ISO 3166-1 alpha-3 code (GRC), WLD, a region code, or exact name",
+          "type": "string"
+        },
+        "measurement": {
+          "default": "temperature.mean",
+          "description": "Measurement ID as list_measurements gives it",
+          "type": "string"
+        },
+        "first_year": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Leave out for the whole record"
+        },
+        "last_year": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Leave out for the whole record"
+        }
+      },
+      "required": [
+        "place"
+      ]
+    },
+    "outputSchema": {
+      "$defs": {
+        "Data": {
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "type": "string"
+            },
+            "release": {
+              "type": "string"
+            },
+            "note": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "version",
+            "release"
+          ],
+          "title": "Data",
+          "type": "object"
+        },
+        "Extreme": {
+          "additionalProperties": false,
+          "properties": {
+            "years": {
+              "items": {
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "anomaly": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "years"
+          ],
+          "title": "Extreme",
+          "type": "object"
+        },
+        "LicenceLink": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "url"
+          ],
+          "title": "LicenceLink",
+          "type": "object"
+        },
+        "Measurement": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "anomaly_unit": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "unit",
+            "anomaly_unit"
+          ],
+          "title": "Measurement",
+          "type": "object"
+        },
+        "Place": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "page": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "name",
+            "kind",
+            "page"
+          ],
+          "title": "Place",
+          "type": "object"
+        },
+        "Run": {
+          "additionalProperties": false,
+          "properties": {
+            "first_year": {
+              "type": "integer"
+            },
+            "last_year": {
+              "type": "integer"
+            },
+            "reason": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "first_year",
+            "last_year",
+            "reason"
+          ],
+          "title": "Run",
+          "type": "object"
+        },
+        "Source": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "credit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "credit"
+          ],
+          "title": "Source",
+          "type": "object"
+        },
+        "Terms": {
+          "additionalProperties": false,
+          "properties": {
+            "commercial_use": {
+              "type": "boolean"
+            },
+            "notice": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "non_commercial_licences": {
+              "items": {
+                "$ref": "#/$defs/LicenceLink"
+              },
+              "type": "array"
+            },
+            "licences": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "commercial_use",
+            "non_commercial_licences",
+            "licences"
+          ],
+          "title": "Terms",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/Data"
+        },
+        "terms": {
+          "$ref": "#/$defs/Terms"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "type": "array"
+        },
+        "reference_period": {
+          "description": "The years every anomaly is against",
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "place": {
+          "$ref": "#/$defs/Place"
+        },
+        "measurement": {
+          "$ref": "#/$defs/Measurement"
+        },
+        "status": {
+          "type": "string"
+        },
+        "normal": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "highest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extreme"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "lowest": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Extreme"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "years_without_a_value": {
+          "items": {
+            "$ref": "#/$defs/Run"
+          },
+          "type": "array"
+        },
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rows": {
+          "items": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "terms",
+        "sources",
+        "reference_period",
+        "notes",
+        "place",
+        "measurement",
+        "status",
+        "normal",
+        "years_without_a_value",
+        "columns",
+        "rows"
+      ],
+      "title": "YearlySeries",
+      "type": "object"
+    }
+  },
+  {
+    "name": "get_trends",
+    "title": "Trends and decades",
+    "description": "How fast a measurement has changed in one place: published trends, decades and 30-year normals.",
+    "annotations": {
+      "read_only_hint": true,
+      "open_world_hint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "place": {
+          "description": "ISO 3166-1 alpha-3 code (GRC), WLD, a region code, or exact name",
+          "type": "string"
+        },
+        "measurement": {
+          "default": "temperature.mean",
+          "description": "Measurement ID as list_measurements gives it",
+          "type": "string"
+        }
+      },
+      "required": [
+        "place"
+      ]
+    },
+    "outputSchema": {
+      "$defs": {
+        "Beside": {
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "type": "string"
+            },
+            "trends": {
+              "items": {
+                "$ref": "#/$defs/Trend"
+              },
+              "type": "array"
+            },
+            "trends_differ": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "source",
+            "trends",
+            "trends_differ"
+          ],
+          "title": "Beside",
+          "type": "object"
+        },
+        "Data": {
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "type": "string"
+            },
+            "release": {
+              "type": "string"
+            },
+            "note": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "version",
+            "release"
+          ],
+          "title": "Data",
+          "type": "object"
+        },
+        "LicenceLink": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "url"
+          ],
+          "title": "LicenceLink",
+          "type": "object"
+        },
+        "Measurement": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "anomaly_unit": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "unit",
+            "anomaly_unit"
+          ],
+          "title": "Measurement",
+          "type": "object"
+        },
+        "Period": {
+          "properties": {
+            "first_year": {
+              "type": "integer"
+            },
+            "last_year": {
+              "type": "integer"
+            },
+            "years": {
+              "type": "integer"
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "anomaly": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "change": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "first_year",
+            "last_year",
+            "years",
+            "value",
+            "anomaly",
+            "change"
+          ],
+          "title": "Period",
+          "type": "object"
+        },
+        "Place": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "page": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "name",
+            "kind",
+            "page"
+          ],
+          "title": "Place",
+          "type": "object"
+        },
+        "Source": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "credit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "credit"
+          ],
+          "title": "Source",
+          "type": "object"
+        },
+        "Terms": {
+          "additionalProperties": false,
+          "properties": {
+            "commercial_use": {
+              "type": "boolean"
+            },
+            "notice": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "non_commercial_licences": {
+              "items": {
+                "$ref": "#/$defs/LicenceLink"
+              },
+              "type": "array"
+            },
+            "licences": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "commercial_use",
+            "non_commercial_licences",
+            "licences"
+          ],
+          "title": "Terms",
+          "type": "object"
+        },
+        "Trend": {
+          "properties": {
+            "period": {
+              "type": "string"
+            },
+            "first_year": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "last_year": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "years": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rate": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rate_low": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rate_high": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "period",
+            "first_year",
+            "last_year",
+            "years",
+            "rate",
+            "rate_low",
+            "rate_high",
+            "reason"
+          ],
+          "title": "Trend",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/Data"
+        },
+        "terms": {
+          "$ref": "#/$defs/Terms"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "type": "array"
+        },
+        "reference_period": {
+          "description": "The years every anomaly is against",
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "place": {
+          "$ref": "#/$defs/Place"
+        },
+        "measurement": {
+          "$ref": "#/$defs/Measurement"
+        },
+        "status": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "trend_unit": {
+          "type": "string"
+        },
+        "trends": {
+          "items": {
+            "$ref": "#/$defs/Trend"
+          },
+          "type": "array"
+        },
+        "decades": {
+          "items": {
+            "$ref": "#/$defs/Period"
+          },
+          "type": "array"
+        },
+        "normals": {
+          "items": {
+            "$ref": "#/$defs/Period"
+          },
+          "type": "array"
+        },
+        "beside": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Beside"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "data",
+        "terms",
+        "sources",
+        "reference_period",
+        "notes",
+        "place",
+        "measurement",
+        "status",
+        "source",
+        "trend_unit",
+        "trends",
+        "decades",
+        "normals"
+      ],
+      "title": "Trends",
+      "type": "object"
+    }
+  },
+  {
+    "name": "compare_places",
+    "title": "Compare places",
+    "description": "Compare 2 to 5 places: trends since 1971, published tests of the difference and, on request, yearly anomalies. The only way to compare places.",
+    "annotations": {
+      "read_only_hint": true,
+      "open_world_hint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "places": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 5,
+          "minItems": 2,
+          "type": "array"
+        },
+        "measurement": {
+          "default": "temperature.mean",
+          "description": "Measurement ID as list_measurements gives it",
+          "type": "string"
+        },
+        "include_years": {
+          "default": false,
+          "type": "boolean"
+        },
+        "first_year": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Leave out for the whole record"
+        },
+        "last_year": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Leave out for the whole record"
+        }
+      },
+      "required": [
+        "places"
+      ]
+    },
+    "outputSchema": {
+      "$defs": {
+        "Compared": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "page": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "trend": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ComparedTrend"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "code",
+            "name",
+            "kind",
+            "page",
+            "source",
+            "status",
+            "trend"
+          ],
+          "title": "Compared",
+          "type": "object"
+        },
+        "ComparedTrend": {
+          "properties": {
+            "first_year": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "last_year": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "years": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rate": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rate_low": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "rate_high": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "first_year",
+            "last_year",
+            "years",
+            "rate",
+            "rate_low",
+            "rate_high",
+            "reason"
+          ],
+          "title": "ComparedTrend",
+          "type": "object"
+        },
+        "Data": {
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "type": "string"
+            },
+            "release": {
+              "type": "string"
+            },
+            "note": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "version",
+            "release"
+          ],
+          "title": "Data",
+          "type": "object"
+        },
+        "LicenceLink": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "url"
+          ],
+          "title": "LicenceLink",
+          "type": "object"
+        },
+        "Measurement": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "anomaly_unit": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "unit",
+            "anomaly_unit"
+          ],
+          "title": "Measurement",
+          "type": "object"
+        },
+        "Source": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "credit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "credit"
+          ],
+          "title": "Source",
+          "type": "object"
+        },
+        "Terms": {
+          "additionalProperties": false,
+          "properties": {
+            "commercial_use": {
+              "type": "boolean"
+            },
+            "notice": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "non_commercial_licences": {
+              "items": {
+                "$ref": "#/$defs/LicenceLink"
+              },
+              "type": "array"
+            },
+            "licences": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "commercial_use",
+            "non_commercial_licences",
+            "licences"
+          ],
+          "title": "Terms",
+          "type": "object"
+        },
+        "Test": {
+          "additionalProperties": false,
+          "properties": {
+            "place": {
+              "type": "string"
+            },
+            "with": {
+              "type": "string"
+            },
+            "result": {
+              "type": "string"
+            },
+            "rate": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "other_rate": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "difference": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "difference_low": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "difference_high": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "first_year": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "last_year": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "reason": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "place",
+            "with",
+            "result"
+          ],
+          "title": "Test",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/Data"
+        },
+        "terms": {
+          "$ref": "#/$defs/Terms"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "type": "array"
+        },
+        "reference_period": {
+          "description": "The years every anomaly is against",
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "measurement": {
+          "$ref": "#/$defs/Measurement"
+        },
+        "trend_unit": {
+          "type": "string"
+        },
+        "places": {
+          "items": {
+            "$ref": "#/$defs/Compared"
+          },
+          "type": "array"
+        },
+        "tested": {
+          "items": {
+            "$ref": "#/$defs/Test"
+          },
+          "type": "array"
+        },
+        "not_tested": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "columns": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rows": {
+          "anyOf": [
+            {
+              "items": {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "data",
+        "terms",
+        "sources",
+        "reference_period",
+        "notes",
+        "measurement",
+        "trend_unit",
+        "places",
+        "tested",
+        "not_tested"
+      ],
+      "title": "Comparison",
+      "type": "object"
+    }
+  },
+  {
+    "name": "rank_countries",
+    "title": "Rank countries",
+    "description": "Countries by how fast their mean temperature has risen since 1971, with how sure each place is.",
+    "annotations": {
+      "read_only_hint": true,
+      "open_world_hint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order": {
+          "default": "fastest",
+          "enum": [
+            "fastest",
+            "slowest"
+          ],
+          "type": "string"
+        },
+        "limit": {
+          "default": 10,
+          "maximum": 50,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "region": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Only countries of this region"
+        },
+        "place": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Only this country's row"
+        }
+      }
+    },
+    "outputSchema": {
+      "$defs": {
+        "Data": {
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "type": "string"
+            },
+            "release": {
+              "type": "string"
+            },
+            "note": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "version",
+            "release"
+          ],
+          "title": "Data",
+          "type": "object"
+        },
+        "LicenceLink": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "url"
+          ],
+          "title": "LicenceLink",
+          "type": "object"
+        },
+        "Measurement": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "unit": {
+              "type": "string"
+            },
+            "anomaly_unit": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "unit",
+            "anomaly_unit"
+          ],
+          "title": "Measurement",
+          "type": "object"
+        },
+        "Source": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "credit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "credit"
+          ],
+          "title": "Source",
+          "type": "object"
+        },
+        "Terms": {
+          "additionalProperties": false,
+          "properties": {
+            "commercial_use": {
+              "type": "boolean"
+            },
+            "notice": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "non_commercial_licences": {
+              "items": {
+                "$ref": "#/$defs/LicenceLink"
+              },
+              "type": "array"
+            },
+            "licences": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "commercial_use",
+            "non_commercial_licences",
+            "licences"
+          ],
+          "title": "Terms",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/Data"
+        },
+        "terms": {
+          "$ref": "#/$defs/Terms"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "type": "array"
+        },
+        "reference_period": {
+          "description": "The years every anomaly is against",
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "measurement": {
+          "$ref": "#/$defs/Measurement"
+        },
+        "trend_unit": {
+          "type": "string"
+        },
+        "first_year": {
+          "type": "integer"
+        },
+        "last_year": {
+          "type": "integer"
+        },
+        "interval": {
+          "type": "number"
+        },
+        "rate_source": {
+          "type": "string"
+        },
+        "order": {
+          "type": "string"
+        },
+        "countries": {
+          "type": "integer"
+        },
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rows": {
+          "items": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "terms",
+        "sources",
+        "reference_period",
+        "notes",
+        "measurement",
+        "trend_unit",
+        "first_year",
+        "last_year",
+        "interval",
+        "rate_source",
+        "order",
+        "countries",
+        "columns",
+        "rows"
+      ],
+      "title": "Ranking",
+      "type": "object"
+    }
+  },
+  {
+    "name": "get_projections",
+    "title": "Projections",
+    "description": "What climate models show for a country's mean temperature this century under emission paths. Not forecasts.",
+    "annotations": {
+      "read_only_hint": true,
+      "open_world_hint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "place": {
+          "description": "ISO 3166-1 alpha-3 code (GRC), WLD, a region code, or exact name",
+          "type": "string"
+        },
+        "all_scenarios": {
+          "default": false,
+          "description": "Also the very low and very high paths",
+          "type": "boolean"
+        },
+        "warming_levels": {
+          "default": false,
+          "description": "Also the values at levels of global warming",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "place"
+      ]
+    },
+    "outputSchema": {
+      "$defs": {
+        "Data": {
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "type": "string"
+            },
+            "release": {
+              "type": "string"
+            },
+            "note": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "version",
+            "release"
+          ],
+          "title": "Data",
+          "type": "object"
+        },
+        "Levels": {
+          "additionalProperties": false,
+          "properties": {
+            "columns": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "rows": {
+              "items": {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "columns",
+            "rows"
+          ],
+          "title": "Levels",
+          "type": "object"
+        },
+        "LicenceLink": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "url"
+          ],
+          "title": "LicenceLink",
+          "type": "object"
+        },
+        "Place": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "page": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "name",
+            "kind",
+            "page"
+          ],
+          "title": "Place",
+          "type": "object"
+        },
+        "Source": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "credit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "credit"
+          ],
+          "title": "Source",
+          "type": "object"
+        },
+        "Terms": {
+          "additionalProperties": false,
+          "properties": {
+            "commercial_use": {
+              "type": "boolean"
+            },
+            "notice": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "non_commercial_licences": {
+              "items": {
+                "$ref": "#/$defs/LicenceLink"
+              },
+              "type": "array"
+            },
+            "licences": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "commercial_use",
+            "non_commercial_licences",
+            "licences"
+          ],
+          "title": "Terms",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/Data"
+        },
+        "terms": {
+          "$ref": "#/$defs/Terms"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "type": "array"
+        },
+        "reference_period": {
+          "description": "The years every anomaly is against",
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "place": {
+          "$ref": "#/$defs/Place"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rows": {
+          "items": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "type": "array"
+          },
+          "type": "array"
+        },
+        "warming_levels": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Levels"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "data",
+        "terms",
+        "sources",
+        "reference_period",
+        "notes",
+        "place",
+        "unit",
+        "columns",
+        "rows"
+      ],
+      "title": "Projections",
+      "type": "object"
+    }
+  },
+  {
+    "name": "get_sources",
+    "title": "Sources and terms",
+    "description": "Where the data is from and on what terms it may be used: all sources, one source, or the source of one place's series.",
+    "annotations": {
+      "read_only_hint": true,
+      "open_world_hint": false
+    },
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "A source ID"
+        },
+        "place": {
+          "anyOf": [
+            {
+              "description": "ISO 3166-1 alpha-3 code (GRC), WLD, a region code, or exact name",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "measurement": {
+          "anyOf": [
+            {
+              "description": "Measurement ID as list_measurements gives it",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      }
+    },
+    "outputSchema": {
+      "$defs": {
+        "Data": {
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "type": "string"
+            },
+            "release": {
+              "type": "string"
+            },
+            "note": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "version",
+            "release"
+          ],
+          "title": "Data",
+          "type": "object"
+        },
+        "Licence": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            },
+            "commercial_use": {
+              "type": "boolean"
+            },
+            "conditions": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "url",
+            "commercial_use",
+            "conditions"
+          ],
+          "title": "Licence",
+          "type": "object"
+        },
+        "LicenceLink": {
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "url"
+          ],
+          "title": "LicenceLink",
+          "type": "object"
+        },
+        "Source": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "credit": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "credit"
+          ],
+          "title": "Source",
+          "type": "object"
+        },
+        "SourceDetail": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "date": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "citation": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "licences": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/$defs/Licence"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "restricted_licences": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/$defs/Licence"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "licence_ids": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "restricted_licence_ids": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "has_non_commercial_values": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "id",
+            "date"
+          ],
+          "title": "SourceDetail",
+          "type": "object"
+        },
+        "Terms": {
+          "additionalProperties": false,
+          "properties": {
+            "commercial_use": {
+              "type": "boolean"
+            },
+            "notice": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "non_commercial_licences": {
+              "items": {
+                "$ref": "#/$defs/LicenceLink"
+              },
+              "type": "array"
+            },
+            "licences": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "commercial_use",
+            "non_commercial_licences",
+            "licences"
+          ],
+          "title": "Terms",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "$ref": "#/$defs/Data"
+        },
+        "terms": {
+          "$ref": "#/$defs/Terms"
+        },
+        "sources": {
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "type": "array"
+        },
+        "reference_period": {
+          "description": "The years every anomaly is against",
+          "items": {
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "notes": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "details": {
+          "items": {
+            "$ref": "#/$defs/SourceDetail"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "data",
+        "terms",
+        "sources",
+        "reference_period",
+        "notes",
+        "details"
+      ],
+      "title": "Sources",
+      "type": "object"
+    }
+  }
+]

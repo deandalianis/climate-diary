@@ -191,6 +191,7 @@ cuts short still has its terms:
     "licences": ["ecad", "eccc", "ncei"]
   },
   "sources": [{ "id": "gsoy", "name": "...", "credit": "..." }],
+  "reference_period": [1991, 2020],
   "notes": ["..."]
 }
 ```
@@ -484,6 +485,16 @@ not measured.
 | Test data | Made-up, frozen | Real files | Most real series may not be used commercially, and real numbers change |
 
 Later changes are added here with their date and work item.
+
+- 2026-12-24, CLIMATEDIARY-135, settled while building the package:
+  - `reference_period` is in the common part of every answer, not only beside anomalies, so
+    every answer names it.
+  - A site given with `CLIMATE_DIARY_SITE` keeps its copy in `sites/<hash of the address>/`
+    under the cache folder: a preview may use the version numbers of the real site.
+  - `rank_countries` rows carry the stations' trend and its interval (`station_rate` ...), and
+    `no_station_trend` with the reason where there is none.
+  - A tool is a function of the files it reads: the data layer runs it, fetches the file it
+    asks for and runs it again, so the tools hold no network code.
 
 ## Facts checked
 

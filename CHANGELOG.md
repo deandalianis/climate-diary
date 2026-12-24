@@ -20,6 +20,8 @@ The revamp: a static site fed by a reproducible data pipeline replaces the 2023 
 
 ### Added
 
+- A [local MCP server](mcp-server/README.md) that lets your own AI assistant answer from the
+  published data, run from a clone for now.
 - [French and Greek](docs/design/translations.md): every page, at `/fr/` and `/el/`, with names,
   numbers and dates as each language writes them, and a language switch in the header.
 - [Warm days and heavy rain days](docs/research/gsoy-archive.md#every-measurement-coverage-and-choice):

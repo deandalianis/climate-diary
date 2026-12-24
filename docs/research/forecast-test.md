@@ -4,6 +4,9 @@ Research for CLIMATEDIARY-133. The question, the measures and the rule for "clea
 better" below were written and committed before any forecast was made. Anything decided
 later is listed under "Changes to the plan".
 
+**Decision (Dean, 2026-12-24): drop it.** No forecast tool is built, because the model
+does no better than continuing a country's own 30-year trend.
+
 ## The question
 
 Climate Diary may offer a local tool that forecasts a country's yearly mean temperature a

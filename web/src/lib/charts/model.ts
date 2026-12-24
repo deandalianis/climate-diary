@@ -3,10 +3,12 @@
 import { isEmissions } from "../emissions";
 import { ERA5 } from "../era5";
 import {
-  differingTrends,
+  bothTrends,
+  era5Line,
   landShareNote,
   seriesSourceLabel,
   sourceLabel,
+  stationRecords,
   trendText,
   type LandOf,
   type SeriesEntry,
@@ -419,12 +421,25 @@ export function chartModel(
     }
   }
   if (DAY_AND_NIGHT.has(id)) {
-    const differs = differingTrends(entry, measurement, sources);
-    if (differs) {
-      const rates = differs.trends.map((t) => `${t.source}, ${t.trend}`).join("; ");
-      summary.push(`The trends of the two sources differ clearly: ${rates}.`);
+    const both = bothTrends(entry, measurement, sources);
+    if (both) {
+      const rates = both.trends.map((t) => `${t.source}, ${t.trend}`).join("; ");
+      const differ = era5Line(entry)?.trends_differ
+        ? " They differ by more than their margins of error added together."
+        : "";
+      summary.push(`The trends of the two sources: ${rates}.${differ}`);
     }
     if (era5) {
+      // Not for the world and regions, where ERA5 stands in for nothing
+      const records = entry.station_series
+        ? stationRecords(entry, sources, measurement.name.toLowerCase())
+        : null;
+      if (records) {
+        summary.push(
+          "The weather station records here do not make a country series, so ERA5 is shown. " +
+            records.text,
+        );
+      }
       summary.push(
         "ERA5 is a model reconstruction of the weather, averaged over the whole area. Its daily " +
           "highs and lows can be clearly milder than those a station measures, so read their " +

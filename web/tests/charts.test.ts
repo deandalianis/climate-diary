@@ -327,12 +327,17 @@ describe("chartModel", () => {
     const line = { ...temperature.comparison![0]!, source: "cckp_era5", trends_differ: true };
     const beside = model("temperature.max", { ...temperature, comparison: [line] }, maximum);
     expect(beside.summary.at(-1)).toMatch(
-      /^The trends of the two sources differ clearly: .* per decade, .*; ERA5 reanalysis .* per decade/,
+      /^The trends of the two sources: .* per decade, .*; ERA5 reanalysis .* per decade.*They differ by more/,
     );
     const era5: SeriesEntry = { ...temperature, source: "cckp_era5" };
     delete era5.comparison;
     const headline = model("temperature.max", era5, maximum);
     expect(headline.title).toBe("Maximum temperature, ERA5 reanalysis");
+    expect(headline.summary.join(" ")).not.toContain("so ERA5 is shown"); // as for the world
+    const chad = sample["series/TCD.json"].measurements["temperature.mean"] as SeriesEntry;
+    expect(model("temperature.max", chad, maximum).summary.join(" ")).toMatch(
+      /do not make a country series, so ERA5 is shown\. .* have values in \d+ years/,
+    );
     expect(headline.summary.at(-1)).toMatch(
       /not their level\. Do not judge from ERA5 whether days/,
     );

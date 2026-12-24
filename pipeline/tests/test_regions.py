@@ -56,9 +56,9 @@ def region(*parts: list[dict], **changes) -> pl.DataFrame:
 
 def test_a_region_is_a_mean_of_its_own_countries_only() -> None:
     out = region(
-        rows("AAA", "temperature.max", lambda year: 1.0 if year < 1991 else 0.0),
-        rows("BBB", "temperature.max", 0.0),
-        rows("DDD", "temperature.max", 50.0),  # in no region
+        rows("AAA", "temperature.highest", lambda year: 1.0 if year < 1991 else 0.0),
+        rows("BBB", "temperature.highest", 0.0),
+        rows("DDD", "temperature.highest", 50.0),  # in no region
     )
     assert out.schema == TABLE_SCHEMA
     assert out["country"].unique().to_list() == ["XNN"]
@@ -71,12 +71,12 @@ def test_a_region_is_a_mean_of_its_own_countries_only() -> None:
 def test_a_year_needs_half_of_the_regions_land() -> None:
     """AAA alone is exactly half of the region's 200; BBB alone is 25.5 %, enough only for
     the world."""
-    half = region(rows("AAA", "temperature.max", 1.0))
+    half = region(rows("AAA", "temperature.highest", 1.0))
     assert by_year(half, "coverage")[2000] == 0.5 and half["shown"].all()
 
     out = region(
-        rows("AAA", "temperature.max", 1.0, shown=lambda year: year >= 1990),
-        rows("BBB", "temperature.max", 1.0),
+        rows("AAA", "temperature.highest", 1.0, shown=lambda year: year >= 1990),
+        rows("BBB", "temperature.highest", 1.0),
     )
     assert by_year(out, "shown")[1990] and not by_year(out, "shown")[1989]
     assert by_year(out, "coverage")[1989] == pytest.approx(51 / 200)
@@ -84,5 +84,6 @@ def test_a_year_needs_half_of_the_regions_land() -> None:
 
 
 def test_a_region_without_records_has_no_rows() -> None:
-    assert region(rows("DDD", "temperature.max", 1.0)).is_empty()
-    assert region(rows("AAA", "temperature.mean", 1.0)).is_empty()  # left to ERA5
+    assert region(rows("DDD", "temperature.highest", 1.0)).is_empty()
+    for measurement in ("temperature.mean", "temperature.max", "temperature.min"):
+        assert region(rows("AAA", measurement, 1.0)).is_empty()  # left to ERA5

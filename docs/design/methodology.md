@@ -326,7 +326,7 @@ so it does not take the place of the station series where that series stands up.
 
 **Maximum and minimum temperature** follow the same rules, except on small islands, where ERA5 has
 the air over the sea: where its mean maximum is less than 3 °C above its mean minimum, neither is
-used. They are less certain than the mean, most of all in the tropics, and do not tell whether
+used. Micronesia and Polynesia, made of such islands, have none either. They are less certain than the mean, most of all in the tropics, and do not tell whether
 days or nights warm faster. **Precipitation** from ERA5 is only a comparison line beside a country's
 station series, with how closely it follows the stations: its trend is clearly wrong in many
 countries, so it never stands in and has no trend. The evidence is in

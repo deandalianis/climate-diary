@@ -120,7 +120,7 @@ baseline. Otherwise `reason` says why, the first that applies:
 ## The world's rows
 
 After the country series, the stage adds the world's series (`country` = `WLD`) of every
-measurement it combines except mean temperature, whose world series is ERA5's: the
+measurement it combines except mean, maximum and minimum temperature, whose world series are ERA5's: the
 land-area-weighted mean of the shown anomalies of the countries the map colours, shown when
 they cover at least a quarter of the world's land, else with the reason `too little land
 covered` ([world series](world-series.md)). Those rows have no `value`, `normal` or band;

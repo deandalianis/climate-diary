@@ -223,8 +223,20 @@ export function differingTrends(
   measurement: Measurement,
   sources: Manifest["sources"],
 ): DifferingTrends | null {
-  const era5 = entry.comparison?.find((line) => line.source === ERA5);
-  if (!era5?.trends_differ) return null;
+  return era5Line(entry)?.trends_differ ? bothTrends(entry, measurement, sources) : null;
+}
+
+export const era5Line = (entry: SeriesEntry) =>
+  entry.comparison?.find((line) => line.source === ERA5);
+
+/** The trends since 1971 of the station series and of the ERA5 line beside it, if both have one. */
+export function bothTrends(
+  entry: SeriesEntry,
+  measurement: Measurement,
+  sources: Manifest["sources"],
+): DifferingTrends | null {
+  const era5 = era5Line(entry);
+  if (!era5) return null;
   const since = (trends: readonly Trend[] | undefined) =>
     trends?.find((t) => t.period === "since_1971");
   const both = [
@@ -268,10 +280,11 @@ function yearRuns(list: readonly number[]): string {
   return runs.map(([a, b]) => (a === b ? `${a}` : `${a}–${b}`)).join(", ");
 }
 
-/** For an ERA5 headline: which years the station records have, from `station_series`. */
+/** For an ERA5 headline of `name`: which years the stations have, from `station_series`. */
 export function stationRecords(
   entry: SeriesEntry,
   sources: Manifest["sources"],
+  name = "mean temperature",
 ): StationRecords | null {
   if (entry.source !== ERA5) return null;
   const facts = entry.station_series;
@@ -281,7 +294,7 @@ export function stationRecords(
   );
   if (!facts || listed.length === 0) {
     return {
-      text: "This data version lists no weather station values of mean temperature here.",
+      text: `This data version lists no weather station values of ${name} here.`,
       reasons: [],
     };
   }

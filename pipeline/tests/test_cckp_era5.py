@@ -593,6 +593,33 @@ def test_averages_of_other_boundaries_are_not_used(
     assert bucket.downloaded == ALL
 
 
+def test_a_failed_download_keeps_what_was_read_and_the_last_outputs(
+    tmp_path: Path, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bucket = Bucket(tmp_path / "bucket", monkeypatch)
+    run(data_dir=data_dir, cache_dir=tmp_path / "cache")
+    table = (data_dir / "cckp_era5-country-series.parquet").read_bytes()
+
+    def fail_at_the_third(url: str, folder: Path, name: str, *, max_bytes: int) -> CachedFile:
+        if name == "tasmin.nc":
+            raise DownloadError("connection lost")
+        return bucket.fetch(url, folder, name, max_bytes=max_bytes)
+
+    bucket.etags = dict.fromkeys(bucket.etags, "b")  # all four grids are new
+    bucket.downloaded.clear()
+    with monkeypatch.context() as broken:
+        broken.setattr(download, "fetch_file", fail_at_the_third)
+        with pytest.raises((RunFailed, DownloadError), match="connection lost"):
+            run(data_dir=data_dir, cache_dir=tmp_path / "cache")
+    assert (data_dir / "cckp_era5-country-series.parquet").read_bytes() == table
+    assert list((tmp_path / "cache" / "cckp-era5" / "download").iterdir()) == []
+
+    read = list(bucket.downloaded)
+    bucket.downloaded.clear()
+    run(data_dir=data_dir, cache_dir=tmp_path / "cache")
+    assert read and sorted(read + bucket.downloaded) == sorted(ALL)  # none is read twice
+
+
 # --- the comparison ------------------------------------------------------------------
 
 

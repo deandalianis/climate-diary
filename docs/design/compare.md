@@ -54,9 +54,10 @@ offers only measurements with anomalies, so other series without them stay out t
 
 As the world's, over the region's countries:
 
-- **Mean temperature:** every ERA5 land cell in the region, weighted by its area inside a
+- **Mean, maximum and minimum temperature:** every ERA5 land cell in the region, weighted by its area inside a
   country (`climate-diary cckp-era5`). Complete for every year from 1950, so its coverage is
-  100 %. A year in which one country lacks a value has none.
+  100 %. A year in which one country lacks a value has none. Micronesia and Polynesia have no maximum
+  or minimum ([small islands](era5-measurements.md#small-islands)).
 - **Every other measurement:** the shown anomalies of the countries the map colours, weighted by
   land area, re-based on the region's own 1991–2020 mean (`climate-diary aggregate`). The share
   of the region's land they cover is kept with each year.

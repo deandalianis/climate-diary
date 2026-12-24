@@ -136,7 +136,7 @@ too slow as well (last rows of the table), never too fast.
 
 **The rule.** Where ERA5's mean maximum of 1991–2020 is less than **3.0 °C** above its mean
 minimum, neither is given for that place. This finds 64 countries and territories in which land
-is at most 31 % of the cells used (median 7 %), and no other place: the next ones, such as
+is at most 31 % of the cells used (median 7 %), and no other country: the next ones, such as
 Monaco (3.07) and Mauritius (3.09), are kept. The limit is a judgement. It is data, in
 `variables.json`.
 
@@ -234,7 +234,7 @@ because the mean temperature grid leaves it too.
 |---|---|---|
 | Maximum and minimum as mean temperature, without small islands | Yes | Nearly as good outside the tropics as what the site already shows, less certain in them, and better than nothing or than 14 to 22 % of the land for the world. |
 | … with small islands | No | ERA5 has the air over the sea there: wrong level, and too slow a warming. |
-| ERA5 as the headline for maximum and minimum everywhere | No | Stations are the measurement, and the rule for mean temperature keeps them first. Where they differ clearly the page says so. |
+| ERA5 as the headline for maximum and minimum everywhere | No | Stations are the measurement, and the rule for mean temperature keeps them first. The chart of a country gives both trends, side by side. |
 | ERA5 precipitation in every role | No | Its trend is clearly different from the gauges' in 23 of 57 well gauged countries. |
 | ERA5 precipitation outside the tropics only | No | Yearly agreement is good there, but the trend is no better: 14 of 36 are clearly lower than the gauges'. |
 | Leaving ERA5 precipitation out | No | Its yearly line is a fair second opinion beside gauges, and the item asks for it. |

@@ -250,9 +250,15 @@ html:not(.js) :is(.compare, .filters) {
 }
 
 .ranking td small,
-.against td small {
+.against td small,
+.against th small {
   display: block;
   white-space: nowrap;
+}
+
+/* A sentence, so it may wrap */
+.against th small {
+  white-space: normal;
 }
 
 .ranking td .flag {

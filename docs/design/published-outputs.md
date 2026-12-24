@@ -376,7 +376,7 @@ One file per code with at least one series row. `code`, `name`, `kind`, `data_ve
    the first with any rows. A station source the file does not list for a measurement
    stops the run.
 2. That series where its status is `shown`; otherwise a source's own series where there is
-   one (ERA5 mean temperature, the headline where the station series has too little data
+   one (ERA5 mean, maximum and minimum temperature, the headline where the station series has too little data
    or none); otherwise the station series, whose page says why it is not shown.
 
 Two sources besides the station series for one code and measurement stop the run. Every
@@ -405,7 +405,7 @@ Each entry:
 | `reason` | Station-derived only: why a year is not shown, one of the reasons in [country yearly series](country-yearly-series.md), or for `WLD` and the regions `too little land covered` ([world series](world-series.md), [compare](compare.md)) (the schema lists them, and a test keeps the list equal to the aggregate stage's), `null` where shown |
 | `land_share` | Station-derived series of `WLD` and the regions only: the share of the area's land (0 to 1, three decimals) in the countries its mean is made of, each year. Its `value`, `normal` and band are `null`: a mean of country anomalies has no absolute value |
 | `primary_missing` | Only where the series is not of the measurement's primary station source: `{source, shown_years, reason}` of that source. `reason` is why it has no series (one of the reasons above), `null` where it only has fewer than 30 shown years. The site shows this series under its own name and says why |
-| `comparison` | Only beside a shown station series: `[{source, first_year, anomaly}]`, the other station sources whose own series has at least 30 shown years, then ERA5 where it has the code, as anomaly lines, each against its own 1991–2020 mean. The ERA5 line has more, below |
+| `comparison` | Only beside a shown station series: `[{source, first_year, anomaly}]`, the other station sources whose own series has at least 30 shown years, then ERA5 where it has the code (its precipitation beside countries only), as anomaly lines, each against its own 1991–2020 mean. The ERA5 line has more, below |
 | `decades` | `[{first_year, last_year, years, value, anomaly, change}]`: the decades (1991–2000 style) with at least 7 shown years; `change` is the anomaly minus the decade before's |
 | `normals` | The same for the normal periods 1961–1990 and 1991–2020 with at least 21 shown years; `change` on 1991–2020 is the change between the two normals |
 | `trends` | `[{period, first_year, last_year, years, rate, rate_low, rate_high, mean_year, mean_anomaly, reason}]` for `record` and `since_1971`, per decade in `anomaly_unit`; `rate` and its bounds `null` with a `reason` when the trend is not given. `mean_year` (2 decimals) and `mean_anomaly` (in `anomaly_unit`, with the decimals of the rate) are the point the trend line passes through, `null` with the rate |

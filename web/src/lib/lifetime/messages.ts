@@ -47,7 +47,7 @@ export const RESULT = {
     `${country} has no comparison for any birth year. Each measurement says why.`,
   overlap: (first: Years, latest: Years) =>
     `Your first ten years, ${span(first)}, share years with the latest ten, ${span(latest)}, so ` +
-    `they cannot be compared yet. Only birth years up to ${latest.first - 10} can be compared.`,
+    `they cannot be compared yet. A comparison needs a birth year of ${latest.first - 10} or earlier.`,
   source: (source: string) => `Source: ${source}`,
   restricted: "Not for commercial use",
   countryPage: (country: string) => `Every year and more measurements for ${country}`,
@@ -152,7 +152,7 @@ export const MISSING = {
     years === 1
       ? "The one year with records here has no such day."
       : `None of the ${years} years with records here has such a day.`,
-  absent: "No weather station here measures this in the data.",
+  absent: "The data has no usable values of this here.",
 } as const;
 
 /** "How this is worked out", in paragraphs. */

@@ -196,7 +196,7 @@ describe("a thin record", () => {
       "None of the 2 years with records here has such a day.",
     );
     expect(missing("not_applicable", 0, 1)).toBe("The one year with records here has no such day.");
-    expect(missing("absent")).toMatch(/^No weather station here/);
+    expect(missing("absent")).toBe("The data has no usable values of this here.");
   });
 
   it("says that a record lacks the baseline, not that there are no records", () => {
@@ -250,7 +250,7 @@ describe("the result", () => {
   it("says once that a late birth year overlaps the latest ten years", () => {
     const words = text(resultHtml(data([shown([row(2006)]), shown([row(1990)], {}, RAIN)]), 2007));
     expect(words).toMatch(/^Your first ten years, 2007–2016, share years with the latest ten/);
-    expect(words).toContain("Only birth years up to 2006 can be compared.");
+    expect(words).toContain("A comparison needs a birth year of 2006 or earlier.");
     expect(words).not.toContain("no comparison");
     expect(text(resultHtml(data([shown([row(2006)])]), 2006))).toContain("More hot days");
   });

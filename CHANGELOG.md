@@ -16,6 +16,9 @@ The revamp: a static site fed by a reproducible data pipeline replaces the 2023 
 
 ### Added
 
+- [Weather in your lifetime](docs/design/lifetime.md): a page that compares hot days, frost
+  days and rain in a reader's first ten years with the latest ten, by birth year and
+  country, from the new `lifetime/<CODE>.json` files.
 - [CO2 emissions](docs/design/co2-emissions.md) of each country from the Global Carbon
   Project, in total and per person: `climate-diary gcb-fossil-co2` reads them, and the map
   and the country pages show them once a data release holds them.

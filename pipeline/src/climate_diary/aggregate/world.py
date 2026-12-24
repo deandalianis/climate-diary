@@ -1,8 +1,8 @@
-"""The world's series of a station measurement: the land-area-weighted mean of the country
-series the map shows (docs/design/world-series.md).
+"""The series of the world and its regions for a station measurement: the land-area-weighted
+mean of the country series the map shows (docs/design/world-series.md, compare.md).
 
-It is the mean of the countries with records, not of the whole world: a year is shown only
-when those countries cover enough of the world's land, and the share is kept with it.
+It is the mean of the countries with records, not of the whole area: a year is shown only
+when those countries cover enough of its land, and the share is kept with it.
 """
 
 from collections.abc import Mapping
@@ -13,6 +13,7 @@ from climate_diary.aggregate.method import Method
 from climate_diary.aggregate.series import NO_BASELINE, NOT_APPLICABLE
 from climate_diary.country_series import WORLD
 from climate_diary.headline import SHOWN_YEARS_FOR_A_PAGE
+from climate_diary.regions import Region, load_regions
 
 TOO_LITTLE_LAND = "too little land covered"
 
@@ -38,14 +39,43 @@ def _mapped(table: pl.DataFrame) -> pl.DataFrame:
 def world_series(
     table: pl.DataFrame, land_km2: Mapping[str, float], method: Method
 ) -> pl.DataFrame:
-    """The `WLD` rows of a station source's country yearly table, with its columns.
+    """The `WLD` rows of a station source's country yearly table, over all the land in
+    `land_km2`."""
+    return area_series(table, land_km2, method, WORLD, method.world_min_land_share)
+
+
+def region_series(
+    table: pl.DataFrame,
+    land_km2: Mapping[str, float],
+    method: Method,
+    regions: Mapping[str, Region] | None = None,
+) -> pl.DataFrame:
+    """The rows of every region (M49's, unless `regions` gives others), each over the land of
+    its own countries."""
+    parts = [table.clear()]
+    for code, region in (load_regions() if regions is None else regions).items():
+        land = {country: km2 for country, km2 in land_km2.items() if country in region.countries}
+        own = table.filter(pl.col("country").is_in(list(land)))
+        parts.append(area_series(own, land, method, code, method.region_min_land_share))
+    return pl.concat(parts)
+
+
+def area_series(
+    table: pl.DataFrame,
+    land_km2: Mapping[str, float],
+    method: Method,
+    code: str,
+    min_land_share: float,
+) -> pl.DataFrame:
+    """The rows of the area `code`, which `land_km2`'s countries make up, from their yearly
+    table and with its columns.
 
     For each measurement not given by a gridded source (`method.world_from_gridded`) and
     year: the mean of the shown country anomalies weighted by each country's land area,
     then re-based on its 1991–2020 mean as a country's is (minus it; for a ratio, divided by
-    it, so percent of normal stays about 100). `coverage` is the share of the world's land
-    (every country in `land_km2`) in that mean; the year is shown when it is at least
-    `method.world_min_land_share` and the series has the baseline. `stations` and `boxes`
+    it, so percent of normal stays about 100). `coverage` and `land_share` are the share of
+    the area's land (every country in `land_km2`) in that mean; the year is shown when it is
+    at least `min_land_share` and the series has the baseline. `stations` and `boxes`
     are the sums over the countries in the mean. A mean of countries has no absolute value,
     normal or band.
     """
@@ -78,7 +108,7 @@ def world_series(
             boxes=pl.col("boxes").sum(),
         )
         .join(ever, on="measurement")
-        .with_columns(covered=pl.col("coverage") >= method.world_min_land_share)
+        .with_columns(covered=pl.col("coverage") >= min_land_share)
         .with_columns(
             normal_years=(pl.col("covered") & base).sum().over("measurement"),
             offset=pl.col("mean").filter(pl.col("covered") & base).mean().over("measurement"),
@@ -89,7 +119,8 @@ def world_series(
     )
     return (
         yearly.with_columns(
-            country=pl.lit(WORLD),
+            country=pl.lit(code),
+            land_share=pl.col("coverage"),
             value=pl.lit(None, dtype=pl.Float64),
             anomaly=pl.when(pl.col("has_baseline")).then(
                 # As a country's: a ratio's percent of normal stays relative to 100

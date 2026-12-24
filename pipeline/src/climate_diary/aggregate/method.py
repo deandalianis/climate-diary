@@ -37,6 +37,7 @@ class Method:
     never_below_zero: tuple[str, ...]
     world_min_land_share: float
     world_from_gridded: tuple[str, ...]
+    region_min_land_share: float
 
 
 @cache
@@ -69,4 +70,5 @@ def load_method() -> Method:
         never_below_zero=never_below_zero,
         world_min_land_share=raw["world"]["min_land_share"],
         world_from_gridded=tuple(raw["world"]["from_gridded"]),
+        region_min_land_share=raw["region"]["min_land_share"],
     )

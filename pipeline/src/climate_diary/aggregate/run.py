@@ -14,12 +14,13 @@ import shapely
 from climate_diary.aggregate.grid import Grid, country_boxes, place_stations
 from climate_diary.aggregate.method import AggregateError, Method, load_method
 from climate_diary.aggregate.series import ROW_SCHEMA, country_series
-from climate_diary.aggregate.world import world_series
+from climate_diary.aggregate.world import region_series, world_series
 from climate_diary.assign.boundaries import area_km2, read_boundaries
 from climate_diary.country_series import WORLD
 from climate_diary.headline import SHOWN_YEARS_FOR_A_PAGE
 from climate_diary.measurements import load_measurements
 from climate_diary.quality.rules import USED
+from climate_diary.regions import load_regions
 from climate_diary.sources.gsoy import SOURCE
 
 TABLE = "{source}-country-yearly.parquet"
@@ -129,8 +130,8 @@ def _used_values(data_dir: Path, source: str, method: Method) -> pl.DataFrame:
 def aggregate(
     values: pl.DataFrame, geometries: dict[str, object], method: Method, source: str
 ) -> tuple[pl.DataFrame, dict[str, dict[str, object]]]:
-    """Every country's series for every combined measurement, the world's series made from
-    them (`world_series`, over the land of every boundary), and counts for the report.
+    """Every country's series for every combined measurement, the series of the world and its
+    regions made from them (`world_series`, `region_series`), and counts for the report.
 
     `values` has columns station, year, measurement, value, latitude, longitude and
     country_iso3; `geometries` maps each ISO alpha-3 code to its boundary.
@@ -198,7 +199,8 @@ def aggregate(
         code: area_km2(shapely.orient_polygons(geometry)) for code, geometry in geometries.items()
     }
     world = world_series(countries, land_km2, method)
-    table = pl.concat([countries, world]).sort("country", "measurement", "year")
+    regions = region_series(countries, land_km2, method)
+    table = pl.concat([countries, world, regions]).sort("country", "measurement", "year")
     summary = {
         measurement: {
             "countries": counts[measurement]["countries"],
@@ -213,6 +215,14 @@ def aggregate(
             "world_shown_years": None
             if measurement in method.world_from_gridded
             else int(world.filter((pl.col("measurement") == measurement) & pl.col("shown")).height),
+            "regions_with_30_shown_years": None
+            if measurement in method.world_from_gridded
+            else regions.filter((pl.col("measurement") == measurement) & pl.col("shown"))
+            .group_by("country")
+            .len()
+            .filter(pl.col("len") >= SHOWN_YEARS_FOR_A_PAGE)["country"]
+            .sort()
+            .to_list(),
         }
         for measurement in method.measurements
     }
@@ -252,7 +262,9 @@ def run(data_dir: Path, *, source: str = SOURCE) -> dict[str, object]:
             },
             "rows": table.height,
             "shown": int(table["shown"].sum()),
-            "countries": table.filter(pl.col("country") != WORLD)["country"].n_unique(),
+            "countries": table.filter(~pl.col("country").is_in([WORLD, *load_regions()]))[
+                "country"
+            ].n_unique(),
             "measurements": summary,
             "seconds": round(time.monotonic() - started, 1),
             "outputs": {table_path.name: _sha256(staged_table)},

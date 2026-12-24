@@ -11,6 +11,7 @@
   "fit": { "tolerance": 1e-6, "max_rounds": 100000 },
   "bootstrap": { "resamples": 200, "seed": 20261203, "interval": 0.95 },
   "world": { "min_land_share": 0.25, "from_gridded": ["temperature.mean"] },
+  "region": { "min_land_share": 0.5 },
   "measurements": {
     "temperature.mean": "difference",
     "temperature.max": "difference",

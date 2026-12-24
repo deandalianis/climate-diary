@@ -361,4 +361,16 @@ const handle = {
       width: 20rem;
     }
   }
+
+  /* Beside all the pages in the header there is no room for the key (Base.astro). */
+  @media (min-width: 64rem) and (max-width: 71.999rem) {
+    .find,
+    .finder[data-ready] .box {
+      width: 11.5rem;
+    }
+
+    kbd {
+      display: none;
+    }
+  }
 </style>

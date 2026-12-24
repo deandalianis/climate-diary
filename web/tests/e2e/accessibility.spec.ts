@@ -29,7 +29,7 @@ const EVERY = [
   "/contact/sent/",
   "/404.html",
 ];
-const WIDTHS = [320, 390, 768, 1440];
+const WIDTHS = [320, 390, 768, 1024, 1440];
 
 async function open(page: Page, path: string): Promise<void> {
   await page.goto(path);
@@ -75,6 +75,41 @@ test("no page scrolls sideways, from 320 px up", async ({ page, isMobile }) => {
       await page.setViewportSize({ width, height: 800 });
       const content = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(content, `${path} at ${width} px`).toBeLessThanOrEqual(width);
+    }
+  }
+});
+
+test("the header holds all its parts, either side of its breakpoints", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, "sets its own widths");
+  for (const path of ["/", "/countries/", "/methodology/"]) {
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [1023, 1024, 1025, 1088, 1151, 1152, 1280]) {
+      await page.setViewportSize({ width, height: 500 });
+      const parts = await page.evaluate(() =>
+        [".brand", ".nav-wide", ".tools", ".theme-wide button", ".menu-button"].flatMap((part) => {
+          const box = document.querySelector(`.site-header ${part}`)!.getBoundingClientRect();
+          return box.width > 0 ? [{ part, left: box.left, right: box.right }] : [];
+        }),
+      );
+      const at = `${path} at ${width} px`;
+      const names = parts.map(({ part }) => part);
+      expect(names, at).toEqual(
+        width < 1024
+          ? [".brand", ".tools", ".menu-button"]
+          : [".brand", ".nav-wide", ".tools", ".theme-wide button"],
+      );
+      for (const { part, right } of parts) {
+        expect(right, `${part} on ${at}`).toBeLessThanOrEqual(width);
+      }
+      // Room to spare beside the pages, as fonts are not as wide everywhere.
+      if (width >= 1024) {
+        const [, nav, tools] = parts;
+        expect(tools!.left - nav!.right, at).toBeGreaterThanOrEqual(16);
+      }
     }
   }
 });

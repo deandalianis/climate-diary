@@ -120,8 +120,9 @@ in its tokens, font, header and footer.
 - **Header.** A night glass bar, in both themes ([visual design](visual-design.md), "One
   site"), that sticks to the top, 64 px high from 1024 px and 56 px
   below. From 1024 px it holds the logo's mark and the site name, the navigation (Map,
-  Countries, [Lifetime](lifetime.md) where the set has comparisons, Methodology, Data,
-  About; the current page in the text colour, the others muted), [Find a country](#find-a-country) and the theme button. Below 1024 px it holds
+  Countries, [Compare](compare.md) and [Lifetime](lifetime.md) where the set has comparisons, Methodology, Data,
+  About; the current page in the text colour, the others muted), [Find a country](#find-a-country) and the theme button; below 1152 px the links stand closer and
+  the find box is narrower, without its key, so that all of it fits. Below 1024 px it holds
   the mark and name, a search button and a menu button; the menu is a solid sheet under
   the bar (so its links read clearly over any page) with the same pages and the theme
   button. The sheet is an HTML popover, so it needs no script: it opens from its button,

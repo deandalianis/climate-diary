@@ -33,7 +33,8 @@ fails on any script or console error in the browser.
 `accessibility.spec.ts` checks every kind of page (CLIMATEDIARY-26): axe finds no serious or
 critical issue on the home page with the weather stations on, a country with its list open, a
 region, the compare, ranking, lifetime, About, contact and Data pages, in both themes; no page
-scrolls sideways at 320, 390, 768 or 1440 px; and every Tab stop of the home, a country
+scrolls sideways at 320, 390, 768, 1024 or 1440 px; the header holds all its parts either side of
+1024 and 1152 px; and every Tab stop of the home, a country
 and the Data page shows its focus and is not covered. Axe cannot judge text over the map, stripes or gradients; that contrast was measured
 from screenshots for the item and is not checked here.
 

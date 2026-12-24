@@ -490,6 +490,17 @@ const credits = mapCredits(manifest.sources, sample);
     }
   }
 
+  /* Room for all the pages beside the find box, which is narrower here too. */
+  @media (min-width: 64rem) and (max-width: 71.999rem) {
+    .nav-wide {
+      margin-left: var(--step-3);
+    }
+
+    .nav-wide a {
+      padding-inline: 0.45rem;
+    }
+  }
+
   /* The footer: one band in small type, the links and a short credits line; the full
      credits are on the Data page. */
   .site-footer {

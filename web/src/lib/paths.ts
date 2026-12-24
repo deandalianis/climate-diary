@@ -42,6 +42,11 @@ export function countryCsvPath(code: string, restricted = false): string {
   return `${DATA_PATH}latest/country/${countrySlug(code)}${restricted ? "-restricted" : ""}.csv`;
 }
 
+/** The page of a glacier, by its WGMS number, which no new version renames. */
+export function glacierPath(id: number): string {
+  return `/glacier/${id}/`;
+}
+
 /** The list of every country and region. */
 export const COUNTRIES_PATH = "/countries/";
 
@@ -178,7 +183,8 @@ export function currentOf(href: string, pathname: string): "page" | "true" | und
   if (path === href) return "page";
   // The ranking is reached from the compare page, and belongs to it.
   if (href === COMPARE_PATH && path === RANKING_PATH) return "true";
-  // A country's page lives under /country/, and belongs to the list at /countries/.
-  const under = href === COUNTRIES_PATH ? "/country/" : href;
-  return under !== "/" && path.startsWith(under) ? "true" : undefined;
+  // A country's page lives under /country/ and a glacier's under /glacier/: both belong to
+  // the list at /countries/.
+  const under = href === COUNTRIES_PATH ? ["/country/", "/glacier/"] : [href];
+  return href !== "/" && under.some((u) => path.startsWith(u)) ? "true" : undefined;
 }

@@ -184,6 +184,20 @@
       ]
     },
     {
+      "bytes": 3877,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "glaciers/ISL.json",
+      "restricted": [],
+      "sha256": "0cf402f977373b849e9f59d7fd52c558d649d7e09aa3ea227b65d32303bfc98b",
+      "sources": [
+        "sample",
+        "wgms_fog"
+      ]
+    },
+    {
       "bytes": 26192,
       "commercial_use": true,
       "licences": [
@@ -943,6 +957,20 @@
         "mit"
       ],
       "name": "Sample CO2 emissions, made up for development and tests",
+      "restricted_licences": [],
+      "suppliers": []
+    },
+    {
+      "citation": null,
+      "credit": "Sample data made up by a formula; these are not climate records",
+      "date": null,
+      "files": [],
+      "id": "wgms_fog",
+      "licence": "MIT, as the rest of the repository",
+      "licences": [
+        "mit"
+      ],
+      "name": "Sample glaciers standing in for WGMS, made up for development and tests",
       "restricted_licences": [],
       "suppliers": []
     },

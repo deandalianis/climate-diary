@@ -8,7 +8,9 @@ import { isEmissions } from "./emissions";
 import { isFires } from "./fires";
 import { FIRES } from "./fires/messages";
 import { inSentence } from "./format";
-import { COUNTRIES_PATH, countryPath } from "./paths";
+import type { GlacierModel } from "./glaciers/model";
+import { GLACIER } from "./glaciers/messages";
+import { COUNTRIES_PATH, countryPath, glacierPath } from "./paths";
 import { releaseAssets, assetNameOf, type ReleaseAsset } from "./release";
 import { SITE_NAME, dataChangedOn, homeMeta } from "./seo";
 
@@ -225,10 +227,25 @@ export function countryDatasetLd(data: DataSet, site: URL, page: CountryPage): J
 }
 
 export function breadcrumbLd(site: URL, page: Pick<CountryPage, "code" | "name">): JsonLd {
-  const trail = [
+  return breadcrumbs(site, [
     ["Countries", COUNTRIES_PATH],
     [page.name, countryPath(page.code)],
-  ] as const;
+  ]);
+}
+
+/** A glacier under its country, or straight under Countries where the country has no page. */
+export function glacierLd(site: URL, model: GlacierModel): JsonLd[] {
+  const { code, country, hasCountryPage, glacier } = model;
+  return [
+    breadcrumbs(site, [
+      [GLACIER.countries, COUNTRIES_PATH],
+      ...(hasCountryPage ? [[country, countryPath(code)] as const] : []),
+      [glacier.name, glacierPath(glacier.id)],
+    ]),
+  ];
+}
+
+function breadcrumbs(site: URL, trail: readonly (readonly [string, string])[]): JsonLd {
   return {
     "@context": CONTEXT,
     "@type": "BreadcrumbList",

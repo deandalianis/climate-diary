@@ -1,8 +1,7 @@
 # Glaciers
 
 Design for CLIMATEDIARY-114: the yearly mass balance of each measured glacier, as reported, and
-its running total. The pages that show it are CLIMATEDIARY-119; until then the glaciers are only
-in the data.
+its running total. [The pages](#the-pages) that show it came with CLIMATEDIARY-119.
 
 ## The source
 
@@ -321,6 +320,29 @@ it builds from releases without them and with them.
 0.5 GB download cache; the repository's caches used 4.9 of 10 GB on 2026-12-24. `check-drop` also
 fails when more than 5 % of the published glaciers are gone, which the check of the version above
 should have kept from happening.
+
+## The pages
+
+Built from the glacier files by CLIMATEDIARY-119; a set without them has none of these pages,
+and the loader checks each file against `glaciers.schema.json` as it does the others. No number
+is computed by the site: the values and running totals are the pipeline's.
+
+- **`/glacier/<WGMS number>/`**, one per glacier of the files. The number stays when a release
+  renames a glacier. The page has a breadcrumb under Countries, the facts (country, position,
+  years measured, front, calving, linked glacier, other names), the latest stretch's running
+  total with its calving, or why there is none, two charts, the stretches where there are several,
+  the gaps and marked years in words, the unit explained, the sample statement and the credit.
+- **Charts.** The running total of each stretch that has one, each from zero, and the yearly
+  balances of every year; a glacier with no running total has the second alone. A missing year
+  is shaded, a `preliminary` or `recent` value hollow, a `spread` year a triangle and a
+  `reconstructed` one a square. Each chart has the readout and a table of the same values; a
+  run of missing years is one row. The yearly table says the calving of each year only where
+  the years differ.
+- **Titles and sitemap.** The title names the glacier and its country, the description also its
+  years. Every glacier page is in the sitemap. They share the site's preview image; an image per
+  glacier would add 223 drawings to every build.
+- **Words.** All of them are in `web/src/lib/glaciers/messages.ts`, ready to move into message
+  files (CLIMATEDIARY-44).
 
 ## Licence and credit
 

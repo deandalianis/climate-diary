@@ -21,6 +21,7 @@ export const SCHEMAS = [
   ["regions.schema.json", "Regions"],
   ["compare.schema.json", "Compare"],
   ["ranking.schema.json", "Ranking"],
+  ["glaciers.schema.json", "Glaciers"],
   ["towns.schema.json", "Towns"],
   ["town-stations.schema.json", "TownStations"],
   ["stations.schema.json", "Stations"],

@@ -14,9 +14,10 @@ const SCANNED = [
   COMPARE,
   "/ranking/",
   "/country/xue/",
-  // Fires: values (Greece above), none recorded, and no data.
+  // Fires: values (Greece above), none recorded, and no data. Iceland also has glaciers.
   "/country/isl/",
   "/country/ken/",
+  "/glacier/9001/",
   "/about/",
   "/data/",
   "/contact/",
@@ -28,6 +29,7 @@ const EVERY = [
   "/country/ata/",
   "/country/niu/",
   "/country/tcd/",
+  "/glacier/9002/",
   "/methodology/",
   "/privacy/",
   "/contact/sent/",

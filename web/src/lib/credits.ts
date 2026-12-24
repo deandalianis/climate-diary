@@ -149,7 +149,7 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
   {
     id: "wgms_fog",
     name: "Fluctuations of Glaciers database, World Glacier Monitoring Service (WGMS)",
-    use: "The yearly mass balance of the measured glaciers and its running total. Data releases made since the source was added hold them; the pages do not show them yet.",
+    use: "The yearly mass balance of the measured glaciers and its running total, on a page for each glacier with enough years in data releases that hold them.",
     credit:
       "World Glacier Monitoring Service (WGMS), and the observers and agencies who measure the glaciers. The running totals, the marks on single years and the choice of glaciers are by Climate Diary.",
     terms: "Open access under the requirement of correct citation.",

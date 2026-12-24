@@ -1,0 +1,91 @@
+/* The marks of the glacier charts beside those of styles/chart.css
+   (docs/design/glaciers.md, "The pages"). */
+
+.glacier-chart figcaption h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+/* One column, unlike a country page's two: the drawing stops at a width where its labels
+   are still body size. */
+.glacier-chart .chart-plot {
+  max-width: 44rem;
+}
+
+.chart-svg .c-gap {
+  fill: var(--muted);
+  fill-opacity: 0.14;
+}
+
+.chart-svg .c-loss {
+  fill: var(--chart-warmer);
+  stroke: var(--chart-warmer);
+}
+
+.chart-svg .c-gain {
+  fill: var(--chart-colder);
+  stroke: var(--chart-colder);
+}
+
+/* A value open to change: outline only. */
+.chart-svg .c-hollow {
+  fill: var(--surface);
+  stroke-width: 1.5;
+}
+
+.chart-svg .c-open {
+  fill: var(--surface);
+  stroke: var(--chart-series);
+  stroke-width: 1.5;
+}
+
+.chart-svg .c-mark {
+  fill: var(--text);
+  stroke: var(--surface);
+}
+
+.chart-svg .c-mark.c-open {
+  fill: var(--surface);
+  stroke: var(--text);
+}
+
+.key-gap {
+  height: 0.7rem;
+  border: 0;
+  background: var(--muted);
+  opacity: 0.25;
+}
+
+.key-loss {
+  height: 0.7rem;
+  border: 0;
+  background: var(--chart-warmer);
+}
+
+.key-gain {
+  height: 0.7rem;
+  border: 0;
+  background: var(--chart-colder);
+}
+
+.key-open,
+.key-spread,
+.key-reconstructed {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 0;
+}
+
+.key-open {
+  border: 1.5px solid var(--text);
+  border-radius: 50%;
+}
+
+.key-spread {
+  background: var(--text);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.key-reconstructed {
+  background: var(--text);
+}

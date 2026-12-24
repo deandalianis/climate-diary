@@ -36,6 +36,8 @@ const SAMPLE_CMIP6 = "cckp_cmip6";
 const SAMPLE_EMISSIONS = "gcb_fossil_co2";
 // And one for the fires (docs/design/fires.md).
 const SAMPLE_FIRES = "gwis_burned_area";
+// And one under the glaciers' ID, which the glacier files must name (glaciers.schema.json).
+const SAMPLE_GLACIERS = "wgms_fog";
 const VERSION = "2000.01.01";
 const FIRST = 1950;
 const LAST = 2025;
@@ -807,6 +809,132 @@ const sampleSourceOf = (id) =>
       : SAMPLE_SOURCE;
 
 /**
+ * A made-up glacier with a value in each year of the runs `runs` (`[first, last]`), one
+ * number of the formula for each, its running total per run and the marks in `marked`.
+ */
+function sampleGlacier({ id, name, fields, runs, marked = {}, noTotal = null, calving }) {
+  const first = runs[0][0];
+  const length = runs.at(-1)[1] - first + 1;
+  const empty = () => Array.from({ length }, () => null);
+  const [balance, total, status, method, byYear] = [empty(), empty(), empty(), empty(), empty()];
+  const stretches = runs.map(([from, to]) => {
+    let sum = 0;
+    for (let year = from; year <= to; year++) {
+      const i = year - first;
+      balance[i] = round(Math.sin(year * 1.7 + id) * 0.8 - 0.35, 3);
+      sum = round(sum + balance[i], 3);
+      total[i] = noTotal ? null : sum;
+      status[i] = marked.preliminary?.includes(year)
+        ? "preliminary"
+        : year === LAST
+          ? "recent"
+          : "reported";
+      method[i] = marked.spread?.includes(year)
+        ? "spread"
+        : marked.reconstructed?.includes(year)
+          ? "reconstructed"
+          : null;
+      byYear[i] = calving;
+    }
+    const within = (list = []) => list.filter((y) => y >= from && y <= to);
+    return {
+      first_year: from,
+      last_year: to,
+      total_from: noTotal ? null : from,
+      total: noTotal ? null : sum,
+      no_total: noTotal,
+      calving,
+      preliminary: within(marked.preliminary),
+      recent: to === LAST ? [LAST] : [],
+      spread: within(marked.spread),
+      reconstructed: within(marked.reconstructed),
+    };
+  });
+  return {
+    id,
+    name,
+    short_name: name.toUpperCase(),
+    full_names: [name],
+    parent: null,
+    parent_name: null,
+    front: null,
+    front_year: null,
+    front_year_uncertainty: null,
+    ...fields,
+    calving,
+    years: balance.filter((v) => v !== null).length,
+    first_year: first,
+    balance,
+    total,
+    status,
+    method,
+    calving_by_year: byYear,
+    stretches,
+    lead: stretches.length - 1,
+  };
+}
+
+/**
+ * Glaciers in Iceland, made up: one with a gap and every mark, one that ends in the sea
+ * and has no running total. No other country of the sample has any.
+ */
+function glacierFiles() {
+  const glaciers = [
+    sampleGlacier({
+      id: 9001,
+      name: "Sample Glacier North",
+      fields: {
+        latitude: 65.25,
+        longitude: -18.5,
+        full_names: ["Sample Glacier North", "Sample Jokull"],
+        front: "land",
+        front_year: 2015,
+        front_year_uncertainty: 2,
+      },
+      runs: [
+        [1990, 2000],
+        [2003, LAST],
+      ],
+      marked: {
+        preliminary: [LAST - 1],
+        spread: [2006, 2007],
+        reconstructed: [1990, 1991],
+      },
+      calving: "not_stated",
+    }),
+    sampleGlacier({
+      id: 9002,
+      name: "Sample Glacier South",
+      fields: {
+        latitude: 64.1,
+        longitude: -16.75,
+        front: "marine",
+        front_year: 2000,
+        front_year_uncertainty: 10,
+        parent: 9001,
+        parent_name: "Sample Glacier North",
+      },
+      runs: [[2005, LAST]],
+      noTotal: "ends_in_water",
+      calving: "not_stated",
+    }),
+  ];
+  return {
+    "glaciers/ISL.json": {
+      schema_version: 1,
+      data_version: VERSION,
+      code: "ISL",
+      name: COUNTRIES.ISL.name,
+      source: SAMPLE_GLACIERS,
+      unit: "m w.e.",
+      min_years: 10,
+      measured: 3,
+      glaciers,
+    },
+  };
+}
+
+/**
  * Every file of the sample set except the manifest, keyed by path.
  * @returns {Record<string, any>}
  */
@@ -984,7 +1112,7 @@ export function sampleFiles() {
       countries: mapCountries,
     };
   }
-  Object.assign(files, stationFiles(COUNTRIES), townFiles());
+  Object.assign(files, stationFiles(COUNTRIES), townFiles(), glacierFiles());
   files["countries.json"] = countries;
   files["measurements.json"] = Object.fromEntries(
     Object.entries(MEASUREMENTS).map(([id, m]) => [id, { ...m, sources: [sampleSourceOf(id)] }]),
@@ -1067,6 +1195,18 @@ export function manifestOf(bytes, schemaVersion = 1) {
         files: [],
       },
       {
+        id: SAMPLE_GLACIERS,
+        name: "Sample glaciers standing in for WGMS, made up for development and tests",
+        licence: "MIT, as the rest of the repository",
+        licences: [SAMPLE_LICENCE],
+        restricted_licences: [],
+        suppliers: [],
+        credit: "Sample data made up by a formula; these are not climate records",
+        citation: null,
+        date: null,
+        files: [],
+      },
+      {
         id: SAMPLE_FIRES,
         name: "Sample fires, made up for development and tests",
         licence: "MIT, as the rest of the repository",
@@ -1096,8 +1236,8 @@ export function manifestOf(bytes, schemaVersion = 1) {
         // A file with one of the other sources in it holds that source's values too.
         sources: [
           SAMPLE_SOURCE,
-          ...[SAMPLE_ERA5, SAMPLE_CMIP6, SAMPLE_EMISSIONS, SAMPLE_FIRES].filter((id) =>
-            b.toString("utf8").includes(`"source":"${id}"`),
+          ...[SAMPLE_ERA5, SAMPLE_CMIP6, SAMPLE_EMISSIONS, SAMPLE_FIRES, SAMPLE_GLACIERS].filter(
+            (id) => b.toString("utf8").includes(`"source":"${id}"`),
           ),
         ],
         restricted: RESTRICTED_FILES.includes(path) ? [SAMPLE_SOURCE] : [],

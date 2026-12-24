@@ -1,0 +1,59 @@
+---
+// One chart of a glacier page (docs/design/glaciers.md, "The pages"): the drawing at two
+// sizes, a legend, the readout the country charts have and the same values as a table.
+import type { Drawing } from "../lib/charts/draw";
+import "../styles/chart.css";
+import "../styles/glacier.css";
+import { CHART } from "../lib/glaciers/messages";
+
+interface Props {
+  id: string;
+  title: string;
+  axis: string;
+  /** Legend entries: a class of the key and its words. */
+  legend: { key: string; label: string }[];
+  first: number;
+  last: number;
+  wide: Drawing;
+  narrow: Drawing;
+}
+
+const { id, title, axis, legend, first, last, wide, narrow } = Astro.props;
+---
+
+<figure class="chart chart--colder glacier-chart" aria-labelledby={`${id}-title`}>
+  <figcaption>
+    <h3 id={`${id}-title`}>{title}</h3>
+    <p class="chart-axis muted">{axis}</p>
+  </figcaption>
+  <ul class="chart-legend" aria-label="Legend">
+    {legend.map((item) => (
+      <li>
+        <span class={`key ${item.key}`} />
+        {item.label}
+      </li>
+    ))}
+  </ul>
+  <div
+    class="chart-plot"
+    data-chart
+    data-first={first}
+    data-last={last}
+    data-wide-x={wide.x.join(",")}
+    data-wide-y={wide.y.join(",")}
+    data-narrow-x={narrow.x.join(",")}
+    data-narrow-y={narrow.y.join(",")}
+  >
+    <Fragment set:html={wide.svg + narrow.svg} />
+  </div>
+  <p class="chart-readout" aria-live="polite" hidden></p>
+  <details class="chart-table">
+    <summary>{CHART.table}</summary>
+    <slot />
+  </details>
+</figure>
+
+<script>
+  import { initChartReadouts } from "../islands/chart-readout";
+  initChartReadouts();
+</script>

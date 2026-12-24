@@ -9,6 +9,7 @@ import type { ValidateFunction } from "ajv";
 import compareSchema from "../../../../pipeline/schema/compare.schema.json";
 import comparisonSchema from "../../../../pipeline/schema/comparison.schema.json";
 import countriesSchema from "../../../../pipeline/schema/countries.schema.json";
+import glaciersSchema from "../../../../pipeline/schema/glaciers.schema.json";
 import lifetimeSchema from "../../../../pipeline/schema/lifetime.schema.json";
 import manifestSchema from "../../../../pipeline/schema/manifest.schema.json";
 import mapSchema from "../../../../pipeline/schema/map.schema.json";
@@ -22,6 +23,7 @@ import type {
   Compare,
   Comparison,
   Countries,
+  Glaciers,
   Lifetime,
   Manifest,
   MapFile,
@@ -59,6 +61,7 @@ const validators = {
   regions: ajv.compile<Regions>(regionsSchema as Schema),
   compare: ajv.compile<Compare>(compareSchema as Schema),
   ranking: ajv.compile<Ranking>(rankingSchema as Schema),
+  glaciers: ajv.compile<Glaciers>(glaciersSchema as Schema),
 };
 
 function sha256(bytes: Buffer): string {
@@ -95,6 +98,10 @@ export interface DataSet {
   compare(code: string): Compare | null;
   /** The ranking of countries by warming, or `null` when the set has none. */
   ranking(): Ranking | null;
+  /** The glaciers of a country, or `null` when the set has none (docs/design/glaciers.md). */
+  glaciers(code: string): Glaciers | null;
+  /** The codes of the countries whose glaciers the set holds, in order. */
+  glacierCodes(): string[];
   /** The stations of a country, or `null` when the set has none for it. */
   stations(code: string): Stations | null;
   /**
@@ -183,6 +190,9 @@ export function openDataSet(dir: string): DataSet {
     regions: () => read("regions.json", validators.regions)?.regions ?? null,
     compare: (code) => read(`compare/${code}.json`, validators.compare),
     ranking: () => read("ranking.json", validators.ranking),
+    glaciers: (code) => read(`glaciers/${code}.json`, validators.glaciers),
+    glacierCodes: () =>
+      [...listed.keys()].flatMap((p) => /^glaciers\/([A-Z]{3})\.json$/.exec(p)?.[1] ?? []).sort(),
     stations: (code) => read(`stations/${code}.json`, validators.stations),
     stationFiles: () =>
       [...listed.keys()].filter((p) => /^(station(s|-counts)|town(s|-stations))\//.test(p)),

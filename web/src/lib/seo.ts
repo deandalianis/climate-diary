@@ -3,10 +3,19 @@
 import type { CountryPage } from "./country";
 import type { DataSet } from "./data/load";
 import { isEmissions } from "./emissions";
+import { glacierEntries, type GlacierModel } from "./glaciers/model";
+import { GLACIER } from "./glaciers/messages";
 import { mapStateOptions, sortedCountries } from "./data/site";
 import { hasCompare, hasRanking } from "./compare/page";
 import { hasLifetime } from "./lifetime/page";
-import { CONTACT_PATH, navigation, PRIVACY_PATH, RANKING_PATH, countryPath } from "./paths";
+import {
+  CONTACT_PATH,
+  navigation,
+  PRIVACY_PATH,
+  RANKING_PATH,
+  countryPath,
+  glacierPath,
+} from "./paths";
 
 export const SITE_NAME = "Climate Diary";
 
@@ -106,6 +115,15 @@ export function countryMeta(page: CountryPage): PageText {
   };
 }
 
+/** A glacier's title and description; its name is one of a kind in its country. */
+export function glacierMeta({ glacier, country, measured }: GlacierModel): PageText {
+  const full = GLACIER.title(glacier.name, country);
+  return {
+    title: full.length <= TITLE_LENGTH ? full : GLACIER.shortTitle(glacier.name, country),
+    description: GLACIER.description(glacier.name, country, measured, glacier.years),
+  };
+}
+
 /**
  * The address of every page of the site, as a path. The contact page is there only with its
  * form; the page that says a message was sent is no page to find.
@@ -117,6 +135,7 @@ export function pagePaths(data: DataSet, { contactForm = false } = {}): string[]
     PRIVACY_PATH,
     ...(contactForm ? [CONTACT_PATH] : []),
     ...Object.keys(data.countries()).map(countryPath),
+    ...glacierEntries(data).map(({ glacier }) => glacierPath(glacier.id)),
   ];
 }
 

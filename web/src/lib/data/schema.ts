@@ -1329,6 +1329,369 @@ export interface RankedStations {
 }
 
 /**
+ * glaciers/<CODE>.json: the yearly mass balance and running total of the glaciers with enough years (docs/design/glaciers.md). The arrays of a glacier have one entry per year from first_year to its last year
+ */
+export interface Glaciers {
+  /**
+   * Changes only when a file's shape changes in a way an older site build cannot read
+   */
+  schema_version: 1;
+  data_version: string;
+  /**
+   * ISO 3166-1 alpha-3
+   */
+  code: string;
+  name: string;
+  /**
+   * Source ID, as in manifest.json sources
+   */
+  source: "wgms_fog";
+  /**
+   * Unit of every balance and total: metres of water equivalent, averaged over the glacier
+   */
+  unit: "m w.e.";
+  /**
+   * Years in a row, not counting spread ones, a glacier needs to be in this file
+   */
+  min_years: number;
+  /**
+   * Glaciers of the country with any yearly value; all are in the tables
+   */
+  measured: number;
+  /**
+   * By name
+   *
+   * @minItems 1
+   */
+  glaciers: [
+    {
+      /**
+       * The glacier's number at WGMS
+       */
+      id: number;
+      name: string;
+      /**
+       * The source's short name, in capitals without accents
+       */
+      short_name: string;
+      /**
+       * Every full name the source gives, in several languages
+       */
+      full_names: string[];
+      latitude: number;
+      longitude: number;
+      /**
+       * Number of the glacier this one is, or once was, a part of
+       */
+      parent: number | null;
+      parent_name: string | null;
+      /**
+       * What the glacier ended in when last recorded; null: not known, which is not the same as on land
+       */
+      front: "land" | "cliff" | "lake" | "marine" | "shelf" | null;
+      front_year: number | null;
+      /**
+       * How many years earlier or later the record of the front can be
+       */
+      front_year_uncertainty: number | null;
+      /**
+       * Whether the source says that ice lost by calving is in the values: in all of them, left out of any, or not stated
+       */
+      calving: "included" | "left_out" | "not_stated";
+      /**
+       * Years with a value
+       */
+      years: number;
+      /**
+       * Year of the first entry of the arrays
+       */
+      first_year: number;
+      /**
+       * The yearly mass balance as reported; null in a missing year. Not all the ice gained or lost: see calving
+       *
+       * @minItems 1
+       */
+      balance: [number | null, ...(number | null)[]];
+      /**
+       * Running total within a stretch; null in a missing year and where there is no total
+       *
+       * @minItems 1
+       */
+      total: [number | null, ...(number | null)[]];
+      /**
+       * reported: not marked preliminary by the source, which does not make it final
+       *
+       * @minItems 1
+       */
+      status: [
+        "preliminary" | "recent" | "reported" | null,
+        ...("preliminary" | "recent" | "reported" | null)[],
+      ];
+      /**
+       * How a value was made that was not measured in its year; null in a missing year and where the source says neither
+       *
+       * @minItems 1
+       */
+      method: ["spread" | "reconstructed" | null, ...("spread" | "reconstructed" | null)[]];
+      /**
+       * calving, of each year
+       *
+       * @minItems 1
+       */
+      calving_by_year: [
+        "included" | "left_out" | "not_stated" | null,
+        ...("included" | "left_out" | "not_stated" | null)[],
+      ];
+      /**
+       * The runs of years without a gap, oldest first
+       *
+       * @minItems 1
+       */
+      stretches: [
+        {
+          first_year: number;
+          last_year: number;
+          /**
+           * First year of the running total: that of the stretch, or later where the glacier ended in water until then
+           */
+          total_from: number | null;
+          /**
+           * Sum of the balances from total_from to last_year
+           */
+          total: number | null;
+          /**
+           * Why there is no running total, or null where there is one: calving_left_out, the source says that ice lost by calving is not in the values; ends_in_water, the glacier ends in the sea, a lake or an ice shelf and the source does not say that calving is in them
+           */
+          no_total: "calving_left_out" | "ends_in_water" | null;
+          /**
+           * Whether the source says that ice lost by calving is in the values of the total (of the whole stretch without one): in all of them, left out of any, or not stated. A page that shows the total shows this beside it
+           */
+          calving: "included" | "left_out" | "not_stated";
+          /**
+           * Years the source calls preliminary
+           */
+          preliminary: number[];
+          /**
+           * Years of the release's newest year, which later releases often change
+           */
+          recent: number[];
+          /**
+           * Years that share a measurement of several years, divided over them
+           */
+          spread: number[];
+          /**
+           * Years the source calls reconstructed
+           */
+          reconstructed: number[];
+        },
+        ...{
+          first_year: number;
+          last_year: number;
+          /**
+           * First year of the running total: that of the stretch, or later where the glacier ended in water until then
+           */
+          total_from: number | null;
+          /**
+           * Sum of the balances from total_from to last_year
+           */
+          total: number | null;
+          /**
+           * Why there is no running total, or null where there is one: calving_left_out, the source says that ice lost by calving is not in the values; ends_in_water, the glacier ends in the sea, a lake or an ice shelf and the source does not say that calving is in them
+           */
+          no_total: "calving_left_out" | "ends_in_water" | null;
+          /**
+           * Whether the source says that ice lost by calving is in the values of the total (of the whole stretch without one): in all of them, left out of any, or not stated. A page that shows the total shows this beside it
+           */
+          calving: "included" | "left_out" | "not_stated";
+          /**
+           * Years the source calls preliminary
+           */
+          preliminary: number[];
+          /**
+           * Years of the release's newest year, which later releases often change
+           */
+          recent: number[];
+          /**
+           * Years that share a measurement of several years, divided over them
+           */
+          spread: number[];
+          /**
+           * Years the source calls reconstructed
+           */
+          reconstructed: number[];
+        }[],
+      ];
+      /**
+       * Place in stretches, from 0, of the one to lead with: the latest with min_years years or more
+       */
+      lead: number;
+    },
+    ...{
+      /**
+       * The glacier's number at WGMS
+       */
+      id: number;
+      name: string;
+      /**
+       * The source's short name, in capitals without accents
+       */
+      short_name: string;
+      /**
+       * Every full name the source gives, in several languages
+       */
+      full_names: string[];
+      latitude: number;
+      longitude: number;
+      /**
+       * Number of the glacier this one is, or once was, a part of
+       */
+      parent: number | null;
+      parent_name: string | null;
+      /**
+       * What the glacier ended in when last recorded; null: not known, which is not the same as on land
+       */
+      front: "land" | "cliff" | "lake" | "marine" | "shelf" | null;
+      front_year: number | null;
+      /**
+       * How many years earlier or later the record of the front can be
+       */
+      front_year_uncertainty: number | null;
+      /**
+       * Whether the source says that ice lost by calving is in the values: in all of them, left out of any, or not stated
+       */
+      calving: "included" | "left_out" | "not_stated";
+      /**
+       * Years with a value
+       */
+      years: number;
+      /**
+       * Year of the first entry of the arrays
+       */
+      first_year: number;
+      /**
+       * The yearly mass balance as reported; null in a missing year. Not all the ice gained or lost: see calving
+       *
+       * @minItems 1
+       */
+      balance: [number | null, ...(number | null)[]];
+      /**
+       * Running total within a stretch; null in a missing year and where there is no total
+       *
+       * @minItems 1
+       */
+      total: [number | null, ...(number | null)[]];
+      /**
+       * reported: not marked preliminary by the source, which does not make it final
+       *
+       * @minItems 1
+       */
+      status: [
+        "preliminary" | "recent" | "reported" | null,
+        ...("preliminary" | "recent" | "reported" | null)[],
+      ];
+      /**
+       * How a value was made that was not measured in its year; null in a missing year and where the source says neither
+       *
+       * @minItems 1
+       */
+      method: ["spread" | "reconstructed" | null, ...("spread" | "reconstructed" | null)[]];
+      /**
+       * calving, of each year
+       *
+       * @minItems 1
+       */
+      calving_by_year: [
+        "included" | "left_out" | "not_stated" | null,
+        ...("included" | "left_out" | "not_stated" | null)[],
+      ];
+      /**
+       * The runs of years without a gap, oldest first
+       *
+       * @minItems 1
+       */
+      stretches: [
+        {
+          first_year: number;
+          last_year: number;
+          /**
+           * First year of the running total: that of the stretch, or later where the glacier ended in water until then
+           */
+          total_from: number | null;
+          /**
+           * Sum of the balances from total_from to last_year
+           */
+          total: number | null;
+          /**
+           * Why there is no running total, or null where there is one: calving_left_out, the source says that ice lost by calving is not in the values; ends_in_water, the glacier ends in the sea, a lake or an ice shelf and the source does not say that calving is in them
+           */
+          no_total: "calving_left_out" | "ends_in_water" | null;
+          /**
+           * Whether the source says that ice lost by calving is in the values of the total (of the whole stretch without one): in all of them, left out of any, or not stated. A page that shows the total shows this beside it
+           */
+          calving: "included" | "left_out" | "not_stated";
+          /**
+           * Years the source calls preliminary
+           */
+          preliminary: number[];
+          /**
+           * Years of the release's newest year, which later releases often change
+           */
+          recent: number[];
+          /**
+           * Years that share a measurement of several years, divided over them
+           */
+          spread: number[];
+          /**
+           * Years the source calls reconstructed
+           */
+          reconstructed: number[];
+        },
+        ...{
+          first_year: number;
+          last_year: number;
+          /**
+           * First year of the running total: that of the stretch, or later where the glacier ended in water until then
+           */
+          total_from: number | null;
+          /**
+           * Sum of the balances from total_from to last_year
+           */
+          total: number | null;
+          /**
+           * Why there is no running total, or null where there is one: calving_left_out, the source says that ice lost by calving is not in the values; ends_in_water, the glacier ends in the sea, a lake or an ice shelf and the source does not say that calving is in them
+           */
+          no_total: "calving_left_out" | "ends_in_water" | null;
+          /**
+           * Whether the source says that ice lost by calving is in the values of the total (of the whole stretch without one): in all of them, left out of any, or not stated. A page that shows the total shows this beside it
+           */
+          calving: "included" | "left_out" | "not_stated";
+          /**
+           * Years the source calls preliminary
+           */
+          preliminary: number[];
+          /**
+           * Years of the release's newest year, which later releases often change
+           */
+          recent: number[];
+          /**
+           * Years that share a measurement of several years, divided over them
+           */
+          spread: number[];
+          /**
+           * Years the source calls reconstructed
+           */
+          reconstructed: number[];
+        }[],
+      ];
+      /**
+       * Place in stretches, from 0, of the one to lead with: the latest with min_years years or more
+       */
+      lead: number;
+    }[],
+  ];
+}
+
+/**
  * towns/<CODE>.json: the towns a reader can choose (docs/design/lifetime.md, "Towns"). Only countries with a town that has a station
  */
 export interface Towns {

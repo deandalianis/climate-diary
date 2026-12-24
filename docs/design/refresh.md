@@ -67,8 +67,8 @@ flowchart TD
      towns lost every weather station ([lifetime](lifetime.md#which-station)), which stops
      nothing.
    - The site is built from the new set (`DATA_DIR`): the loader checks the manifest's
-     checksums, the schema version and every file it reads against its JSON Schema (not yet the
-     [glaciers](glaciers.md), which no page reads), and
+     checksums, the schema version and every file it reads against its JSON Schema, the
+     [glaciers](glaciers.md) among them, and
      `scripts/check-release-build.mjs` checks the pages, as CI does for a release.
 7. **Release and deploy.** A second job runs `climate-diary release`
    ([published outputs](published-outputs.md), "The release"); a third starts the CI

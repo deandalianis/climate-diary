@@ -954,6 +954,49 @@ describe("preview images", () => {
   });
 });
 
+describe("glacier pages (docs/design/glaciers.md)", () => {
+  it("are there for each glacier of the set, and for no other", () => {
+    expect(readdirSync(join(out, "glacier")).sort()).toEqual(["9001", "9002"]);
+    expect(source("/sitemap.xml")).toContain("/glacier/9001/</loc>");
+    expect(html("glacier/9001")).toContain("<title>Sample Glacier North (Iceland)");
+  });
+
+  it("name the gaps, the marked years, the calving and the front", () => {
+    const page = text("glacier/9001");
+    expect(page).toContain("A glacier in Iceland · measured 1990–2025, 34 years with a value");
+    expect(page).toContain("On land (last recorded 2015, give or take 2 years)");
+    expect(page).toContain("No value was reported for 2001–2002.");
+    expect(page).toContain("The source calls these years preliminary: 2024.");
+    expect(page).toContain("newest year of the database version");
+    expect(page).toContain("In 2006–2007 a measurement of several years was divided");
+    expect(page).toContain("The source calls these years reconstructed: 1990–1991.");
+    expect(page).toContain("Running total of the mass balance as reported, 2003–2025:");
+    expect(page).toContain("so it is open to change");
+    expect(page).toContain("does not say whether ice that breaks off (calving) is counted");
+    expect(page).toContain("3 glaciers with a yearly mass balance");
+    expect(page).toContain("Sample data made up by a formula");
+    expect(html("glacier/9001")).toContain('class="c-gap"');
+    expect(html("glacier/9001")).toContain("c-open");
+  });
+
+  it("show the yearly values and the reason where there is no running total", () => {
+    const page = html("glacier/9002");
+    expect(text("glacier/9002")).toContain("No running total is given for 2005–2025");
+    expect(page).not.toContain('id="chart-total-title"');
+    expect(page).toContain('id="chart-balance-title"');
+    expect(page).toContain('href="/glacier/9001/"');
+    expect(text("glacier/9002")).toContain(
+      "In the sea (last recorded 2000, give or take 10 years)",
+    );
+  });
+
+  it("never call a value or a total the ice gained or lost", () => {
+    for (const id of ["9001", "9002"]) {
+      expect(text(`glacier/${id}`)).not.toMatch(/(total|all the) ice (gained|lost|loss)|ice loss/i);
+    }
+  });
+});
+
 /** The structured data objects of a page. */
 function structured(path: string): Record<string, unknown>[] {
   return [...source(path).matchAll(/<script type="application\/ld\+json">([^]*?)<\/script>/g)].map(
@@ -981,6 +1024,8 @@ describe("structured data", () => {
       "/country/ata/": ["BreadcrumbList"],
       // Its emissions are no climate records.
       "/country/niu/": ["BreadcrumbList"],
+      "/glacier/9001/": ["BreadcrumbList"],
+      "/glacier/9002/": ["BreadcrumbList"],
     };
     for (const path of addresses()) {
       const objects = structured(path);

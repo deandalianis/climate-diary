@@ -366,6 +366,7 @@ async function inTwoParts(site: string, mark: string) {
       }
       const html = await from.text();
       const cut = html.indexOf(mark);
+      if (cut < 0) throw new Error(`the home page has no ${mark}`);
       response.write(html.slice(0, cut));
       rest = () => response.end(html.slice(cut));
     })();
@@ -397,8 +398,10 @@ for (const [width, height] of [
       try {
         const outside = await stayHome(context, site.url);
         let fonts = () => {};
+        let heldFonts = 0;
         const held = new Promise<void>((resolve) => (fonts = resolve));
         await page.route(/inter-[a-z-]+-(600|800)-normal/, async (route) => {
+          heldFonts++;
           await held;
           await route.continue();
         });
@@ -433,6 +436,7 @@ for (const [width, height] of [
         await expect(banner(page)).toBeVisible();
         await expect(page.locator("[data-map-placeholder]")).toBeVisible();
         const before = await placeholder();
+        expect(heldFonts, "fonts held back").toBeGreaterThan(0);
         fonts();
         await page.evaluate(() => document.fonts.ready);
         expect(await placeholder()).toBe(before);

@@ -1233,10 +1233,6 @@ const credits = mapCredits(data.manifest.sources, sample);
      any other, while it is up, the home window ends above it (docs/design/analytics.md,
      "The banner on the home page"). */
   @media (max-width: 79.999rem), (max-height: 44.999rem) {
-    /* main is that window, and what is fixed inside it is placed within it. Where the
-       banner leaves less than the controls need, the page scrolls. --consent-room, set by
-       the banner, is its height and the margins around it, and --window-floor the least the
-       controls need. */
     /* The banner comes last in the page, after the map's long data, and a browser can
        paint what it has before the rest arrives. Painted at full height and then cut short
        by the banner, main would move under the visitor's eyes, so it is not shown until the
@@ -1249,6 +1245,10 @@ const credits = mapCredits(data.manifest.sources, sample);
       visibility: hidden;
     }
 
+    /* main is that window, and what is fixed inside it is placed within it. Where the
+       banner leaves less than the controls need, the page scrolls. --consent-room, set by
+       the banner, is its height and the margins around it, and --window-floor the least the
+       controls need. */
     :global(body.home:has([data-analytics-consent]:not([hidden]))) {
       --banner-room: max(0px, var(--consent-room, 0px) - 1rem);
       --window-floor: 20rem;

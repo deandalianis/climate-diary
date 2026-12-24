@@ -1,6 +1,8 @@
 // Which group of a country page's charts a measurement belongs to
 // (docs/design/country-charts.md, "Groups"). Picked by measurement ID only.
 
+import { FIRES } from "../fires/messages";
+
 export type ChartGroupId =
   "temperature" | "precipitation" | "snow" | "other" | "fires" | "emissions";
 
@@ -10,7 +12,7 @@ export const CHART_GROUPS: readonly { id: ChartGroupId; name: string }[] = [
   { id: "snow", name: "Snow" },
   { id: "other", name: "Other" },
   // Only the map picker: the country pages show fires in a section of their own.
-  { id: "fires", name: "Fires" },
+  { id: "fires", name: FIRES.group },
   { id: "emissions", name: "CO2 emissions" },
 ];
 

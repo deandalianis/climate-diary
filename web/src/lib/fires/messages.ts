@@ -15,6 +15,13 @@ const COUNTS = ["no", "one", "two", "three"];
 
 export const FIRES = {
   heading: "Fires",
+  /** The picker's group of the three measurements. */
+  group: "Fires",
+  /** How the list of countries marks one without a climate series. */
+  onlyFires: "fires only",
+  emissionsAndFires: "CO2 emissions and fires only",
+  /** In the description of a country's dataset for search engines. */
+  dataset: "Also the area burned by fires each year.",
   lead: (first: number, last: number) =>
     `The area burned in each year from ${first} to ${last}, as satellites marked it. It takes in ` +
     "fires of every kind, those on farmland too.",
@@ -73,6 +80,9 @@ export const FIRES = {
   creditLead: "Data:",
   creditSource: "Global Wildfire Information System",
   creditRest:
+    "European Commission Joint Research Centre, from NASA's MODIS burned area product. Climate " +
+    "Diary adds up the regions and months.",
+  creditRestSeason:
     "European Commission Joint Research Centre, from NASA's MODIS burned area product. Climate " +
     "Diary adds up the regions and months and works out the fire season.",
   creditFull: "Full credit",

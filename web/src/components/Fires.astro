@@ -119,7 +119,8 @@ const narrow = values && drawFires(values, "narrow");
       </p>
       <p class="muted note">
         {FIRES.creditLead} <a href={FIRES_SOURCE.dataset.href}>{FIRES.creditSource}</a>,{" "}
-        {FIRES.creditRest} <a href={FIRES_SOURCE.licence.href}>{FIRES_SOURCE.licence.label}</a>.{" "}
+        {values.hasSeason ? FIRES.creditRestSeason : FIRES.creditRest}{" "}
+        <a href={FIRES_SOURCE.licence.href}>{FIRES_SOURCE.licence.label}</a>.{" "}
         <a href={FIRES_SOURCE.about}>{FIRES.creditFull}</a>.
       </p>
     </>

@@ -107,6 +107,36 @@ describe("the Fires section", () => {
     expect(firesSection(data, "XUE")).toBeNull();
   });
 
+  it("words the latest year's season, and too little burned, as published", () => {
+    const files = sampleFiles();
+    const entries = files["series/GRC.json"].measurements;
+    const area = entries["fires.burned_area"]!.value;
+    const season = entries["fires.season_length"]!.value;
+    const sentence = () => firesSection(open(files), "GRC")!.values!.season;
+    season[season.length - 1] = 1;
+    expect(sentence()).toBe("In 2025, 80 % of the area burned in one month.");
+    season[season.length - 1] = 3;
+    expect(sentence()).toBe(
+      "In 2025, 80 % of the area burned in 3 months of the year, which need not follow each other.",
+    );
+    area[area.length - 1] = 500;
+    season[season.length - 1] = null;
+    expect(sentence()).toContain("Less than 10,000 hectares burned in 2025");
+    season.fill(null);
+    expect(sentence()).toContain("Less than 10,000 hectares burned in every year");
+  });
+
+  it("says nothing of the months where the set publishes no season", () => {
+    const data = open();
+    const manifest = {
+      ...data.manifest,
+      measurements: data.manifest.measurements.filter((m) => m.id !== "fires.season_length"),
+    } as typeof data.manifest;
+    const { values } = firesSection({ ...data, manifest }, "GRC")!;
+    expect(values!.hasSeason).toBe(false);
+    expect(values!.season).toBeNull();
+  });
+
   it("is absent from a set without fire values", () => {
     const data = open();
     const manifest = {

@@ -6,6 +6,7 @@ import type { Manifest } from "./data/schema";
 import { tableFile } from "./downloads";
 import { isEmissions } from "./emissions";
 import { isFires } from "./fires";
+import { FIRES } from "./fires/messages";
 import { inSentence } from "./format";
 import { COUNTRIES_PATH, countryPath } from "./paths";
 import { releaseAssets, assetNameOf, type ReleaseAsset } from "./release";
@@ -210,7 +211,7 @@ export function countryDatasetLd(data: DataSet, site: URL, page: CountryPage): J
       `Yearly climate records for ${[name, span].filter(Boolean).join(", ")}: ${measured}.`,
       ...(headline || []),
       latest.some((row) => isEmissions(row.id)) && "Also its yearly fossil CO2 emissions.",
-      fires.length > 0 && "Also the area burned by fires each year.",
+      fires.length > 0 && FIRES.dataset,
       ...warnings(manifest, [file]),
     ]
       .filter(Boolean)

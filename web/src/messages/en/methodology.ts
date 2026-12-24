@@ -49,7 +49,8 @@ export default {
     "station has gaps, and the data does not say by how much. They are used as published.",
   dropped:
     "Values that cannot be right are dropped, such as a year with no rain at all at a station " +
-    "that is normally wet. Some precipitation values taken from weather messages are dropped " +
+    "that is normally wet, or a year whose rain amounts were recorded several times too small. " +
+    "Some precipitation values taken from weather messages are dropped " +
     "too, as GSOY itself advises caution with them. The <a>quality rules</a> list every limit.",
 
   anomaliesTitle: "Normals and anomalies",

@@ -4,6 +4,8 @@ The numbers here repeat docs/design/methodology.md and docs/design/quality-rules
 purpose: changing a threshold in `rules.json` has to change a test too.
 """
 
+from dataclasses import replace
+
 import polars as pl
 import pytest
 
@@ -225,23 +227,36 @@ PRILEP = record(
     2015: 683.8 94, 2016: 536.7 95, 2017: 459.7 100, 2018: 588.1 108, 2019: 535.3 104,
     2020: 567.4 90"""
 )
-# Port Hedland, Australia (ASN00004032), from GSOY. 1944 was a drought: the stations
+# Port Hedland, Australia (ASN00004032), from GSOY, every year. 1944 was a drought: the stations
 # within 150 km had 17 % of their normal.
 PORT_HEDLAND = record(
     """1943: 500.9 48, 1944: 44.5 24, 1945: 179.0 28, 1946: 455.5 28, 1947: 357.2 33,
     1948: 391.1 34, 1949: 118.9 41, 1950: 212.0 50, 1951: 220.9 54, 1952: 309.5 51,
     1953: 146.8 33, 1954: 375.0 33, 1956: 626.8 38, 1959: 59.2 16, 1960: 316.7 28,
-    1961: 419.3 38, 1962: 162.3 41, 1963: 576.4 65, 1964: 135.1 40, 1965: 128.7 27"""
+    1961: 419.3 38, 1962: 162.3 41, 1963: 576.4 65, 1964: 135.1 40, 1965: 128.7 27,
+    1966: 521.0 33, 1967: 516.6 36, 1968: 304.7 49, 1969: 380.3 36, 1970: 228.5 25,
+    1971: 360.6 31, 1972: 56.7 20, 1973: 493.6 46, 1974: 224.0 37, 1975: 392.7 34,
+    1976: 258.2 22, 1977: 323.4 26, 1978: 411.2 37, 1979: 178.2 24, 1980: 478.6 35,
+    1981: 376.8 32, 1982: 381.4 28, 1983: 288.8 17, 1984: 253.0 29, 1985: 102.0 14,
+    1986: 172.0 27, 1987: 154.6 13, 1988: 533.8 28, 1989: 568.6 21, 1990: 97.2 16,
+    1991: 212.8 18, 1992: 118.6 19, 1993: 405.6 26, 1994: 225.0 14, 1995: 348.0 29,
+    1996: 267.6 29, 1997: 487.6 41, 1998: 216.2 35, 1999: 573.6 44, 2000: 488.4 42,
+    2001: 545.0 30, 2002: 168.6 12, 2003: 304.4 19, 2004: 257.8 26, 2005: 168.4 15,
+    2006: 448.8 34, 2007: 506.2 23, 2008: 194.6 30, 2010: 80.6 11, 2012: 230.4 18,
+    2019: 439.2 16, 2020: 310.6 19, 2022: 385.0 23, 2023: 183.0 19, 2025: 416.0 26"""
 )
 
 
-def dropped_amounts(years: dict[int, tuple[float, float]], **total: object) -> list[int]:
-    """The years whose total is dropped as made of too small amounts."""
-    rows = [row(value, year=year, **total) for year, (value, _) in years.items()]
+def dropped_amounts(years: dict[int, tuple[float, float]], **changed: float) -> list[int]:
+    """The years whose total is dropped as made of too small amounts, with the rule's limits
+    `changed` if given."""
+    rows = [row(total, year=year) for year, (total, _) in years.items()]
     rows += [row(days, DP01, year=year) for year, (_, days) in years.items()]
-    result = statuses(*rows)
+    rules = load_rules()
+    rules = replace(rules, small_amounts=replace(rules.small_amounts, **changed))
+    result = apply_rules(observations(*rows), rules)["quality"].to_list()
     found = [year for year, status in zip(years, result, strict=False) if status != "used"]
-    assert result[len(years) :] == [
+    assert result[len(years) : 2 * len(years)] == [
         "implausible_amounts" if year in found else "used" for year in years
     ]
     return found
@@ -278,6 +293,7 @@ def test_a_real_dry_year_is_kept() -> None:
 def test_real_droughts_at_stations_fed_by_few_storms_are_kept() -> None:
     # Each rain day of 1944 brought a sixth of the usual, but this station's years differ that much.
     assert dropped_amounts(PORT_HEDLAND) == []
+    assert 1944 in dropped_amounts(PORT_HEDLAND, min_deviations=0)
     # The same shares of the normal, 0.14 of the total on 0.86 of the days, at a steady station.
     assert dropped_amounts(steady(y1944=(72, 86))) == [1944]
 
@@ -310,6 +326,36 @@ def test_a_mixed_year_goes_only_with_a_dropped_year_next_to_it() -> None:
     assert dropped_amounts(steady(y2000=mixed, y2002=bad)) == [2002]
     # Few rain days are a dry year's, next to a dropped one too.
     assert dropped_amounts(steady(y2000=(50, 30), y2001=bad)) == [2001]
+
+
+def test_too_small_amounts_are_six_robust_deviations_below_the_stations_own() -> None:
+    # Amounts of 5 mm times or divided by the same factor in every other pair of years: the median
+    # absolute logarithm is the factor's, and the limit exp(-6 * 1.4826 * log(factor)).
+    def station(factor: float, amount: float) -> dict[int, tuple[float, float]]:
+        amounts = [5 / factor, 5 * factor] * 6 + [5]
+        years = {1980 + i: (each * 100, 100.0) for i, each in enumerate(amounts)}
+        return years | {2000: (amount * 100, 100.0), 2010: (2000, 100.0)}
+
+    limit = 5 * 1.2 ** (-6 * 1.4826)  # 0.99 mm, below a quarter of 5 mm
+    assert dropped_amounts(station(1.2, limit * 0.99)) == [2000]
+    assert dropped_amounts(station(1.2, limit * 1.01)) == []
+
+
+def test_each_source_has_its_own_amounts() -> None:
+    rows = [row(total, year=year) for year, (total, _) in PRILEP.items()]
+    rows += [row(days, DP01, year=year) for year, (_, days) in PRILEP.items()]
+    # The same station and years, all ten times as wet, in another source.
+    other = [
+        dict(
+            entry,
+            source="other",
+            value=entry["value"] * (10 if entry["measurement"] == PRCP else 1),
+        )
+        for entry in rows
+    ]
+    result = apply_rules(observations(*rows, *other), load_rules())
+    dropped = result.filter(pl.col("quality") != "used").group_by("source").len()
+    assert dict(dropped.iter_rows()) == {"gsoy": 10, "other": 10}
 
 
 def test_too_small_amounts_need_ten_years() -> None:

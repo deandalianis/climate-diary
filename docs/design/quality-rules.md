@@ -141,7 +141,8 @@ The wettest day and the three precipitation day counts of a dropped station-year
 A total dropped as `synoptic_source` is not judged: it is often a sum of part of the days.
 
 **How common it is.** Measured on the archive of 2026-12-06 (release `data-2026.12.24`),
-at stations with at least 10 used totals above zero and a median over 100 mm:
+at stations with at least 10 years as in condition 1 and a median over 100 mm (years without a
+used, non-zero count of rain days are left out):
 
 | Totals above zero, at most | Station-years | Stations | Countries | In runs of 2 years or more | Neighbours under half their normal |
 |---|---|---|---|---|---|
@@ -207,7 +208,6 @@ Real dry years that are kept, though their total is as low: Port Hedland, Austra
   were just as normal.
 - *Require a small wettest day too*: spares 33 checkable years, all with normal neighbours;
   one day in the right unit is enough to hide the rest.
-
 - *Take years next to a dropped one whatever their number of rain days*: 5 more years, one of
   them with 3 rain days and dry neighbours, as in a drought.
 

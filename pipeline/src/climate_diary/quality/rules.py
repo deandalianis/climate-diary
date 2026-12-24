@@ -169,14 +169,16 @@ def _implausible_zero_years(judged: pl.DataFrame, zero: ZeroTotal) -> pl.DataFra
 
 def _small_amount_years(judged: pl.DataFrame, small: SmallAmounts) -> pl.DataFrame:
     """The station-years whose rain fell on enough days but in amounts recorded too small."""
-    used = judged.filter(pl.col("quality") == USED, pl.col("value") > 0)
-    totals = used.filter(pl.col("measurement") == small.measurement)
-    days = used.filter(pl.col("measurement") == small.rain_days)
+    totals, days = (
+        judged.filter(
+            pl.col("measurement") == measurement, pl.col("quality") == USED, pl.col("value") > 0
+        ).select(*STATION_YEAR, pl.col("value").alias(name))
+        for measurement, name in ((small.measurement, "value"), (small.rain_days, "days"))
+    )
     amount = pl.col("value") / pl.col("days")
     log_share = pl.col("amount_share").log()
     return (
-        totals.select(*STATION_YEAR, "value")
-        .join(days.select(*STATION_YEAR, days="value"), on=list(STATION_YEAR))
+        totals.join(days, on=list(STATION_YEAR))
         .with_columns(
             normal=pl.col("value").median().over(STATION),
             normal_days=pl.col("days").median().over(STATION),
@@ -214,39 +216,36 @@ def apply_rules(observations: pl.DataFrame, rules: Rules) -> pl.DataFrame:
         .otherwise(pl.lit(USED))
         .alias("quality")
     )
+    # Which measurements of a dropped year go. A year is at most in one of the two: the first
+    # needs a total of zero, the second one above.
     zero, small = rules.zero_total, rules.small_amounts
-    # A year is at most in one of the two: the first needs a total of zero, the second one above.
+    zero_years = _implausible_zero_years(judged, zero)
+    small_years = _small_amount_years(judged, small)
+    # One join, on a one-byte column: text on every row would raise the stage's peak memory.
     dropped_years = pl.concat(
         [
-            _implausible_zero_years(judged, zero).with_columns(
-                year_quality=pl.lit("implausible_zero")
-            ),
-            _small_amount_years(judged, small).with_columns(
-                year_quality=pl.lit("implausible_amounts")
-            ),
+            zero_years.with_columns(rule=pl.lit(1, pl.UInt8)),
+            small_years.with_columns(rule=pl.lit(2, pl.UInt8)),
         ]
     )
-    goes_with_the_year = (
-        pl.when(pl.col("year_quality") == "implausible_zero")
-        .then(pl.col("measurement").is_in((zero.measurement, *zero.also_drop)))
-        .otherwise(pl.col("measurement").is_in((small.measurement, *small.also_drop)))
-    )
+    used, measurement = pl.col("quality") == USED, pl.col("measurement")
     return (
-        judged.join(
-            dropped_years,
-            on=list(STATION_YEAR),
-            how="left",
-            maintain_order="left",
-        )
+        judged.join(dropped_years, on=list(STATION_YEAR), how="left", maintain_order="left")
         .with_columns(
             pl.when(
-                pl.col("year_quality").is_not_null()
-                & (pl.col("quality") == USED)
-                & goes_with_the_year
+                used
+                & (pl.col("rule") == 1)
+                & measurement.is_in((zero.measurement, *zero.also_drop))
             )
-            .then(pl.col("year_quality"))
+            .then(pl.lit("implausible_zero"))
+            .when(
+                used
+                & (pl.col("rule") == 2)
+                & measurement.is_in((small.measurement, *small.also_drop))
+            )
+            .then(pl.lit("implausible_amounts"))
             .otherwise(pl.col("quality"))
             .alias("quality")
         )
-        .drop("year_quality")
+        .drop("rule")
     )

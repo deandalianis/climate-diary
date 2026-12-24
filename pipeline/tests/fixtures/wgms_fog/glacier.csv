@@ -1,0 +1,13 @@
+country,short_name,names,id,latitude,longitude,parent_glacier_id,remarks
+AQ,JOHNSONS,Johnsons Glacier,3366,-62.668999,-60.353901,,mass_balance: Includes only surface mass balance. Calving flux is excluded (and amounted to an average -0.14 ± 0.04 m w.e. per year for the period 2004/05 to 2007/08)
+CH,RHONE,Rhonegletscher,473,46.619999,8.4,,Remarks from LAT/LON-Check: controlled and was okay. | WGI_ID: CHN012403003 (invalid)
+CN,URUMQI GLACIER NO. 1,天山1号冰川 | Tianshan Glacier No.1 | 天山乌鲁木齐河源1号冰川 | 天山乌鲁木齐河源一号冰川 | 乌鲁木齐河1号冰川 | 乌鲁木齐河一号冰川 | 天山烏魯木齊河源1號冰川 | 乌鲁木齐1号冰川 | 天山1號冰川 | 烏源一號冰川 | 天山一號冰川 | 乌鲁木齐一号冰川 | Urumqi Glacier No. 1 | Urumqi River Glacier No. 1 | 天山一号冰川,853,43.1176,86.8105,,rgi_id: Full glacier existed as RGI40-13.27055. All RGI versions since have separate outlines for each branch
+CN,URUMQI GLACIER NO. 1 E-BRANCH,Urumqi Glacier No. 1 (east),1511,43.111,86.811,853,"parent_glacier_id: In the early 1990s, Urumqi Glacier separated into east and west branches"
+KG,KARA-BATKAK,Glacier No. 356 | Кара-Баткак мөңгүсү | Ледник Кара-Баткак | Kara-Batkak Glacier,813,42.139999,78.269997,,
+KG,SARY-TOR,Glacier No. 356 | Sary Tor Glacier,805,41.830002,78.174004,,
+NO,AUSTDALSBREEN,Austdalsbreen,321,61.814999,7.352,,"Data from Hallgeir Elvehøy, NVE. Remarks from LAT/LON-Check: controlled and corrected. Former LAT/LON: 61.8 / 7.35 | National glacier ID from Andreassen & Winsvold (eds.), Paul & Hausberg (2012); Inventory of Norwegian glaciers. NVE Rapport 38, Norges Vassdrags- og energidirektorat, 236 pp. | GLIMS_ID: G352665E61826N (invalid)"
+PE,YANAMAREY,Glaciar Yanamarey,226,-9.6529,-77.2709,,
+SJ,KRONEBREEN,Kronebreen,3504,78.8987,13.1805,,
+US,COLUMBIA (2057),Columbia Glacier,76,47.963699,-121.348503,,
+US,COLUMBIA (627),Columbia Glacier,156,61.299999,-146.879974,,WGI_ID: USN000D00039 (invalid)
+US,TAKU,T'aaḵú Ḵwáan Sít'i | Taku Glacier,124,58.651001,-134.278,,

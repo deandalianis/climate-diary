@@ -115,6 +115,19 @@ The test file in `pipeline/tests/fixtures/gwis_burned_area/` is a small part of 
 same licence; its [README](pipeline/tests/fixtures/gwis_burned_area/README.md) says what was
 changed.
 
+The yearly mass balance of glaciers is from the Fluctuations of Glaciers database of the World
+Glacier Monitoring Service (WGMS), which gives
+[open access under the requirement of correct citation](https://wgms.ch/data_policy/). Climate
+Diary adds up the running totals, marks single years and chooses the glaciers. Cite the version
+used, which `manifest.json` names, such as:
+
+> WGMS (2026): Fluctuations of Glaciers (FoG) Database. World Glacier Monitoring Service (WGMS),
+> Zurich, Switzerland.
+> [doi:10.5904/wgms-fog-2026-02-10](https://doi.org/10.5904/wgms-fog-2026-02-10)
+
+The test files in `pipeline/tests/fixtures/wgms_fog/` are a small part of it, under the same
+terms; their [README](pipeline/tests/fixtures/wgms_fog/README.md) says what was changed.
+
 Atmospheric CO2 comes from the NOAA Global Monitoring Laboratory, Boulder, Colorado,
 USA; the Mauna Loa record is shared with the Scripps Institution of Oceanography. The
 data are in the [public domain](https://gml.noaa.gov/about/disclaimer.html), with

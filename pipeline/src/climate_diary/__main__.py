@@ -1,6 +1,7 @@
 """Command line entry point: `climate-diary` or `python -m climate_diary`."""
 
 import argparse
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -224,6 +225,45 @@ def _gwis_burned_area(args: argparse.Namespace) -> int:
     for key, reason in (("unfinished_years", "unfinished"), ("held_back_years", "held back")):
         if report[key]:
             print(f"  years left out, {reason}: {', '.join(map(str, report[key]))}")
+    return 0
+
+
+def _wgms_fog(args: argparse.Namespace) -> int:
+    from climate_diary.sources.wgms_fog.run import RunFailed, run
+
+    try:
+        report = run(
+            data_dir=args.data_dir,
+            file=args.file,
+            cache_dir=args.cache_dir,
+            previous=args.previous,
+            offline=args.offline,
+        )
+    except (RunFailed, OSError) as error:
+        print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
+        return EXIT_FAILED
+
+    years, qualifying = report["years"], report["qualifying"]
+    print(
+        f"WGMS glaciers, version {report['version']}: {report['glaciers']} glaciers in "
+        f"{report['countries']} countries, {years['first']} to {years['last']}, "
+        f"{report['rows']} rows. Written to {args.data_dir}."
+    )
+    print(
+        f"  with {qualifying['min_years']} years or more in a row: {qualifying['glaciers']} in "
+        f"{qualifying['countries']} countries"
+    )
+    without = ", ".join(entry["name"] for entry in qualifying["without_total"])
+    print(f"  of these without a running total: {without or 'none'}")
+    unmatched = ", ".join(
+        f"{entry['name']} ({entry['country']})" for entry in report["not_in_boundaries"]
+    )
+    print(f"  not in the boundaries, left out: {unmatched or 'none'}")
+    if refused := report["newer_version_refused"]:
+        warning = f"the newest WGMS version was not used, but {report['version']}: {refused}"
+        # GitHub shows such a line on the page of the workflow run
+        prefix = "::warning::" if os.environ.get("GITHUB_ACTIONS") == "true" else "WARNING: "
+        print(prefix + " ".join(warning.split()))
     return 0
 
 
@@ -747,6 +787,39 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--offline", action="store_true", help="use the cached file without asking GWIS"
     )
     gwis.set_defaults(handler=_gwis_burned_area)
+
+    wgms = commands.add_parser(
+        "wgms-fog",
+        help="download the yearly mass balance of glaciers from WGMS and add it up",
+        description="Find the newest Fluctuations of Glaciers database of the World Glacier "
+        "Monitoring Service, download it if it changed, and write the yearly mass balances and "
+        "running totals of the glaciers in the countries of the last `assign` run, with a run "
+        "report. A version that cannot be used is refused, with a warning, and the last "
+        "accepted one used.",
+    )
+    wgms.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("data/out"),
+        help="folder with the assign outputs, written to as well (default: data/out)",
+    )
+    wgms.add_argument(
+        "--cache-dir",
+        type=Path,
+        default=Path("data/cache"),
+        help="download cache (default: data/cache)",
+    )
+    wgms.add_argument("--file", type=Path, help="read this zip instead of downloading it")
+    wgms.add_argument(
+        "--previous",
+        type=Path,
+        help="manifest of the live release, whose version is used when the newest cannot be "
+        "and the cache holds none",
+    )
+    wgms.add_argument(
+        "--offline", action="store_true", help="use the cached file without asking WGMS"
+    )
+    wgms.set_defaults(handler=_wgms_fog)
 
     towns = commands.add_parser(
         "towns",

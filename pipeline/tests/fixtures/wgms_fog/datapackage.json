@@ -1,0 +1,126 @@
+{
+  "name": "fog",
+  "title": "Fluctuations of Glaciers (FoG) Database",
+  "version": "2026-02-10",
+  "usageTerms": "Open access under the requirement of correct citation",
+  "citation": "WGMS (2026): Fluctuations of Glaciers (FoG) Database. World Glacier Monitoring Service (WGMS), Zurich, Switzerland. https://doi.org/10.5904/wgms-fog-2026-02-10",
+  "resources": [
+    {
+      "name": "glacier",
+      "path": "data/glacier.csv",
+      "schema": {
+        "fields": [
+          {
+            "name": "country",
+            "type": "string"
+          },
+          {
+            "name": "short_name",
+            "type": "string"
+          },
+          {
+            "name": "names",
+            "type": "string"
+          },
+          {
+            "name": "id",
+            "type": "integer"
+          },
+          {
+            "name": "latitude",
+            "type": "number",
+            "units": "degrees"
+          },
+          {
+            "name": "longitude",
+            "type": "number",
+            "units": "degrees"
+          },
+          {
+            "name": "parent_glacier_id",
+            "type": "integer"
+          },
+          {
+            "name": "remarks",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "state",
+      "path": "data/state.csv",
+      "schema": {
+        "fields": [
+          {
+            "name": "country",
+            "type": "string"
+          },
+          {
+            "name": "glacier_name",
+            "type": "string"
+          },
+          {
+            "name": "glacier_id",
+            "type": "integer"
+          },
+          {
+            "name": "id",
+            "type": "integer"
+          },
+          {
+            "name": "date",
+            "type": "date"
+          },
+          {
+            "name": "date_unc",
+            "type": "number",
+            "units": "days"
+          },
+          {
+            "name": "terminus_type",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "mass_balance",
+      "path": "data/mass_balance.csv",
+      "schema": {
+        "fields": [
+          {
+            "name": "country",
+            "type": "string"
+          },
+          {
+            "name": "glacier_name",
+            "type": "string"
+          },
+          {
+            "name": "glacier_id",
+            "type": "integer"
+          },
+          {
+            "name": "year",
+            "type": "year"
+          },
+          {
+            "name": "annual_balance",
+            "type": "number",
+            "units": "m w.e."
+          },
+          {
+            "name": "annual_balance_unc",
+            "type": "number",
+            "units": "m w.e."
+          },
+          {
+            "name": "remarks",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ]
+}

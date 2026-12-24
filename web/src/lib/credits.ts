@@ -145,6 +145,20 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
     ],
   },
   {
+    id: "wgms_fog",
+    name: "Fluctuations of Glaciers database, World Glacier Monitoring Service (WGMS)",
+    use: "The yearly mass balance of the measured glaciers and its running total. Data releases made since the source was added hold them; the pages do not show them yet.",
+    credit:
+      "World Glacier Monitoring Service (WGMS), and the observers and agencies who measure the glaciers. The running totals, the marks on single years and the choice of glaciers are by Climate Diary.",
+    terms: "Open access under the requirement of correct citation.",
+    citation:
+      "WGMS. Fluctuations of Glaciers (FoG) Database. World Glacier Monitoring Service (WGMS), Zurich, Switzerland. Once the site's data holds them, the data page gives the version.",
+    links: [
+      { label: "WGMS data policy", href: "https://wgms.ch/data_policy/" },
+      { label: "Database versions", href: "https://wgms.ch/data_databaseversions/" },
+    ],
+  },
+  {
     id: "noaa_gml",
     name: "Atmospheric carbon dioxide",
     use: "Yearly CO2 in the air, as a global marine-surface mean and at Mauna Loa.",
@@ -217,6 +231,7 @@ export const EMISSIONS_SOURCE = { dataset: EMISSIONS_DATASET, licence: CC_BY_4 }
  * Every licence lets the line point to the Data page for the full notices: ERA5, the
  * World Bank portal, the Global Carbon Project and GWIS are CC BY 4.0, whose section 3(a)(2) allows
  * a link to them;
+ * WGMS asks for its citation, which the Data page gives;
  * NOAA and NSIDC data are public domain with a credit asked; Natural Earth asks for none.
  * The Copernicus notice keeps its own words (docs/design/visual-design.md, "Home's i").
  */
@@ -226,6 +241,7 @@ const SHORT_NAMES: readonly (readonly [id: string, name: string])[] = [
   ["cckp_era5", "ERA5 through the World Bank"],
   ["gcb_fossil_co2", "Global Carbon Project"],
   ["gwis_burned_area", "GWIS (European Commission)"],
+  ["wgms_fog", "WGMS"],
   ["noaa_gml", "NOAA GML and Scripps"],
   ["nsidc_sea_ice", "NSIDC"],
   ["geonames", "GeoNames"],

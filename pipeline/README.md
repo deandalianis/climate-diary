@@ -39,6 +39,7 @@ uv run climate-diary trends --source cckp_era5  # ERA5 anomalies, decades, trend
 uv run climate-diary compare-era5  # compare the station and ERA5 temperature series
 uv run climate-diary gcb-fossil-co2  # fossil CO2 emissions per country
 uv run climate-diary gwis-burned-area  # burned area and fire season per country
+uv run climate-diary wgms-fog  # yearly mass balance of the measured glaciers
 uv run climate-diary cckp-cmip6  # CMIP6 temperature projections per country (on demand)
 uv run climate-diary cckp-cmip6-levels  # CMIP6 at global warming levels (on demand, ~57 GB streamed)
 uv run climate-diary towns      # renew the town list kept in this repository (by hand, rarely)
@@ -81,6 +82,7 @@ written them into the same folder. After new station or ERA5 tables, run `cckp-c
 | `cckp-era5`, `compare-era5` | [gridded temperature](../docs/design/gridded-temperature.md)                                   |
 | `gcb-fossil-co2`            | [CO2 emissions](../docs/design/co2-emissions.md)                                               |
 | `gwis-burned-area`          | [fires](../docs/design/fires.md)                                                               |
+| `wgms-fog`                  | [glaciers](../docs/design/glaciers.md)                                                         |
 | `cckp-cmip6`                | [projections](../docs/design/projections.md)                                                   |
 | `cckp-cmip6-levels`         | [warming levels](../docs/design/warming-levels.md)                                             |
 | `towns`                     | [towns in weather in your lifetime](../docs/design/lifetime.md#towns)                          |

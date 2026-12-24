@@ -4,14 +4,13 @@ See docs/design/co2-emissions.md.
 """
 
 import hashlib
-import json
 import math
 from email.utils import format_datetime
 from pathlib import Path
 
 import polars as pl
 
-from climate_diary.assign.boundaries import read_boundaries
+from climate_diary.assign.boundaries import BOUNDARIES, BoundariesError, assigned_countries
 from climate_diary.country_series import SCHEMA, write_country_series
 from climate_diary.measurements import load_measurements
 from climate_diary.sources.download import CachedFile, DownloadError, cached_file, fetch_file
@@ -38,8 +37,6 @@ RECORD = f"{SOURCE}-record.json"  # the names in the cache
 CACHED = {"emissions": f"{SOURCE}-emissions.csv", "population": f"{SOURCE}-population.csv"}
 MAX_RECORD_BYTES = 1024 * 1024
 MAX_FILE_BYTES = 50 * 1024 * 1024  # the emissions of 2026 are 3.2 MB
-BOUNDARIES = "boundaries.geojson"
-STATIONS_REPORT = "stations-report.json"
 PER_PERSON_FROM = 1950  # the population before is not the United Nations' (the design note)
 TONNES = 1e6  # in a million tonnes
 AGREES = 1e-4  # how far, as a share, the source's own column may be from the value per person
@@ -48,21 +45,6 @@ AGREES_TONNES = 2e-6  # its last decimal
 
 class RunFailed(Exception):
     """An input could not be used; nothing was written."""
-
-
-def _countries(data_dir: Path) -> tuple[dict[str, str], str]:
-    """The countries of the last `assign` run, checked against its report, and the SHA-256
-    of the file."""
-    path, report_path = data_dir / BOUNDARIES, data_dir / STATIONS_REPORT
-    try:
-        expected = json.loads(report_path.read_text("utf-8"))["outputs"][BOUNDARIES]
-    except (OSError, ValueError, KeyError, TypeError) as error:
-        raise RunFailed(
-            f"{report_path} is missing or unreadable; run `climate-diary assign`"
-        ) from error
-    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
-        raise RunFailed(f"{path} is missing or does not match {report_path}; run `assign` again")
-    return {country.iso3: country.name for country in read_boundaries(path)}, expected
 
 
 def _md5(path: Path) -> str:
@@ -176,7 +158,10 @@ def run(
     Raises DownloadError, RunFailed or OSError; the outputs are then unchanged.
     """
     data_dir = Path(data_dir)
-    countries, boundaries_sha = _countries(data_dir)
+    try:
+        countries, boundaries_sha = assigned_countries(data_dir)
+    except BoundariesError as error:
+        raise RunFailed(str(error)) from error
     edition = _record(files_dir, cache_dir, offline)
     parsed, described = {}, []
     for role, file, parse in (

@@ -5,6 +5,7 @@ fills them. See docs/design/station-inventory.md ("Boundary file") and
 docs/research/boundaries.md ("The agreed rule").
 """
 
+import hashlib
 import json
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -16,6 +17,8 @@ from shapely.geometry import MultiPolygon, Polygon, mapping, shape
 from shapely.geometry.base import BaseGeometry
 
 GEOD = Geod(ellps="WGS84")
+BOUNDARIES = "boundaries.geojson"
+STATIONS_REPORT = "stations-report.json"
 NO_CODE = "-99"  # Natural Earth's value for a field that does not apply
 SLIVER_KM2 = 0.1
 
@@ -228,3 +231,24 @@ def read_boundaries(path: Path) -> list[Country]:
         )
         for feature in collection["features"]
     ]
+
+
+class BoundariesError(Exception):
+    """The boundary file of the last `assign` run is missing or another one."""
+
+
+def assigned_countries(data_dir: Path) -> tuple[dict[str, str], str]:
+    """The names of the countries of the last `assign` run by code, checked against its
+    report, and the SHA-256 of the boundary file."""
+    path, report_path = data_dir / BOUNDARIES, data_dir / STATIONS_REPORT
+    try:
+        expected = json.loads(report_path.read_text("utf-8"))["outputs"][BOUNDARIES]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise BoundariesError(
+            f"{report_path} is missing or unreadable; run `climate-diary assign`"
+        ) from error
+    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+        raise BoundariesError(
+            f"{path} is missing or does not match {report_path}; run `assign` again"
+        )
+    return {country.iso3: country.name for country in read_boundaries(path)}, expected

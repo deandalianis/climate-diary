@@ -46,6 +46,17 @@
     "name": "Fossil CO2 emissions per person",
     "unit": "tonnes per person"
   },
+  "fires.burned_area": { "name": "Area burned by fires", "unit": "hectares", "map": false },
+  "fires.burned_area.cropland": {
+    "name": "Cropland burned by fires",
+    "unit": "hectares",
+    "map": false
+  },
+  "fires.season_length": {
+    "name": "Length of the fire season (months with 80 % of the burned area)",
+    "unit": "months",
+    "map": false
+  },
   "sea_ice.extent.mean": { "name": "Sea ice extent, mean of the year", "unit": "million km²" },
   "sea_ice.extent.lowest_month": {
     "name": "Sea ice extent in the lowest month of the year",

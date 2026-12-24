@@ -40,6 +40,10 @@
     "name": "Global Carbon Budget, national fossil CO2 emissions, Global Carbon Project",
     "licences": ["cc-by-4.0"]
   },
+  "gwis_burned_area": {
+    "name": "Global Wildfire Information System (GWIS), monthly burned area from MODIS MCD64A1, European Commission Joint Research Centre",
+    "licences": ["cc-by-4.0"]
+  },
   "cckp_era5": {
     "name": "ERA5 mean temperature (Copernicus Climate Change Service), World Bank Climate Change Knowledge Portal",
     "licences": ["cc-by-4.0"]

@@ -163,8 +163,9 @@ def measurement_info(series: pl.DataFrame) -> dict[str, MeasurementInfo]:
             trend_decimals=precision.decimals(anomaly_unit or row["unit"]) + precision.trend_extra,
             sources=tuple(row["sources"]),
             kind=kinds.get(row["measurement"], "series") if derived else "series",
-            # An own series of the world or a polar region only (CO2 in the air) has no map
-            map=derived or bool(row["countries"]),
+            # An own series of the world or a polar region only (CO2 in the air) has no map, nor
+            # has a measurement whose definition says so (burned area)
+            map=known[row["measurement"]].map and (derived or bool(row["countries"])),
         )
     return info
 

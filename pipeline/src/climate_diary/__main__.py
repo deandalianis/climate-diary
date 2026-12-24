@@ -189,6 +189,44 @@ def _gcb_fossil_co2(args: argparse.Namespace) -> int:
     return 0
 
 
+def _gwis_burned_area(args: argparse.Namespace) -> int:
+    from climate_diary.sources.download import DownloadError
+    from climate_diary.sources.gwis_burned_area.run import RunFailed, run
+
+    try:
+        report = run(
+            data_dir=args.data_dir,
+            file=args.file,
+            cache_dir=args.cache_dir,
+            offline=args.offline,
+        )
+    except DownloadError as error:
+        print(f"FAILED: download: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    except (RunFailed, OSError) as error:
+        print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
+        return EXIT_FAILED
+
+    years = report["years"]
+    print(
+        f"GWIS burned area: {report['countries']} countries, {years['first']} to "
+        f"{years['last']}, {report['rows']} rows. Written to {args.data_dir}."
+    )
+
+    def names(key: str) -> str:
+        return ", ".join(entry["name"] for entry in report[key]) or "none"
+
+    moved = ", ".join(f"{entry['name']} to {entry['to']}" for entry in report["moved"])
+    print(f"  added to the country the map draws them in: {moved or 'none'}")
+    print(f"  not in the boundaries, left out: {names('not_in_boundaries')}")
+    print(f"  not covered by the product, left out: {names('not_mapped')}")
+    print(f"  countries without values: {names('without_values')}")
+    for key, reason in (("unfinished_years", "unfinished"), ("held_back_years", "held back")):
+        if report[key]:
+            print(f"  years left out, {reason}: {', '.join(map(str, report[key]))}")
+    return 0
+
+
 def _cckp_era5(args: argparse.Namespace) -> int:
     from climate_diary.sources.cckp_era5.run import RunFailed, run
     from climate_diary.sources.download import DownloadError
@@ -663,6 +701,32 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--offline", action="store_true", help="use the cached files without asking Zenodo"
     )
     gcb.set_defaults(handler=_gcb_fossil_co2)
+
+    gwis = commands.add_parser(
+        "gwis-burned-area",
+        help="download the burned area per country from GWIS and work out the fire seasons",
+        description="Download the monthly burned area of the Global Wildfire Information "
+        "System (MODIS MCD64A1) if it changed, and write the yearly burned area, its cropland "
+        "part and the length of the fire season of the countries of the last `assign` run as a "
+        "country-series table with a run report, which lists the areas without a match.",
+    )
+    gwis.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("data/out"),
+        help="folder with the assign outputs, written to as well (default: data/out)",
+    )
+    gwis.add_argument(
+        "--cache-dir",
+        type=Path,
+        default=Path("data/cache"),
+        help="download cache (default: data/cache)",
+    )
+    gwis.add_argument("--file", type=Path, help="read this zip instead of downloading it")
+    gwis.add_argument(
+        "--offline", action="store_true", help="use the cached file without asking GWIS"
+    )
+    gwis.set_defaults(handler=_gwis_burned_area)
 
     era5 = commands.add_parser(
         "cckp-era5",

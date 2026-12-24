@@ -1,0 +1,1837 @@
+"year","month","gid_0","country","gid_1","region","forest","savannas","shrublands_grasslands","croplands","other"
+2025,1,AUS,Australia,AUS.10_1,Victoria,12729.26,9981.629,70279.25,1652.872,21.466
+2025,1,AUS,Australia,AUS.11_1,Western Australia,1051.827,7856.508,470896.73199999996,8586.347,107.329
+2025,1,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2025,1,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2025,1,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2025,1,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2025,1,AUS,Australia,AUS.5_1,New South Wales,1588.474,536.6469999999999,5216.207,5430.864,0.0
+2025,1,AUS,Australia,AUS.6_1,Northern Territory,0.0,837.169,2158500.29,0.0,42.932
+2025,1,AUS,Australia,AUS.7_1,Queensland,0.0,20049.12,685426.61,386.386,0.0
+2025,1,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,8629.279,0.0,0.0
+2025,1,AUS,Australia,AUS.9_1,Tasmania,171.727,0.0,0.0,0.0,0.0
+2025,1,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2025,1,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2025,1,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2025,1,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,1,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2025,1,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2025,1,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2025,1,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2025,1,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2025,1,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2025,1,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2025,1,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2025,1,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2025,1,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2025,1,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2025,1,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2025,1,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2025,1,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2025,1,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2025,1,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2025,1,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2025,1,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2025,1,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2025,1,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2025,1,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2025,1,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,3198.414,3756.527,0.0
+2025,1,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,0.0,0.0
+2025,1,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2025,1,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2025,1,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2025,1,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2025,1,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2025,1,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2025,1,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2025,1,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2025,1,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2025,1,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2025,1,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2025,1,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2025,1,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,2,AUS,Australia,AUS.10_1,Victoria,16314.059,18589.441000000003,27540.708,3413.073,21.466
+2025,2,AUS,Australia,AUS.11_1,Western Australia,26360.085,4829.821,250828.65899999999,2983.756,493.715
+2025,2,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2025,2,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2025,2,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2025,2,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2025,2,AUS,Australia,AUS.5_1,New South Wales,0.0,5237.6720000000005,22453.297,12364.34,0.0
+2025,2,AUS,Australia,AUS.6_1,Northern Territory,0.0,665.442,694635.466,0.0,0.0
+2025,2,AUS,Australia,AUS.7_1,Queensland,42.932,3348.676,48147.941,321.988,257.59
+2025,2,AUS,Australia,AUS.8_1,South Australia,21.466,279.056,19705.665999999997,0.0,0.0
+2025,2,AUS,Australia,AUS.9_1,Tasmania,87280.217,150.261,493.715,0.0,257.59
+2025,2,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2025,2,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2025,2,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2025,2,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,2,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2025,2,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2025,2,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2025,2,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2025,2,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2025,2,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2025,2,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2025,2,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2025,2,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2025,2,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2025,2,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2025,2,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2025,2,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2025,2,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2025,2,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2025,2,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2025,2,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2025,2,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2025,2,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2025,2,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2025,2,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2025,2,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,0.0,0.0
+2025,2,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,21.466,321.988,0.0
+2025,2,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2025,2,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2025,2,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2025,2,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2025,2,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2025,2,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2025,2,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2025,2,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2025,2,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2025,2,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2025,2,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2025,2,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2025,2,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,3,AUS,Australia,AUS.10_1,Victoria,6031.909000000001,1846.065,3198.414,69034.229,42.932
+2025,3,AUS,Australia,AUS.11_1,Western Australia,8693.676,7040.804,359682.073,19276.349,214.659
+2025,3,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2025,3,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2025,3,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2025,3,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2025,3,AUS,Australia,AUS.5_1,New South Wales,0.0,1867.531,19211.951,58880.874,0.0
+2025,3,AUS,Australia,AUS.6_1,Northern Territory,0.0,665.442,359725.005,0.0,42.932
+2025,3,AUS,Australia,AUS.7_1,Queensland,2876.426,5860.182000000001,32198.801,321.988,0.0
+2025,3,AUS,Australia,AUS.8_1,South Australia,0.0,21.466,25286.791999999998,2082.189,0.0
+2025,3,AUS,Australia,AUS.9_1,Tasmania,2382.711,0.0,0.0,0.0,0.0
+2025,3,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2025,3,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2025,3,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2025,3,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,3,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2025,3,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2025,3,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2025,3,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2025,3,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2025,3,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2025,3,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2025,3,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2025,3,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2025,3,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2025,3,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2025,3,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2025,3,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2025,3,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2025,3,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2025,3,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2025,3,SYR,Syria,SYR.11_1,Lattakia,0.0,42.932,21.466,64.398,0.0
+2025,3,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2025,3,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2025,3,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2025,3,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2025,3,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,0.0,0.0
+2025,3,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,0.0,0.0
+2025,3,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2025,3,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2025,3,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2025,3,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2025,3,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2025,3,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2025,3,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2025,3,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2025,3,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2025,3,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2025,3,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2025,3,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2025,3,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,4,AUS,Australia,AUS.10_1,Victoria,686.908,0.0,493.71500000000003,20671.63,0.0
+2025,4,AUS,Australia,AUS.11_1,Western Australia,0.0,4057.049,662200.541,93419.455,0.0
+2025,4,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2025,4,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2025,4,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2025,4,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2025,4,AUS,Australia,AUS.5_1,New South Wales,0.0,1116.225,58129.569,94235.158,0.0
+2025,4,AUS,Australia,AUS.6_1,Northern Territory,21.466,4443.435,430175.981,0.0,0.0
+2025,4,AUS,Australia,AUS.7_1,Queensland,321.988,3219.88,35504.543999999994,343.454,536.647
+2025,4,AUS,Australia,AUS.8_1,South Australia,0.0,21.466,3777.993,579.578,0.0
+2025,4,AUS,Australia,AUS.9_1,Tasmania,107.33,0.0,0.0,0.0,0.0
+2025,4,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2025,4,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2025,4,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2025,4,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,4,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2025,4,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2025,4,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,21.466,279.056,0.0
+2025,4,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2025,4,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2025,4,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2025,4,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,343.454,42.932,0.0
+2025,4,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2025,4,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2025,4,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2025,4,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2025,4,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2025,4,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2025,4,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2025,4,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2025,4,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2025,4,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2025,4,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2025,4,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2025,4,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2025,4,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2025,4,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,0.0,0.0
+2025,4,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,0.0,0.0
+2025,4,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2025,4,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2025,4,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2025,4,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2025,4,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2025,4,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2025,4,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2025,4,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2025,4,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2025,4,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2025,4,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2025,4,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2025,4,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,5,AUS,Australia,AUS.10_1,Victoria,150.261,0.0,450.783,6504.158,0.0
+2025,5,AUS,Australia,AUS.11_1,Western Australia,42.932,18589.441,1606033.262,68819.571,193.193
+2025,5,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2025,5,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2025,5,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2025,5,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2025,5,AUS,Australia,AUS.5_1,New South Wales,0.0,42.932,12450.203,22496.229,0.0
+2025,5,AUS,Australia,AUS.6_1,Northern Territory,21.466,109776.446,2318034.615,0.0,429.317
+2025,5,AUS,Australia,AUS.7_1,Queensland,42.932,7298.394,72898.085,279.056,64.398
+2025,5,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,150.261,64.398,0.0
+2025,5,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2025,5,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2025,5,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2025,5,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2025,5,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,5,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2025,5,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2025,5,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2025,5,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2025,5,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2025,5,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2025,5,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,21.466,0.0,0.0
+2025,5,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2025,5,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2025,5,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2025,5,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2025,5,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2025,5,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2025,5,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2025,5,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2025,5,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2025,5,SYR,Syria,SYR.11_1,Lattakia,193.193,85.864,85.863,0.0,0.0
+2025,5,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2025,5,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2025,5,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2025,5,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2025,5,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,0.0,0.0
+2025,5,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,0.0,0.0
+2025,5,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2025,5,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2025,5,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2025,5,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2025,5,SYR,Syria,SYR.8_1,Hamah,42.932,236.125,150.261,1459.6789999999999,0.0
+2025,5,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2025,5,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2025,5,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2025,5,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2025,5,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2025,5,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2025,5,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2025,5,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,6,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,0.0,0.0,0.0
+2025,6,AUS,Australia,AUS.11_1,Western Australia,0.0,7233.997,537118.933,2404.177,1674.338
+2025,6,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2025,6,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2025,6,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2025,6,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2025,6,AUS,Australia,AUS.5_1,New South Wales,0.0,579.578,1030.362,1781.667,0.0
+2025,6,AUS,Australia,AUS.6_1,Northern Territory,42.932,260810.28799999997,1645788.0489999999,21.466,2962.29
+2025,6,AUS,Australia,AUS.7_1,Queensland,837.169,34839.103,169988.203,364.92,472.249
+2025,6,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,5237.672,0.0,0.0
+2025,6,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2025,6,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2025,6,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2025,6,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2025,6,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,6,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2025,6,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,622.51,0.0
+2025,6,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2025,6,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2025,6,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2025,6,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2025,6,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2025,6,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2025,6,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2025,6,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2025,6,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2025,6,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2025,6,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2025,6,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2025,6,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2025,6,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2025,6,SYR,Syria,SYR.11_1,Lattakia,21.466,0.0,0.0,279.056,0.0
+2025,6,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2025,6,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2025,6,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2025,6,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,321.988,0.0
+2025,6,SYR,Syria,SYR.2_1,Aleppo,0.0,128.795,0.0,0.0,0.0
+2025,6,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,64.398,0.0
+2025,6,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2025,6,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2025,6,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2025,6,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2025,6,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,21.466,0.0
+2025,6,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2025,6,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2025,6,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2025,6,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2025,6,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2025,6,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2025,6,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2025,6,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,7,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,0.0,0.0,0.0
+2025,7,AUS,Australia,AUS.11_1,Western Australia,0.0,2296.848,476198.801,42.932,386.386
+2025,7,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2025,7,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2025,7,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2025,7,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2025,7,AUS,Australia,AUS.5_1,New South Wales,0.0,0.0,257.59,0.0,0.0
+2025,7,AUS,Australia,AUS.6_1,Northern Territory,236.125,218307.87099999998,1570292.594,0.0,858.635
+2025,7,AUS,Australia,AUS.7_1,Queensland,601.0450000000001,303763.488,317115.25800000003,558.113,472.249
+2025,7,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,0.0,0.0,0.0
+2025,7,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2025,7,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2025,7,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2025,7,CYP,Cyprus,CYP.3_1,Limassol,0.0,7319.861,5903.1140000000005,0.0,0.0
+2025,7,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,7,CYP,Cyprus,CYP.5_1,Paphos,0.0,42.932,472.249,0.0,0.0
+2025,7,ISR,Israel,ISR.1_1,Golan,0.0,0.0,107.329,0.0,0.0
+2025,7,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2025,7,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2025,7,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,128.795,0.0,0.0
+2025,7,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2025,7,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2025,7,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2025,7,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2025,7,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2025,7,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2025,7,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2025,7,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2025,7,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2025,7,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2025,7,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2025,7,SYR,Syria,SYR.11_1,Lattakia,4464.9,2253.916,5645.523,42.932,321.988
+2025,7,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2025,7,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,107.329,0.0
+2025,7,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2025,7,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2025,7,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,0.0,0.0
+2025,7,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,21.466,0.0
+2025,7,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2025,7,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2025,7,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2025,7,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2025,7,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2025,7,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2025,7,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2025,7,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2025,7,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2025,7,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2025,7,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2025,7,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2025,7,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,8,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,0.0,0.0,0.0
+2025,8,AUS,Australia,AUS.11_1,Western Australia,0.0,22474.763,1019693.096,64.398,686.908
+2025,8,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2025,8,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2025,8,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2025,8,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2025,8,AUS,Australia,AUS.5_1,New South Wales,0.0,364.92,1266.4859999999999,0.0,0.0
+2025,8,AUS,Australia,AUS.6_1,Northern Territory,64.398,201027.847,2086997.486,0.0,558.113
+2025,8,AUS,Australia,AUS.7_1,Queensland,3971.186,345514.60099999997,353199.38,1888.997,601.044
+2025,8,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,1760.201,0.0,0.0
+2025,8,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2025,8,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2025,8,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2025,8,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2025,8,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,8,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2025,8,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2025,8,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2025,8,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2025,8,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2025,8,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2025,8,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2025,8,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2025,8,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2025,8,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2025,8,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2025,8,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2025,8,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2025,8,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2025,8,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2025,8,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2025,8,SYR,Syria,SYR.11_1,Lattakia,64.398,536.646,450.783,0.0,0.0
+2025,8,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2025,8,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2025,8,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2025,8,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2025,8,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,85.864,472.249,21.466
+2025,8,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,0.0,0.0
+2025,8,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2025,8,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2025,8,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2025,8,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2025,8,SYR,Syria,SYR.8_1,Hamah,343.454,1738.735,1609.94,5409.398,0.0
+2025,8,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2025,8,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2025,8,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2025,8,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2025,8,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2025,8,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2025,8,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2025,8,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,9,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,686.908,0.0,0.0
+2025,9,AUS,Australia,AUS.11_1,Western Australia,729.8389999999999,6439.76,2597112.358,64.398,386.386
+2025,9,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2025,9,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2025,9,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2025,9,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2025,9,AUS,Australia,AUS.5_1,New South Wales,5044.479,923.0319999999999,4314.639,64.398,42.932
+2025,9,AUS,Australia,AUS.6_1,Northern Territory,515.181,221613.615,793163.798,0.0,772.771
+2025,9,AUS,Australia,AUS.7_1,Queensland,3971.1850000000004,189393.347,176406.498,1609.94,107.329
+2025,9,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,472.249,0.0,0.0
+2025,9,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2025,9,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2025,9,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2025,9,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,85.863,0.0,0.0
+2025,9,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,9,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2025,9,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2025,9,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2025,9,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2025,9,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2025,9,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2025,9,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2025,9,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2025,9,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2025,9,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2025,9,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2025,9,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2025,9,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2025,9,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2025,9,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2025,9,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2025,9,SYR,Syria,SYR.11_1,Lattakia,837.169,601.0450000000001,1459.679,407.851,214.659
+2025,9,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2025,9,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2025,9,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2025,9,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2025,9,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,0.0,0.0
+2025,9,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,0.0,0.0
+2025,9,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2025,9,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2025,9,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2025,9,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2025,9,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2025,9,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,515.181,0.0
+2025,9,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2025,9,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2025,9,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2025,9,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2025,9,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2025,9,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2025,9,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,10,AUS,Australia,AUS.10_1,Victoria,1867.53,107.329,0.0,0.0,0.0
+2025,10,AUS,Australia,AUS.11_1,Western Australia,2253.916,12278.475999999999,6341532.391,236.125,64.398
+2025,10,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2025,10,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2025,10,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2025,10,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2025,10,AUS,Australia,AUS.5_1,New South Wales,6632.953,1974.86,6053.374,1051.827,0.0
+2025,10,AUS,Australia,AUS.6_1,Northern Territory,0.0,81076.581,7729086.056,0.0,300.522
+2025,10,AUS,Australia,AUS.7_1,Queensland,55145.813,551865.9839999999,3067300.715,2554.438,665.442
+2025,10,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,1202.088,0.0,0.0
+2025,10,AUS,Australia,AUS.9_1,Tasmania,1116.225,0.0,0.0,0.0,0.0
+2025,10,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2025,10,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2025,10,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2025,10,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,10,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2025,10,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2025,10,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2025,10,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2025,10,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2025,10,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2025,10,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2025,10,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2025,10,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2025,10,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2025,10,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2025,10,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2025,10,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2025,10,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2025,10,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2025,10,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2025,10,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2025,10,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2025,10,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2025,10,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2025,10,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2025,10,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,42.932,0.0
+2025,10,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,21.466,0.0
+2025,10,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2025,10,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2025,10,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2025,10,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2025,10,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2025,10,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2025,10,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2025,10,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2025,10,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2025,10,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2025,10,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2025,10,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2025,10,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,11,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,0.0,107.329,0.0
+2025,11,AUS,Australia,AUS.11_1,Western Australia,10325.082,4872.7519999999995,1914605.105,987.43,64.398
+2025,11,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2025,11,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2025,11,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2025,11,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2025,11,AUS,Australia,AUS.5_1,New South Wales,858.635,5259.138,3155.483,2983.756,42.932
+2025,11,AUS,Australia,AUS.6_1,Northern Territory,0.0,17988.397,1572224.5219999999,0.0,21.466
+2025,11,AUS,Australia,AUS.7_1,Queensland,15240.766,194566.62099999998,2056859.4079999998,2210.984,85.863
+2025,11,AUS,Australia,AUS.8_1,South Australia,0.0,21.466,5409.398999999999,0.0,0.0
+2025,11,AUS,Australia,AUS.9_1,Tasmania,21.466,0.0,0.0,0.0,0.0
+2025,11,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2025,11,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2025,11,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2025,11,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,11,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2025,11,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2025,11,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2025,11,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2025,11,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2025,11,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2025,11,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2025,11,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2025,11,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2025,11,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2025,11,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2025,11,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2025,11,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2025,11,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2025,11,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2025,11,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2025,11,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2025,11,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2025,11,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2025,11,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2025,11,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,42.932,0.0
+2025,11,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,0.0,0.0
+2025,11,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,0.0,0.0
+2025,11,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2025,11,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2025,11,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2025,11,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2025,11,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2025,11,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2025,11,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2025,11,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2025,11,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2025,11,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2025,11,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2025,11,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2025,11,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,12,AUS,Australia,AUS.10_1,Victoria,257.591,85.863,2425.643,2747.631,0.0
+2025,12,AUS,Australia,AUS.11_1,Western Australia,6160.704,7062.27,752807.968,11784.761,21.466
+2025,12,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2025,12,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2025,12,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2025,12,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2025,12,AUS,Australia,AUS.5_1,New South Wales,3584.8,11892.091,8436.086000000001,7298.395,21.466
+2025,12,AUS,Australia,AUS.6_1,Northern Territory,0.0,772.771,443828.273,0.0,0.0
+2025,12,AUS,Australia,AUS.7_1,Queensland,3477.4709999999995,87688.068,566140.7849999999,279.056,42.932
+2025,12,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,493.71500000000003,0.0,0.0
+2025,12,AUS,Australia,AUS.9_1,Tasmania,1030.3619999999999,321.988,0.0,0.0,150.261
+2025,12,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2025,12,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2025,12,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2025,12,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2025,12,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2025,12,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2025,12,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2025,12,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2025,12,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2025,12,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2025,12,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2025,12,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2025,12,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2025,12,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2025,12,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2025,12,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2025,12,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2025,12,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2025,12,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2025,12,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2025,12,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2025,12,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2025,12,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2025,12,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2025,12,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,21.466,0.0
+2025,12,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,236.125,0.0
+2025,12,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,0.0,0.0
+2025,12,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2025,12,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2025,12,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2025,12,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2025,12,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2025,12,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2025,12,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2025,12,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2025,12,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2025,12,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2025,12,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2025,12,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2025,12,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,1,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,0.0,300.522,0.0
+2024,1,AUS,Australia,AUS.11_1,Western Australia,11849.159,5087.411,918545.929,4958.615,128.795
+2024,1,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2024,1,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2024,1,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2024,1,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2024,1,AUS,Australia,AUS.5_1,New South Wales,1652.872,2726.165,4615.162,1287.952,343.454
+2024,1,AUS,Australia,AUS.6_1,Northern Territory,0.0,1287.952,517584.993,0.0,0.0
+2024,1,AUS,Australia,AUS.7_1,Queensland,0.0,7663.314,195961.903,558.113,0.0
+2024,1,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,39540.128,0.0,0.0
+2024,1,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2024,1,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2024,1,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2024,1,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2024,1,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,1,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2024,1,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2024,1,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2024,1,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2024,1,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2024,1,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2024,1,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2024,1,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2024,1,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2024,1,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2024,1,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2024,1,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2024,1,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2024,1,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2024,1,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2024,1,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2024,1,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2024,1,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2024,1,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2024,1,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2024,1,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2024,1,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,0.0,0.0
+2024,1,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,0.0,0.0
+2024,1,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2024,1,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2024,1,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2024,1,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2024,1,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2024,1,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2024,1,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2024,1,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2024,1,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2024,1,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2024,1,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2024,1,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2024,1,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,2,AUS,Australia,AUS.10_1,Victoria,9917.231000000002,2575.904,10904.661,1352.35,21.466
+2024,2,AUS,Australia,AUS.11_1,Western Australia,321.988,14382.132,169902.34,128.795,0.0
+2024,2,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2024,2,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2024,2,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2024,2,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2024,2,AUS,Australia,AUS.5_1,New South Wales,64.398,386.38599999999997,3198.414,2876.426,0.0
+2024,2,AUS,Australia,AUS.6_1,Northern Territory,0.0,0.0,27261.651,0.0,0.0
+2024,2,AUS,Australia,AUS.7_1,Queensland,0.0,279.056,33357.958,686.908,321.988
+2024,2,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,536.647,128.795,0.0
+2024,2,AUS,Australia,AUS.9_1,Tasmania,5108.877,0.0,0.0,0.0,0.0
+2024,2,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2024,2,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2024,2,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2024,2,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,2,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2024,2,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2024,2,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2024,2,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2024,2,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2024,2,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2024,2,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2024,2,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2024,2,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2024,2,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2024,2,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2024,2,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2024,2,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2024,2,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2024,2,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2024,2,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2024,2,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2024,2,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2024,2,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2024,2,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2024,2,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2024,2,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,64.398,0.0,0.0
+2024,2,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,0.0,0.0
+2024,2,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2024,2,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2024,2,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2024,2,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2024,2,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2024,2,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2024,2,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2024,2,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2024,2,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2024,2,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2024,2,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2024,2,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2024,2,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,3,AUS,Australia,AUS.10_1,Victoria,579.5790000000001,364.92,1609.94,54222.781,0.0
+2024,3,AUS,Australia,AUS.11_1,Western Australia,429.317,2640.301,68411.719,9895.765,21.466
+2024,3,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2024,3,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2024,3,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2024,3,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2024,3,AUS,Australia,AUS.5_1,New South Wales,0.0,257.591,9444.982,66372.462,0.0
+2024,3,AUS,Australia,AUS.6_1,Northern Territory,0.0,0.0,10883.195,0.0,0.0
+2024,3,AUS,Australia,AUS.7_1,Queensland,0.0,64.398,52569.909,5345.001,21.466
+2024,3,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,2339.7799999999997,193.193,0.0
+2024,3,AUS,Australia,AUS.9_1,Tasmania,257.591,128.796,21.466,0.0,0.0
+2024,3,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2024,3,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2024,3,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2024,3,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,3,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2024,3,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2024,3,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2024,3,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2024,3,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2024,3,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2024,3,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2024,3,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2024,3,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2024,3,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2024,3,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2024,3,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2024,3,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2024,3,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2024,3,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2024,3,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2024,3,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2024,3,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2024,3,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2024,3,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2024,3,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2024,3,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,0.0,0.0
+2024,3,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,0.0,0.0
+2024,3,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2024,3,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2024,3,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2024,3,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2024,3,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2024,3,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2024,3,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2024,3,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2024,3,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2024,3,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2024,3,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2024,3,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2024,3,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,4,AUS,Australia,AUS.10_1,Victoria,279.05600000000004,279.056,6654.419,149767.356,0.0
+2024,4,AUS,Australia,AUS.11_1,Western Australia,12450.203,7040.804,1402665.6349999998,29515.568,1030.362
+2024,4,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2024,4,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2024,4,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2024,4,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2024,4,AUS,Australia,AUS.5_1,New South Wales,128.796,85.863,15734.481,146139.625,0.0
+2024,4,AUS,Australia,AUS.6_1,Northern Territory,0.0,11441.307,834270.934,0.0,2039.257
+2024,4,AUS,Australia,AUS.7_1,Queensland,21.466,3649.197,114713.595,558.113,0.0
+2024,4,AUS,Australia,AUS.8_1,South Australia,1094.759,0.0,2082.189,4379.037,21.466
+2024,4,AUS,Australia,AUS.9_1,Tasmania,1373.816,0.0,0.0,0.0,0.0
+2024,4,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2024,4,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2024,4,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2024,4,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,4,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2024,4,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2024,4,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2024,4,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2024,4,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2024,4,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2024,4,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2024,4,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2024,4,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2024,4,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2024,4,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2024,4,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2024,4,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2024,4,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2024,4,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2024,4,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2024,4,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2024,4,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2024,4,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2024,4,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2024,4,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,128.795,0.0
+2024,4,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,257.59,0.0
+2024,4,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,643.976,643.976,0.0
+2024,4,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2024,4,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2024,4,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2024,4,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,21.466,0.0,0.0
+2024,4,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,4658.093000000001,0.0,0.0
+2024,4,SYR,Syria,SYR.9_1,Hims,0.0,0.0,1502.611,0.0,0.0
+2024,4,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2024,4,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2024,4,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,300.522,0.0
+2024,4,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2024,4,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2024,4,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2024,4,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,5,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,1760.201,7835.042,0.0
+2024,5,AUS,Australia,AUS.11_1,Western Australia,300.522,6675.884,717689.808,34967.898,923.032
+2024,5,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2024,5,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2024,5,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2024,5,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2024,5,AUS,Australia,AUS.5_1,New South Wales,0.0,21.466,2275.382,16271.127,0.0
+2024,5,AUS,Australia,AUS.6_1,Northern Territory,257.59,176277.70299999998,1610455.231,42.932,1888.996
+2024,5,AUS,Australia,AUS.7_1,Queensland,85.863,4915.684,76826.33899999999,472.249,944.498
+2024,5,AUS,Australia,AUS.8_1,South Australia,21.466,1287.952,837.169,601.044,364.92
+2024,5,AUS,Australia,AUS.9_1,Tasmania,257.59,0.0,0.0,0.0,0.0
+2024,5,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2024,5,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2024,5,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,128.795,0.0,0.0
+2024,5,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,5,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2024,5,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2024,5,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2024,5,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2024,5,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2024,5,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,21.466,0.0,0.0
+2024,5,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2024,5,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2024,5,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2024,5,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2024,5,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2024,5,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2024,5,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2024,5,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2024,5,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2024,5,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,1223.554,0.0
+2024,5,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2024,5,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2024,5,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2024,5,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2024,5,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,64.398,7641.849,0.0
+2024,5,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,708.374,7985.303,0.0
+2024,5,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,2296.8469999999998,6568.555,0.0
+2024,5,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2024,5,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2024,5,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2024,5,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2024,5,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,429.317,3692.129,0.0
+2024,5,SYR,Syria,SYR.9_1,Hims,0.0,0.0,2168.0530000000003,64.398,0.0
+2024,5,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2024,5,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2024,5,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2024,5,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2024,5,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2024,5,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2024,5,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,6,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,0.0,0.0,0.0
+2024,6,AUS,Australia,AUS.11_1,Western Australia,21.466,279.05600000000004,166188.744,343.454,815.703
+2024,6,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2024,6,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2024,6,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2024,6,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2024,6,AUS,Australia,AUS.5_1,New South Wales,0.0,193.193,19405.144,901.566,0.0
+2024,6,AUS,Australia,AUS.6_1,Northern Territory,150.261,225713.59499999997,959803.3269999999,0.0,944.498
+2024,6,AUS,Australia,AUS.7_1,Queensland,3627.732,95201.12199999999,276737.962,1094.759,21.466
+2024,6,AUS,Australia,AUS.8_1,South Australia,0.0,321.988,815.703,0.0,0.0
+2024,6,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2024,6,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2024,6,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2024,6,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,214.659,0.0,0.0
+2024,6,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,6,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,1159.157,64.398,0.0
+2024,6,ISR,Israel,ISR.1_1,Golan,0.0,0.0,257.59,987.43,0.0
+2024,6,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2024,6,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2024,6,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2024,6,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,622.51,772.771,0.0
+2024,6,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2024,6,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2024,6,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2024,6,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2024,6,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2024,6,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2024,6,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2024,6,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2024,6,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2024,6,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,1910.462,0.0
+2024,6,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2024,6,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2024,6,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2024,6,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2024,6,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,1137.691,12793.657,0.0
+2024,6,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,3649.197,9058.596,0.0
+2024,6,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,18718.236,6783.214,0.0
+2024,6,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2024,6,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2024,6,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2024,6,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,2339.78,0.0,0.0
+2024,6,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,7877.973,10797.331,0.0
+2024,6,SYR,Syria,SYR.9_1,Hims,0.0,0.0,3949.72,107.329,0.0
+2024,6,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2024,6,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2024,6,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,64.398,107.329,0.0
+2024,6,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2024,6,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2024,6,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2024,6,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,7,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,0.0,0.0,0.0
+2024,7,AUS,Australia,AUS.11_1,Western Australia,0.0,0.0,458038.67799999996,0.0,236.125
+2024,7,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2024,7,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2024,7,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2024,7,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2024,7,AUS,Australia,AUS.5_1,New South Wales,0.0,0.0,343.453,0.0,0.0
+2024,7,AUS,Australia,AUS.6_1,Northern Territory,128.795,214293.754,830836.395,0.0,515.181
+2024,7,AUS,Australia,AUS.7_1,Queensland,558.112,313015.278,324692.709,643.976,193.193
+2024,7,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,622.51,0.0,0.0
+2024,7,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2024,7,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2024,7,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2024,7,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2024,7,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,7,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2024,7,ISR,Israel,ISR.1_1,Golan,0.0,0.0,64.398,2833.494,0.0
+2024,7,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2024,7,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2024,7,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2024,7,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,386.386,493.715,0.0
+2024,7,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2024,7,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2024,7,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2024,7,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2024,7,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2024,7,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2024,7,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2024,7,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2024,7,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2024,7,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,150.261,0.0
+2024,7,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2024,7,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2024,7,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2024,7,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2024,7,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,171.72699999999998,10582.673,0.0
+2024,7,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,42.932,1996.326,0.0
+2024,7,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,493.71500000000003,965.964,0.0
+2024,7,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2024,7,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2024,7,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,21.466,0.0
+2024,7,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2024,7,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,1008.896,64.398,0.0
+2024,7,SYR,Syria,SYR.9_1,Hims,0.0,0.0,257.591,0.0,0.0
+2024,7,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2024,7,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2024,7,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2024,7,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2024,7,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2024,7,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2024,7,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,8,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,0.0,0.0,0.0
+2024,8,AUS,Australia,AUS.11_1,Western Australia,257.59000000000003,472.249,406198.608,0.0,364.92
+2024,8,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2024,8,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2024,8,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2024,8,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2024,8,AUS,Australia,AUS.5_1,New South Wales,128.795,472.249,2983.756,107.329,0.0
+2024,8,AUS,Australia,AUS.6_1,Northern Territory,343.454,150389.867,855822.665,42.932,772.771
+2024,8,AUS,Australia,AUS.7_1,Queensland,751.3050000000001,131156.449,289918.004,643.976,1094.759
+2024,8,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,107.329,0.0,0.0
+2024,8,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2024,8,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2024,8,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2024,8,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2024,8,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,8,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2024,8,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,42.932,0.0
+2024,8,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2024,8,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2024,8,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2024,8,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,85.863,0.0
+2024,8,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2024,8,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2024,8,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2024,8,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2024,8,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2024,8,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2024,8,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2024,8,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2024,8,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2024,8,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2024,8,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2024,8,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2024,8,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2024,8,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2024,8,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,6246.567,0.0
+2024,8,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,107.329,0.0
+2024,8,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,300.523,0.0,0.0
+2024,8,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2024,8,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2024,8,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2024,8,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2024,8,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,965.9639999999999,0.0,0.0
+2024,8,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2024,8,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2024,8,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2024,8,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2024,8,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2024,8,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2024,8,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2024,8,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,9,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,0.0,0.0,0.0
+2024,9,AUS,Australia,AUS.11_1,Western Australia,4121.447,4336.106,312178.108,150.261,0.0
+2024,9,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2024,9,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2024,9,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2024,9,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2024,9,AUS,Australia,AUS.5_1,New South Wales,1631.406,515.1800000000001,2447.1090000000004,85.863,0.0
+2024,9,AUS,Australia,AUS.6_1,Northern Territory,42.932,123149.681,1233900.985,0.0,708.374
+2024,9,AUS,Australia,AUS.7_1,Queensland,2532.972,250206.15,662887.449,1073.293,279.056
+2024,9,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,0.0,0.0,0.0
+2024,9,AUS,Australia,AUS.9_1,Tasmania,386.386,0.0,0.0,0.0,0.0
+2024,9,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2024,9,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2024,9,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2024,9,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,9,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2024,9,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,150.261,0.0
+2024,9,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2024,9,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2024,9,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2024,9,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2024,9,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2024,9,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2024,9,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2024,9,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2024,9,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2024,9,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2024,9,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2024,9,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2024,9,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2024,9,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2024,9,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2024,9,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2024,9,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2024,9,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2024,9,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,5903.114,0.0
+2024,9,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,0.0,0.0
+2024,9,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,193.192,171.727,0.0
+2024,9,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2024,9,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2024,9,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2024,9,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2024,9,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2024,9,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2024,9,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2024,9,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2024,9,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2024,9,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2024,9,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2024,9,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2024,9,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,10,AUS,Australia,AUS.10_1,Victoria,300.522,0.0,21.466,0.0,0.0
+2024,10,AUS,Australia,AUS.11_1,Western Australia,11205.181999999999,10282.15,1029181.0090000001,3112.551,794.237
+2024,10,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2024,10,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2024,10,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2024,10,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2024,10,AUS,Australia,AUS.5_1,New South Wales,236.125,558.113,10990.524,751.305,0.0
+2024,10,AUS,Australia,AUS.6_1,Northern Territory,579.578,175869.851,5041688.261,0.0,1051.827
+2024,10,AUS,Australia,AUS.7_1,Queensland,2769.097,265403.984,1821979.8879999998,1760.201,279.056
+2024,10,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,2210.985,0.0,0.0
+2024,10,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2024,10,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2024,10,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2024,10,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2024,10,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,10,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,21.466,0.0
+2024,10,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2024,10,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2024,10,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2024,10,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2024,10,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,128.795,42.932,0.0
+2024,10,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2024,10,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2024,10,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2024,10,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2024,10,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2024,10,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2024,10,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2024,10,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2024,10,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2024,10,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2024,10,SYR,Syria,SYR.11_1,Lattakia,0.0,64.398,364.92,64.398,64.398
+2024,10,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2024,10,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2024,10,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2024,10,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,2103.655,0.0
+2024,10,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,85.863,0.0
+2024,10,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,0.0,0.0
+2024,10,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2024,10,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2024,10,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2024,10,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2024,10,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2024,10,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,386.386,0.0
+2024,10,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2024,10,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2024,10,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2024,10,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2024,10,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2024,10,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2024,10,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,11,AUS,Australia,AUS.10_1,Victoria,279.056,42.932,536.647,343.454,0.0
+2024,11,AUS,Australia,AUS.11_1,Western Australia,3606.266,19233.417,1610906.014,214.659,193.193
+2024,11,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2024,11,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2024,11,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2024,11,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2024,11,AUS,Australia,AUS.5_1,New South Wales,0.0,21.466,3563.334,1223.554,0.0
+2024,11,AUS,Australia,AUS.6_1,Northern Territory,0.0,38209.244,3801862.6950000003,0.0,279.056
+2024,11,AUS,Australia,AUS.7_1,Queensland,6461.226000000001,281074.06600000005,3572650.163,1330.884,171.727
+2024,11,AUS,Australia,AUS.8_1,South Australia,0.0,343.454,9165.926,64.398,0.0
+2024,11,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2024,11,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2024,11,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2024,11,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2024,11,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,11,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2024,11,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2024,11,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2024,11,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2024,11,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2024,11,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2024,11,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2024,11,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2024,11,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2024,11,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2024,11,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2024,11,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2024,11,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2024,11,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2024,11,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2024,11,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2024,11,SYR,Syria,SYR.11_1,Lattakia,64.398,386.386,407.851,279.057,128.795
+2024,11,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2024,11,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2024,11,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2024,11,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2024,11,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,171.727,0.0
+2024,11,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,0.0,0.0
+2024,11,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2024,11,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2024,11,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2024,11,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2024,11,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2024,11,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2024,11,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2024,11,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2024,11,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2024,11,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2024,11,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2024,11,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2024,11,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,12,AUS,Australia,AUS.10_1,Victoria,36341.714,19898.859,4786.888,21.466,150.261
+2024,12,AUS,Australia,AUS.11_1,Western Australia,343.454,1867.53,160543.222,944.498,21.466
+2024,12,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2024,12,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2024,12,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2024,12,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2024,12,AUS,Australia,AUS.5_1,New South Wales,1073.293,214.659,21959.583,2447.109,0.0
+2024,12,AUS,Australia,AUS.6_1,Northern Territory,0.0,708.374,511252.562,0.0,21.466
+2024,12,AUS,Australia,AUS.7_1,Queensland,171.72699999999998,41922.839,599305.5499999999,601.044,21.466
+2024,12,AUS,Australia,AUS.8_1,South Australia,0.0,42.932,193.193,0.0,0.0
+2024,12,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2024,12,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2024,12,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2024,12,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2024,12,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2024,12,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2024,12,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2024,12,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2024,12,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2024,12,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2024,12,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2024,12,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2024,12,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2024,12,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2024,12,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2024,12,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2024,12,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2024,12,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2024,12,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2024,12,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2024,12,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2024,12,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2024,12,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2024,12,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2024,12,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2024,12,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,64.398,0.0
+2024,12,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,64.398,0.0
+2024,12,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,42.932,0.0,0.0
+2024,12,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2024,12,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2024,12,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2024,12,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2024,12,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2024,12,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2024,12,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2024,12,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2024,12,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2024,12,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2024,12,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2024,12,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2024,12,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,1,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,0.0,0.0,0.0
+2023,1,AUS,Australia,AUS.11_1,Western Australia,2940.824,3091.085,136222.394,386.386,42.932
+2023,1,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2023,1,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2023,1,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2023,1,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2023,1,AUS,Australia,AUS.5_1,New South Wales,0.0,2296.847,14253.336,4937.149,0.0
+2023,1,AUS,Australia,AUS.6_1,Northern Territory,0.0,42.932,18653.839,0.0,0.0
+2023,1,AUS,Australia,AUS.7_1,Queensland,21.466,4529.298000000001,27111.39,85.863,42.932
+2023,1,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,2704.699,0.0,0.0
+2023,1,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2023,1,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2023,1,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2023,1,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2023,1,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,1,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2023,1,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2023,1,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2023,1,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2023,1,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2023,1,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2023,1,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2023,1,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2023,1,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2023,1,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2023,1,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2023,1,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2023,1,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2023,1,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2023,1,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2023,1,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2023,1,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2023,1,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2023,1,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2023,1,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2023,1,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2023,1,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,42.932,0.0
+2023,1,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,42.932,0.0
+2023,1,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2023,1,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2023,1,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2023,1,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2023,1,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2023,1,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2023,1,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2023,1,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2023,1,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2023,1,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2023,1,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2023,1,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2023,1,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,2,AUS,Australia,AUS.10_1,Victoria,171.727,1073.2939999999999,1588.474,1567.008,0.0
+2023,2,AUS,Australia,AUS.11_1,Western Australia,0.0,2404.177,190917.42400000003,643.976,64.398
+2023,2,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2023,2,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2023,2,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2023,2,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2023,2,AUS,Australia,AUS.5_1,New South Wales,0.0,5065.945,20650.164,7362.792,0.0
+2023,2,AUS,Australia,AUS.6_1,Northern Territory,0.0,0.0,32778.38,0.0,0.0
+2023,2,AUS,Australia,AUS.7_1,Queensland,0.0,3348.6749999999997,51110.23,364.92,257.59
+2023,2,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,193.19299999999998,85.863,0.0
+2023,2,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2023,2,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2023,2,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2023,2,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2023,2,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,2,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2023,2,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2023,2,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2023,2,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2023,2,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2023,2,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2023,2,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2023,2,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2023,2,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2023,2,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2023,2,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2023,2,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2023,2,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2023,2,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2023,2,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2023,2,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2023,2,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2023,2,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2023,2,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2023,2,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2023,2,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2023,2,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,236.125,236.125,0.0
+2023,2,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,493.715,837.169,0.0
+2023,2,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2023,2,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2023,2,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2023,2,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2023,2,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2023,2,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2023,2,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2023,2,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2023,2,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2023,2,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2023,2,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2023,2,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2023,2,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,3,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,858.635,13995.746,0.0
+2023,3,AUS,Australia,AUS.11_1,Western Australia,0.0,1116.225,2099404.757,33637.014,450.783
+2023,3,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2023,3,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2023,3,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2023,3,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2023,3,AUS,Australia,AUS.5_1,New South Wales,42.932,18847.032,61929.027,19233.417,0.0
+2023,3,AUS,Australia,AUS.6_1,Northern Territory,0.0,558.113,280795.01,0.0,150.261
+2023,3,AUS,Australia,AUS.7_1,Queensland,21.466,4550.764,57356.797,1309.418,364.92
+2023,3,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,4421.969,85.863,0.0
+2023,3,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2023,3,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2023,3,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2023,3,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2023,3,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,3,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2023,3,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2023,3,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2023,3,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2023,3,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2023,3,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2023,3,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2023,3,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2023,3,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2023,3,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2023,3,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2023,3,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2023,3,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2023,3,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2023,3,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2023,3,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2023,3,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2023,3,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2023,3,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2023,3,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2023,3,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2023,3,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,0.0,0.0
+2023,3,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,0.0,0.0
+2023,3,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2023,3,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2023,3,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2023,3,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2023,3,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2023,3,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2023,3,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2023,3,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2023,3,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2023,3,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2023,3,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2023,3,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2023,3,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,4,AUS,Australia,AUS.10_1,Victoria,0.0,42.932,2082.189,34946.432,0.0
+2023,4,AUS,Australia,AUS.11_1,Western Australia,128.795,9080.061,1273247.921,155713.402,1137.691
+2023,4,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2023,4,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2023,4,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2023,4,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2023,4,AUS,Australia,AUS.5_1,New South Wales,0.0,4572.229,63174.047999999995,74186.038,0.0
+2023,4,AUS,Australia,AUS.6_1,Northern Territory,0.0,10861.729,310911.622,42.932,321.988
+2023,4,AUS,Australia,AUS.7_1,Queensland,193.193,14489.46,41965.771,1459.679,1373.816
+2023,4,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,493.715,858.635,0.0
+2023,4,AUS,Australia,AUS.9_1,Tasmania,4464.9,21.466,42.932,0.0,0.0
+2023,4,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2023,4,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2023,4,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2023,4,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,4,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2023,4,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2023,4,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2023,4,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2023,4,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2023,4,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2023,4,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2023,4,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2023,4,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2023,4,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2023,4,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2023,4,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2023,4,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2023,4,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2023,4,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2023,4,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2023,4,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2023,4,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2023,4,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2023,4,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2023,4,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2023,4,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,0.0,0.0
+2023,4,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,0.0,0.0
+2023,4,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2023,4,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2023,4,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2023,4,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2023,4,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2023,4,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2023,4,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2023,4,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2023,4,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2023,4,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2023,4,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2023,4,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2023,4,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,5,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,386.386,10196.287,0.0
+2023,5,AUS,Australia,AUS.11_1,Western Australia,0.0,5538.1939999999995,1830673.564,70622.704,1910.462
+2023,5,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2023,5,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2023,5,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2023,5,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2023,5,AUS,Australia,AUS.5_1,New South Wales,472.249,3112.551,30460.066,55940.05,21.466
+2023,5,AUS,Australia,AUS.6_1,Northern Territory,42.932,148415.007,1868990.137,85.863,515.181
+2023,5,AUS,Australia,AUS.7_1,Queensland,364.92,40763.683000000005,191947.786,1051.827,386.386
+2023,5,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,472.249,4293.173,0.0
+2023,5,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2023,5,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2023,5,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2023,5,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2023,5,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,5,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2023,5,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2023,5,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2023,5,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2023,5,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2023,5,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2023,5,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2023,5,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2023,5,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2023,5,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2023,5,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2023,5,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2023,5,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2023,5,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2023,5,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2023,5,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,2597.37,0.0
+2023,5,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2023,5,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2023,5,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2023,5,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2023,5,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,42.932,0.0
+2023,5,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,386.386,0.0
+2023,5,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,42.932,150.261,0.0
+2023,5,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2023,5,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2023,5,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2023,5,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2023,5,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,1073.293,0.0
+2023,5,SYR,Syria,SYR.9_1,Hims,0.0,0.0,987.43,0.0,0.0
+2023,5,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2023,5,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2023,5,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2023,5,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2023,5,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2023,5,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2023,5,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,6,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,0.0,0.0,0.0
+2023,6,AUS,Australia,AUS.11_1,Western Australia,0.0,128.795,729174.048,0.0,21.466
+2023,6,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2023,6,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2023,6,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2023,6,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2023,6,AUS,Australia,AUS.5_1,New South Wales,0.0,1266.4859999999999,6869.077,171.727,0.0
+2023,6,AUS,Australia,AUS.6_1,Northern Territory,42.932,146182.55699999997,968990.718,0.0,708.374
+2023,6,AUS,Australia,AUS.7_1,Queensland,257.591,232196.287,328019.919,1996.326,42.932
+2023,6,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,0.0,0.0,0.0
+2023,6,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2023,6,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2023,6,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2023,6,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2023,6,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,6,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2023,6,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2023,6,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2023,6,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2023,6,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2023,6,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2023,6,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2023,6,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2023,6,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2023,6,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2023,6,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2023,6,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2023,6,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2023,6,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2023,6,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2023,6,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,1717.269,0.0
+2023,6,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2023,6,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2023,6,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2023,6,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2023,6,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,686.908,0.0
+2023,6,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,64.398,14167.472,0.0
+2023,6,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,171.72699999999998,4615.161,0.0
+2023,6,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2023,6,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2023,6,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2023,6,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2023,6,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,19920.325,0.0
+2023,6,SYR,Syria,SYR.9_1,Hims,0.0,0.0,601.0450000000001,0.0,0.0
+2023,6,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2023,6,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2023,6,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2023,6,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2023,6,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2023,6,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2023,6,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,7,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,0.0,0.0,0.0
+2023,7,AUS,Australia,AUS.11_1,Western Australia,0.0,64.398,170782.44,21.466,794.237
+2023,7,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2023,7,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2023,7,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2023,7,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2023,7,AUS,Australia,AUS.5_1,New South Wales,214.659,321.988,2618.8360000000002,1395.281,0.0
+2023,7,AUS,Australia,AUS.6_1,Northern Territory,150.261,286912.783,651768.129,0.0,1266.486
+2023,7,AUS,Australia,AUS.7_1,Queensland,858.635,412917.424,247501.45,1159.157,107.329
+2023,7,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,751.305,0.0,0.0
+2023,7,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2023,7,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2023,7,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2023,7,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2023,7,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,7,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2023,7,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2023,7,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,193.193,21.466,0.0
+2023,7,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2023,7,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,257.59,0.0,0.0
+2023,7,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,64.398,0.0
+2023,7,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2023,7,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2023,7,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2023,7,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2023,7,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2023,7,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2023,7,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2023,7,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2023,7,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2023,7,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,42.932,429.317,0.0
+2023,7,SYR,Syria,SYR.11_1,Lattakia,708.374,1974.859,7233.997,837.169,85.863
+2023,7,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2023,7,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2023,7,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2023,7,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,4593.696,0.0
+2023,7,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,21.466,4722.491,0.0
+2023,7,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,429.317,1287.952,0.0
+2023,7,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2023,7,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2023,7,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2023,7,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2023,7,SYR,Syria,SYR.8_1,Hamah,0.0,21.466,450.783,493.715,0.0
+2023,7,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,128.795,0.0
+2023,7,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2023,7,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2023,7,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2023,7,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2023,7,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2023,7,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2023,7,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,8,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,0.0,0.0,0.0
+2023,8,AUS,Australia,AUS.11_1,Western Australia,85.864,343.453,564745.504,0.0,171.727
+2023,8,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2023,8,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2023,8,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2023,8,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2023,8,AUS,Australia,AUS.5_1,New South Wales,4357.571,5108.877,9659.64,558.113,0.0
+2023,8,AUS,Australia,AUS.6_1,Northern Territory,128.795,215860.762,1084520.016,0.0,987.43
+2023,8,AUS,Australia,AUS.7_1,Queensland,2253.916,212812.608,399823.245,1051.827,386.386
+2023,8,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,343.454,0.0,0.0
+2023,8,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2023,8,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2023,8,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2023,8,CYP,Cyprus,CYP.3_1,Limassol,0.0,279.056,815.703,0.0,0.0
+2023,8,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,8,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2023,8,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,214.659,0.0
+2023,8,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2023,8,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2023,8,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2023,8,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,42.932,0.0,0.0
+2023,8,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2023,8,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2023,8,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2023,8,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2023,8,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2023,8,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2023,8,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2023,8,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2023,8,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2023,8,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,107.329,0.0
+2023,8,SYR,Syria,SYR.11_1,Lattakia,64.398,64.398,236.125,128.795,0.0
+2023,8,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2023,8,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2023,8,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2023,8,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,2962.29,0.0
+2023,8,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,751.305,0.0
+2023,8,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,429.318,472.249,0.0
+2023,8,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2023,8,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2023,8,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2023,8,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2023,8,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,386.38599999999997,0.0,0.0
+2023,8,SYR,Syria,SYR.9_1,Hims,0.0,0.0,622.51,107.329,0.0
+2023,8,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2023,8,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2023,8,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2023,8,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2023,8,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2023,8,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2023,8,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,9,AUS,Australia,AUS.10_1,Victoria,150.261,85.863,0.0,0.0,0.0
+2023,9,AUS,Australia,AUS.11_1,Western Australia,3284.278,2039.257,2173161.477,171.727,150.261
+2023,9,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2023,9,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2023,9,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2023,9,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2023,9,AUS,Australia,AUS.5_1,New South Wales,7148.134,5087.41,14747.05,407.851,64.398
+2023,9,AUS,Australia,AUS.6_1,Northern Territory,622.51,276437.44,4910918.197000001,0.0,515.181
+2023,9,AUS,Australia,AUS.7_1,Queensland,7126.668000000001,405211.17699999997,762124.153,1953.394,300.522
+2023,9,AUS,Australia,AUS.8_1,South Australia,85.863,193.193,1910.462,0.0,0.0
+2023,9,AUS,Australia,AUS.9_1,Tasmania,965.964,0.0,0.0,0.0,64.398
+2023,9,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2023,9,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2023,9,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2023,9,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,9,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2023,9,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,85.863,0.0
+2023,9,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2023,9,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2023,9,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2023,9,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2023,9,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2023,9,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2023,9,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2023,9,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2023,9,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2023,9,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2023,9,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2023,9,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2023,9,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2023,9,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2023,9,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2023,9,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2023,9,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2023,9,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2023,9,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,21.466,472.249,0.0
+2023,9,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,558.113,0.0
+2023,9,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,686.908,1545.542,0.0
+2023,9,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2023,9,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2023,9,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2023,9,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2023,9,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2023,9,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,107.329,0.0
+2023,9,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2023,9,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2023,9,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2023,9,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2023,9,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2023,9,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2023,9,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,10,AUS,Australia,AUS.10_1,Victoria,11097.853,1931.928,0.0,0.0,150.261
+2023,10,AUS,Australia,AUS.11_1,Western Australia,11376.910000000002,5752.852999999999,7618300.714,751.305,321.988
+2023,10,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2023,10,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2023,10,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2023,10,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2023,10,AUS,Australia,AUS.5_1,New South Wales,32864.243,22303.036,20199.380999999998,579.578,321.988
+2023,10,AUS,Australia,AUS.6_1,Northern Territory,257.591,261754.786,16080660.798,0.0,257.59
+2023,10,AUS,Australia,AUS.7_1,Queensland,36620.770000000004,855436.2790000001,1078209.05,965.964,558.113
+2023,10,AUS,Australia,AUS.8_1,South Australia,0.0,0.0,8049.701,0.0,0.0
+2023,10,AUS,Australia,AUS.9_1,Tasmania,1481.145,257.59,0.0,0.0,0.0
+2023,10,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2023,10,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2023,10,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2023,10,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,10,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2023,10,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,1588.474,0.0
+2023,10,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2023,10,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2023,10,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2023,10,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,193.193,128.795,0.0
+2023,10,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2023,10,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2023,10,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2023,10,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2023,10,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2023,10,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2023,10,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2023,10,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2023,10,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2023,10,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,21.466,0.0
+2023,10,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2023,10,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2023,10,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2023,10,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2023,10,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,21.466,150.261,3842.39,0.0
+2023,10,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,21.466,1652.872,0.0
+2023,10,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,2404.177,515.181,0.0
+2023,10,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2023,10,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2023,10,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2023,10,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2023,10,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2023,10,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2023,10,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2023,10,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2023,10,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2023,10,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2023,10,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2023,10,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2023,10,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,11,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,686.908,1588.474,0.0
+2023,11,AUS,Australia,AUS.11_1,Western Australia,3906.788,30116.612,7125594.661,1330.884,107.329
+2023,11,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2023,11,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2023,11,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2023,11,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2023,11,AUS,Australia,AUS.5_1,New South Wales,10861.729000000001,14146.007000000001,42244.827,3649.197,64.398
+2023,11,AUS,Australia,AUS.6_1,Northern Territory,21.466,91702.185,4946723.263,0.0,85.863
+2023,11,AUS,Australia,AUS.7_1,Queensland,12707.793000000001,581188.358,1156709.727,2232.45,107.329
+2023,11,AUS,Australia,AUS.8_1,South Australia,0.0,21.466,520354.09,364.92,0.0
+2023,11,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2023,11,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2023,11,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2023,11,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2023,11,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,11,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2023,11,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2023,11,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2023,11,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2023,11,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2023,11,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2023,11,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2023,11,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2023,11,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2023,11,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2023,11,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2023,11,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2023,11,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2023,11,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2023,11,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2023,11,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2023,11,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2023,11,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2023,11,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,42.932,42.932,0.0
+2023,11,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2023,11,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,150.261,0.0
+2023,11,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,0.0,0.0
+2023,11,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,21.466,0.0,0.0
+2023,11,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2023,11,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2023,11,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2023,11,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2023,11,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2023,11,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2023,11,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2023,11,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2023,11,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2023,11,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2023,11,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2023,11,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2023,11,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,12,AUS,Australia,AUS.10_1,Victoria,0.0,0.0,0.0,0.0,0.0
+2023,12,AUS,Australia,AUS.11_1,Western Australia,1631.406,43640.109,2689866.369,2382.711,193.193
+2023,12,AUS,Australia,AUS.1_1,Ashmore and Cartier Islands,0.0,0.0,0.0,0.0,0.0
+2023,12,AUS,Australia,AUS.2_1,Australian Capital Territory,0.0,0.0,0.0,0.0,0.0
+2023,12,AUS,Australia,AUS.3_1,Coral Sea Islands Territory,0.0,0.0,0.0,0.0,0.0
+2023,12,AUS,Australia,AUS.4_1,Jervis Bay Territory,0.0,0.0,0.0,0.0,0.0
+2023,12,AUS,Australia,AUS.5_1,New South Wales,3069.619,134269.0,25501.45,42.932,0.0
+2023,12,AUS,Australia,AUS.6_1,Northern Territory,64.398,3906.788,2487378.8430000003,0.0,279.056
+2023,12,AUS,Australia,AUS.7_1,Queensland,9831.366999999998,173894.991,1600645.329,729.839,450.783
+2023,12,AUS,Australia,AUS.8_1,South Australia,0.0,171.727,29880.488,0.0,0.0
+2023,12,AUS,Australia,AUS.9_1,Tasmania,0.0,0.0,0.0,0.0,0.0
+2023,12,CYP,Cyprus,CYP.1_1,Famagusta,0.0,0.0,0.0,0.0,0.0
+2023,12,CYP,Cyprus,CYP.2_1,Larnaca,0.0,0.0,0.0,0.0,0.0
+2023,12,CYP,Cyprus,CYP.3_1,Limassol,0.0,0.0,0.0,0.0,0.0
+2023,12,CYP,Cyprus,CYP.4_1,Nicosia,0.0,0.0,0.0,0.0,0.0
+2023,12,CYP,Cyprus,CYP.5_1,Paphos,0.0,0.0,0.0,0.0,0.0
+2023,12,ISR,Israel,ISR.1_1,Golan,0.0,0.0,0.0,0.0,0.0
+2023,12,ISR,Israel,ISR.2_1,HaDarom,0.0,0.0,0.0,0.0,0.0
+2023,12,ISR,Israel,ISR.3_1,Haifa,0.0,0.0,0.0,0.0,0.0
+2023,12,ISR,Israel,ISR.4_1,HaMerkaz,0.0,0.0,0.0,0.0,0.0
+2023,12,ISR,Israel,ISR.5_1,HaZafon,0.0,0.0,0.0,0.0,0.0
+2023,12,ISR,Israel,ISR.6_1,Jerusalem,0.0,0.0,0.0,0.0,0.0
+2023,12,ISR,Israel,ISR.7_1,Tel Aviv,0.0,0.0,0.0,0.0,0.0
+2023,12,MLT,Malta,MLT.1_1,Ċentrali,0.0,0.0,0.0,0.0,0.0
+2023,12,MLT,Malta,MLT.2_1,Għawdex,0.0,0.0,0.0,0.0,0.0
+2023,12,MLT,Malta,MLT.3_1,Nofsinhar,0.0,0.0,0.0,0.0,0.0
+2023,12,MLT,Malta,MLT.4_1,Tramuntana,0.0,0.0,0.0,0.0,0.0
+2023,12,MLT,Malta,MLT.5_1,Xlokk,0.0,0.0,0.0,0.0,0.0
+2023,12,SJM,Svalbard and Jan Mayen,SJM.1_1,Jan Mayen,0.0,0.0,0.0,0.0,0.0
+2023,12,SJM,Svalbard and Jan Mayen,SJM.2_1,Svalbard,0.0,0.0,0.0,0.0,0.0
+2023,12,SYR,Syria,SYR.10_1,Idlib,0.0,0.0,0.0,0.0,0.0
+2023,12,SYR,Syria,SYR.11_1,Lattakia,0.0,0.0,0.0,0.0,0.0
+2023,12,SYR,Syria,SYR.12_1,Quneitra,0.0,0.0,0.0,0.0,0.0
+2023,12,SYR,Syria,SYR.13_1,Rif Dimashq,0.0,0.0,0.0,0.0,0.0
+2023,12,SYR,Syria,SYR.14_1,Tartus,0.0,0.0,0.0,0.0,0.0
+2023,12,SYR,Syria,SYR.1_1,Al Ḥasakah,0.0,0.0,0.0,0.0,0.0
+2023,12,SYR,Syria,SYR.2_1,Aleppo,0.0,0.0,0.0,0.0,0.0
+2023,12,SYR,Syria,SYR.3_1,Ar Raqqah,0.0,0.0,0.0,0.0,0.0
+2023,12,SYR,Syria,SYR.4_1,As Suwayda',0.0,0.0,0.0,0.0,0.0
+2023,12,SYR,Syria,SYR.5_1,Damascus,0.0,0.0,0.0,0.0,0.0
+2023,12,SYR,Syria,SYR.6_1,Dar`a,0.0,0.0,0.0,0.0,0.0
+2023,12,SYR,Syria,SYR.7_1,Dayr Az Zawr,0.0,0.0,0.0,0.0,0.0
+2023,12,SYR,Syria,SYR.8_1,Hamah,0.0,0.0,0.0,0.0,0.0
+2023,12,SYR,Syria,SYR.9_1,Hims,0.0,0.0,0.0,0.0,0.0
+2023,12,XAD,Akrotiri and Dhekelia,XAD.1_1,Akrotiri,0.0,0.0,0.0,0.0,0.0
+2023,12,XAD,Akrotiri and Dhekelia,XAD.2_1,Dhekelia,0.0,0.0,0.0,0.0,0.0
+2023,12,XNC,Northern Cyprus,XNC.1_1,Gazimağusa,0.0,0.0,0.0,0.0,0.0
+2023,12,XNC,Northern Cyprus,XNC.2_1,Girne,0.0,0.0,0.0,0.0,0.0
+2023,12,XNC,Northern Cyprus,XNC.3_1,Güzelyurt,0.0,0.0,0.0,0.0,0.0
+2023,12,XNC,Northern Cyprus,XNC.4_1,Iskele,0.0,0.0,0.0,0.0,0.0
+2023,12,XNC,Northern Cyprus,XNC.5_1,Nicosia,0.0,0.0,0.0,0.0,0.0

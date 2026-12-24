@@ -227,6 +227,22 @@ def _gwis_burned_area(args: argparse.Namespace) -> int:
     return 0
 
 
+def _towns(args: argparse.Namespace) -> int:
+    from climate_diary.sources.download import DownloadError
+    from climate_diary.sources.geonames.run import RunFailed, run
+
+    try:
+        report = run(out_dir=args.out, cache_dir=args.cache_dir, offline=args.offline)
+    except DownloadError as error:
+        print(f"FAILED: download: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    except (RunFailed, OSError) as error:
+        print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
+        return EXIT_FAILED
+    print(f"GeoNames: {report['towns']} towns. Written to {args.out / report['file']}.")
+    return 0
+
+
 def _cckp_era5(args: argparse.Namespace) -> int:
     from climate_diary.sources.cckp_era5.run import RunFailed, run
     from climate_diary.sources.download import DownloadError
@@ -506,6 +522,7 @@ def _publish(args: argparse.Namespace) -> int:
     print(f"Lifetime comparisons of {summary['lifetimes']} countries.")
     for measurement, codes in summary["lifetime_short"].items():
         print(f"  {measurement}: too few of the latest ten years for {', '.join(codes)}")
+    print(f"Towns with a weather station in {summary['towns']} countries.")
     if largest:
         print(f"Largest map file: {largest['path']}, {largest['gzip_bytes']:,} bytes gzipped.")
     return 0
@@ -730,6 +747,30 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--offline", action="store_true", help="use the cached file without asking GWIS"
     )
     gwis.set_defaults(handler=_gwis_burned_area)
+
+    towns = commands.add_parser(
+        "towns",
+        help="renew the town list of the repository from GeoNames",
+        description="Download the GeoNames towns of 1,000 people or more if they changed and "
+        "write the snapshot that `publish` reads (docs/design/lifetime.md). Not part of a "
+        "refresh: run it when towns are missing or misnamed, and commit the two files.",
+    )
+    towns.add_argument(
+        "--out",
+        type=Path,
+        default=Path("src/climate_diary/publish"),
+        help="folder for the snapshot (default: src/climate_diary/publish)",
+    )
+    towns.add_argument(
+        "--cache-dir",
+        type=Path,
+        default=Path("data/cache"),
+        help="download cache (default: data/cache)",
+    )
+    towns.add_argument(
+        "--offline", action="store_true", help="use the cached files without asking GeoNames"
+    )
+    towns.set_defaults(handler=_towns)
 
     era5 = commands.add_parser(
         "cckp-era5",

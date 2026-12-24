@@ -40,6 +40,11 @@ def test_without_persistence_the_interval_is_welchs() -> None:
     assert change_interval(first, latest, 0.0) == pytest.approx((change - half, change + half))
 
 
+def test_the_quick_quantile_is_the_exact_one() -> None:
+    for df in (1.0, 1.3, 2.0, 4.7, 9.0, 17.9, 18.0, 0.5, 40.0):
+        assert lifetime._quantile(0.975, df) == pytest.approx(student_t(0.975, df), rel=1e-12)
+
+
 def test_persistence_widens_the_interval_as_worked_by_hand() -> None:
     """Three years a side at r = 0.5: factor = (3 + 2(0.5 + 0.5 + 0.25)) / 3 = 11/6, so with
     a sum of squares of 2 the variance of the mean is 2 / (3 - 11/6) * (11/6) / 3 = 22/21, and

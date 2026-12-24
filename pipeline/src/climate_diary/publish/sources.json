@@ -52,6 +52,13 @@
     "name": "CMIP6 temperature projections (NASA NEX-GDDP-CMIP6), World Bank Climate Change Knowledge Portal",
     "licences": ["cc-by-4.0"]
   },
+  "geonames": {
+    "name": "GeoNames, places with a population of 1,000 or more, and their names by language",
+    "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)",
+    "licences": ["cc-by-4.0"],
+    "credit": "GeoNames (https://www.geonames.org/). Climate Diary keeps the names in the languages of the site and of each country, and adds the weather stations",
+    "citation": null
+  },
   "naturalearth": {
     "name": "Natural Earth Admin 0 countries, 1:10m, version 5.1.1",
     "licence": "Public domain (https://www.naturalearthdata.com/about/terms-of-use/)",

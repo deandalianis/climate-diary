@@ -146,8 +146,15 @@ def drop_problems(new_dir: Path, old_dir: Path, tolerance: float = TOLERANCE) ->
     return problems
 
 
+def _with_towns(folder: Path) -> set[str]:
+    """The countries that have a town with a weather station (docs/design/lifetime.md)."""
+    paths = [Path(file["path"]) for file in read_json(Path(folder) / "manifest.json")["files"]]
+    return {path.stem for path in paths if path.parent.name == "towns"}
+
+
 def summary(new_dir: Path, old_dir: Path) -> list[str]:
-    """One line per figure the drop check compares, old and new, for the run's log."""
+    """One line per figure the drop check compares, old and new, for the run's log, and the
+    countries whose towns lost their stations, which is no error: records do end."""
     new = read_json(Path(new_dir) / "countries.json")
     old = read_json(Path(old_dir) / "countries.json")
     lines = [f"stations: {_stations(old)} -> {_stations(new)}"]
@@ -155,4 +162,10 @@ def summary(new_dir: Path, old_dir: Path) -> list[str]:
     for measurement in sorted(set(new_series) | set(old_series)):
         before, after = old_series.get(measurement, {}), new_series.get(measurement, {})
         lines.append(f"{measurement}: {len(before)} -> {len(after)} shown series")
+    with_towns = [_with_towns(folder) for folder in (old_dir, new_dir)]
+    lines.append(
+        f"countries with towns that have a station: {len(with_towns[0])} -> {len(with_towns[1])}"
+    )
+    if lost := sorted(with_towns[0] - with_towns[1]):
+        lines.append(f"  no town has a station any more in {', '.join(lost)}")
     return lines

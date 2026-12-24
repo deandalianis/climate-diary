@@ -135,6 +135,11 @@ def _line(years: ArrayLike, values: ArrayLike) -> _Line:
     return _Line(slope, math.sqrt(total / (n_eff - 2) / sxx), r1, n_eff)
 
 
+def persistence(years: ArrayLike, values: ArrayLike) -> float:
+    """The lag-1 autocorrelation of values about their straight line; a negative one is 0."""
+    return max(0.0, _line(years, values).r1)
+
+
 def ols_trend(years: ArrayLike, values: ArrayLike, interval: float = 0.95) -> Fit:
     """OLS slope per year and its two-sided interval, widened for lag-1 autocorrelation
     (`_line`), with the quantile of Student's t with n_eff - 2 degrees of freedom. When

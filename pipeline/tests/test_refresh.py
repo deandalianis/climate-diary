@@ -185,6 +185,19 @@ def test_check_drop_refuses_files_that_are_gone(tmp_path: Path) -> None:
     ]
 
 
+def test_check_drop_names_the_countries_whose_towns_lost_their_stations(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Records end, so this stops nothing (docs/design/lifetime.md, "How many towns")."""
+    same = [f"series/{i}.json" for i in range(100)]
+    new = _set(tmp_path / "new", _countries(3), files=[*same, "towns/DEU.json"])
+    old = _set(tmp_path / "old", _countries(3), files=[*same, "towns/DEU.json", "towns/GRC.json"])
+    assert main(["check-drop", str(new), "--previous", str(old)]) == 0
+    printed = capsys.readouterr().out
+    assert "countries with towns that have a station: 2 -> 1" in printed
+    assert "no town has a station any more in GRC" in printed
+
+
 def test_check_drop_fails_without_countries(tmp_path: Path) -> None:
     old = _set(tmp_path / "old", _countries(10))
     (tmp_path / "new").mkdir()

@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import UTC
 from email.utils import parsedate_to_datetime
+from importlib.resources import files
 from pathlib import Path
 
 from climate_diary.headline import station_order
@@ -23,6 +24,8 @@ from climate_diary.sources.cckp_era5 import BUCKET_URL
 from climate_diary.sources.cckp_era5 import SOURCE as ERA5
 from climate_diary.sources.cckp_era5.compare import MEASUREMENT as COMPARED
 from climate_diary.sources.cckp_era5.compare import OUTPUT as COMPARISON
+from climate_diary.sources.geonames import SNAPSHOT_REPORT
+from climate_diary.sources.geonames import SOURCE as GEONAMES
 from climate_diary.trends.gridded import GRIDDED_SOURCES
 
 YEARLY = "{source}-country-yearly.parquet"
@@ -170,6 +173,11 @@ def _files_in(value: object) -> list[SourceFile]:
         for item in value:
             found.extend(_files_in(item))
     return found
+
+
+def _town_list() -> dict[str, object]:
+    """What the town list of the repository was made from (`climate-diary towns`)."""
+    return json.loads(files(__package__).joinpath(SNAPSHOT_REPORT).read_text("utf-8"))
 
 
 def _unique(files: list[SourceFile]) -> list[SourceFile]:
@@ -433,6 +441,9 @@ def find_inputs(data_dir: Path) -> Inputs:
         ]
     )
 
+    # The town list is a snapshot of the repository, not a stage's output
+    inputs.source_files[GEONAMES] = _unique(_files_in(_town_list()["files"]))
+
     for path in sorted(data_dir.glob(f"*{SERIES_SUFFIX}")):
         source = path.name.removesuffix(SERIES_SUFFIX)
         report_name = f"{source}-report.json"
@@ -457,7 +468,11 @@ def data_version(inputs: Inputs, given: str | None) -> str:
         if not VERSION.fullmatch(given):
             raise PublishError(f"version {given!r} is not YYYY.MM.DD or YYYY.MM.DD.N")
         return given
-    dates = {source: [f.date() for f in files] for source, files in inputs.source_files.items()}
+    dates = {
+        source: [f.date() for f in files]
+        for source, files in inputs.source_files.items()
+        if source != GEONAMES  # its files have dates, but new towns are not new climate data
+    }
     undated = {"naturalearth", *inputs.fetched}  # never date the set
     missing = sorted(s for s, d in dates.items() if s not in undated and (not d or None in d))
     if missing:

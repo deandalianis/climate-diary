@@ -33,7 +33,7 @@ SCHEMAS = {
     name: json.loads((SCHEMA_DIR / f"{name}.schema.json").read_text("utf-8"))
     for name in ("manifest", "measurements", "countries", "series", "map", "comparison")
     + ("stations", "station-values", "station-counts", "lifetime", "compare")
-    + ("ranking", "regions")
+    + ("ranking", "regions", "towns", "town-stations")
 }
 MOMENT = datetime(2026, 12, 3, 10, 15, tzinfo=UTC)
 
@@ -49,10 +49,8 @@ def schema_for(path: str) -> str:
         return "station-counts"
     if path.startswith("stations/"):
         return "stations" if path.count("/") == 1 else "station-values"
-    if path.startswith("lifetime/"):
-        return "lifetime"
-    if path.startswith("compare/"):
-        return "compare"
+    if path.startswith(("lifetime/", "compare/", "towns/", "town-stations/")):
+        return path.split("/")[0]
     if path == "comparison-era5.json":
         return "comparison"
     return path.removesuffix(".json")
@@ -168,6 +166,8 @@ def test_folder_has_the_layout_of_the_contract(published: Path) -> None:
         "tables/gsoy-stations.parquet",
         "tables/noaa_gml-country-series.csv",
         "tables/noaa_gml-country-series.parquet",
+        "town-stations/BIG/1.json",
+        "towns/BIG.json",
     ]
 
 
@@ -191,7 +191,7 @@ def test_manifest_lists_every_file_with_size_and_checksum(published: Path) -> No
 def test_manifest_names_sources_dates_and_measurements(published: Path) -> None:
     manifest = read(published, "manifest.json")
     sources = {source["id"]: source for source in manifest["sources"]}
-    assert set(sources) == {"cckp_era5", "ghcnm", "gsoy", "naturalearth", "noaa_gml"}
+    assert set(sources) == {"cckp_era5", "geonames", "ghcnm", "gsoy", "naturalearth", "noaa_gml"}
     assert sources["ghcnm"]["licence"].startswith("No licence stated by NCEI")
     assert sources["ghcnm"]["credit"].startswith("NOAA National Centers")
     assert "doi:10.7289/V5XW4GTH" in sources["ghcnm"]["citation"]
@@ -203,6 +203,9 @@ def test_manifest_names_sources_dates_and_measurements(published: Path) -> None:
     assert sources["noaa_gml"]["date"] == "2026-06-01"
     assert sources["noaa_gml"]["licence"] == "Public domain"
     assert sources["naturalearth"]["date"] is None
+    # The town list of the repository has a date, which does not date the set
+    assert sources["geonames"]["date"] > "2026-11-28" == manifest["data_version"].replace(".", "-")
+    assert "GeoNames" in sources["geonames"]["credit"]
     units = {m["id"]: (m["unit"], m["anomaly_unit"]) for m in manifest["measurements"]}
     assert units["temperature.mean"] == ("°C", "°C")
     assert units["precipitation.total"] == ("mm", "% of normal")
@@ -861,6 +864,8 @@ def test_each_file_names_the_sources_it_is_made_from(published: Path) -> None:
     assert sources["series/NON.json"] == ["cckp_era5", "naturalearth"]
     assert sources["series/BIG.json"] == ["cckp_era5", *stations]  # ERA5 runs beside
     assert sources["lifetime/BIG.json"] == ["gsoy", "naturalearth"]
+    assert sources["towns/BIG.json"] == ["geonames", "gsoy", "naturalearth"]
+    assert sources["town-stations/BIG/1.json"] == ["geonames", "gsoy", "naturalearth"]
     assert sources["series/SML.json"] == stations  # GHCN-Monthly says why GSOY stands in
     assert sources["map/temperature.mean.json"] == ["cckp_era5", *stations]
     assert sources["map/precipitation.total.json"] == ["gsoy", "naturalearth"]
@@ -977,6 +982,7 @@ def test_restricted_values_are_only_in_files_marked_restricted(published: Path) 
         "tables/gsoy-country-trends-restricted.csv": ["gsoy"],
         "tables/gsoy-country-trends-restricted.parquet": ["gsoy"],
         "tables/gsoy-station-years-restricted.parquet": ["gsoy"],
+        "town-stations/BIG/1.json": ["gsoy"],  # B1's record
     }
 
 

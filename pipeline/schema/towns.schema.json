@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "towns.schema.json",
+  "title": "Towns of one country",
+  "type": "object",
+  "description": "towns/<CODE>.json: the towns a reader can choose (docs/design/lifetime.md, \"Towns\"). Only countries with a town that has a station",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "code",
+    "regions",
+    "towns"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "description": "Changes only when a file's shape changes in a way an older site build cannot read"
+    },
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "ISO 3166-1 alpha-3"
+    },
+    "regions": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "The regions the towns lie in"
+    },
+    "towns": {
+      "type": "object",
+      "description": "One list per field, the largest town first",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "other_names",
+        "region",
+        "part"
+      ],
+      "properties": {
+        "id": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "description": "GeoNames ID"
+        },
+        "name": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "other_names": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "description": "In the site's and the country's languages, where a search would tell them from the name"
+        },
+        "region": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "description": "Index in regions"
+        },
+        "part": {
+          "type": "array",
+          "items": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "description": "The town-stations/<CODE>/<part>.json that has the town; null: no weather station can answer for it"
+        }
+      }
+    }
+  }
+}

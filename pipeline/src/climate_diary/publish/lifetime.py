@@ -5,14 +5,15 @@ import json
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from functools import cache
+from functools import cache, lru_cache
 from importlib.resources import files
 
 import numpy as np
+from numpy.polynomial import chebyshev
 
 from climate_diary.publish import licences, site
 from climate_diary.publish.tables import load_precision
-from climate_diary.trends.stats import ols_trend, student_t
+from climate_diary.trends import stats
 
 TREND_WINDOW = "since_1971"  # its last year is the last of the latest side
 DAYS = "days"  # the unit of the day counts, the only ones that can be rare
@@ -61,24 +62,59 @@ def side(record: Mapping[int, float], first: int, last: int) -> Side:
 
 
 def persistence(record: Mapping[int, float]) -> float:
-    """The lag-1 autocorrelation of a record about its straight line; a negative one is 0."""
+    """How alike neighbouring years of a record are (`stats.persistence`)."""
     years = sorted(record)
-    return max(0.0, ols_trend(years, [record[year] for year in years]).r1)
+    return stats.persistence(years, [record[year] for year in years])
 
 
+@lru_cache(maxsize=4096)
+def _inflation(offsets: tuple[int, ...], r1: float) -> float:
+    """How much persistence inflates the variance of the mean of years so far apart."""
+    years = np.asarray(offsets, dtype=np.float64)
+    return float((r1 ** np.abs(years[:, None] - years[None, :])).sum()) / len(offsets)
+
+
+@lru_cache(maxsize=4096)
 def _variance_of_mean(part: Side, r1: float) -> tuple[float, float]:
     """The variance of a side's mean and the number of independent years it is worth.
 
-    `factor` is how much persistence inflates the variance of the mean of these years. The
-    sum of squares about the mean, divided by n - factor, is an unbiased variance of a year."""
+    The sum of squares about the mean, divided by n - `_inflation`, is an unbiased variance
+    of a year."""
     n = len(part.years)
-    years = np.asarray(part.years, dtype=np.float64)
-    factor = float((r1 ** np.abs(years[:, None] - years[None, :])).sum()) / n
+    factor = _inflation(tuple(year - part.years[0] for year in part.years), r1)
     if min(part.values) == max(part.values):
         return 0.0, n / factor
     mean = part.mean
     squares = math.fsum((value - mean) ** 2 for value in part.values)
     return squares / (n - factor) * factor / n, n / factor
+
+
+QUANTILE_NODES = 24  # leaves an error under 1e-13 at 95 %
+MOST_DF = 18.0  # of two sides of ten years
+
+
+@cache
+def _quantile_curve(probability: float) -> tuple[float, ...]:
+    """Student's t quantile as a polynomial of 1/df, from MOST_DF degrees of freedom to 1:
+    the exact one takes milliseconds, and the stations need a million."""
+    low, high = 1 / MOST_DF, 1.0
+    nodes = np.cos(np.pi * (np.arange(QUANTILE_NODES) + 0.5) / QUANTILE_NODES)
+    exact = [
+        stats.student_t(probability, 1 / x)
+        for x in ((low + high) / 2 + (high - low) / 2 * nodes).tolist()
+    ]
+    return tuple(chebyshev.chebfit(nodes, exact, QUANTILE_NODES - 1).tolist())
+
+
+def _quantile(probability: float, df: float) -> float:
+    if not 1.0 <= df <= MOST_DF:
+        return stats.student_t(probability, df)
+    x = (2 / df - 1 / MOST_DF - 1.0) / (1.0 - 1 / MOST_DF)
+    after = beyond = 0.0  # Clenshaw's sum
+    first, *rest = _quantile_curve(probability)
+    for coefficient in reversed(rest):
+        after, beyond = coefficient + 2 * x * after - beyond, after
+    return first + x * after - beyond
 
 
 def change_interval(
@@ -94,7 +130,7 @@ def change_interval(
         return change, change
     below = sum(v * v / max(count - 1, 0.5) for v, count in sides)
     df = max(variance * variance / below, 1.0)
-    half = student_t(0.5 + interval / 2, df) * math.sqrt(variance)
+    half = _quantile(0.5 + interval / 2, df) * math.sqrt(variance)
     return change - half, change + half
 
 
@@ -212,6 +248,15 @@ def documents(
                 "measurements": measurements,
             }
     return out
+
+
+def last_years(built: Mapping[str, Mapping[str, object]]) -> dict[str, int]:
+    """The last of the latest years of each measurement, the same in every document."""
+    return {
+        measurement: entry["latest"]["last_year"]
+        for document in built.values()
+        for measurement, entry in document["measurements"].items()
+    }
 
 
 def file_sources(document: Mapping[str, object]) -> set[str]:

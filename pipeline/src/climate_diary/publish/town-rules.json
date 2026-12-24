@@ -1,0 +1,8 @@
+{
+  "max_km": 75,
+  "max_height_difference_m": 200,
+  "min_values": 30,
+  "gap_years": 10,
+  "part_bytes": 1200000,
+  "min_part_towns": 100
+}

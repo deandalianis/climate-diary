@@ -5,6 +5,7 @@
 *.ico binary
 *.pdf binary
 *.gz binary
+*.xz binary
 *.parquet binary
 *.woff binary
 *.woff2 binary

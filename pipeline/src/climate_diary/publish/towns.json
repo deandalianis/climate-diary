@@ -1,0 +1,43 @@
+{
+  "file": "towns.tsv.xz",
+  "sha256": "5eb478a7322bdb405298210c8cf91ab077506b809d7a88fede2ae1ac7508f113",
+  "towns": 172417,
+  "files": [
+    {
+      "file": "cities1000.zip",
+      "url": "https://download.geonames.org/export/dump/cities1000.zip",
+      "etag": "\"a9bd4f-6634441748487\"",
+      "last_modified": "Wed, 23 Dec 2026 02:57:47 GMT",
+      "size": 11124047,
+      "sha256": "605801ab52c8e9e5d3e3af34bfe104e00d2f522231ffd423c1b6ba382b61568b",
+      "downloaded_at": "2026-12-24T02:19:50+00:00"
+    },
+    {
+      "file": "alternateNamesV2.zip",
+      "url": "https://download.geonames.org/export/dump/alternateNamesV2.zip",
+      "etag": "\"c3ba368-6634453fadee2\"",
+      "last_modified": "Wed, 23 Dec 2026 03:02:58 GMT",
+      "size": 205235048,
+      "sha256": "4db28e39cda7f111b1b95448a7c63b8c4cfec880e114536eca166c3281c0628f",
+      "downloaded_at": "2026-12-24T02:20:07+00:00"
+    },
+    {
+      "file": "admin1CodesASCII.txt",
+      "url": "https://download.geonames.org/export/dump/admin1CodesASCII.txt",
+      "etag": "\"247d0-663444174886f\"",
+      "last_modified": "Wed, 23 Dec 2026 02:57:47 GMT",
+      "size": 149456,
+      "sha256": "f8f097f17c62ce2d751a235be3cae5ca5d099c5794d8eab3afb0385f08f05813",
+      "downloaded_at": "2026-12-24T02:20:07+00:00"
+    },
+    {
+      "file": "countryInfo.txt",
+      "url": "https://download.geonames.org/export/dump/countryInfo.txt",
+      "etag": "\"7d70-663445518a6ac\"",
+      "last_modified": "Wed, 23 Dec 2026 03:03:16 GMT",
+      "size": 32112,
+      "sha256": "79f8f59ea01cbb40438bf1856dd6c2ff201f03f8fc72d0530b2646aaf603ef04",
+      "downloaded_at": "2026-12-24T02:20:07+00:00"
+    }
+  ]
+}

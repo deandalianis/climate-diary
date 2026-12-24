@@ -16,6 +16,8 @@ each field, the rounding, the data version and the release are in
 | `regions.schema.json`        | `regions.json`                                    |
 | `compare.schema.json`        | `compare/<CODE>.json`                             |
 | `ranking.schema.json`        | `ranking.json`                                    |
+| `towns.schema.json`          | `towns/<CODE>.json`                               |
+| `town-stations.schema.json`  | `town-stations/<CODE>/<part>.json`                |
 | `comparison.schema.json`     | `comparison-era5.json`                            |
 | `stations.schema.json`       | `stations/<CODE>.json`                            |
 | `station-values.schema.json` | `stations/<CODE>/<measurement>/<first year>.json` |

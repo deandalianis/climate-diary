@@ -27,6 +27,7 @@ from climate_diary.publish import (
     site,
     stations,
     tables,
+    towns,
 )
 from climate_diary.publish.inputs import (
     Inputs,
@@ -317,6 +318,8 @@ def build(inputs: Inputs, version: str) -> Build:
             file.sources | {licences.BOUNDARIES},
             file.restricted,
         )
+    for file in towns.town_files(inputs, info, lifetime.last_years(lifetimes)):
+        add(file.path, site.dumps(file.document), file.sources, file.restricted)
     # A table holds one source, so that it carries that source's terms and no other's
     inventory = pl.read_parquet(inputs.files["inventory"])
     with_restricted_values = restricted.sources_with_restricted_values(inputs)
@@ -588,6 +591,7 @@ def _run(
         "compared": sum(1 for path in built.contents if path.startswith("compare/")),
         "lifetimes": sum(1 for path in built.contents if path.startswith("lifetime/")),
         "lifetime_short": built.lifetime_short,
+        "towns": sum(1 for path in built.contents if path.startswith("towns/")),
         "seconds": round(time.monotonic() - started, 1),
     }
 

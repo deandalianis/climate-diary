@@ -57,6 +57,9 @@ const { measurementId } = Astro.props;
     document.documentElement.style.setProperty("--consent-room", `${banner.offsetHeight + 32}px`);
   })();
 </script>
+{/* Says that the banner has its size: the home page waits for it (index.astro). Not on
+    the banner itself, which a content blocker may remove. */}
+<template data-consent-ready></template>
 
 <script>
   import { createAnalytics } from "../lib/analytics";

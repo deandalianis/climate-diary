@@ -1237,6 +1237,18 @@ const credits = mapCredits(data.manifest.sources, sample);
        banner leaves less than the controls need, the page scrolls. --consent-room, set by
        the banner, is its height and the margins around it, and --window-floor the least the
        controls need. */
+    /* The banner comes last in the page, after the map's long data, and a browser can
+       paint what it has before the rest arrives. Painted at full height and then cut short
+       by the banner, main would move under the visitor's eyes, so it is not shown until the
+       banner has its size. */
+    :global(body.asks:not(:has(> [data-consent-ready]))) {
+      background: #070b10;
+    }
+
+    :global(body.asks:not(:has(> [data-consent-ready])) main) {
+      visibility: hidden;
+    }
+
     :global(body.home:has([data-analytics-consent]:not([hidden]))) {
       --banner-room: max(0px, var(--consent-room, 0px) - 1rem);
       --window-floor: 20rem;

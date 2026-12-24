@@ -2,6 +2,8 @@
 // the home page"), in a build with a measurement ID. Nobody accepts, and every request
 // outside the test server is stopped and reported, so Google is never contacted.
 import { test as anyError, type BrowserContext, type Page } from "@playwright/test";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { expect, mapReady, position, test } from "./site";
 
 /** Small phones, upright and sideways, a common one, and four desktops. */
@@ -344,6 +346,104 @@ for (const [width, height, floats] of [
       const asked = (await banner(page).boundingBox())!;
       expect(main.y + main.height > asked.y).toBe(floats);
       expect(outside).toEqual([]);
+    },
+  );
+}
+
+/**
+ * Serves the test site, but sends the home page only up to `mark` until `rest` is called: a
+ * browser on a slow line paints what it has of a page before the rest arrives.
+ */
+async function inTwoParts(site: string, mark: string) {
+  let rest = () => {};
+  const server = createServer((request, response) => {
+    void (async () => {
+      const from = await fetch(new URL(request.url!, site));
+      response.writeHead(from.status, { "content-type": from.headers.get("content-type") ?? "" });
+      if (request.url !== "/") {
+        response.end(Buffer.from(await from.arrayBuffer()));
+        return;
+      }
+      const html = await from.text();
+      const cut = html.indexOf(mark);
+      response.write(html.slice(0, cut));
+      rest = () => response.end(html.slice(cut));
+    })();
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    rest: () => rest(),
+    close: () => {
+      server.closeAllConnections();
+      server.close();
+    },
+  };
+}
+
+// The performance budget's layout shift (CLIMATEDIARY-140), with the two things that are
+// late on a slow line: the end of the page, the banner with it, and the heavier fonts.
+for (const [width, height] of [
+  [320, 568],
+  [412, 823],
+  // A phone on its side.
+  [667, 375],
+] as const) {
+  anyError(
+    `the home page does not jump while it and its fonts arrive at ${width} px`,
+    async ({ context, baseURL, page }) => {
+      await page.setViewportSize({ width, height });
+      const site = await inTwoParts(baseURL!, "</main>");
+      try {
+        const outside = await stayHome(context, site.url);
+        let fonts = () => {};
+        const held = new Promise<void>((resolve) => (fonts = resolve));
+        await page.route(/inter-[a-z-]+-(600|800)-normal/, async (route) => {
+          await held;
+          await route.continue();
+        });
+        // The map never starts, so its placeholder stays, as without WebGL.
+        await page.route("**/boundaries/**", () => {});
+        await page.addInitScript(() => {
+          const shifts: number[] = [];
+          Object.assign(window, { shifts });
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries())
+              shifts.push((entry as PerformanceEntry & { value: number }).value);
+          }).observe({ type: "layout-shift", buffered: true });
+        });
+        /** Where the map's placeholder is, after two more frames. */
+        const placeholder = () =>
+          page.evaluate(async () => {
+            for (let i = 0; i < 2; i++)
+              await new Promise((resolve) => requestAnimationFrame(resolve));
+            const box = document.querySelector("[data-map-placeholder]")!.getBoundingClientRect();
+            return [box.x, box.y, box.width, box.height].map(Math.round).join(" ");
+          });
+
+        await page.goto(`${site.url}/`, { waitUntil: "commit" });
+        // A frame is painted with what has arrived.
+        await page.waitForFunction(
+          () => performance.getEntriesByName("first-contentful-paint").length > 0,
+        );
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+
+        site.rest();
+        await page.waitForLoadState("domcontentloaded");
+        await expect(banner(page)).toBeVisible();
+        await expect(page.locator("[data-map-placeholder]")).toBeVisible();
+        const before = await placeholder();
+        fonts();
+        await page.evaluate(() => document.fonts.ready);
+        expect(await placeholder()).toBe(before);
+        const shift = await page.evaluate(() =>
+          (window as unknown as { shifts: number[] }).shifts.reduce((sum, value) => sum + value, 0),
+        );
+        expect(shift).toBeLessThan(0.02);
+        expect(outside).toEqual([]);
+      } finally {
+        site.close();
+      }
     },
   );
 }

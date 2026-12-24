@@ -82,6 +82,10 @@ an answer the window is whole again.
 
 - The banner lies at the foot of the window. It is in the page's flow there, and `main`
   takes what it leaves.
+- The banner is the last thing in the page, after the map's long data, and a browser can
+  paint the page before all of it has arrived. In these windows `main` is therefore not
+  shown until the banner has its size (CLIMATEDIARY-140): shown at full height first, it
+  moved when the banner cut it short, a layout shift of 0.25 on a phone.
 - A small inline script after the banner shows it before the first paint to a visitor who
   has not answered, in large windows too. Shown later, it would move the page, which the
   [performance budget](performance.md) counts as layout shift.

@@ -95,7 +95,7 @@ const credits = mapCredits(manifest.sources, sample);
       }
     </script>
   </head>
-  <body class:list={[{ home }]}>
+  <body class:list={[{ home, asks: home && !!measurementId }]}>
     <a class="skip" href="#main">
       Skip to content
     </a>

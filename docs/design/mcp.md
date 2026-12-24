@@ -7,8 +7,8 @@ their own computer, that no AI runs on the site, and that nothing may need a pai
 was settled while writing this note; the reasons are under [Decisions](#decisions), and Dean can
 change any of it.
 
-This note is the contract for the items that build on it: the package, its publication, the
-forecast tool if it is built, and the site's "Use with AI" page. A hosted server may come later;
+This note is the contract for the items that build on it: the package, its publication
+and the site's "Use with AI" page. A hosted server may come later;
 [what it can reuse](#what-a-hosted-server-can-reuse) is marked.
 
 ```mermaid
@@ -395,22 +395,11 @@ Three layers, so that the tools do not depend on where they run:
 seconds on a fully loaded computer, and up to 16 there from a slow disk. So the server imports nothing
 else that is heavy and makes no request before the first tool call.
 
-### Room for forecasts
+### No forecast tool
 
-Whether there is a forecast tool is Dean's choice after the accuracy test (CLIMATEDIARY-133). This
-note only keeps the place for it (CLIMATEDIARY-137):
-
-- Its libraries are an optional extra, `climate-diary-mcp[forecast]`, with `chronos-forecasting` 3 and
-  so PyTorch. A plain install never brings them in, and a test checks that the data tools start without
-  them.
-- The tool, `forecast_temperature`, is in the list only when the extra is installed, so an assistant is
-  never offered a tool that cannot run. The libraries are looked for at start without importing them,
-  and imported at the first forecast.
-- Its answers have the common part of every answer, and `"kind": "experimental_statistical_estimate"`,
-  which no data tool has. Its input is the series `get_yearly_series` gives, and so are its terms.
-- PyTorch 2.16 and pandas have wheels for Python 3.15, and the other packages found are not tied to a
-  Python version, so no reason was found that 3.15 would not work. Running the whole set there was not
-  tried; the accuracy test shows it.
+There is no forecast tool (Dean, 2026-12-24): in [the accuracy test](../research/forecast-test.md),
+the model did no better than continuing a country's own 30-year trend. So the package needs no
+optional extra for one. Questions about the future are answered with `get_projections`.
 
 ## Tests
 

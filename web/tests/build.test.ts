@@ -955,6 +955,23 @@ describe("preview images", () => {
 });
 
 describe("glacier pages (docs/design/glaciers.md)", () => {
+  it("are listed in a section of their country's page, and of no other", () => {
+    const page = text("country/isl");
+    const markup = html("country/isl");
+    expect(markup).toContain('href="#glaciers"');
+    expect(markup).toMatch(/<section id="fires"[\s\S]*<section id="glaciers"/);
+    expect(markup).toContain('href="/glacier/9001/"');
+    expect(markup).toContain('href="/glacier/9002/"');
+    expect(page).toContain("Iceland has 3 glaciers with a yearly mass balance");
+    expect(page).toContain("They are a sample, not all of the country's ice.");
+    expect(page).toContain("1990–2025");
+    expect(page).toContain("None for 2005–2025");
+    expect(page).toContain("World Glacier Monitoring Service (WGMS)");
+    for (const other of ["country/grc", "country/ken", "country/wld"]) {
+      expect(html(other), other).not.toMatch(/glacier/i);
+    }
+  });
+
   it("are there for each glacier of the set, and for no other", () => {
     expect(readdirSync(join(out, "glacier")).sort()).toEqual(["9001", "9002"]);
     expect(source("/sitemap.xml")).toContain("/glacier/9001/</loc>");

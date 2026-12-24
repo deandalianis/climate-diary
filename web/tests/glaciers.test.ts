@@ -5,7 +5,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import { DataError, openDataSet } from "../src/lib/data/load";
 import { drawBalances, drawTotals, totalPoints } from "../src/lib/glaciers/chart";
 import { spans } from "../src/lib/glaciers/messages";
-import { glacierEntries, glacierModel, totalIsOpen, yearRanges } from "../src/lib/glaciers/model";
+import {
+  countryGlaciers,
+  glacierEntries,
+  glacierModel,
+  totalIsOpen,
+  yearRanges,
+} from "../src/lib/glaciers/model";
 import { glacierMeta, pagePaths } from "../src/lib/seo";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
 
@@ -87,6 +93,23 @@ describe("a glacier's model", () => {
         { first: 1920, last: 1925 },
       ]),
     ).toBe("1910–1913, 1915 and 1920–1925");
+  });
+});
+
+describe("a country's glaciers", () => {
+  it("are listed with their years, total and calving", () => {
+    const section = countryGlaciers(open(), "ISL")!;
+    expect(section.name).toBe("Iceland");
+    expect(section.measured).toBe(3);
+    expect(section.glaciers.map((g) => [g.id, g.measured, g.open])).toEqual([
+      [9001, { first: 1990, last: 2025 }, true],
+      [9002, { first: 2005, last: 2025 }, false],
+    ]);
+    expect(section.glaciers[1]!.lead.no_total).toBe("ends_in_water");
+  });
+
+  it("are none for a country without a glacier file", () => {
+    expect(countryGlaciers(open(), "GRC")).toBeNull();
   });
 });
 

@@ -157,3 +157,48 @@ export function glacierModel(data: DataSet, id: number): GlacierModel {
     source,
   };
 }
+
+/** One glacier of a country page's list. */
+export interface CountryGlacier {
+  id: number;
+  name: string;
+  measured: Years;
+  years: number;
+  /** The latest qualifying stretch: what its total covers, or why it has none. */
+  lead: Stretch;
+  open: boolean;
+  calving: Calving;
+  front: Glacier["front"];
+}
+
+export interface CountryGlaciers {
+  /** The country's name. */
+  name: string;
+  /** How many glaciers have a value, listed or not. */
+  measured: number;
+  glaciers: CountryGlacier[];
+}
+
+/** What the Glaciers section of a country lists, or `null` where the set has none. */
+export function countryGlaciers(data: DataSet, code: string): CountryGlaciers | null {
+  const file = data.glaciers(code);
+  if (!file) return null;
+  return {
+    name: data.countries()[code]?.name ?? file.name,
+    measured: file.measured,
+    glaciers: file.glaciers.map((glacier) => {
+      const lead = glacier.stretches[glacier.lead]!;
+      return {
+        id: glacier.id,
+        name: glacier.name,
+        measured: { first: glacier.first_year, last: lastYear(glacier) },
+        years: glacier.years,
+        lead,
+        open: totalIsOpen(lead),
+        // The total's own calving beside it, the glacier's where there is none.
+        calving: lead.total === null ? glacier.calving : lead.calving,
+        front: glacier.front,
+      };
+    }),
+  };
+}

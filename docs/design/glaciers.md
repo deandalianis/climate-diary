@@ -338,6 +338,10 @@ is computed by the site: the values and running totals are the pipeline's.
   `reconstructed` one a square. Each chart has the readout and a table of the same values; a
   run of missing years is one row. The yearly table says the calving of each year only where
   the years differ.
+- **Country pages.** A country with a glacier file has a Glaciers section, after Fires and
+  linked from the section bar: the sample statement, then a table with each glacier's years,
+  its latest running total with the years it covers or why there is none, calving and front,
+  and the credit. WGMS is among the page's sources. Other countries say nothing of glaciers.
 - **Titles and sitemap.** The title names the glacier and its country, the description also its
   years. Every glacier page is in the sitemap. They share the site's preview image; an image per
   glacier would add 223 drawings to every build.

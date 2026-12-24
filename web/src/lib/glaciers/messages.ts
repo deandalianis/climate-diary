@@ -153,6 +153,37 @@ export const GLACIER = {
   wgms: "About the database at WGMS",
 } as const;
 
+/** The Glaciers section of a country page. */
+export const SECTION = {
+  bar: "Glaciers",
+  heading: "Glaciers",
+  lead: (country: string, measured: number, published: number) =>
+    `${country} has ${measured} ${measured === 1 ? "glacier" : "glaciers"} with a yearly mass ` +
+    `balance in the World Glacier Monitoring Service's database. ${published} of them ` +
+    `${published === 1 ? "has" : "have"} at least 10 years in a row and ` +
+    `${published === 1 ? "is" : "are"} listed here. They are a sample, not all of the ` +
+    "country's ice.",
+  note:
+    "The running total is the sum of the mass balance as reported, over the latest stretch of " +
+    "years without a gap; −1 m w.e. is as much as a layer of ice about 1.1 m thick taken from " +
+    "the whole glacier. Totals of different years cannot be compared and are not added up.",
+  glacier: "Glacier",
+  measured: "Years measured",
+  total: "Running total",
+  calving: "Calving",
+  front: "Front",
+  noFront: "Not known",
+  open: "Open to change",
+  none: (reason: NoTotal, years: Years) =>
+    ({
+      calving_left_out: `None for ${span(years)}: calving is not counted`,
+      ends_in_water: `None for ${span(years)}: ended in water, calving not stated as counted`,
+    })[reason],
+  totalValue: (total: string, years: Years) => `${total}, ${span(years)}`,
+  source: "Data: World Glacier Monitoring Service (WGMS).",
+  sourceLink: "Downloads and licences",
+} as const;
+
 export const CHART = {
   totalTitle: "Running total of the mass balance",
   balanceTitle: "Yearly mass balance",

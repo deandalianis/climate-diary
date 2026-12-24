@@ -24,6 +24,7 @@ const SOURCE_LABELS: Readonly<Record<string, string>> = {
   [ERA5]: "ERA5 reanalysis (Copernicus, via the World Bank)",
   gcb_fossil_co2: "Global Carbon Project",
   gwis_burned_area: "Global Wildfire Information System (European Commission JRC)",
+  wgms_fog: "World Glacier Monitoring Service (WGMS)",
 };
 
 /** How a page names a source: the station sources and ERA5 as the methodology does. */

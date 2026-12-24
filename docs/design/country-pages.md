@@ -89,7 +89,7 @@ or ERA5 stands in, and the station years behind an ERA5 headline (below).
 ### Section bar
 
 A sticky glass bar under the header lists the page's sections in order (Warming stripes,
-Latest values, each chart group, Fires, Projections, Not shown, Weather stations, Sources, Nearby countries), each only where the
+Latest values, each chart group, Fires, Glaciers, Projections, Not shown, Weather stations, Sources, Nearby countries), each only where the
 page has it. They are plain links; a small script marks the one in view with
 `aria-current="location"` and scrolls the bar sideways on a phone to keep it in sight.
 Sections land under the bar (`scroll-padding-top`).
@@ -123,8 +123,9 @@ In this order:
    else the highest and lowest year, else what is drawn. The rest of its summary is in a
    "How this is made" disclosure next to "Show as table", so no text is lost. The wide
    drawing (520 × 240) fits a column; the narrow one is used below 26rem.
-   After the charts come **Fires** ([fires per country](fires.md), "The section") and the
-   comparison with the region and the world.
+   After the charts come **Fires** ([fires per country](fires.md), "The section"),
+   **Glaciers** where the set has a measured glacier there ([glaciers](glaciers.md#the-pages))
+   and the comparison with the region and the world.
 5. **Projections:** where the set has them for the country
    ([projections on the country pages](country-projections.md)), at the column's full
    width; how the values are moved to 1991–2020 is under "How this is made".

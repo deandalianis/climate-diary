@@ -255,8 +255,8 @@ export default {
     "désignée par l’année où elle se termine. Un côté sans gel est compté jusqu’à cette " +
     "extrémité de l’année. Aucune année n’est écartée parce qu’elle est douce, mais aucune ne " +
     "peut compter plus que ses 365 ou 366 jours\u00a0: là où l’hiver passe souvent sans gel, ce " +
-    "nombre peut augmenter moins que la saison elle-même. Quand plus de {limit} des années de " +
-    "station de {base} n’ont pas de gel d’un côté, la mesure n’est pas affichée.",
+    "nombre peut augmenter moins que la saison elle-même. Quand plus de {limit} des années " +
+    "des stations sur la période {base} n’ont pas de gel d’un côté, la mesure n’est pas affichée.",
   readDegreeDays: "Degrés-jours de chauffage et de refroidissement",
   readDegreeDaysHow:
     "De combien et pendant combien de temps les températures ont été au-dessous ou au-dessus de " +

@@ -24,7 +24,7 @@ def days(latitude: float, years: dict[int, FreezeYear]) -> dict[int, tuple[int, 
 
 def test_neither_freeze_day_counts() -> None:
     years = {2001: frosty(freeze(2001, 5, 1), freeze(2001, 9, 30))}
-    assert list(seasons(50.0, years)) == [Season(2001, 151, False, "W", "W,0501;W,0930")]
+    assert list(seasons(50.0, years)) == [Season(2001, 151, False, "W", "W,0501;W,0930;W")]
 
 
 def test_a_side_without_a_freeze_runs_to_the_end_of_the_year() -> None:
@@ -82,3 +82,13 @@ def test_a_year_that_contradicts_itself_has_no_season(year: FreezeYear) -> None:
 def test_a_southern_season_from_two_suppliers_is_left_out() -> None:
     years = {2000: FreezeYear(0.0, "S", None, None), 2001: NO_FROST}
     assert days(-30.0, years) == {}
+
+
+def test_a_season_names_the_flags_of_years_without_one() -> None:
+    years = {
+        2000: frosty(freeze(2000, 5, 1, "E"), freeze(2000, 9, 30)),  # mixed: no season
+        2001: frosty(freeze(2001, 5, 1), freeze(2001, 9, 30)),
+        2002: FreezeYear(0.0, "S", None, None),
+    }
+    found = {season.year: season.attributes for season in seasons(50.0, years)}
+    assert found == {2001: "W,0501;W,0930;ESW", 2002: ";;ESW"}

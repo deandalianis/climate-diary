@@ -12,7 +12,7 @@ from climate_diary.aggregate.method import Kind, Method
 
 NOT_APPLICABLE = "threshold never reached"
 NEARLY_EVERY_DAY = "threshold reached nearly every day"
-MOSTLY_AT_LIMIT = "most years have no freeze on a side"
+MOSTLY_AT_LIMIT = "most years have no freeze before or after summer"
 NO_STATION = "no station takes part"
 NO_STATION_THIS_YEAR = "no station takes part this year"
 NOT_SETTLED = "station normals did not settle"

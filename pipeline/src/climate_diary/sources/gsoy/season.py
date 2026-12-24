@@ -21,7 +21,7 @@ ONE_DAY = timedelta(days=1)
 class Freeze:
     """A freeze date with its source flag and the raw attribute string."""
 
-    day: date
+    day: date | None  # None where the source does not know it
     source_flag: str | None
     attributes: str
 
@@ -42,7 +42,11 @@ class Season:
     days: int
     at_limit: bool
     source_flag: str | None
-    attributes: str
+    attributes: str  # last freeze; first freeze; source flags of all the station's years
+
+
+def _source_flags(row: FreezeYear) -> set[str | None]:
+    return {row.source_flag, *(freeze.source_flag for freeze in (row.last, row.first) if freeze)}
 
 
 def _agrees(row: FreezeYear) -> bool:
@@ -52,7 +56,11 @@ def _agrees(row: FreezeYear) -> bool:
 
 def seasons(latitude: float, years: Mapping[int, FreezeYear]) -> Iterator[Season]:
     """A season for every year that has what it needs: the year itself, and south of the
-    equator the one before it too, where the southern spring lies."""
+    equator the one before it too, where the southern spring lies.
+
+    Every season names the source flags of all the station's years, also of those without a
+    season: one supplier's terms can hold for the whole station (publish/restricted.py)."""
+    station_flags = "".join(sorted({f for row in years.values() for f in _source_flags(row) if f}))
     for year, row in sorted(years.items()):
         if latitude >= 0:
             spring, start, middle, end = row, date(year, 1, 1), date(year, 8, 1), date(year, 12, 31)
@@ -67,8 +75,11 @@ def seasons(latitude: float, years: Mapping[int, FreezeYear]) -> Iterator[Season
                 date(year, 7, 31),
             )
         last, first = spring.last, row.first
-        flags = {spring.source_flag, row.source_flag, *(f.source_flag for f in (last, first) if f)}
+        flags = _source_flags(FreezeYear(0, spring.source_flag, last, None))
+        flags |= _source_flags(FreezeYear(0, row.source_flag, None, first))
         if len(flags) > 1 or not (_agrees(spring) and _agrees(row)):
+            continue
+        if any(freeze is not None and freeze.day is None for freeze in (last, first)):
             continue
         if (last and not start <= last.day < middle) or (first and not middle <= first.day <= end):
             continue
@@ -79,5 +90,7 @@ def seasons(latitude: float, years: Mapping[int, FreezeYear]) -> Iterator[Season
             days=(before_day - after).days - 1,
             at_limit=last is None or first is None,
             source_flag=row.source_flag,
-            attributes=";".join(freeze.attributes if freeze else "" for freeze in (last, first)),
+            attributes=";".join(
+                [*(freeze.attributes if freeze else "" for freeze in (last, first)), station_flags]
+            ),
         )

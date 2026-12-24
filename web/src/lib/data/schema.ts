@@ -358,7 +358,7 @@ export interface Countries {
 export type Reason =
   | "threshold never reached"
   | "threshold reached nearly every day"
-  | "most years have no freeze on a side"
+  | "most years have no freeze before or after summer"
   | "no station takes part"
   | "no station takes part this year"
   | "station normals did not settle"
@@ -468,7 +468,7 @@ export interface Series {
         reason:
           | "threshold never reached"
           | "threshold reached nearly every day"
-          | "most years have no freeze on a side"
+          | "most years have no freeze before or after summer"
           | "no station takes part"
           | "no station takes part this year"
           | "station normals did not settle"

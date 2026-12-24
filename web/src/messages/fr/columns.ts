@@ -251,7 +251,8 @@ export default {
       unit: "Unité de value.",
       measurement_flag:
         "Indicateur de mesure de GSOY\u00a0: T pour un total à l’état de traces. Climate Diary " +
-        "ajoute L pour une période sans gel que la fin de son année interrompt.",
+        "ajoute L pour une période sans gel que le début ou la fin de son année " +
+        "interrompt.",
       source_flag:
         "Indicateur de source\u00a0: le fournisseur de la plupart des jours ou des mois à " +
         "l’origine de la valeur (la section Sources les énumère avec leurs conditions).",

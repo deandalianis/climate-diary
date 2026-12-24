@@ -127,13 +127,13 @@ def test_the_frost_free_season_lies_between_the_freeze_dates() -> None:
     season = observation(parsed, 2013, "FZF5+FZF0")  # last freeze 3 March, first 28 November
     assert (season["measurement"], season["unit"], season["value"]) == (SEASON, "days", 269.0)
     assert (season["measurement_flag"], season["source_flag"]) == (None, "W")
-    assert season["attributes"] == "W,0303;W,1128"
+    assert season["attributes"] == "W,0303;W,1128;W"
 
 
 def test_a_side_without_a_freeze_ends_with_the_year() -> None:
     parsed = parse("USC00047866")
     whole = observation(parsed, 1904, "FZF5+FZF0")  # no day reached 0 °C in a leap year
-    assert (whole["value"], whole["measurement_flag"], whole["attributes"]) == (366.0, "L", ";")
+    assert (whole["value"], whole["measurement_flag"], whole["attributes"]) == (366.0, "L", ";;6")
     after = observation(parsed, 1903, "FZF5+FZF0")  # last freeze 15 February, no other
     assert (after["value"], after["measurement_flag"]) == (365.0 - 46, "L")
 
@@ -148,11 +148,17 @@ def test_a_southern_season_needs_the_year_before() -> None:
     assert years_of(parsed, "FZF5+FZF0") == [2015, 2018, 2022]
 
 
-@pytest.mark.parametrize("attributes", [b'"W,0230"', b'"W"', b'"W,    "', b'""'])
-def test_a_freeze_without_a_date_rejects_the_file(attributes: bytes) -> None:
-    data = gsoy_fixture("USW00012953").replace(b'"W,0303"', attributes)
+def test_an_impossible_freeze_date_rejects_the_file() -> None:
+    data = gsoy_fixture("USW00012953").replace(b'"W,0303"', b'"W,0230"')
     with pytest.raises(FileError, match="FZF5"):
         parse("USW00012953", data)
+
+
+def test_a_freeze_on_an_unknown_day_gives_no_season_and_keeps_the_rest() -> None:
+    data = gsoy_fixture("USW00012953").replace(b'"W,0303"', b'"W,0399"')
+    parsed = parse("USW00012953", data)
+    assert 2013 not in years_of(parsed, "FZF5+FZF0")
+    assert 2013 in years_of(parsed, "DT32")
 
 
 # --- attributes -------------------------------------------------------------------------

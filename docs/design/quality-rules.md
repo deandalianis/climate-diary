@@ -60,7 +60,7 @@ The bounds are meant to catch impossible values, not unusual ones. Limits are in
 | Snowfall total | 0 mm | 31,500 mm | Above the largest season commonly cited | 0 to 28,079 |
 | Snowiest day | 0 mm | 1,930 mm | The United States 24-hour record as commonly cited | 0 to 1,651 |
 | Greatest snow depth | 0 mm | 11,820 mm | The greatest depth commonly cited | 0 to 8,900 |
-| Day counts | 0 | 366 | Days in a year | 0 to 366 |
+| Day counts and the [frost-free season](frost-free-season.md) | 0 | 366 | Days in a year | 0 to 366 |
 | Heating degree days | 0 | 30,000 | A margin beyond the archive | 0 to 27,137.8 |
 | Cooling degree days | 0 | 7,000 | A margin beyond the archive | 0 to 5,460.2 |
 

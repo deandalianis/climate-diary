@@ -8,7 +8,7 @@ numbers here were measured on the archive NCEI last modified on 2026-12-06.
 **Decision: add it**, as `days.frost_free_season`: the days between the last freeze of spring and the
 first freeze of autumn, neither of them counted, within a fixed year that runs from midwinter to
 midwinter. A side without a freeze counts to that end of the year, so no year is missing because
-it was warm. A country where most years have no freeze on a side gets no series. 33 countries do.
+it was warm. A country where most years have no freeze before or after summer gets no series. 33 countries do.
 
 ## What the source gives
 
@@ -103,7 +103,7 @@ falls short the more years are cut off: by about a tenth up to 40 %, by a quarte
 **So a country where most years are cut off is not shown** (`count_max_limit_share` 0.5 in
 `aggregate/method.json`, over the station-years of 1991–2020). Above one half, the end of the year sets more
 of the values than the weather does. This takes out Guernsey, Mexico (70 %), Australia and Greece.
-Their rows are published with the reason `most years have no freeze on a side`, and the site says
+Their rows are published with the reason `most years have no freeze before or after summer`, and the site says
 "not applicable". The next country below the limit is Jersey.
 
 **Why not C.** It is nearer the season across years, but it gives lengths over 365 days that
@@ -128,14 +128,14 @@ normal, boxes weighted by area, held between 0 and the days of the year.
 
 ## Who gets a series
 
-33 countries have 30 shown years or more (frost days: 39), 30 of them with values since 2020:
+33 countries have 30 shown years or more (frost days: 40), 30 of them with values since 2020:
 Åland, Austria, Bosnia and Herzegovina, Canada, China, Croatia, Denmark, Estonia, Finland, France,
 Germany, Hungary, Iceland, Ireland, the Isle of Man, Jersey, Luxembourg, the Netherlands, North
 Korea, Norway, Poland (to 2018), Romania, Russia (to 2018), Serbia, Slovakia, Slovenia, Spain,
 Svalbard and Jan Mayen, Sweden, Switzerland, Ukraine (to 2012), the United Kingdom and the United
 States.
 
-32 have a trend since 1971 (Ukraine's ends too early) and 31 of those are clearly upwards, from 2.1
+32 have a trend since 1971 (Ukraine's ends too early) and 31 of those are clearly upwards, from 2.6
 to 17.6 days per decade with a median of 5.3; Poland's (+2.1, −1.8 to 6.0) is not clear. The Isle
 of Man, Jersey and Luxembourg stand on one station each, whose moves nobody has adjusted for, so
 their large trends (the Isle of Man has the 17.6) may not be the climate's alone.
@@ -184,14 +184,20 @@ flowchart LR
 
 - The adapter ([station values](station-observations.md)) works it out
   (`sources/gsoy/season.py`), because it needs two columns, their attributes and, in the south, two
-  rows. `source_measurement` is `FZF5+FZF0`, `attributes` holds the two raw strings joined by `;`,
+  rows. `source_measurement` is `FZF5+FZF0`, `attributes` holds the two raw strings and the source flags
+  of all the station's years, joined by `;`,
   and `measurement_flag` is `L` (limit) where a side has no freeze.
 - `source_flag` is that of `DT32`, the source of most of the year's days. A season is left out
   when its dates, or in the south its two years, have another source than that (5,207 seasons,
-  0.6 %, nearly all in the United States and Russia), so no supplier's terms are lost and no
+  0.6 %, nearly all in the United States and Russia), so no
   season mixes two records. That moves no trend by more than 0.02 days per decade, except
   Poland's (1.8 to 2.1, not clear either way).
-- A row whose `DT32` contradicts its dates gives no season. The archive has none.
+- **Suppliers' terms** hold for every value of a station and measurement once one has the flag of a
+  supplier who forbids commercial use ([published outputs](published-outputs.md)). A flagged year may give no season of its own,
+  so each season names the flags of all the station's years in `DT32`, `FZF5` and `FZF0`, and the
+  publish step reads them there. Otherwise 60 stations would have lost the terms.
+- A row whose `DT32` contradicts its dates, or whose freeze has no known day, gives no season. The
+  archive has none.
 - **Memory.** The seasons are 909,413 more rows (3.6 %) in GSOY's 26.4 million station values, whose sorting for
   the downloads was the publish step's peak. They are now sorted 5,000 stations at a time: with the
   seasons in, writing the table takes 7.0 GB where the old way takes 13.7, and gives the same rows in the

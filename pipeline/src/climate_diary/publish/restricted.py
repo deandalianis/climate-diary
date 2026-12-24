@@ -8,6 +8,7 @@ their flags are in suppliers.json.
 """
 
 import json
+import re
 from collections.abc import Iterable, Mapping
 from functools import cache
 from importlib.resources import files
@@ -22,6 +23,7 @@ from climate_diary.quality.rules import USED
 US_STATION_PREFIX = "US"  # GHCN station IDs start with the FIPS code; US is the 50 states
 MONTHS = 12
 GHCNM_FLAG_WIDTH = 3  # measurement, quality and source flag of each month in `attributes`
+SEASON_FLAGS = r";[^;]*;([^;]*)$"  # in the `attributes` of a frost-free season
 BLANK_FLAGS = ["", " "]  # a value without a source flag, which no supplier needs to list
 SERIES_KEY = ["source", "country", "measurement"]
 EMPTY_KEYS = pl.Schema({"source": pl.String, "country": pl.String, "measurement": pl.String})
@@ -61,12 +63,21 @@ def _checked_columns(source: str, columns: Iterable[str]) -> None:
     if source not in suppliers():
         raise PublishError(f"suppliers.json does not name the suppliers of {source}")
     columns = set(columns)
-    needed = {"station", "source_flag"} if source == "gsoy" else {"station", "attributes"}
+    needed = {"station", "attributes"} | ({"source_flag"} if source == "gsoy" else set())
     if needed - columns:
         raise PublishError(
             f"the {source} quality table lacks {', '.join(sorted(needed - columns))}, "
             "needed to keep restricted values apart"
         )
+
+
+def _season_from(listed: list[str]) -> pl.Expr:
+    """True on a frost-free season of a station where any year, also one without a season,
+    has one of these source flags: the last part of its `attributes` (sources/gsoy/season.py).
+    No other GSOY attribute holds a semicolon."""
+    if not listed:
+        return pl.lit(False)
+    return pl.col("attributes").str.contains(f";[^;]*;[^;]*[{re.escape(''.join(listed))}]")
 
 
 def is_flagged(source: str, columns: Iterable[str]) -> pl.Expr:
@@ -80,9 +91,10 @@ def is_flagged(source: str, columns: Iterable[str]) -> pl.Expr:
     def among(flag: pl.Expr, listed: list[str]) -> pl.Expr:
         return flag.is_in(pl.lit(listed, dtype=pl.List(pl.String))) if listed else pl.lit(False)
 
-    return pl.any_horizontal(
-        [among(flag, everywhere) | (abroad & among(flag, outside_us)) for flag in flags]
-    ).fill_null(False)
+    flagged = [among(flag, everywhere) | (abroad & among(flag, outside_us)) for flag in flags]
+    if source == "gsoy":
+        flagged += [_season_from(everywhere), abroad & _season_from(outside_us)]
+    return pl.any_horizontal(flagged).fill_null(False)
 
 
 def is_restricted(source: str, columns: Iterable[str]) -> pl.Expr:
@@ -101,7 +113,13 @@ def unlisted_flags(source: str, table: pl.LazyFrame | pl.DataFrame) -> list[str]
     listed = sorted({flag for supplier in suppliers()[source] for flag in supplier["flags"]})
     table = table.lazy()
     # The distinct flags of each month first, so a large table is never stacked twelve times
-    found = pl.concat([table.select(flag.alias("flag")).unique() for flag in _source_flags(source)])
+    parts = [table.select(flag.alias("flag")).unique() for flag in _source_flags(source)]
+    if source == "gsoy":
+        seasons = pl.col("attributes").str.extract(SEASON_FLAGS).alias("flag")
+        parts.append(
+            table.select(seasons).unique().select(pl.col("flag").str.split("").explode()).unique()
+        )
+    found = pl.concat(parts, how="vertical_relaxed")
     return (
         found.select(pl.col("flag").fill_null(""))
         .filter(~pl.col("flag").is_in(BLANK_FLAGS) & ~pl.col("flag").is_in(listed))

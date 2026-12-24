@@ -19,7 +19,7 @@ from publish_fixtures import (
 )
 
 from climate_diary.__main__ import main
-from climate_diary.publish import comparison, glaciers, licences, site
+from climate_diary.publish import comparison, glaciers, licences, site, tables
 from climate_diary.publish import run as publish_run
 from climate_diary.publish.inputs import Inputs, PublishError
 from climate_diary.publish.restricted import (
@@ -1165,7 +1165,7 @@ def test_which_values_are_restricted(
     source: str, station: str, flags: list[str | None], restricted: bool
 ) -> None:
     if source == "gsoy":
-        row = {"station": [station], "source_flag": flags}
+        row = {"station": [station], "source_flag": flags, "attributes": flags}
     else:
         row = {"station": [station], "attributes": ["".join(f"  {f}" for f in flags)]}
     table = pl.DataFrame(row, schema=dict.fromkeys(row, pl.String))
@@ -1175,13 +1175,62 @@ def test_which_values_are_restricted(
 
 def test_a_gsoy_flag_no_supplier_lists_is_found() -> None:
     flags = ["0", "E", None, "", " "]
-    row = {"station": ["S1"] * len(flags), "source_flag": flags}
+    row = {"station": ["S1"] * len(flags), "source_flag": flags, "attributes": flags}
     table = pl.DataFrame(row, schema=dict.fromkeys(row, pl.String))
     assert unlisted_flags("gsoy", table) == []
     flags += ["Y", "k"]  # `k` is a GHCN-Monthly flag, not a GSOY one
     row["station"] = ["S1"] * len(flags)
     table = pl.DataFrame(row, schema=dict.fromkeys(row, pl.String))
     assert unlisted_flags("gsoy", table) == ["Y", "k"]
+
+
+@pytest.mark.parametrize(
+    ("station", "flags", "restricted"),
+    [
+        ("NZ000937470", "0", False),
+        ("NZ000937470", "02", True),
+        ("USW00094728", "SW", False),  # US government data
+        ("USW00094728", "EW", True),
+    ],
+)
+def test_a_frost_free_season_has_the_terms_of_all_its_stations_years(
+    station: str, flags: str, restricted: bool
+) -> None:
+    """A flagged year may have no season of its own, so the others name its flag."""
+    row = {"station": [station], "source_flag": ["0"], "attributes": [f"0,1003;0,0402;{flags}"]}
+    table = pl.DataFrame(row)
+    assert table.select(is_flagged("gsoy", table.columns)).to_series().to_list() == [restricted]
+    assert unlisted_flags("gsoy", table) == []
+    odd = table.with_columns(attributes=pl.lit(";;0%"))
+    assert unlisted_flags("gsoy", odd) == ["%"]
+
+
+def test_station_years_are_the_same_in_groups_of_stations(tmp_path: Path) -> None:
+    quality = tmp_path / "gsoy-quality.parquet"
+    rows = [
+        {
+            "source": "gsoy",
+            "station": f"S{station}",
+            "year": year,
+            "measurement": "temperature.mean",
+            "value": station + year / 1000,
+            "unit": "°C",
+            "source_flag": "E" if (station, year) == (3, 2001) else "0",
+            "attributes": "0",
+        }
+        for year in (2002, 2000, 2001)
+        for station in (4, 0, 3, 1, 2)
+    ]
+    pl.DataFrame(rows).write_parquet(quality)
+    inputs = Inputs(tmp_path, stations={"gsoy": {"quality": quality}})
+    (whole,) = tables.station_years(inputs, "gsoy")
+    parts = list(tables.station_years(inputs, "gsoy", stations_at_once=2))
+    assert [part.height for part in parts] == [6, 6, 3]
+    assert pl.concat(parts).equals(whole)
+    assert whole["station"].to_list() == [f"S{n}" for n in range(5) for _ in range(3)]
+    assert whole.filter("restricted")["station"].to_list() == ["S3"] * 3
+    pl.DataFrame(rows).clear().write_parquet(quality)
+    assert [part.height for part in tables.station_years(inputs, "gsoy")] == [0]
 
 
 @pytest.mark.parametrize(
@@ -1196,7 +1245,10 @@ def test_a_ghcnm_flag_no_supplier_lists_is_found(flags: list[str], unlisted: lis
 
 def test_check_source_flags_names_the_source_and_its_flag(tmp_path: Path) -> None:
     quality = tmp_path / "gsoy-quality.parquet"
-    pl.DataFrame({"station": ["S1", "S2"], "source_flag": ["k", "E"]}).write_parquet(quality)
+    flags = ["k", "E"]
+    pl.DataFrame(
+        {"station": ["S1", "S2"], "source_flag": flags, "attributes": flags}
+    ).write_parquet(quality)
     inputs = Inputs(tmp_path, stations={"gsoy": {"quality": quality}})
     with pytest.raises(PublishError, match=r"the gsoy quality table holds the source flag 'k'"):
         check_source_flags(inputs)
@@ -1208,6 +1260,7 @@ def test_one_flagged_value_restricts_its_station_and_measurement() -> None:
             "station": ["GM1", "GM1", "GM1", "GM2"],
             "measurement": ["p", "p", "t", "p"],
             "source_flag": ["E", "I", "I", None],
+            "attributes": ["E", "I", "I", None],
         }
     )
     marked = table.select(is_restricted("gsoy", table.columns)).to_series().to_list()

@@ -80,6 +80,7 @@ def _observation(
     }
     if source == "gsoy":
         row["source_flag"] = flag
+        row["attributes"] = flag
     else:
         months = months or [flag] * 12
         row["source_flag"] = months[0] if len(set(months)) == 1 else None

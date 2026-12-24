@@ -267,7 +267,9 @@ def test_a_season_the_year_cuts_off_most_years_is_not_shown(
     rows, _ = country_series(values, kind="count", box_weights={1: 1.0}, small=True, method=METHOD)
 
     assert set(rows["shown"]) == {shown}
-    assert set(rows["reason"]) == {None if shown else "most years have no freeze on a side"}
+    assert set(rows["reason"]) == {
+        None if shown else "most years have no freeze before or after summer"
+    }
 
 
 def test_only_a_count_is_held_to_the_days_of_a_year() -> None:

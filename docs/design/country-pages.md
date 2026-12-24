@@ -166,7 +166,8 @@ the facts behind `primary_missing` and `station_series`). The page then has the 
 no marked row or chart, so the notice speaks of the data file.
 
 Under the latest values, a note says how degree days are summed (heating and cooling years,
-named by the year they end in) and that day counts use United States thresholds.
+named by the year they end in), that day counts use United States thresholds, and that
+[frost-free days in a row](frost-free-season.md) count to the end of the year where a side has no freeze.
 
 On the World page and those of the regions, a series that is a mean of the countries with records
 ([world series](world-series.md)) has anomalies but no values: its latest value and its

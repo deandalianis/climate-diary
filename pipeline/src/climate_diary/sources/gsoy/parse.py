@@ -161,9 +161,8 @@ def parse_freeze(code: str, year: int, value: str, raw: str, line: int) -> seaso
         return None
     try:
         _, source_flag, month, day, _, _ = parse_attributes(raw, ("S", "MMDD"))
-        if month is None or day is None:
-            raise ValueError("no date of the freeze")
-        return season.Freeze(date(year, month, day), source_flag, raw)
+        known = month is not None and day is not None
+        return season.Freeze(date(year, month, day) if known else None, source_flag, raw)
     except ValueError as error:
         raise FileError(line, f"{code}{ATTRIBUTE_SUFFIX} {raw!r}: {error}") from None
 

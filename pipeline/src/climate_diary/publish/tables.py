@@ -186,6 +186,8 @@ def station_years(
     them in one go would hold all of them twice."""
     scan = pl.scan_parquet(inputs.stations[source]["quality"])
     stations = scan.select(pl.col("station").unique().sort()).collect()["station"]
+    if stations.is_empty():
+        yield restricted.station_years(inputs, source).collect()
     for first in range(0, len(stations), stations_at_once):
         ids = stations[first : first + stations_at_once]
         part = restricted.station_years(inputs, source, stations=(ids[0], ids[-1])).collect()

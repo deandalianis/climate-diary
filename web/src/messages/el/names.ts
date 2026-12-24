@@ -508,7 +508,7 @@ export default {
   },
   reasons: {
     "threshold reached nearly every day": "σχεδόν όλες οι ημέρες φτάνουν το όριο",
-    "most years have no freeze on a side":
+    "most years have no freeze before or after summer":
       "τα περισσότερα έτη δεν έχουν παγετό πριν ή μετά το καλοκαίρι",
     "threshold never reached": "καμία ημέρα δεν έφτασε ποτέ το όριο",
     "no station takes part": "δεν συμμετέχει κανένας σταθμός",

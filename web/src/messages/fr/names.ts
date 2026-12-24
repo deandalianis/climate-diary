@@ -480,7 +480,7 @@ export default {
   },
   reasons: {
     "threshold reached nearly every day": "seuil atteint presque tous les jours",
-    "most years have no freeze on a side":
+    "most years have no freeze before or after summer":
       "la plupart des années n’ont pas de gel avant ou après l’été",
     "threshold never reached": "seuil jamais atteint",
     "no station takes part": "aucune station prise en compte",

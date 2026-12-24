@@ -38,6 +38,7 @@ def values(station: str, years, measurement: str = HOT, flag: str = "0") -> list
             "unit": "mm" if measurement == RAIN else "days",
             "quality": "used",
             "source_flag": flag,
+            "attributes": flag,
         }
         for year in years
     ]

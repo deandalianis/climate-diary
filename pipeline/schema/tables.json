@@ -573,7 +573,7 @@
           "name": "measurement_flag",
           "type": "string",
           "unit": null,
-          "description": "GSOY measurement flag: T for a trace total. Climate Diary adds L for a frost-free season that the end of its year cuts off."
+          "description": "GSOY measurement flag: T for a trace total. Climate Diary adds L for a frost-free season that the start or end of its year cuts off."
         },
         {
           "name": "source_flag",

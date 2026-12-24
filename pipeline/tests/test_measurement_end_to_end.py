@@ -183,7 +183,7 @@ def test_the_frost_free_season_is_published(stages: tuple[Path, Path]) -> None:
 
 
 def test_a_season_cut_off_most_years_does_not_apply() -> None:
-    reason = "most years have no freeze on a side"
+    reason = "most years have no freeze before or after summer"
     rows = pl.DataFrame(
         {"stations": [3] * 2, "shown": [False] * 2, "reason": [reason] * 2, "normal": [330.0] * 2}
     )

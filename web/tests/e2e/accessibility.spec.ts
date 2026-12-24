@@ -14,6 +14,9 @@ const SCANNED = [
   COMPARE,
   "/ranking/",
   "/country/xue/",
+  // Fires: values (Greece above), none recorded, and no data.
+  "/country/isl/",
+  "/country/ken/",
   "/about/",
   "/data/",
   "/contact/",
@@ -24,6 +27,7 @@ const EVERY = [
   "/country/wld/",
   "/country/ata/",
   "/country/niu/",
+  "/country/tcd/",
   "/methodology/",
   "/privacy/",
   "/contact/sent/",

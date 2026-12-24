@@ -1,0 +1,153 @@
+---
+// The Fires section of a country page (docs/design/fires.md, "The section"): the worst
+// years in a sentence, the area burned year by year as a chart and a table, what the
+// record cannot say and the credit.
+import { drawFires } from "../lib/charts/fires";
+import { FIRES_SOURCE } from "../lib/credits";
+import { FIRES } from "../lib/fires/messages";
+import type { FiresSection } from "../lib/fires/section";
+import "../styles/chart.css";
+
+interface Props {
+  section: FiresSection;
+}
+
+const { section } = Astro.props;
+const { name, values, parts } = section;
+const wide = values && drawFires(values, "wide");
+const narrow = values && drawFires(values, "narrow");
+---
+
+<section id="fires" aria-labelledby="fires-heading">
+  <h2 id="fires-heading">{FIRES.heading}</h2>
+  {!values && <p class="text">{FIRES.noData(name)}</p>}
+  {values && wide && narrow && (
+    <>
+      <p class="text">{FIRES.lead(values.first, values.last)}</p>
+      {parts && (
+        <p class="text" data-fire-parts>
+          {parts}
+        </p>
+      )}
+      <figure class="chart chart--sequential" aria-labelledby="fires-title">
+        <figcaption>
+          <h3 id="fires-title">{FIRES.chartTitle}</h3>
+          <p class="chart-axis muted">{FIRES.axis}</p>
+        </figcaption>
+        <ul class="chart-legend" aria-label="Legend">
+          {values.years.some((y) => y.area! > 0) && (
+            <li>
+              <span class="key key-burned" />
+              {FIRES.legendArea}
+            </li>
+          )}
+          {values.years.some((y) => y.cropland! > 0) && (
+            <li>
+              <span class="key key-cropland" />
+              {FIRES.legendCropland}
+            </li>
+          )}
+          {values.years.some((y) => y.area === 0) && (
+            <li>
+              <span class="key key-none" />
+              {FIRES.legendNone}
+            </li>
+          )}
+          {values.years.some((y) => y.area === null) && (
+            <li>
+              <span class="key key-nodata" />
+              {FIRES.legendNoData}
+            </li>
+          )}
+        </ul>
+        <div
+          class="chart-plot"
+          data-chart
+          data-first={values.years[0]!.year}
+          data-last={values.years.at(-1)!.year}
+          data-wide-x={wide.x.join(",")}
+          data-wide-y={wide.y.join(",")}
+          data-narrow-x={narrow.x.join(",")}
+          data-narrow-y={narrow.y.join(",")}
+        >
+          <Fragment set:html={wide.svg} />
+          <Fragment set:html={narrow.svg} />
+        </div>
+        <p class="chart-readout" aria-live="polite" hidden />
+        <p class="chart-finding" data-fire-worst>
+          {values.worst}
+        </p>
+        {values.season && <p class="chart-summary">{values.season}</p>}
+        <details class="chart-table">
+          <summary>{FIRES.table}</summary>
+          <div class="table-wrap">
+            <table>
+              <caption class="visually-hidden">{FIRES.caption}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{FIRES.year}</th>
+                  <th scope="col">{FIRES.area}</th>
+                  <th scope="col">{FIRES.cropland}</th>
+                  {values.hasSeason && <th scope="col">{FIRES.season}</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {values.rows.map((row) => (
+                  <tr data-year={row.year}>
+                    <th scope="row">{row.year}</th>
+                    {row.cells ? (
+                      <>
+                        <td>{row.cells.area}</td>
+                        <td>{row.cells.cropland}</td>
+                        {values.hasSeason && <td>{row.cells.season}</td>}
+                      </>
+                    ) : (
+                      <td class="muted" colspan={values.hasSeason ? 3 : 2}>
+                        {FIRES.rowNoData}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </figure>
+      <p class="text">{FIRES.limits(values.first)}</p>
+      <p class="text muted note">
+        {FIRES.end(values.last)} {FIRES.cropLimit}
+      </p>
+      <p class="muted note">
+        {FIRES.creditLead} <a href={FIRES_SOURCE.dataset.href}>{FIRES.creditSource}</a>,{" "}
+        {FIRES.creditRest} <a href={FIRES_SOURCE.licence.href}>{FIRES_SOURCE.licence.label}</a>.{" "}
+        <a href={FIRES_SOURCE.about}>{FIRES.creditFull}</a>.
+      </p>
+    </>
+  )}
+</section>
+
+<script>
+  import { initChartReadouts } from "../islands/chart-readout";
+  initChartReadouts();
+</script>
+
+<style>
+  .text {
+    max-width: 46rem;
+  }
+
+  .note {
+    max-width: 46rem;
+    font-size: 0.9rem;
+  }
+
+  /* One chart in a full column: its labels stay near body size. */
+  figure {
+    max-width: 52rem;
+  }
+
+  figure h3 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+</style>

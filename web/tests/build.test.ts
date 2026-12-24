@@ -186,25 +186,43 @@ describe("the built site", () => {
     expect(text("countries")).toMatch(/Antarctica no data yet/);
   });
 
-  it("shows the fires on no page, and lists them on the Data page", () => {
-    const fires = /burned|fire season/i;
-    for (const page of ["", "countries", "country/grc", "country/isl", "country/tcd"]) {
-      expect(html(page), page).not.toMatch(fires);
-    }
-    expect(text("data")).toMatch(fires);
+  it("shows a country's fires in a section of their own", () => {
+    const page = text("country/grc");
+    const markup = html("country/grc");
+    expect(markup).toContain('href="#fires"');
+    expect(page).toContain("The area burned in each year from 2002 to 2025");
+    expect(page).toMatch(/The most area burned in \d{4} \([\d,]+ hectares\)/);
+    expect(page).toContain("The satellite record starts in 2002. It is too short");
+    expect(page).toContain("small fires above all");
+    expect(page).toContain("The record ends in 2025.");
+    expect(page).toContain("Data: Global Wildfire Information System");
+    expect(markup).toMatch(/<section id="fires"[\s\S]*c-burned[\s\S]*<table/);
+    expect(text("data")).toMatch(/burned/i);
+  });
+
+  it("marks a country with no fires recorded, and one without data", () => {
+    const iceland = text("country/isl");
+    expect(iceland).toContain("no burned area in Iceland in any year from 2002 to 2025");
+    expect(iceland).toContain("None recorded");
+    expect(html("country/isl")).toContain("c-none");
+    const kenya = text("country/ken");
+    expect(kenya).toContain("gives no fire values for Kenya");
+    expect(kenya).not.toContain("None recorded");
+    expect(html("country/wld")).not.toContain('id="fires"');
   });
 
   it("draws the charts of a country in groups, each with a summary and a table", () => {
     const page = text("country/grc");
     const markup = html("country/grc");
     expect(page).toMatch(/Charts Temperature Mean temperature/);
-    const charts = /<section id="charts"[\s\S]*?(?=<section id="projections")/.exec(markup)![0];
+    const charts = /<section id="charts"[\s\S]*?(?=<section id="fires")/.exec(markup)![0];
     expect(charts.match(/<figure class="chart chart--/g)).toHaveLength(6);
     expect(charts.match(/<svg[^>]*class="chart-svg chart-wide"/g)).toHaveLength(6);
     expect(charts.match(/<svg[^>]*class="chart-svg chart-narrow"/g)).toHaveLength(6);
     expect(page).toContain("Yearly anomalies against the 1991–2020 mean, in °C, from 1959 to 2025");
     expect(page).toMatch(/1984 Not shown: too few stations/);
-    expect(page.match(/Show as table/g)).toHaveLength(6);
+    // Six charts and the fires
+    expect(page.match(/Show as table/g)).toHaveLength(7);
     // Each chart, and the projections, keep their longer text in a disclosure.
     expect(markup.match(/<summary[^>]*>How this is made<\/summary>/g)).toHaveLength(7);
     expect(charts.match(/<p class="chart-finding">Mean temperature warmed by about/g)).toHaveLength(
@@ -243,6 +261,7 @@ describe("the built site", () => {
       "charts-temperature",
       "charts-precipitation",
       "charts-emissions",
+      "fires",
       "compared",
       "projections",
       "stations",

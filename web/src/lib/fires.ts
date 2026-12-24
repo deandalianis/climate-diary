@@ -1,8 +1,12 @@
-// Burned area and fire seasons (docs/design/fires.md). No page shows them until the country
-// pages have their Fires section, so the data set is read without them (lib/data/load.ts).
-// Only the Data page names them, since the files it offers hold them.
+// Burned area and fire seasons (docs/design/fires.md). They are no climate record, so the
+// pages keep them out of what they say about a country's climate and show them in a
+// section of their own (lib/fires/section.ts).
 
 /** Whether a measurement ID is of fires. */
 export function isFires(id: string): boolean {
   return id.startsWith("fires.");
 }
+
+export const BURNED_AREA = "fires.burned_area";
+export const CROPLAND_BURNED = "fires.burned_area.cropland";
+export const FIRE_SEASON = "fires.season_length";

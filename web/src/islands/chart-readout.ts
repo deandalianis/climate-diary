@@ -86,7 +86,7 @@ function setUp(plot: HTMLElement): void {
   plot.setAttribute("aria-roledescription", "chart");
   plot.setAttribute(
     "aria-label",
-    `${figure.querySelector("figcaption :is(h2, h4)")?.textContent ?? "Chart"}`,
+    `${figure.querySelector("figcaption :is(h2, h3, h4)")?.textContent ?? "Chart"}`,
   );
 
   let current: number | null = null;

@@ -34,7 +34,7 @@ const SAMPLE_ERA5 = "cckp_era5";
 const SAMPLE_CMIP6 = "cckp_cmip6";
 // And one for the CO2 emissions, so no station terms seem to cover them.
 const SAMPLE_EMISSIONS = "gcb_fossil_co2";
-// And one for the fires, which no page shows yet (docs/design/fires.md).
+// And one for the fires (docs/design/fires.md).
 const SAMPLE_FIRES = "gwis_burned_area";
 const VERSION = "2000.01.01";
 const FIRST = 1950;

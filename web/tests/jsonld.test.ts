@@ -118,7 +118,6 @@ describe("a country's dataset", () => {
       "Cite station",
       "Cite cckp_era5",
       "Cite gcb_fossil_co2",
-      // The series file holds its fires, though no page shows them yet
       "Cite gwis_burned_area",
     ]);
   });

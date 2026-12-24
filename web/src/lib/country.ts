@@ -9,6 +9,7 @@ import type { DataSet } from "./data/load";
 import type { Countries, Manifest, Measurements, Series } from "./data/schema";
 import { isEmissions } from "./emissions";
 import { ERA5 } from "./era5";
+import { isFires } from "./fires";
 import { DEFAULT_PERIOD, periodLabel, type Period } from "./reference";
 import { countrySlug } from "./paths";
 import { valueIn, yearAt } from "./years";
@@ -22,6 +23,7 @@ const SOURCE_LABELS: Readonly<Record<string, string>> = {
   ghcnm: "Weather stations (NOAA GHCN-Monthly)",
   [ERA5]: "ERA5 reanalysis (Copernicus, via the World Bank)",
   gcb_fossil_co2: "Global Carbon Project",
+  gwis_burned_area: "Global Wildfire Information System (European Commission JRC)",
 };
 
 /** How a page names a source: the station sources and ERA5 as the methodology does. */
@@ -501,6 +503,8 @@ export function countryPage(data: DataSet, code: string): CountryPage {
   const sources = data.manifest.sources;
   const series = data.series(code)?.measurements ?? {};
   const listed = Object.entries(country.measurements)
+    // Fires are no climate record; they have a section of their own (lib/fires/section.ts).
+    .filter(([id]) => !isFires(id))
     .map(([id, index]) => {
       const measurement = measurements[id];
       if (!measurement) throw new Error(`${code} has an unknown measurement, ${id}`);

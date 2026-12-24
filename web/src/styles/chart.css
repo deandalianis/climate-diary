@@ -284,6 +284,52 @@
   font-weight: 600;
 }
 
+/* Fires: a bar a year, its cropland part solid inside it (docs/design/fires.md). */
+.chart-svg .c-burned {
+  fill: var(--chart-series);
+  fill-opacity: 0.45;
+}
+
+.chart-svg .c-cropland {
+  fill: var(--chart-series);
+}
+
+.chart-svg .c-none {
+  fill: var(--surface);
+  stroke: var(--chart-series);
+  stroke-width: 1.5;
+}
+
+.chart-svg .c-nodata {
+  fill: var(--muted);
+  fill-opacity: 0.18;
+}
+
+.key-burned,
+.key-cropland,
+.key-none,
+.key-nodata {
+  width: 0.8rem;
+  height: 0.8rem;
+  border: 0;
+  background: var(--chart-series);
+}
+
+.key-burned {
+  opacity: 0.45;
+}
+
+.key-none {
+  box-sizing: border-box;
+  border: 2px solid var(--chart-series);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.key-nodata {
+  background: color-mix(in srgb, var(--muted) 30%, transparent);
+}
+
 .chart-readout {
   min-height: 1.6em;
   font-variant-numeric: tabular-nums;

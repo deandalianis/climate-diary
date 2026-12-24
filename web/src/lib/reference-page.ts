@@ -7,6 +7,7 @@ import type { DataSet } from "./data/load";
 import type { Manifest, Measurements, Series } from "./data/schema";
 import { mapStateOptions } from "./data/site";
 import { latestYear } from "./map-state";
+import { isFires } from "./fires";
 
 export interface PageData {
   code: string;
@@ -30,7 +31,8 @@ export function pageData(data: DataSet, code: string): PageData | null {
   for (const [id, index] of Object.entries(country.measurements)) {
     const measurement = measurements[id];
     const entry = entries[id];
-    if (index.status !== "shown" || !measurement || !entry) continue;
+    // The fires have no reference period, and no chart this redraws.
+    if (index.status !== "shown" || !measurement || !entry || isFires(id)) continue;
     series[id] = { measurement, entry };
   }
   if (Object.keys(series).length === 0) return null;

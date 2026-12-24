@@ -4,7 +4,6 @@ import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { DataError, dataDir, isSample, openDataSet } from "../src/lib/data/load";
 import { mapStateOptions, sortedCountries } from "../src/lib/data/site";
-import { isFires } from "../src/lib/fires";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
 
 const made: string[] = [];
@@ -35,27 +34,6 @@ describe("openDataSet", () => {
     const data = openDataSet(write().dir);
     expect(data.series("ATA")).toBeNull();
     expect(data.map("temperature.max")).toBeNull();
-  });
-
-  it("leaves out the fires, which no page shows yet", () => {
-    const files = sampleFiles();
-    const greece = files["series/GRC.json"] as { measurements: Record<string, unknown> };
-    const only = Object.fromEntries(
-      Object.entries(greece.measurements).filter(([id]) => isFires(id)),
-    );
-    expect(Object.keys(only)).toHaveLength(3);
-    // A country with nothing but fires reads like one without data
-    const antarctica = { ...greece, code: "ATA", name: "Antarctica", measurements: only };
-    const data = openDataSet(write({ files: { ...files, "series/ATA.json": antarctica } }).dir);
-    expect(data.manifest.measurements.some((m) => isFires(m.id))).toBe(true);
-    expect(data.series("ATA")).toBeNull();
-    const shown = Object.keys(data.series("GRC")?.measurements ?? {});
-    expect(shown).toContain("temperature.mean");
-    expect(shown.some(isFires)).toBe(false);
-    for (const entry of Object.values(data.countries())) {
-      expect(Object.keys(entry.measurements).some(isFires)).toBe(false);
-    }
-    expect(Object.keys(mapStateOptions(data).spans).some(isFires)).toBe(false);
   });
 
   it("fails when there is no manifest", () => {

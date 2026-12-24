@@ -2,8 +2,8 @@
 
 Design for CLIMATEDIARY-118: the area that burns in each country every year, how much of it is
 cropland, and how long the fire season lasts. Why this source was picked is in
-[the datasets research](../research/datasets.md#fire). The country pages show the values with
-CLIMATEDIARY-122; until then they are only in the data ("Not on the site yet").
+[the datasets research](../research/datasets.md#fire). The country pages show the values in a section of
+their own ("The section").
 
 ## The source
 
@@ -233,15 +233,54 @@ The [scheduled refresh](refresh.md) runs the adapter with the rest of the pipeli
 GWIS does not start a refresh; it is read with the next change of the others, like ERA5 and the
 CO2 emissions.
 
-## Not on the site yet
+## The section
 
-The country pages get a Fires section with CLIMATEDIARY-122. Until then the site leaves the
-measurements out where it opens a data set (`web/src/lib/data/load.ts`), so no chart, value,
-picker entry or "has data" mark shows them half-finished. Only the lists of measurements, sources
-and licences, and the credits built from them, name the fires or GWIS, because the files the site
-links to hold them.
+CLIMATEDIARY-122: a country page has a **Fires** section after its charts, linked from the
+section bar. Regions and the world have none, since no total of theirs is published. A set
+without fire values gives no section at all, so the site builds from older releases as before.
 
-A release without fire values builds as before.
+```mermaid
+flowchart LR
+  series["series/&lt;code&gt;.json"] --> model["lib/fires/section.ts<br/>pick and sort"]
+  model --> chart["lib/charts/fires.ts<br/>SVG at build time, two sizes"]
+  model --> words["Sentences<br/>lib/fires/messages.ts"]
+  chart --> page["components/Fires.astro"]
+  words --> page
+```
+
+From the top:
+
+- What the values are, their first and last year, and that they take in fires of every kind.
+- The added or missing parts, for Serbia, Cyprus, Syria and Israel, and for Greenland that the
+  product stops at 70° N.
+- **The chart:** a bar a year, its cropland part solid inside it. A year with none recorded is a
+  ring on the axis; a year without data is a shaded column. A country with nothing recorded has a
+  low drawing with rings only. The readout for pointer and keyboard is the other charts'.
+- **The worst years** in a sentence: the three with the most area burned, with those tied with the
+  third up to five in all; where more tie, only those above it, and where all the top ones tie,
+  their number. With three years of burning or fewer, it names them as the only ones. With none,
+  it says that none was recorded and that small fires can still have burned.
+- **The months:** the latest year's season as the rule words it ("80 % of the area burned in 3
+  months of the year, which need not follow each other"), or that too little burned to say. No
+  average, and no first or last month.
+- **The table:** each year's area, cropland part and months, the last only where the set publishes
+  the season length.
+- **What the record cannot say,** in view and not folded away: it starts in 2002, is too short to
+  show a climate trend and misses small fires above all; it ends in the last year published, and a
+  year is added only once all of it is in; cropland is the least certain part. The pipeline leaves
+  unfinished years out, so the site has none to mark.
+- The credit, with links to the source, its licence and the full credit on the About page.
+
+A country the source gives no values of has a short section that says this is missing data, not a
+record of no fires.
+
+Fires are no climate record, so they are left out of the latest values, the climate charts, the
+years a page covers and the reference period. The series CSV holds them, since the page shows
+them. The map's picker lists the three in a group of their own as "(no map)".
+
+Every sentence of the section is in `lib/fires/messages.ts`, ready to move into message files
+(CLIMATEDIARY-44). The site works out only which years had the most; every number is the
+pipeline's.
 
 ## Licence and credit
 

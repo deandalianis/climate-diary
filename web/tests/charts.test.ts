@@ -67,6 +67,7 @@ describe("chart groups", () => {
       "Precipitation",
       "Snow",
       "Other",
+      "Fires",
       "CO2 emissions",
     ]);
   });

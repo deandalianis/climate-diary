@@ -1,6 +1,7 @@
 // The charts of a country page, grouped (docs/design/country-charts.md, "Groups").
 import { landOf } from "../country";
 import type { DataSet } from "../data/load";
+import { isFires } from "../fires";
 import { DEFAULT_PERIOD } from "../reference";
 import { CHART_GROUPS, compareMeasurements, type ChartGroupId } from "./groups";
 import { chartModel, type ChartModel } from "./model";
@@ -18,7 +19,7 @@ export function countryCharts(data: DataSet, code: string): ChartGroup[] {
   const measurements = data.measurements();
   const series = data.series(code)?.measurements ?? {};
   const charts = Object.entries(country.measurements)
-    .filter(([, index]) => index.status === "shown")
+    .filter(([id, index]) => index.status === "shown" && !isFires(id))
     .map(([id]) => {
       const measurement = measurements[id];
       const entry = series[id];

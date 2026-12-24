@@ -11,6 +11,11 @@ export interface Link {
   href: string;
 }
 
+const GWIS_PROFILES = {
+  label: "GWIS country profiles",
+  href: "https://gwis.jrc.ec.europa.eu/apps/country.profile/",
+};
+
 /** The dataset of the CO2 emissions, for the line beside their charts. */
 const EMISSIONS_DATASET: Link = {
   label: "doi:10.5281/zenodo.5569234",
@@ -128,7 +133,7 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
   {
     id: "gwis_burned_area",
     name: "Global Wildfire Information System (GWIS), monthly burned area from MODIS MCD64A1",
-    use: "The area burned by fires in each country and year, and the length of the fire season. Data releases made since the source was added hold them; the pages do not show them yet.",
+    use: "The area burned by fires in each country and year, and the length of the fire season. The country pages show them.",
     credit:
       "Global Wildfire Information System, European Commission Joint Research Centre, from NASA's burned area product MCD64A1. Climate Diary adds up the regions and months of each country and works out the fire season; the Commission does not endorse this site.",
     terms: "CC BY 4.0.",
@@ -136,10 +141,7 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
       "European Commission, Joint Research Centre (2026). GWIS Country Profile: MODIS Global Monthly Burned Area, 2002–2025 [Data set]. Giglio, L. et al. (2018). The Collection 6 MODIS burned area mapping algorithm and product. Remote Sensing of Environment 217, 72–85.",
     links: [
       CC_BY_4,
-      {
-        label: "GWIS country profiles",
-        href: "https://gwis.jrc.ec.europa.eu/apps/country.profile/",
-      },
+      GWIS_PROFILES,
       { label: "GWIS data licence", href: "https://gwis.jrc.ec.europa.eu/about-gwis/data-license" },
       { label: "doi:10.1016/j.rse.2018.08.005", href: "https://doi.org/10.1016/j.rse.2018.08.005" },
     ],
@@ -222,6 +224,13 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
     links: [{ label: "M49 standard", href: "https://unstats.un.org/unsd/methodology/m49/" }],
   },
 ];
+
+/** What a country page names beside its fires. */
+export const FIRES_SOURCE = {
+  dataset: GWIS_PROFILES,
+  licence: CC_BY_4,
+  about: "/about/#gwis_burned_area",
+};
 
 /** What a country page names beside its emissions, which no licence note further down covers. */
 export const EMISSIONS_SOURCE = { dataset: EMISSIONS_DATASET, licence: CC_BY_4 };

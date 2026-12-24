@@ -18,7 +18,6 @@ import rankingSchema from "../../../../pipeline/schema/ranking.schema.json";
 import regionsSchema from "../../../../pipeline/schema/regions.schema.json";
 import seriesSchema from "../../../../pipeline/schema/series.schema.json";
 import stationsSchema from "../../../../pipeline/schema/stations.schema.json";
-import { isFires } from "../fires";
 import type {
   Compare,
   Comparison,
@@ -78,9 +77,9 @@ export interface DataSet {
   readonly dir: string;
   readonly manifest: Manifest;
   measurements(): Measurements;
-  /** Every country and region, without the series no page shows yet (lib/fires.ts). */
+  /** Every country and region. */
   countries(): Countries;
-  /** The series file of a code (`GRC`) without those series, or `null` when none is left. */
+  /** The series file of a code (`GRC`), or `null` when the set has none for it. */
   series(code: string): Series | null;
   /** The map file of a measurement, or `null` when the set has none for it. */
   map(measurement: string): MapFile | null;
@@ -171,32 +170,12 @@ export function openDataSet(dir: string): DataSet {
     return data;
   }
 
-  const shown = <T>(measurements: Record<string, T>): Record<string, T> =>
-    Object.fromEntries(Object.entries(measurements).filter(([id]) => !isFires(id)));
-  let countries: Countries | undefined;
-  const series = new Map<string, Series | null>();
-  function shownSeries(code: string): Series | null {
-    const file = read(`series/${code}.json`, validators.series);
-    const measurements = shown(file?.measurements ?? {});
-    return file && Object.keys(measurements).length > 0 ? { ...file, measurements } : null;
-  }
-
   return {
     dir,
     manifest,
     measurements: () => required("measurements.json", validators.measurements),
-    countries: () =>
-      (countries ??= Object.fromEntries(
-        Object.entries(required("countries.json", validators.countries)).map(([code, entry]) => [
-          code,
-          { ...entry, measurements: shown(entry.measurements) },
-        ]),
-      )),
-    series: (code) => {
-      let file = series.get(code);
-      if (file === undefined) series.set(code, (file = shownSeries(code)));
-      return file;
-    },
+    countries: () => required("countries.json", validators.countries),
+    series: (code) => read(`series/${code}.json`, validators.series),
     map: (measurement) => read(`map/${measurement}.json`, validators.map),
     comparison: () => read("comparison-era5.json", validators.comparison),
     projections: (code) => read(`projections/${code}.json`, validators.projections),

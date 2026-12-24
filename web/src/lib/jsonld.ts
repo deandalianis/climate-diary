@@ -133,7 +133,9 @@ export function dataVersionLd(data: DataSet, site: URL, path: string): JsonLd {
   const countries = Object.values(data.countries());
   // The emissions reach back to 1750; the climate records do not.
   const years = countries.flatMap((c) =>
-    Object.entries(c.measurements).flatMap(([id, m]) => (isEmissions(id) ? [] : [m])),
+    Object.entries(c.measurements).flatMap(([id, m]) =>
+      isEmissions(id) || isFires(id) ? [] : [m],
+    ),
   );
   const firsts = years.flatMap((m) => (m.first_year === null ? [] : [m.first_year]));
   const lasts = years.flatMap((m) => (m.last_year === null ? [] : [m.last_year]));
@@ -198,6 +200,7 @@ export function countryDatasetLd(data: DataSet, site: URL, page: CountryPage): J
     temperature.sentence,
     `Source: ${temperature.source}.`,
   ];
+  const fires = Object.keys(data.series(code)?.measurements ?? {}).filter(isFires);
   const assets = releaseAssets(manifest).filter(
     (asset) => asset.name === assetNameOf(file) || holdsSeriesOf(file, asset),
   );
@@ -207,16 +210,14 @@ export function countryDatasetLd(data: DataSet, site: URL, page: CountryPage): J
       `Yearly climate records for ${[name, span].filter(Boolean).join(", ")}: ${measured}.`,
       ...(headline || []),
       latest.some((row) => isEmissions(row.id)) && "Also its yearly fossil CO2 emissions.",
+      fires.length > 0 && "Also the area burned by fires each year.",
       ...warnings(manifest, [file]),
     ]
       .filter(Boolean)
       .join(" "),
     ...(years && { temporalCoverage: coverage(years) }),
     spatialCoverage: { "@type": "Place", name },
-    variableMeasured: variables(
-      data,
-      latest.map((row) => row.id),
-    ),
+    variableMeasured: variables(data, [...latest.map((row) => row.id), ...fires]),
     ...provenance(manifest, [file], file.sources),
     ...distribution(manifest, assets),
   });

@@ -6,6 +6,7 @@ import { hasCompare, hasRanking, regionsOf } from "../../lib/compare/page";
 import { COMPARE, REGION } from "../../lib/compare/messages";
 import { sortedCountries } from "../../lib/data/site";
 import { isEmissions } from "../../lib/emissions";
+import { isFires } from "../../lib/fires";
 import { COMPARE_PATH, countryPath, countrySlug, RANKING_PATH, stripesPath } from "../../lib/paths";
 import { countriesMeta } from "../../lib/seo";
 import { stripesPaths } from "../../lib/stripes/paths";
@@ -40,8 +41,13 @@ const missing = (entry: CountryEntry): string | null => {
   const shown = Object.entries(entry.measurements).filter(
     ([, m]) => m.status === "shown" && m.shown_years > 0,
   );
-  if (shown.some(([id]) => !isEmissions(id))) return null;
-  return shown.length > 0 ? "CO2 emissions only" : "no data yet";
+  if (shown.some(([id]) => !isEmissions(id) && !isFires(id))) return null;
+  if (shown.some(([id]) => isEmissions(id))) {
+    return shown.some(([id]) => isFires(id))
+      ? "CO2 emissions and fires only"
+      : "CO2 emissions only";
+  }
+  return shown.length > 0 ? "fires only" : "no data yet";
 };
 
 // The countries and regions whose warming stripes are published as files.

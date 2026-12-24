@@ -5,6 +5,7 @@ import type { GetStaticPaths } from "astro";
 import CountryChart from "../../components/CountryChart.astro";
 import Compared from "../../components/Compared.astro";
 import CountryHero from "../../components/CountryHero.astro";
+import Fires from "../../components/Fires.astro";
 import FactTiles from "../../components/FactTiles.astro";
 import Projections from "../../components/Projections.astro";
 import RegionPlaces from "../../components/RegionPlaces.astro";
@@ -16,10 +17,12 @@ import { countryCharts } from "../../lib/charts/page";
 import { REGION, SECTION } from "../../lib/compare/messages";
 import { hasRanking } from "../../lib/compare/page";
 import { comparedSection, regionSection } from "../../lib/compare/section";
-import { countryPage } from "../../lib/country";
+import { countryPage, sourceLabel } from "../../lib/country";
 import { fileTerms } from "../../lib/data/licences";
 import { dataSet } from "../../lib/data/load";
 import { countryDownload } from "../../lib/downloads";
+import { firesSection } from "../../lib/fires/section";
+import { FIRES } from "../../lib/fires/messages";
 import { EMISSIONS_SOURCE } from "../../lib/credits";
 import { EMISSIONS_NOTE, EMISSIONS_PER_PERSON } from "../../lib/emissions";
 import { STATUS_LABELS } from "../../lib/data/site";
@@ -58,6 +61,7 @@ const csv = download && {
   ...fileTerms(dataSet().manifest)(download.file),
 };
 const projections = projectionsModel(dataSet(), code);
+const fires = firesSection(dataSet(), code);
 // The stations of the country, which the page loads on demand (stations.md).
 const stationList = dataSet().stations(code);
 // Readers can redraw the page against another reference period (reference-period.md).
@@ -65,7 +69,12 @@ const referenceData = page.hasData ? pageData(dataSet(), code) : null;
 // The trend sentence stands in words where no tile gives the trend.
 const trendInTiles = page.facts.some((f) => f.id === "trend");
 // Every source of the series shown, once.
-const sources = [...new Set(latest.map((row) => row.source))];
+const sources = [
+  ...new Set([
+    ...latest.map((row) => row.source),
+    ...(fires?.values ? [sourceLabel(fires.values.source, dataSet().manifest.sources)] : []),
+  ]),
+];
 // The pages of the countries around this one, for readers and search engines.
 const countries = dataSet().countries();
 const compared = comparedSection(dataSet(), code);
@@ -79,6 +88,7 @@ const sections = [
   stripes && { id: "stripes", label: "Warming stripes" },
   page.hasSeries && { id: "latest", label: "Latest values" },
   ...chartGroups.map((g) => ({ id: `charts-${g.id}`, label: g.name })),
+  fires && { id: "fires", label: FIRES.heading },
   compared && { id: "compared", label: SECTION.bar },
   projections && { id: "projections", label: "Projections" },
   notShown.length > 0 && { id: "not-shown", label: "Not shown" },
@@ -324,6 +334,8 @@ const sections = [
       </section>
     </>
   )}
+
+  {fires && <Fires section={fires} />}
 
   {compared && <Compared section={compared} />}
 

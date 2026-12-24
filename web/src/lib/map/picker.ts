@@ -1,7 +1,6 @@
 // The measurement picker's contents (docs/design/map-controls.md, "Picker"): every
 // measurement the manifest publishes, in the groups of the country charts, with the ones
 // the map cannot show marked.
-import { isFires } from "../fires";
 import { CHART_GROUPS, compareMeasurements, groupOf } from "../charts/groups";
 
 export interface PickerOption {
@@ -21,7 +20,7 @@ export function pickerGroups(
   measurements: readonly { id: string; name: string }[],
   mapped: ReadonlySet<string>,
 ): PickerGroup[] {
-  const sorted = measurements.filter((m) => !isFires(m.id)).sort(compareMeasurements);
+  const sorted = [...measurements].sort(compareMeasurements);
   return CHART_GROUPS.map((group) => ({
     name: group.name,
     options: sorted

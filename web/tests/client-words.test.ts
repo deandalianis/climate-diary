@@ -39,6 +39,7 @@ it("fetches them once, and again after a failure", async () => {
   expect(asked).toEqual([later.path, later.path]);
   expect(pageLang().t("stations.heading")).toBe(el.t("stations.heading"));
   expect(pageLang().t("page.stationsAgain")).toBe(el.t("page.stationsAgain"));
-  expect(pageLang().measurement("temperature.mean")).toEqual(el.measurement("temperature.mean"));
+  const heat = ["temperature.mean", undefined] as const;
+  expect(pageLang().measurement(...heat)).toEqual(el.measurement(...heat));
   expect(pageLang().unit("days")).toBe(el.unit("days"));
 });

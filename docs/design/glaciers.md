@@ -52,12 +52,13 @@ published.
 
   | `method` | Rule | Values |
   |---|---|---|
-  | `spread` | The remark says that a measurement of several years was divided over them ("Multi-annual observation", "two-year balance", "half of the total balance", "half of 2019–2021 balance", "average value inferred from measurements over two years", "inferred average balance"). The sum is right, the single years were not measured | 101, 18 glaciers |
+  | `spread` | The remark says that a measurement of several years was divided over them ("Multi-annual observation", "two-year balance", "half of the total balance", "half of 2019–2021 balance", "average value inferred from measurements over two years", "inferred average balance", "obtained from the 2010-12 mass balance", "estimated from geodetic mass balance measured between" two dates two years apart). The sum is right, the single years were not measured | 105, 20 glaciers |
   | `reconstructed` | The remark says "annual balance = reconstructed" (also with "winter balance") | 74, 8 glaciers |
   | empty | Neither. **Not a promise that the value was measured in the usual way** | the rest |
 
-  Other remarks tell of values that were estimated in part (from a neighbouring glacier, a
-  regression, a melt model) or that cover only a part of the glacier (12 rows of Oberes
+  Other remarks tell of values that were estimated in part or as a whole (from a neighbouring
+  glacier, a regression, a melt model; 52 values of Stubacher Sonnblickkees follow from the share of
+  the glacier that kept its snow) or that cover only a part of the glacier (12 rows of Oberes
   Wurtenkees, 3 of Venediger Kees), each in its own words, so no rule finds them all.
 - **The remarks are not published**, since they also hold contact details; the glacier's WGMS
   number and the year find them in the source.
@@ -109,7 +110,7 @@ A glacier can leave the water. Then its total starts after the last year it may 
 and `total_from` gives that first year. Taku's fjord filled with sediment and it has ended on land since
 1948, so its stretch of 1946–2025 has a total from 1949. Gries had a lake from 1966 until a time before
 its next record, of 2002, so its total starts in 2003. Judging the whole stretch by its worst year would
-have hidden 77 years of Taku for two. Rhone has a total for 1885–1909 but none for 2007–2025, with a
+have hidden 77 years of Taku for three. Rhone has a total for 1885–1909 but none for 2007–2025, with a
 lake since 2005. In this version 10 glaciers that qualify have no leading total: Johnsons and Kronebreen
 (left out), and Alerce, Artesonraju, Hansbreen, Kongsvegen, Lynch, Nordenskiöldbreen, Rhone and Ward Hunt
 Ice Rise (in water).
@@ -295,7 +296,11 @@ it builds from releases without them and with them.
 4. **Check.** The version is refused when the version in the file is not the one asked
    for, the terms are not the sentence read above, a column is missing or has another unit than
    m w.e. (releases before 2025 used mm), a glacier and year comes twice, a balance has no
-   glacier or no number, or is beyond ±20 m w.e. (the largest is 5.6).
+   glacier or no number, or is beyond ±20 m w.e. (the largest is 5.6). It is also refused
+   when it is older than the version of the live release, or has more than 5 % fewer glaciers that
+   qualify than the live release or the last accepted version. `check-drop` would stop the refresh
+   for such a drop, station records included; this way the run goes on with the good version. If
+   WGMS ever takes out that many on purpose, a person has to look at it.
 5. **Fall back.** When the new version cannot be found, downloaded or accepted, for whatever reason,
    the run uses the last one it accepted and says so in its report and with a warning on the
    workflow run. This source changes once a year; it must not stop the refresh of the station
@@ -310,7 +315,8 @@ it builds from releases without them and with them.
 **In the refresh** it runs with the other slow-changing sources, after the change check
 ([data refresh](refresh.md)): a new version alone does not start a run. Its zip adds 39 MB to the
 0.5 GB download cache; the repository's caches used 4.9 of 10 GB on 2026-12-24. `check-drop` also
-fails when more than 5 % of the published glaciers are gone.
+fails when more than 5 % of the published glaciers are gone, which the check of the version above
+should have kept from happening.
 
 ## Licence and credit
 

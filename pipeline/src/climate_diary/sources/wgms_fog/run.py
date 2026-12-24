@@ -10,7 +10,8 @@ import json
 import os
 import shutil
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from climate_diary.assign.boundaries import (
     assigned_countries,
     read_boundaries,
 )
+from climate_diary.refresh import TOLERANCE, RefreshError, glaciers_shown, too_low
 from climate_diary.sources.download import CachedFile, DownloadError, cached_file, fetch_file
 from climate_diary.sources.wgms_fog import (
     BALANCE,
@@ -135,15 +137,65 @@ def _cached(cache_dir: Path) -> CachedFile | None:
         return None
 
 
-def _use(info: CachedFile, version: str) -> _Source:
+def _qualifying(database: Database, codes: Mapping[str, str]) -> int:
+    """How many glaciers of these countries (by ISO code) would be in the site's files."""
+    years: dict[int, list] = {}
+    for row in database.balances:
+        if database.glaciers[row.glacier].iso2 in codes:
+            years.setdefault(row.glacier, []).append(row)
+    return sum(
+        leading(stretches(rows, database.release_year, "", [])) is not None
+        for rows in years.values()
+    )
+
+
+Check = Callable[[Database], None]
+
+
+def _check(codes: Mapping[str, str], cache_dir: Path, previous: Path | None) -> Check:
+    """The check a readable version must pass: it has the glaciers of the live release and of
+    the last accepted version, but for the drop `check-drop` allows, and is not older than the
+    live release. Otherwise a broken version would replace a good one, and `check-drop` stop
+    every refresh from then on."""
+    counts: list[tuple[str, int]] = []
+    live_version = None
+    if previous is not None:
+        with suppress(FileError, RefreshError):  # a release without glaciers
+            live_version = version_in(_released(Path(previous))[0])
+            counts.append(("the live release", glaciers_shown(Path(previous).parent) or 0))
+    with suppress(FileError, OSError):  # none, or not readable any more
+        last = _last_accepted(cache_dir)
+        counts.append(("the last accepted version", _qualifying(last.database, codes)))
+
+    def check(database: Database) -> None:
+        if live_version is not None and database.version < live_version:
+            raise FileError(
+                f"version {database.version} is older than {live_version} of the live release"
+            )
+        found = _qualifying(database, codes)
+        if not found:
+            raise FileError(f"version {database.version} has no glacier with enough years")
+        for what, count in counts:
+            if too_low(found, count, TOLERANCE):
+                raise FileError(
+                    f"version {database.version} has {found} glaciers with enough years, "
+                    f"{what} {count}"
+                )
+
+    return check
+
+
+def _use(info: CachedFile, version: str, check: Check | None = None) -> _Source:
     database = read_database(info.path.read_bytes(), version)
+    if check is not None:
+        check(database)
     name = info.url.rsplit("/", 1)[-1]
     return _Source(database, {**info.metadata(), "file": name, "changed": info.changed})
 
 
-def _accept(cache_dir: Path, url: str, sha256: str | None = None) -> _Source:
+def _accept(cache_dir: Path, check: Check, url: str, sha256: str | None = None) -> _Source:
     """The zip at `url`, downloaded where it changed. It takes the place of the accepted
-    one only once it is read without an error."""
+    one only once it is read without an error and passes the check."""
     accepted, candidate = cache_dir / ACCEPTED, cache_dir / CANDIDATE
     before = _cached(cache_dir)
     try:
@@ -153,7 +205,7 @@ def _accept(cache_dir: Path, url: str, sha256: str | None = None) -> _Source:
         info = fetch_file(url, cache_dir, CANDIDATE, max_bytes=MAX_ZIP_BYTES)
         if sha256 is not None and info.sha256 != sha256:
             raise FileError(f"{url} is not the file the live release was made from")
-        found = _use(info, version_in(url))
+        found = _use(info, version_in(url), check)
         os.replace(candidate, accepted)
         os.replace(_json_of(candidate), _json_of(accepted))
         return found
@@ -173,7 +225,7 @@ def _released(manifest: Path) -> tuple[str, str]:
         raise FileError(f"{manifest} cannot be used: {error!r}") from None
 
 
-def _newest(cache_dir: Path) -> _Source:
+def _newest(cache_dir: Path, check: Check) -> _Source:
     # Not conditional: the page has no ETag
     page = fetch_file(
         PAGE_URL,
@@ -184,18 +236,22 @@ def _newest(cache_dir: Path) -> _Source:
         conditional=False,
     )
     _, url = newest_version(page.path.read_bytes())
-    return _accept(cache_dir, url)
+    return _accept(cache_dir, check, url)
 
 
-def _last_accepted(cache_dir: Path) -> _Source:
+def _last_accepted(cache_dir: Path, check: Check | None = None) -> _Source:
     info = _cached(cache_dir)
     if info is None:
         raise FileError(f"the cache holds no accepted version ({cache_dir / ACCEPTED})")
-    return _use(info, version_in(info.url))
+    return _use(info, version_in(info.url), check)
 
 
 def _choose(
-    file: Path | None, cache_dir: Path | None, previous: Path | None, offline: bool
+    codes: Mapping[str, str],
+    file: Path | None,
+    cache_dir: Path | None,
+    previous: Path | None,
+    offline: bool,
 ) -> tuple[_Source, str | None]:
     """The version to use, and why it is not the newest where it may not be."""
     if file is not None:
@@ -212,13 +268,14 @@ def _choose(
     if cache_dir is None:
         raise ValueError("cache_dir is needed unless a file is given")
     cache_dir = Path(cache_dir)
+    check = _check(codes, cache_dir, previous)
 
     def attempts() -> Iterator:
         if not offline:
-            yield lambda: _newest(cache_dir)
-        yield lambda: _last_accepted(cache_dir)
+            yield lambda: _newest(cache_dir, check)
+        yield lambda: _last_accepted(cache_dir, check)
         if previous is not None and not offline:
-            yield lambda: _accept(cache_dir, *_released(Path(previous)))
+            yield lambda: _accept(cache_dir, check, *_released(Path(previous)))
 
     problems: list[str] = []
     for attempt in attempts():
@@ -427,7 +484,7 @@ def run(
     except BoundariesError as error:
         raise RunFailed(str(error)) from error
     codes = {country.iso2: country.iso3 for country in read_boundaries(data_dir / BOUNDARIES)}
-    source, refused = _choose(file, cache_dir, previous, offline)
+    source, refused = _choose(codes, file, cache_dir, previous, offline)
     database = source.database
 
     by_glacier: dict[int, list] = {}

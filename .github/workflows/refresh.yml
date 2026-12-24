@@ -194,7 +194,7 @@ jobs:
           VERSION: ${{ steps.publish.outputs.version }}
         run: uv run --locked climate-diary check-drop "data/publish/$VERSION" --previous ../web/.data/release
 
-      # The loader checks the manifest, the schema version and every file's JSON Schema.
+      # The loader checks the manifest, the schema version and the JSON Schema of the files it reads.
       - name: Build the site from the new set
         if: steps.sources.outputs.changed == 'true'
         working-directory: web

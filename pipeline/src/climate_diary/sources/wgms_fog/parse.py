@@ -9,7 +9,6 @@ import json
 import math
 import re
 import zipfile
-import zlib
 from dataclasses import dataclass
 from datetime import date
 
@@ -146,7 +145,9 @@ def _members(data: bytes) -> dict[str, bytes]:
             return found
     except KeyError as error:
         raise FileError(f"the zip has no such file: {error}") from None
-    except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError) as error:
+    except FileError:
+        raise
+    except Exception as error:  # a damaged zip raises errors of many kinds, ValueError among them
         raise FileError(f"not a readable zip: {error}") from None
 
 
@@ -161,7 +162,7 @@ def _package(data: bytes) -> dict[str, object]:
             for table in package["resources"]
         }
         version, terms, citation = (package[k] for k in ("version", "usageTerms", "citation"))
-    except (ValueError, KeyError, TypeError, AttributeError) as error:
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError) as error:
         raise FileError(f"{PACKAGE} has an unexpected layout: {error!r}") from None
     if terms != USAGE_TERMS:
         raise FileError(f"the terms of use changed: {str(terms)[:300]!r}")
@@ -272,7 +273,8 @@ def _glaciers(rows: list[dict[str, str]], measured: set[int]) -> dict[int, Glaci
 def _fronts(rows: list[dict[str, str]], measured: set[int]) -> dict[int, list[Front]]:
     found: dict[int, list[Front]] = {}
     for row in rows:
-        if not row["terminus_type"]:
+        # The source also allows a front of an outline without a glacier number
+        if not row["terminus_type"] or not row["glacier_id"]:
             continue
         glacier = _whole(row["glacier_id"], "the glacier of a front")
         if glacier not in measured:

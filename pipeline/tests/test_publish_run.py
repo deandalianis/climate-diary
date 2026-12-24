@@ -19,7 +19,7 @@ from publish_fixtures import (
 )
 
 from climate_diary.__main__ import main
-from climate_diary.publish import comparison, licences, site
+from climate_diary.publish import comparison, glaciers, licences, site
 from climate_diary.publish import run as publish_run
 from climate_diary.publish.inputs import Inputs, PublishError
 from climate_diary.publish.restricted import (
@@ -438,9 +438,9 @@ def test_glaciers_have_a_file_per_country_and_tables_of_all(with_glaciers: Path)
     assert (other["measured"], len(other["glaciers"])) == (5, 4)
     assert other["glaciers"][0]["name"] == "Columbia Glacier (WGMS 76)"
 
-    glaciers = pl.read_parquet(with_glaciers / "tables/wgms_fog-glaciers.parquet")
-    assert glaciers.height == 8
-    assert glaciers.filter(~pl.col("qualifies"))["glacier"].to_list() == [156]
+    measured = pl.read_parquet(with_glaciers / "tables/wgms_fog-glaciers.parquet")
+    assert measured.height == 8
+    assert measured.filter(~pl.col("qualifies"))["glacier"].to_list() == [156]
     assert "glaciers" not in str(read(with_glaciers, "measurements.json"))
 
 
@@ -463,6 +463,17 @@ def test_the_arrays_of_a_glacier_follow_its_years_and_stretches(with_glaciers: P
     (whole,) = austdalsbreen["stretches"]
     assert whole["calving"] == "included" and whole["preliminary"] == [2025]
     assert whole["total"] == austdalsbreen["total"][-1]
+
+
+def test_the_numbers_of_the_glacier_tables_are_rounded(tmp_path: Path) -> None:
+    long = {"unit": ["m w.e."], "lead_total": [-1.23456]}
+    pl.DataFrame(long).write_parquet(tmp_path / "g.parquet")
+    values = {"balance": [0.12345], "uncertainty": [0.98765], "total": [2.71828]}
+    pl.DataFrame({"unit": ["m w.e."], **values}).write_parquet(tmp_path / "b.parquet")
+    files = {"glaciers": tmp_path / "g.parquet", "balance": tmp_path / "b.parquet"}
+    measured, balance = glaciers.read_tables(files)
+    assert measured["lead_total"].to_list() == [-1.235]
+    assert balance.row(0) == ("m w.e.", 0.123, 0.988, 2.718)
 
 
 def test_glaciers_carry_the_terms_of_wgms(with_glaciers: Path) -> None:

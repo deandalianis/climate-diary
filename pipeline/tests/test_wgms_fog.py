@@ -1,3 +1,4 @@
+import csv
 import hashlib
 import json
 from collections.abc import Callable
@@ -7,7 +8,7 @@ from pathlib import Path
 import polars as pl
 import pytest
 from shapely.geometry import box
-from wgms_fixture import database_zip
+from wgms_fixture import FOLDER, database_zip
 
 from climate_diary.__main__ import main
 from climate_diary.assign.boundaries import Country, write_boundaries
@@ -94,8 +95,23 @@ def test_the_values_are_those_of_the_file(done: tuple[Path, dict]) -> None:
     assert report["files"][0]["sha256"] == hashlib.sha256(database_zip()).hexdigest()
     assert VERSION in report["citation"] and "wgms.ch/data_policy" in report["licence"]
     assert report["newer_version_refused"] is None
+    assert report["with_gaps"] == 7
     row = years_of(folder, YANAMAREY)[1978]
     assert (row["balance"], row["country"], row["unit"]) == (-1.5, "PER", "m w.e.")
+    lines = csv.DictReader((FOLDER / "mass_balance.csv").open(encoding="utf-8"))
+    source = {
+        (int(line["glacier_id"]), int(line["year"])): (
+            float(line["annual_balance"]),
+            float(line["annual_balance_unc"]) if line["annual_balance_unc"] else None,
+        )
+        for line in lines
+        if line["annual_balance"]
+    }
+    table = pl.read_parquet(folder / BALANCE)
+    read_back = {
+        (g, y): (b, u) for g, y, b, u in table["glacier", "year", "balance", "uncertainty"].rows()
+    }
+    assert read_back == source and any(u is not None for _, u in source.values())
     for name, checksum in report["outputs"].items():
         assert hashlib.sha256((folder / name).read_bytes()).hexdigest() == checksum
     assert json.loads((folder / REPORT).read_text("utf-8")) == report
@@ -308,6 +324,8 @@ def test_calving_is_read_only_where_it_is_said(remark: str, reading: str) -> Non
         ("[flag] annual_balance: Half of 2019\N{EN DASH}2021 balance.", "spread"),
         ("D.O. Burgess: average value inferred from measurements over two years", "spread"),
         ("inferred average balance of the measurements taken in 1975 and 1980.", "spread"),
+        ("2011-12 Ba was obtained from the 2010-12 mass balance (Ba(2010-12) =", "spread"),
+        ("Estimated from geodetic mass balance measured between 2023-04-18 and", "spread"),
         ("were estimated using the two-year balance [-1160 mm w.e.] and", "spread"),
         ("annual balance = reconstructed | Bs calculated", "reconstructed"),
         ("annual balance and winter balance = reconstructed", "reconstructed"),
@@ -418,6 +436,27 @@ def test_what_is_no_zip_is_refused(damage: bytes) -> None:
         read_database(damage)
 
 
+def test_a_zip_with_a_wrong_offset_is_refused() -> None:
+    data = bytearray(database_zip())
+    end = data.rfind(b"PK\x05\x06")
+    data[end + 16 : end + 20] = (2**32 - 2).to_bytes(4, "little")  # of the list of members
+    with pytest.raises(FileError, match="not a readable zip"):
+        read_database(bytes(data))
+
+
+def test_a_description_nested_too_deep_is_refused() -> None:
+    with pytest.raises(FileError, match="unexpected layout"):
+        read_database(database_zip(package=lambda _: "[" * 200_000))
+
+
+def test_fronts_are_put_in_order_and_need_a_glacier() -> None:
+    def turned(text: str) -> str:
+        head, *rows = text.splitlines()
+        return "\n".join([head, "AQ,,,9,2001-01-01,0,marine", *reversed(rows)]) + "\n"
+
+    assert read_database(database_zip(state=turned)).fronts == read_database(database_zip()).fronts
+
+
 def test_a_damaged_member_is_refused() -> None:
     data = bytearray(database_zip())
     start = data.find(b"data/mass_balance.csv") + 400
@@ -477,8 +516,10 @@ class Wgms:
     def __init__(self) -> None:
         self.files = {PAGE_URL: page(VERSION, VERSION), URL: database_zip()}
         self.downloads: list[str] = []
+        self.options: dict[str, dict] = {}
 
-    def fetch(self, url: str, cache_dir: Path, name: str, **_: object) -> CachedFile:
+    def fetch(self, url: str, cache_dir: Path, name: str, **options: object) -> CachedFile:
+        self.options[url] = options
         if url not in self.files:
             raise DownloadError(f"{url}: HTTP 404")
         cache_dir.mkdir(parents=True, exist_ok=True)
@@ -521,6 +562,8 @@ def test_the_zip_is_downloaded_only_when_it_changed(
     second = run(data_dir=data_dir, cache_dir=cache)
     assert second["files"][0]["changed"] is False
     assert wgms.downloads.count(URL) == 1
+    assert wgms.options[URL] == {"max_bytes": wgms_run.MAX_ZIP_BYTES}  # asked for a change only
+    assert wgms.options[PAGE_URL]["conditional"] is False
     assert run(data_dir=data_dir, cache_dir=cache, offline=True)["version"] == VERSION
     assert sorted(p.name for p in cache.glob("*.zip*")) == [ACCEPTED, f"{ACCEPTED}.json"]
 
@@ -530,6 +573,17 @@ def newer(wgms: Wgms, data: bytes | None) -> None:
     wgms.files[PAGE_URL] = page("2027-02-09", "2027-02-09", VERSION)
     if data is not None:
         wgms.files[URL.replace(VERSION, "2027-02-09")] = data
+
+
+def cut() -> bytes:
+    """A zip of 2027 whose table of balances ends early, at the end of a row."""
+
+    def first_rows(text: str) -> str:
+        return "".join(text.splitlines(keepends=True)[:180])
+
+    return database_zip(
+        package=lambda text: text.replace(VERSION, "2027-02-09"), mass_balance=first_rows
+    )
 
 
 def test_a_good_new_version_takes_the_place_of_the_old(
@@ -545,7 +599,7 @@ def test_a_good_new_version_takes_the_place_of_the_old(
     )
 
 
-@pytest.mark.parametrize("what", ["page gone", "page changed", "zip gone", "zip broken"])
+@pytest.mark.parametrize("what", ["page gone", "page changed", "zip gone", "zip broken", "zip cut"])
 def test_a_new_version_that_cannot_be_used_leaves_the_last_good_one(
     data_dir: Path, tmp_path: Path, wgms: Wgms, what: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -555,6 +609,8 @@ def test_a_new_version_that_cannot_be_used_leaves_the_last_good_one(
         del wgms.files[PAGE_URL]
     elif what == "page changed":
         wgms.files[PAGE_URL] = b"<html></html>"
+    elif what == "zip cut":  # readable, but most glaciers are gone
+        newer(wgms, cut())
     else:
         newer(wgms, None if what == "zip gone" else database_zip())  # holds the old version
     args = ["wgms-fog", "--data-dir", str(data_dir), "--cache-dir", str(cache)]
@@ -594,6 +650,44 @@ def test_without_a_cache_the_version_of_the_live_release_is_the_last_good_one(
         data_dir=data_dir, cache_dir=tmp_path / "cache", previous=live_manifest(tmp_path, right)
     )
     assert report["version"] == VERSION and "names no database" in report["newer_version_refused"]
+
+
+def test_a_first_version_is_compared_with_the_live_release(
+    data_dir: Path, tmp_path: Path, wgms: Wgms
+) -> None:
+    live = tmp_path / "live"
+    (live / "glaciers").mkdir(parents=True)
+    glaciers = {"glaciers": [{"id": n} for n in range(11)]}
+    (live / "glaciers" / "BIG.json").write_text(json.dumps(glaciers), "utf-8")
+    manifest = live_manifest(live, hashlib.sha256(wgms.files[URL]).hexdigest())
+    newer(wgms, cut())
+    report = run(data_dir=data_dir, cache_dir=tmp_path / "cache", previous=manifest)
+    assert report["version"] == VERSION
+    assert "glaciers with enough years, the live release 11" in report["newer_version_refused"]
+
+
+def test_a_version_older_than_the_live_release_is_not_used(
+    data_dir: Path, tmp_path: Path, wgms: Wgms
+) -> None:
+    cache = tmp_path / "cache"
+    run(data_dir=data_dir, cache_dir=cache)
+    renamed = database_zip(package=lambda text: text.replace(VERSION, "2027-02-09"))
+    newer(wgms, renamed)
+    wgms.files[PAGE_URL] = b"<html></html>"
+    manifest = live_manifest(tmp_path, hashlib.sha256(renamed).hexdigest())
+    manifest.write_text(manifest.read_text("utf-8").replace(VERSION, "2027-02-09"), "utf-8")
+    assert run(data_dir=data_dir, cache_dir=cache, previous=manifest)["version"] == "2027-02-09"
+
+
+def test_a_version_without_a_glacier_of_the_site_is_not_accepted(
+    data_dir: Path, tmp_path: Path, wgms: Wgms
+) -> None:
+    cache = tmp_path / "cache"
+    run(data_dir=data_dir, cache_dir=cache)
+    write_countries(data_dir, {"FR": "FRA"})
+    with pytest.raises(RunFailed, match="no glacier with enough years"):
+        run(data_dir=data_dir, cache_dir=cache)
+    assert (cache / ACCEPTED).exists()
 
 
 def test_without_any_good_version_the_run_fails(

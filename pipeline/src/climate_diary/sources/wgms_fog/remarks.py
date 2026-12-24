@@ -17,7 +17,9 @@ _SPREAD = re.compile(
     r"|two-year balance"
     r"|half of (the total|\d{4}\s*[-–]\s*\d{4}) balance"  # noqa: RUF001
     r"|average value inferred from measurements over two years"
-    r"|inferred average balance",
+    r"|inferred average balance"
+    r"|obtained from the \d{4}[-–]\d{2} mass balance"  # noqa: RUF001
+    r"|estimated from geodetic mass balance measured between",
     re.IGNORECASE,
 )
 _RECONSTRUCTED = re.compile(

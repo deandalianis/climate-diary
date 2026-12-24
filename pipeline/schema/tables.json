@@ -806,7 +806,7 @@
       "title": "Glaciers",
       "stem": "glaciers",
       "formats": ["parquet", "csv"],
-      "rows": "One per glacier with a yearly mass balance: its names, place and front, and its leading stretch, the latest with 10 years or more without a gap.",
+      "rows": "One per glacier with a yearly mass balance: its names, place and front, and its leading stretch, the latest without a gap that has 10 years or more, not counting spread ones.",
       "key": ["glacier"],
       "columns": [
         {

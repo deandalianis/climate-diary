@@ -261,7 +261,7 @@ export default {
       attributes: "Chaîne d’attributs brute de la source, inchangée.",
       quality:
         "used, ou la règle qui a écarté la valeur\u00a0: out_of_bounds, synoptic_source, " +
-        "partial_year ou implausible_zero.",
+        "partial_year, implausible_zero ou implausible_amounts.",
     },
   },
   projections: {

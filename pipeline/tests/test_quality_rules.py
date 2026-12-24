@@ -197,6 +197,157 @@ def test_other_measurements_of_a_dropped_zero_year_are_kept(measurement: str) ->
     assert statuses(*rows)[-1] == "used"
 
 
+DP01 = "days.precipitation_at_least_0.25mm"
+
+
+def record(text: str) -> dict[int, tuple[float, float]]:
+    """A station's years, each written as "year: total in mm, then days of 0.25 mm or more"."""
+    years = (entry.split() for entry in text.replace("\n", " ").split(","))
+    return {int(year[:-1]): (float(total), float(days)) for year, total, days in years}
+
+
+# Prilep, North Macedonia (MKE00100915), every year GSOY has. The amounts of 1995 to 1999 are
+# about ten times too small.
+PRILEP = record(
+    """1949: 646.9 110, 1950: 465.8 89, 1951: 643.2 120, 1952: 393.2 96, 1953: 345.3 82,
+    1954: 673.6 128, 1955: 642.9 123, 1956: 531.6 102, 1957: 494.1 97, 1958: 598.2 107,
+    1959: 652.4 120, 1960: 609.3 110, 1961: 440.8 77, 1962: 710.6 111, 1963: 751.1 133,
+    1964: 670.3 103, 1965: 517.8 100, 1966: 542.0 111, 1967: 470.7 96, 1968: 524.8 110,
+    1969: 478.2 113, 1970: 542.5 106, 1971: 481.9 106, 1972: 614.3 113, 1973: 695.0 119,
+    1974: 589.1 112, 1975: 517.6 89, 1976: 643.6 116, 1977: 416.1 85, 1978: 572.0 110,
+    1979: 714.2 112, 1980: 639.9 107, 1981: 807.0 112, 1982: 475.7 91, 1983: 643.4 90,
+    1984: 474.1 98, 1985: 500.9 83, 1986: 527.8 103, 1987: 419.9 93, 1988: 299.0 84,
+    1989: 466.6 88, 1990: 361.2 89, 1991: 452.6 102, 1992: 411.0 74, 1993: 341.5 85,
+    1994: 344.2 82, 1995: 101.6 63, 1996: 59.9 63, 1997: 44.7 46, 1998: 51.3 50,
+    1999: 51.1 49, 2001: 403.0 92, 2002: 661.6 114, 2003: 534.5 116, 2004: 587.5 108,
+    2005: 518.3 92, 2006: 444.9 96, 2007: 598.5 102, 2008: 431.3 86, 2009: 657.6 113,
+    2010: 747.6 127, 2011: 399.7 96, 2012: 564.5 100, 2013: 566.9 106, 2014: 801.4 120,
+    2015: 683.8 94, 2016: 536.7 95, 2017: 459.7 100, 2018: 588.1 108, 2019: 535.3 104,
+    2020: 567.4 90"""
+)
+# Port Hedland, Australia (ASN00004032), from GSOY. 1944 was a drought: the stations
+# within 150 km had 17 % of their normal.
+PORT_HEDLAND = record(
+    """1943: 500.9 48, 1944: 44.5 24, 1945: 179.0 28, 1946: 455.5 28, 1947: 357.2 33,
+    1948: 391.1 34, 1949: 118.9 41, 1950: 212.0 50, 1951: 220.9 54, 1952: 309.5 51,
+    1953: 146.8 33, 1954: 375.0 33, 1956: 626.8 38, 1959: 59.2 16, 1960: 316.7 28,
+    1961: 419.3 38, 1962: 162.3 41, 1963: 576.4 65, 1964: 135.1 40, 1965: 128.7 27"""
+)
+
+
+def dropped_amounts(years: dict[int, tuple[float, float]], **total: object) -> list[int]:
+    """The years whose total is dropped as made of too small amounts."""
+    rows = [row(value, year=year, **total) for year, (value, _) in years.items()]
+    rows += [row(days, DP01, year=year) for year, (_, days) in years.items()]
+    result = statuses(*rows)
+    found = [year for year, status in zip(years, result, strict=False) if status != "used"]
+    assert result[len(years) :] == [
+        "implausible_amounts" if year in found else "used" for year in years
+    ]
+    return found
+
+
+def steady(**years: tuple[float, float]) -> dict[int, tuple[float, float]]:
+    """1980 to 1990 at 460 to 540 mm on 100 days, so a median of 5 mm on a rain day that a year
+    or two more leaves as it is, with the years given as y2000=(total, days)."""
+    amounts = (4.6, 4.7, 4.8, 4.9, 5, 5, 5, 5.1, 5.2, 5.3, 5.4)
+    normal = {1980 + i: (amount * 100, 100.0) for i, amount in enumerate(amounts)}
+    return normal | {int(name[1:]): pair for name, pair in years.items()}
+
+
+def test_a_run_of_amounts_recorded_too_small_is_dropped() -> None:
+    assert dropped_amounts(PRILEP) == [1995, 1996, 1997, 1998, 1999]
+
+
+@pytest.mark.parametrize("measurement", [WETTEST, *RAIN_DAYS])
+def test_precipitation_of_a_year_of_too_small_amounts_is_dropped_too(measurement: str) -> None:
+    rows = [row(value, year=year) for year, (value, _) in PRILEP.items()]
+    rows += [row(days, DP01, year=year) for year, (_, days) in PRILEP.items()]
+    if measurement != DP01:
+        rows += [row(3, measurement, year=1997), row(3, measurement, year=1994)]
+        assert statuses(*rows)[-2:] == ["implausible_amounts", "used"]
+    rows += [row(12, "temperature.mean", year=1997), row(3, measurement, station="B", year=1997)]
+    assert statuses(*rows)[-2:] == ["used", "used"]
+
+
+def test_a_real_dry_year_is_kept() -> None:
+    # Fewer rain days, each with somewhat less rain, though the total is as low.
+    assert dropped_amounts(steady(y2000=(100, 38), y2001=(60, 25))) == []
+
+
+def test_real_droughts_at_stations_fed_by_few_storms_are_kept() -> None:
+    # Each rain day of 1944 brought a sixth of the usual, but this station's years differ that much.
+    assert dropped_amounts(PORT_HEDLAND) == []
+    # The same shares of the normal, 0.14 of the total on 0.86 of the days, at a steady station.
+    assert dropped_amounts(steady(y1944=(72, 86))) == [1944]
+
+
+def test_too_small_amounts_need_a_very_low_total() -> None:
+    assert dropped_amounts(steady(y2000=(150, 200))) == [2000]
+    assert dropped_amounts(steady(y2000=(151, 200))) == []
+
+
+def test_too_small_amounts_need_a_fair_number_of_rain_days() -> None:
+    assert dropped_amounts(steady(y2000=(20, 40))) == [2000]
+    assert dropped_amounts(steady(y2000=(20, 39))) == []
+
+
+def test_too_small_amounts_are_a_quarter_of_the_stations_own_or_less() -> None:
+    assert dropped_amounts(steady(y2000=(125, 100))) == [2000]
+    assert dropped_amounts(steady(y2000=(126, 100))) == []
+
+
+def test_a_mixed_year_goes_only_with_a_dropped_year_next_to_it() -> None:
+    mixed, bad = (100, 55), (50, 60)  # 0.36 and 0.17 of the usual amount
+    assert dropped_amounts(steady(y2000=mixed)) == []
+    assert dropped_amounts(steady(y2000=mixed, y2001=mixed, y2002=bad, y2003=mixed)) == [
+        2000,
+        2001,
+        2002,
+        2003,
+    ]
+    # The next year on record is not the next year.
+    assert dropped_amounts(steady(y2000=mixed, y2002=bad)) == [2002]
+    # Few rain days are a dry year's, next to a dropped one too.
+    assert dropped_amounts(steady(y2000=(50, 30), y2001=bad)) == [2001]
+
+
+def test_too_small_amounts_need_ten_years() -> None:
+    years = {year: pair for year, pair in steady(y2000=(50, 60)).items() if year > 1981}
+    assert len(years) == 10
+    assert dropped_amounts(years) == [2000]
+    del years[1982]
+    assert dropped_amounts(years) == []
+
+
+def test_too_small_amounts_need_a_normal_over_100_mm() -> None:
+    def scaled(factor: float) -> dict[int, tuple[float, float]]:
+        years = steady(y2000=(50, 60), y2001=(500, 100))
+        return {year: (total * factor, days) for year, (total, days) in years.items()}
+
+    assert dropped_amounts(scaled(0.21)) == [2000]
+    assert dropped_amounts(scaled(0.2)) == []
+
+
+def test_a_year_without_a_count_of_rain_days_is_kept() -> None:
+    rows = [row(value, year=year) for year, (value, _) in PRILEP.items()]
+    rows += [row(days, DP01, year=y) for y, (_, days) in PRILEP.items() if y != 1997]
+    result = dict(zip(PRILEP, statuses(*rows), strict=False))
+    assert [year for year, status in result.items() if status != "used"] == [
+        1995,
+        1996,
+        1998,
+        1999,
+    ]
+
+
+def test_a_dropped_total_is_not_judged_for_its_amounts() -> None:
+    rows = [row(value, year=year) for year, (value, _) in steady().items()]
+    rows += [row(days, DP01, year=year) for year, (_, days) in steady().items()]
+    rows += [row(50, year=2000, source_flag="S"), row(60, DP01, year=2000), row(3, WETTEST)]
+    assert statuses(*rows)[-3:] == ["synoptic_source", "used", "used"]
+
+
 @pytest.mark.parametrize("code", ["DYTS", "DYFG", "DYHF"])
 def test_counts_without_a_completeness_rule_skip_the_current_year(code: str) -> None:
     # `observations` ends in 2030, the current year.
@@ -212,7 +363,13 @@ def test_other_values_of_the_current_year_are_used() -> None:
 
 def test_the_first_rule_that_fails_gives_the_reason() -> None:
     assert statuses(row(-1, source_flag="S")) == ["out_of_bounds"]
-    assert REASONS == ("out_of_bounds", "synoptic_source", "partial_year", "implausible_zero")
+    assert REASONS == (
+        "out_of_bounds",
+        "synoptic_source",
+        "partial_year",
+        "implausible_zero",
+        "implausible_amounts",
+    )
 
 
 def test_every_row_and_column_is_kept_in_order() -> None:

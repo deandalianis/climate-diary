@@ -55,6 +55,7 @@ def test_fixture_stations(data: Path) -> None:
         "synoptic_source",
         "partial_year",
         "implausible_zero",
+        "implausible_amounts",
     ]
     assert report["dropped"]["implausible_zero"] == {
         "days.precipitation_at_least_0.25mm": 1,

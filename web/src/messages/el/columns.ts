@@ -256,8 +256,8 @@ export default {
       extreme_repeated: "true όταν η ακραία τιμή σημειώθηκε περισσότερες από μία ημέρες.",
       attributes: "Το ακατέργαστο κείμενο ιδιοτήτων της πηγής, χωρίς αλλαγές.",
       quality:
-        "used, ή ο κανόνας που απέρριψε την τιμή: out_of_bounds, synoptic_source, partial_year ή " +
-        "implausible_zero.",
+        "used, ή ο κανόνας που απέρριψε την τιμή: out_of_bounds, synoptic_source, partial_year, " +
+        "implausible_zero ή implausible_amounts.",
     },
   },
   projections: {

@@ -13,8 +13,16 @@ import polars as pl
 
 USED = "used"
 # In the order they apply: a value gets the reason of the first rule it fails.
-REASONS = ("out_of_bounds", "synoptic_source", "partial_year", "implausible_zero")
-STATION_YEAR = ("source", "station", "year")
+REASONS = (
+    "out_of_bounds",
+    "synoptic_source",
+    "partial_year",
+    "implausible_zero",
+    "implausible_amounts",
+)
+STATION = ("source", "station")
+STATION_YEAR = (*STATION, "year")
+MAD_TO_DEVIATION = 1.4826  # the standard deviation of a normal distribution, from its MAD
 
 
 class QualityError(Exception):
@@ -45,11 +53,36 @@ class ZeroTotal:
 
 
 @dataclass(frozen=True)
+class SmallAmounts:
+    """A very low total made of a fair number of rain days that each brought far too little.
+
+    Every share is of the station's own median, over its `min_years` or more used totals above
+    zero that have a count of `rain_days`; its median total has to be above `normal_over`. The
+    amount per rain day also has to be `min_deviations` robust standard deviations below the
+    median, on a logarithmic scale. A run of consecutive years at or under
+    `max_amount_share_in_run` is dropped, with the `also_drop` measurements, when one of them
+    is at or under `max_amount_share`.
+    """
+
+    measurement: str
+    rain_days: str
+    also_drop: tuple[str, ...]
+    normal_over: float
+    min_years: int
+    max_total_share: float
+    min_rain_days_share: float
+    max_amount_share: float
+    max_amount_share_in_run: float
+    min_deviations: float
+
+
+@dataclass(frozen=True)
 class Rules:
     bounds: dict[str, tuple[float, float]]  # measurement -> lowest and highest plausible value
     dropped_sources: tuple[SourceDrop, ...]
     no_completeness_rule: dict[str, tuple[str, ...]]  # source -> its own measurement codes
     zero_total: ZeroTotal
+    small_amounts: SmallAmounts
 
 
 @cache
@@ -68,6 +101,9 @@ def load_rules() -> Rules:
         },
         zero_total=ZeroTotal(
             zero["measurement"], tuple(zero["also_drop"]), zero["normal_over"], zero["min_years"]
+        ),
+        small_amounts=SmallAmounts(
+            **{**raw["small_amounts"], "also_drop": tuple(raw["small_amounts"]["also_drop"])}
         ),
     )
 
@@ -120,15 +156,46 @@ def _implausible_zero_years(judged: pl.DataFrame, zero: ZeroTotal) -> pl.DataFra
     totals = judged.filter(pl.col("measurement") == zero.measurement)
     wet = (
         totals.filter((pl.col("quality") == USED) & (pl.col("value") > 0))
-        .group_by("source", "station")
+        .group_by(STATION)
         .agg(pl.col("value").median().alias("normal"), pl.len().alias("years"))
         .filter((pl.col("years") >= zero.min_years) & (pl.col("normal") > zero.normal_over))
     )
     return (
         totals.filter((pl.col("value") == 0) & (pl.col("quality") != "out_of_bounds"))
-        .join(wet, on=["source", "station"], how="semi")
+        .join(wet, on=list(STATION), how="semi")
         .select(STATION_YEAR)
-        .with_columns(pl.lit(True).alias("zero_year"))
+    )
+
+
+def _small_amount_years(judged: pl.DataFrame, small: SmallAmounts) -> pl.DataFrame:
+    """The station-years whose rain fell on enough days but in amounts recorded too small."""
+    used = judged.filter(pl.col("quality") == USED, pl.col("value") > 0)
+    totals = used.filter(pl.col("measurement") == small.measurement)
+    days = used.filter(pl.col("measurement") == small.rain_days)
+    amount = pl.col("value") / pl.col("days")
+    log_share = pl.col("amount_share").log()
+    return (
+        totals.select(*STATION_YEAR, "value")
+        .join(days.select(*STATION_YEAR, days="value"), on=list(STATION_YEAR))
+        .with_columns(
+            normal=pl.col("value").median().over(STATION),
+            normal_days=pl.col("days").median().over(STATION),
+            amount_share=amount / amount.median().over(STATION),
+            years=pl.len().over(STATION),
+        )
+        .filter((pl.col("years") >= small.min_years) & (pl.col("normal") > small.normal_over))
+        .with_columns(deviation=MAD_TO_DEVIATION * log_share.abs().median().over(STATION))
+        .filter(
+            pl.col("value") <= small.max_total_share * pl.col("normal"),
+            pl.col("days") >= small.min_rain_days_share * pl.col("normal_days"),
+            pl.col("amount_share") <= small.max_amount_share_in_run,
+            log_share <= -small.min_deviations * pl.col("deviation"),
+        )
+        .sort(STATION_YEAR)
+        # Consecutive years, and only those, have the same year minus rank.
+        .with_columns(run=pl.col("year") - pl.col("year").rank("ordinal").over(STATION))
+        .filter((pl.col("amount_share").min() <= small.max_amount_share).over(*STATION, "run"))
+        .select(STATION_YEAR)
     )
 
 
@@ -147,23 +214,39 @@ def apply_rules(observations: pl.DataFrame, rules: Rules) -> pl.DataFrame:
         .otherwise(pl.lit(USED))
         .alias("quality")
     )
-    zero = rules.zero_total
+    zero, small = rules.zero_total, rules.small_amounts
+    # A year is at most in one of the two: the first needs a total of zero, the second one above.
+    dropped_years = pl.concat(
+        [
+            _implausible_zero_years(judged, zero).with_columns(
+                year_quality=pl.lit("implausible_zero")
+            ),
+            _small_amount_years(judged, small).with_columns(
+                year_quality=pl.lit("implausible_amounts")
+            ),
+        ]
+    )
+    goes_with_the_year = (
+        pl.when(pl.col("year_quality") == "implausible_zero")
+        .then(pl.col("measurement").is_in((zero.measurement, *zero.also_drop)))
+        .otherwise(pl.col("measurement").is_in((small.measurement, *small.also_drop)))
+    )
     return (
         judged.join(
-            _implausible_zero_years(judged, zero),
+            dropped_years,
             on=list(STATION_YEAR),
             how="left",
             maintain_order="left",
         )
         .with_columns(
             pl.when(
-                pl.col("zero_year")
+                pl.col("year_quality").is_not_null()
                 & (pl.col("quality") == USED)
-                & pl.col("measurement").is_in((zero.measurement, *zero.also_drop))
+                & goes_with_the_year
             )
-            .then(pl.lit("implausible_zero"))
+            .then(pl.col("year_quality"))
             .otherwise(pl.col("quality"))
             .alias("quality")
         )
-        .drop("zero_year")
+        .drop("year_quality")
     )

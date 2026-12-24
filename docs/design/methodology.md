@@ -71,7 +71,9 @@ flowchart TD
   or without the trace flag, is dropped where the median of the station's other totals
   above zero that pass the other rules, from at least 3 years, is over 100 mm. The
   wettest day and the precipitation day counts of that station-year are dropped with
-  it.
+  it. So are those of a year whose rain fell on a normal number of days but in amounts
+  recorded several times too small, which looks like a drought in the total
+  ([how it is told from one](quality-rules.md#precipitation-amounts-recorded-too-small)).
 - **The current year is not used** for counts that have no completeness rule (days
   with thunder or fog), because GSOY publishes partial-year values for them.
 - **Source code `S`** (values derived from synoptic reports, which the GSOY readme
@@ -537,6 +539,8 @@ pipeline first runs on real GSOY data.
 - 2026-12-24, CLIMATEDIARY-94: ERA5's maximum and minimum temperature are used as its mean
   temperature is, small islands left out, also for the world and its regions; its precipitation
   only as a comparison line without a trend ([more from ERA5](era5-measurements.md)).
+- 2026-12-24, CLIMATEDIARY-143: precipitation years whose amounts were recorded several times
+  too small are dropped ([quality rules](quality-rules.md#precipitation-amounts-recorded-too-small)).
 
 Later changes are added here with their date and work item.
 

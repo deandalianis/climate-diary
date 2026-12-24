@@ -59,11 +59,14 @@ function setUp(l: Lang, plot: HTMLElement): void {
   const last = Number(plot.dataset.last);
   if (!Number.isInteger(first) || !Number.isInteger(last)) return;
 
-  const table = figure.querySelector("tr[data-year]")?.closest("table");
+  // The chart's first table is the one of its years; each row starts with the year.
+  const table = figure.querySelector("table");
   const headers = [...(table?.querySelectorAll("thead th") ?? [])].map((th) => text(th));
   const rows = new Map<number, string>();
-  for (const row of table?.querySelectorAll<HTMLTableRowElement>("tr[data-year]") ?? []) {
-    rows.set(Number(row.dataset.year), readoutOf(l, row, headers));
+  for (const row of table?.querySelectorAll<HTMLTableRowElement>("tbody tr") ?? []) {
+    const year = Number(row.firstElementChild?.textContent);
+    // A row for several years without a value has no one year to show it at.
+    if (Number.isInteger(year)) rows.set(year, readoutOf(l, row, headers));
   }
 
   const drawings = [...plot.querySelectorAll<SVGSVGElement>("svg.chart-svg")].flatMap((svg) => {

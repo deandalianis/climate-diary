@@ -442,7 +442,7 @@ From one run of every stage but the projections, on the archive above, with and 
 Most of the growth is in the station files. The publish step's peak memory did not change by
 more than two runs can differ (13.0 and 13.9 GB on Windows): the peak
 is the sorting of all of GSOY's station values for the downloads, which held the two already.
-The effect on the pages is in [performance](../design/performance.md#what-a-measurement-costs-a-country-page).
+The effect on the pages is in [performance](../design/performance.md#what-a-country-pages-largest-paint-waits-for).
 
 ### Why not the others
 

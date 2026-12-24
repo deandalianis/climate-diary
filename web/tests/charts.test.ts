@@ -14,6 +14,7 @@ import { openDataSet } from "../src/lib/data/load";
 import type { Measurements } from "../src/lib/data/schema";
 import { readoutOf, xOfYear, yearAtX } from "../src/islands/chart-readout";
 import { PALETTES, seriesColour, type PaletteName } from "../src/lib/map/colour";
+import { dotPoints } from "./helpers/dot-points";
 import { pathPoints } from "./helpers/path-points";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
 import { langOf } from "../src/lib/i18n/server";
@@ -536,6 +537,26 @@ describe("drawChart", () => {
     expect(svg.querySelector(".c-era5")).not.toBeNull();
   });
 
+  it("draws a dot for every year with a value, all in one path", () => {
+    for (const [size, width] of [
+      ["wide", "4.4"],
+      ["narrow", "3.4"],
+    ] as const) {
+      const drawn = parseHTML(`<div>${drawChart(en, m, size).svg}</div>`).document;
+      expect(drawn.querySelector("circle")).toBeNull();
+      const paths = drawn.querySelectorAll(".c-dot path");
+      expect(paths).toHaveLength(1);
+      expect(paths[0]!.getAttribute("class")).toBe("c-joined");
+      // The diameter, on the path: the style sheet gives only the colour and the round ends.
+      expect(paths[0]!.getAttribute("stroke-width")).toBe(width);
+      const dots = dotPoints(paths[0]!.getAttribute("d")!);
+      expect(dots).toHaveLength(m.points.filter((p) => p.y !== null).length);
+      const [first, last] = drawChart(en, m, size).x;
+      expect(dots[0]![0]).toBeCloseTo(first, 0);
+      expect(dots.at(-1)![0]).toBeCloseTo(last, 0);
+    }
+  });
+
   it("draws the smoothed line as one piece per line number", () => {
     const smooth = svg.querySelector(".c-smooth");
     expect(smooth).not.toBeNull();
@@ -630,11 +651,11 @@ describe("the readout", () => {
   it("reads a year's row of the table", () => {
     const { document } = parseHTML(`<table><thead><tr><th>Year</th><th>Value</th>
       <th>Against 1991–2020</th><th>Stations</th><th>ERA5</th></tr></thead><tbody>
-      <tr data-year="2000"><th>2000</th><td>17.20 °C</td><td>+0.20 °C</td><td>–</td><td>+0.10 °C</td></tr>
-      <tr data-year="2001"><th>2001</th><td colspan="3">Not shown: too few stations</td><td>+0.30 °C</td></tr>
+      <tr><th>2000</th><td>17.20 °C</td><td>+0.20 °C</td><td>–</td><td>+0.10 °C</td></tr>
+      <tr><th>2001</th><td colspan="3">Not shown: too few stations</td><td>+0.30 °C</td></tr>
       </tbody></table>`);
     const headers = [...document.querySelectorAll("thead th")].map((th) => th.textContent ?? "");
-    const [a, b] = [...document.querySelectorAll("tr[data-year]")] as HTMLTableRowElement[];
+    const [a, b] = [...document.querySelectorAll("tbody tr")] as HTMLTableRowElement[];
     expect(readoutOf(en, a!, headers)).toBe(
       "2000: Value 17.20 °C, Against 1991–2020 +0.20 °C, ERA5 +0.10 °C",
     );

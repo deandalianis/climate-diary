@@ -59,10 +59,7 @@ function yearTable(l: Lang, model: ChartModel): string {
             columns.band ? td(row.band) : "",
             columns.stations ? td(row.stations) : "",
           ].join("");
-      return (
-        `<tr data-year="${row.year}"><th scope="row">${row.year}</th>${cells}` +
-        `${row.comparisons.map(td).join("")}</tr>`
-      );
+      return `<tr><th scope="row">${row.year}</th>${cells}${row.comparisons.map(td).join("")}</tr>`;
     })
     .join("");
   return (

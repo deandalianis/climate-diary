@@ -170,6 +170,10 @@ describe("the glacier charts", () => {
     expect([first, last]).toEqual([1990, 2025]);
     expect(drawing.svg).toContain('class="c-gap"');
     expect(drawing.svg).toContain('class="c-open"');
+    // Its filled dots are shapes of their own, so they are never joined into the stroked path
+    // of a country chart's dots, which would leave them hollow.
+    expect(drawing.svg).toContain('class="c-dot"');
+    expect(drawing.svg).not.toContain("c-joined");
     expect(drawing.x[0]).toBeLessThan(drawing.x[1]);
   });
 

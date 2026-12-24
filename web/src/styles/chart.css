@@ -191,6 +191,14 @@
   stroke: none;
 }
 
+/* The dots joined into one path (lib/charts/draw.ts), each a stroke of no length; its width is
+   on the path. A glacier chart's dots are shapes of their own, filled by the rule above. */
+.chart-svg .c-dot .c-joined {
+  fill: none;
+  stroke: var(--chart-series);
+  stroke-linecap: round;
+}
+
 .chart-svg .c-decade {
   stroke: var(--chart-decade);
   stroke-width: 3;

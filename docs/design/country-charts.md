@@ -34,9 +34,11 @@ flowchart LR
   [deploy](deploy.md) would block. The build removes it, and `src/styles/chart.css` holds
   the same rules. Marks get a class (`c-line`, `c-band`, `c-decade`, …) instead of colours,
   and the stylesheet colours them.
-- **Attribute numbers are rounded** to a tenth of a pixel. A page with a dozen charts of
-  about 70 years is about 55 KB compressed; one with fifteen charts of about 150 years
-  (Denmark, Sweden, Germany) about 170 KB, most of it the tables.
+- **The dots of a chart are one path**, each dot a stroke of no length with round ends, which
+  paints the same circle (CLIMATEDIARY-144). A `<circle>` for each year made 5,000 elements
+  and a fifth of the gzipped page on Germany.
+- **Attribute numbers are rounded** to a tenth of a pixel. What the largest page weighs is in
+  [performance](performance.md).
 
 ## What a chart shows
 

@@ -74,6 +74,33 @@ export interface Drawing {
   y: [number, number];
 }
 
+/**
+ * The dots of a group of yearly values as one path, each a stroke of no length with round ends,
+ * which paints the same circle. A page has thousands of years, and a `<circle>` for each was a
+ * fifth of the gzipped page (docs/design/performance.md).
+ */
+function joinDots(group: Element): void {
+  const circles = [...group.querySelectorAll("circle")];
+  if (circles.length === 0) return;
+  // Cut to a tenth as `roundAttributes` cuts every other number, so a dot keeps its place.
+  const tenths = (name: string, c: Element) =>
+    Math.round(Number(c.getAttribute(name)!.replace(/(\.\d)\d+/, "$1")) * 10);
+  let [x, y] = [0, 0];
+  const d = circles.map((c, i) => {
+    const to = [tenths("cx", c), tenths("cy", c)] as const;
+    const [dx, dy] = [short(to[0] - x), short(to[1] - y)];
+    const point =
+      i === 0 ? `M${short(to[0])},${short(to[1])}` : `m${dx}${dy[0] === "-" ? "" : ","}${dy}`;
+    [x, y] = to;
+    return `${point}h0`;
+  });
+  const path = group.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("class", "c-joined");
+  path.setAttribute("d", d.join(""));
+  path.setAttribute("stroke-width", String((tenths("r", circles[0]!) * 2) / 10));
+  group.replaceChildren(path);
+}
+
 /** A Plot as the page holds it: without Plot's own styles, hidden from screen readers. */
 export function markup(plot: Element, size: Size): string {
   plot.querySelector("style")?.remove();
@@ -82,6 +109,7 @@ export function markup(plot: Element, size: Size): string {
   plot.setAttribute("class", `chart-svg chart-${size}`);
   plot.setAttribute("aria-hidden", "true");
   plot.setAttribute("focusable", "false");
+  plot.querySelectorAll("g.c-dot").forEach(joinDots);
   return roundAttributes(plot.outerHTML).replace(
     / d="([^"]*)"/g,
     (_, d: string) => ` d="${relativePath(d)}"`,

@@ -36,7 +36,10 @@ const line = [
 
 <div class:list={["hero", "night", { "has-stripes": stripes }]}>
   {stripes && (
+    /* The page's largest paint: at the priority of the fonts and scripts, so it does not
+       wait behind them (docs/design/performance.md). */
     <img
+      fetchpriority="high"
       class="stripes"
       src={stripesPath(code, "svg")}
       alt=""

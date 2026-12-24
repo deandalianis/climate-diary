@@ -67,20 +67,40 @@ A JSON, CSV, map-tile,
 Parquet or archive file that none of these lines covers fails the budget until it is
 given a limit here and in the script.
 
-### What a measurement costs a country page
+### What a country page's largest paint waits for
 
-Each measurement adds about 11 KB gzipped to the HTML of a country with a full set of series,
-as its charts are drawn into the page. `DX70` and `DP1X` (CLIMATEDIARY-39) take Germany's page
-from 223 to 246 KB, and its data file from 40.7 to 43.6 KB. The largest paint waits for the
-HTML: it was 2.27 s on CI in December 2026 and should come to about 2.4 s with the first
-release that has the two (2.34 and 2.42 s in two runs on a busy computer, where the page
-without them took 2.20 s). So make the page lighter (CLIMATEDIARY-144) before adding more.
+The largest paint of `/country/deu/` is the warming-stripes image at the top, a file of 6 KB.
+Lighthouse simulates the load: it takes the mean of a kind and an unkind order of the same
+requests. In December 2026 (CLIMATEDIARY-144), with the page at 2.33 s:
 
-CLIMATEDIARY-44 then wrote the charts' paths as steps from point to point, which draws the same
-picture: without the two, Germany's page is 193 KB in English, 197 KB in French and 205 KB in
-Greek, down from 231, 236 and 245 KB (`gzip -6`). Greek is the heaviest, with two bytes a letter
-and three more font files; its largest paint went from 2.64 to 2.27 s on a busy computer. The
-words that the page's scripts seldom need are fetched ([translations](translations.md)).
+- the HTML took 1.5 s of it to download, 189 KB at the profile's 1.6 Mbit/s;
+- the six style sheets, the parse and the layout took about another 0.45 s;
+- in the unkind order the image, at the browser's medium priority, also waited behind the
+  fonts and scripts, and arrived at 2.70 s.
+
+So the paint does not follow the size of the HTML alone: CLIMATEDIARY-44 took 37 KB off the
+page and CI's paint stayed where it was. The image now has `fetchpriority="high"`, and the page is
+smaller: the yearly dots of a chart are one path instead of 5,000 `<circle>` elements
+([country charts](country-charts.md)), and the table rows no longer repeat their year in an
+attribute. Each change alone does little: with only the smaller dots the paint stayed at
+2.33 s, and with only the priority it was 2.03 to 2.14 s.
+
+Germany's page, gzipped, and its largest paint, on a developer's computer, whose simulated
+figures for the old page matched CI's (2.33 s against 2.34 s):
+
+| Germany's page                  | before                  | after          |
+| ------------------------------- | ----------------------- | -------------- |
+| release 2026.12.24, English     | 189 KB, 2.33 s          | 155 KB, 1.88 s |
+| with `DX70` and `DP1X`, English | about 210 KB, estimated | 170 KB, 2.03 s |
+| with `DX70` and `DP1X`, French  | –                       | 175 KB         |
+| with `DX70` and `DP1X`, Greek   | –                       | 185 KB, 2.18 s |
+
+The rows with the two measurements (CLIMATEDIARY-39), which release 2026.12.24 does not hold,
+come from a trial set: that release with their series added to Germany, copied from day counts
+as long as theirs. A measurement with a full set of series adds about 8 KB to a country page
+in English. CLIMATEDIARY-44 had written the charts' paths as steps from point to point, which
+draws the same picture, and the words that the page's scripts seldom need are fetched
+([translations](translations.md)).
 
 ### The home page's map
 

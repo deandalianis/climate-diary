@@ -7,6 +7,7 @@ import { drawProjections } from "../src/lib/charts/projections";
 import { openDataSet, type DataSet } from "../src/lib/data/load";
 import type { Projections } from "../src/lib/data/schema";
 import { projectionsModel } from "../src/lib/projections";
+import { dotPoints } from "./helpers/dot-points";
 import { pathPoints } from "./helpers/path-points";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
 import { langOf } from "../src/lib/i18n/server";
@@ -173,7 +174,7 @@ describe("the projections chart", () => {
       }
       // Nothing observed reaches the bars: the last observed dot is left of the first bar
       // by a gap wider than a bar.
-      const dots = [...svg.querySelectorAll(".c-dot circle")].map((c) => attribute(c, "cx"));
+      const dots = dotPoints(svg.querySelector(".c-dot path")!.getAttribute("d")!).map(([x]) => x);
       const firstBar = Math.min(...bars.map((r) => attribute(r, "x")));
       expect(firstBar - Math.max(...dots)).toBeGreaterThan(attribute(bars[0]!, "width"));
       // One line of yearly values and the trend line, both ending with the observed years.

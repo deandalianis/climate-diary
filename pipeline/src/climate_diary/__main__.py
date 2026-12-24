@@ -291,8 +291,9 @@ def _cckp_era5(args: argparse.Namespace) -> int:
         report = run(
             data_dir=args.data_dir,
             cache_dir=args.cache_dir,
-            file=args.file,
+            files=dict(args.file) if args.file else None,
             offline=args.offline,
+            log=lambda text: print(text, flush=True),
         )
     except DownloadError as error:
         print(f"FAILED: download: {error}", file=sys.stderr)
@@ -301,18 +302,32 @@ def _cckp_era5(args: argparse.Namespace) -> int:
         print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
         return EXIT_FAILED
 
-    years = report["grid"]["years"]
     print(
-        f"ERA5 (CCKP): {report['countries']} countries, {years['first']} to {years['last']}, "
-        f"{report['rows']} rows with the world's {report['world_years']} years, in "
+        f"ERA5 (CCKP): {report['countries']} countries, {report['rows']} rows in "
         f"{report['seconds']} s. Written to {args.data_dir}."
     )
-    incomplete = report["incomplete_country_years"]
-    if incomplete:
-        print(f"  {len(incomplete)} country-years left out for missing grid cells")
-    if report["countries_without_cells"]:
-        print(f"  no grid cells: {', '.join(report['countries_without_cells'])}")
+    for measurement, grid in report["grids"].items():
+        years = grid["years"]
+        print(
+            f"  {measurement}: {grid['countries']} countries, {years['first']} to "
+            f"{years['last']}, {grid['world_years']} years of the world"
+        )
+        if grid["incomplete_country_years"]:
+            count = len(grid["incomplete_country_years"])
+            print(f"    {count} country-years left out for missing grid cells")
+        if grid["countries_without_cells"]:
+            print(f"    no grid cells: {', '.join(grid['countries_without_cells'])}")
+    if report["sea_air"]:
+        print(f"  no maximum or minimum, only sea air: {', '.join(report['sea_air'])}")
     return 0
+
+
+def _measurement_file(text: str) -> tuple[str, Path]:
+    """`temperature.mean=grid.nc` as a measurement and a path."""
+    measurement, separator, path = text.partition("=")
+    if not separator or not measurement or not path:
+        raise argparse.ArgumentTypeError(f"{text!r} is not MEASUREMENT=PATH")
+    return measurement, Path(path)
 
 
 def _cckp_cmip6(args: argparse.Namespace) -> int:
@@ -386,11 +401,21 @@ def _compare_era5(args: argparse.Namespace) -> int:
         print(f"FAILED: {error}", file=sys.stderr)
         return EXIT_FAILED
 
-    window = report["trend_window"]
-    used = ", ".join(f"{count} {name}" for name, count in report["countries_by_source"].items())
-    print(f"Compared {report['countries_compared']} countries' station and ERA5 series ({used}).")
-    for country in report["reference_countries"]:
-        result = report["countries"].get(country)
+    for part in report["measurements"].values():
+        _print_comparison(part)
+    return 0
+
+
+def _print_comparison(part: dict) -> None:
+    """One measurement of the ERA5 comparison: the reference countries and which trends differ."""
+    window = part["trend_window"]
+    used = ", ".join(f"{count} {name}" for name, count in part["countries_by_source"].items())
+    print(
+        f"{part['measurement']}: compared {part['countries_compared']} countries' station and "
+        f"ERA5 series ({used})."
+    )
+    for country in part["reference_countries"]:
+        result = part["countries"].get(country)
         if result is None:
             print(f"  {country}: not enough years in both")
             continue
@@ -400,18 +425,17 @@ def _compare_era5(args: argparse.Namespace) -> int:
         print(
             f"  {country} ({source}): {close['years']} years, "
             f"correlation {close['correlation']}, "
-            f"RMS difference {close['rms_difference']} °C; trend {window['first']}-"
+            f"RMS difference {close['rms_difference']} {part['unit']}; trend {window['first']}-"
             f"{window['last'][source]} "
             + " vs ".join(
                 f"{name} {t['per_decade']:+.2f} ({t['low']:+.2f} to {t['high']:+.2f})"
                 if t
-                else f"{name} not enough data"
+                else f"{name} not given"
                 for name, t in trends.items()
             )
         )
-    if report["trends_differ"]:
-        print(f"Trends differ by more than their intervals: {', '.join(report['trends_differ'])}")
-    return 0
+    if part["trends_differ"]:
+        print(f"  Trends differ by more than their intervals: {', '.join(part['trends_differ'])}")
 
 
 def _quality(args: argparse.Namespace) -> int:
@@ -847,11 +871,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     era5 = commands.add_parser(
         "cckp-era5",
-        help="average ERA5 yearly temperature over every country",
-        description="Download the newest ERA5 yearly mean temperature grid from the World "
-        "Bank Climate Change Knowledge Portal if it changed, average it over the country "
-        "shapes of the last `assign` run (area of each cell inside the country) and write "
-        "the country-series table and a run report.",
+        help="average ERA5 yearly temperatures and precipitation over every country",
+        description="Download the newest ERA5 yearly grids (mean, maximum and minimum "
+        "temperature, precipitation) from the World Bank Climate Change Knowledge Portal, "
+        "those that changed, average each over the country shapes of the last `assign` run "
+        "(area of each cell inside the country) and write the country-series table and a "
+        "run report. The averages are cached; the grids are not kept.",
     )
     era5.add_argument(
         "--data-dir",
@@ -865,9 +890,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=Path("data/cache"),
         help="download cache (default: data/cache)",
     )
-    era5.add_argument("--file", type=Path, help="read this local NetCDF file instead")
     era5.add_argument(
-        "--offline", action="store_true", help="use the cached file without asking the World Bank"
+        "--file",
+        type=_measurement_file,
+        action="append",
+        metavar="MEASUREMENT=PATH",
+        help="read this local NetCDF file instead, such as temperature.mean=grid.nc; may be "
+        "given once per measurement, and only those measurements are then written",
+    )
+    era5.add_argument(
+        "--offline",
+        action="store_true",
+        help="use the cached averages without asking the World Bank",
     )
     era5.set_defaults(handler=_cckp_era5)
 
@@ -937,9 +971,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     compare = commands.add_parser(
         "compare-era5",
-        help="compare each country's station and ERA5 mean temperature",
-        description="Compare the station and ERA5 yearly mean temperature of every country "
-        "that has both (correlation, RMS difference, trends since 1971 by the trends "
+        help="compare each country's station and ERA5 series",
+        description="Compare the station and ERA5 yearly series of every country that has "
+        "both, for every measurement ERA5 gives (correlation, RMS difference and, but for "
+        "precipitation, trends since 1971 by the trends "
         "stage's method) and write cckp_era5-comparison.json. The station series is each "
         "country's headline one: GHCN-Monthly, or GSOY where it stands in.",
     )

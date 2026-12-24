@@ -31,6 +31,8 @@ export interface TrendRow {
 
 export interface MeasurementRow {
   name: string;
+  /** The trend of the country's stations, where the row compares ERA5 instead. */
+  stations: string | null;
   restricted: boolean;
   /** One for each place compared with, in the order of `others`. */
   cells: { short: string; details: string[] }[];
@@ -42,6 +44,8 @@ export interface ComparedSection {
   /** What the country is compared with. */
   others: Place[];
   temperature: { intro: string; sentences: string[]; rows: TrendRow[] } | null;
+  /** The heading over `measurements`: what they are and, where it is one, their source. */
+  othersTitle: string;
   measurements: MeasurementRow[];
   notes: string[];
   ranking: string | null;
@@ -109,9 +113,23 @@ export function comparedSection(data: DataSet, code: string): ComparedSection | 
     const digits = measurement.trend_decimals ?? measurement.decimals;
     const unit = entry.anomaly_unit!;
     const compared = others.map((other) => ({ other, c: against(entry.comparisons, other) }));
+    const headline = data.series(code)?.measurements[id];
+    const stations =
+      entry.source === ERA5 && headline?.status === "shown" && headline.source !== ERA5
+        ? headline.trends.find((t) => t.period === "since_1971")
+        : undefined;
     if (id !== DEFAULT_MEASUREMENT || entry.source !== ERA5) {
+      const own = given(stations);
       rows.push({
-        name: measurement.name,
+        name: entry.source === ERA5 ? SECTION.era5(measurement.name) : measurement.name,
+        stations: own
+          ? SECTION.stationTrend(
+              rate(own.rate, digits),
+              unit,
+              stations!.first_year!,
+              stations!.last_year!,
+            )
+          : null,
         restricted: restricted.includes(entry.source),
         cells: compared.map(({ c }) => ({
           short: verdict(id, c).short,
@@ -122,11 +140,6 @@ export function comparedSection(data: DataSet, code: string): ComparedSection | 
     }
     const own = entry.trend;
     if (own?.first_year == null || own.last_year == null) continue;
-    const headline = data.series(code)?.measurements[id];
-    const stations =
-      headline?.status === "shown" && headline.source !== ERA5
-        ? headline.trends.find((t) => t.period === "since_1971")
-        : undefined;
     const inRegion = compared.find(({ other }) => other.code === region?.code);
     share = inRegion?.c.share ?? null;
     temperature = {
@@ -192,6 +205,11 @@ export function comparedSection(data: DataSet, code: string): ComparedSection | 
     title: region ? SECTION.title : SECTION.titleWorld,
     others,
     temperature,
+    othersTitle: entries.some(
+      ({ id, entry }) => id !== DEFAULT_MEASUREMENT && entry.source === ERA5,
+    )
+      ? SECTION.othersMixed
+      : SECTION.others,
     measurements: rows,
     notes,
     ranking:

@@ -27,7 +27,7 @@ Measured on the run of 3 December 2026 (GSOY archive of 28 November, ERA5 1950â€
 
 ```mermaid
 flowchart TD
-  M{"Measurement"} -- "mean temperature" --> E["ERA5: every country's ERA5 mean<br/>weighted by its land area<br/>(every land cell, Antarctica included)"]
+  M{"Measurement"} -- "mean, maximum, minimum<br/>temperature" --> E["ERA5: every country's ERA5 mean<br/>weighted by its land area<br/>(every land cell, Antarctica included)"]
   M -- "every other mapped one" --> S["Shown country anomalies of the map<br/>weighted by land area"]
   E --> EW["WLD, source cckp_era5:<br/>values, anomalies, decades, trends"]
   S --> C{"Countries cover at least<br/>25 % of the world's land?"}
@@ -35,7 +35,7 @@ flowchart TD
   C -- no --> G["Year not shown:<br/>too little land covered"]
 ```
 
-### Mean temperature: ERA5 over all land
+### Mean, maximum and minimum temperature: ERA5 over all land
 
 - Computed in the ERA5 source stage (`climate-diary cckp-era5`): each year, the sum of every
   country's mean times the area of its cells inside the country, divided by the total of
@@ -56,7 +56,7 @@ flowchart TD
 
 - Computed in the aggregate stage (`climate-diary aggregate`), after the country series, for
   each measurement the aggregate stage combines except those a gridded source gives
-  (`world.from_gridded` in `aggregate/method.json`: mean temperature).
+  (`world.from_gridded` in `aggregate/method.json`: mean, maximum and minimum temperature).
 - **Which countries:** those the map colours for the measurement: at least 30 shown years, and
   not a threshold the country never reaches ("not applicable"). Each takes part in its shown
   years only.
@@ -93,7 +93,7 @@ where ERA5 gives the same measurement, ERA5 replaces it (below).
 
 | Option | Chosen | Why or why not |
 |---|---|---|
-| ERA5 for mean temperature | Yes | Complete for every country and year, open licence, and the map already shows ERA5 where stations fall short. |
+| ERA5 for mean temperature (and, since CLIMATEDIARY-94, maximum and minimum) | Yes | Complete for every country and year, open licence, and the map already shows ERA5 where stations fall short. |
 | A mean of the map's countries for every measurement, mean temperature too | No | Covers under half the land and shifts as countries drop out; ERA5 does better for mean temperature. |
 | A mean of the countries with records for the other measurements, labelled, years under 25 % hidden | Yes (Dean) | Gives every mapped measurement stripes; the label and the land share say what it stands on. |
 | No world series for the other measurements | No | The recommendation; Dean preferred stripes with a label to a plain track. |
@@ -102,10 +102,12 @@ where ERA5 gives the same measurement, ERA5 replaces it (below).
 | Average the stations' 2.5Â° boxes over the whole world | No | The same coverage, and the aggregate stage keeps no box values; country series are what the map shows. |
 | Antarctica left out of the land | No (Dean) | Most global land series do; Dean chose to count all the land the globe shows. |
 
-## Follow-up
+## Why precipitation is not from ERA5
 
-CLIMATEDIARY-94 adds more ERA5 measurements from the World Bank (precipitation, maximum and
-minimum temperature), so that those get a complete world series too.
+CLIMATEDIARY-94 moved maximum and minimum temperature to ERA5 and tested precipitation too. ERA5's
+total over all land shifts against rain gauges and shows a drying they do not, so
+precipitation keeps the mean of the countries with records
+([more from ERA5](era5-measurements.md#precipitation)).
 
 ## Tests
 

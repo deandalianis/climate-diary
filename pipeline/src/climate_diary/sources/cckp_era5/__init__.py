@@ -1,17 +1,11 @@
-"""ERA5 yearly mean temperature, from the World Bank Climate Change Knowledge Portal's grid.
+"""ERA5 yearly temperatures and precipitation, from the World Bank Climate Change Knowledge
+Portal's grids.
 
-See docs/design/gridded-temperature.md.
+See docs/design/gridded-temperature.md and docs/design/era5-measurements.md.
 """
 
 SOURCE = "cckp_era5"
 BUCKET_URL = "https://wbg-cckp.s3.amazonaws.com/"
-PREFIX = "data/era5-x0.25/tas/era5-x0.25-historical/"
-# The yearly file; its name carries the last year, which grows once a year.
-FILE_NAME = (
-    r"timeseries-tas-annual-mean_era5-x0\.25_era5-x0\.25-historical_timeseries_mean_"
-    r"1950-(?P<last>[0-9]{4})\.nc"
-)
-VARIABLE = "timeseries-tas-annual-mean"
 LICENCE = (
     "CC BY 4.0 (World Bank Data Catalog, dataset 0065626; Copernicus data are CC BY 4.0 "
     "since 2 July 2025)"

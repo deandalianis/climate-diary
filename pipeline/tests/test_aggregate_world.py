@@ -55,8 +55,8 @@ def by_year(frame: pl.DataFrame, column: str) -> dict[int, object]:
 
 def test_a_land_weighted_mean_of_the_countries_re_zeroed_to_1991_2020() -> None:
     out = world(
-        rows("AAA", "temperature.max", lambda year: 1.0 if year == 2000 else 0.0),
-        rows("BBB", "temperature.max", 3.0),
+        rows("AAA", "temperature.highest", lambda year: 1.0 if year == 2000 else 0.0),
+        rows("BBB", "temperature.highest", 3.0),
     )
     assert out.schema == TABLE_SCHEMA
     assert out["country"].unique().to_list() == ["WLD"]
@@ -80,19 +80,19 @@ def test_a_land_weighted_mean_of_the_countries_re_zeroed_to_1991_2020() -> None:
 
 def test_only_the_shown_years_of_the_series_the_map_shows() -> None:
     out = world(
-        rows("AAA", "temperature.max", 1.0),
+        rows("AAA", "temperature.highest", 1.0),
         # Shown only before 1991 (30 years): its years count until then
         rows(
             "BBB",
-            "temperature.max",
+            "temperature.highest",
             4.0,
             shown=lambda year: year < 1991,
             years=range(1961, 2021),
         ),
         # Too few shown years for a country page: not on the map, not in the world
-        rows("CCC", "temperature.max", 9.0, years=range(1991, 2011)),
+        rows("CCC", "temperature.highest", 9.0, years=range(1991, 2011)),
         # A threshold the country never reaches: not on the map either
-        rows("DDD", "temperature.max", 0.0, reason=NOT_APPLICABLE),
+        rows("DDD", "temperature.highest", 0.0, reason=NOT_APPLICABLE),
     )
     coverage = by_year(out, "coverage")
     assert coverage[1985] == pytest.approx(0.5) and coverage[1995] == pytest.approx(1 / 3)
@@ -103,8 +103,8 @@ def test_only_the_shown_years_of_the_series_the_map_shows() -> None:
 
 def test_years_covering_too_little_land_are_not_shown() -> None:
     out = world(
-        rows("AAA", "temperature.max", 1.0),
-        rows("BBB", "temperature.max", 1.0, shown=lambda year: year >= 1991),
+        rows("AAA", "temperature.highest", 1.0),
+        rows("BBB", "temperature.highest", 1.0, shown=lambda year: year >= 1991),
         world_min_land_share=0.4,
     )
     shown = by_year(out, "shown")
@@ -117,8 +117,8 @@ def test_no_baseline_no_anomaly() -> None:
     # Covered in only 10 of 1991–2020's years, under the 21 needed
     later = range(1981, 2041)
     out = world(
-        rows("AAA", "temperature.max", 1.0, years=later),
-        rows("BBB", "temperature.max", 1.0, shown=lambda year: year > 2010, years=later),
+        rows("AAA", "temperature.highest", 1.0, years=later),
+        rows("BBB", "temperature.highest", 1.0, shown=lambda year: year > 2010, years=later),
         world_min_land_share=0.4,
     )
     with_both = out.filter(pl.col("year") == 2015).row(0, named=True)
@@ -128,8 +128,8 @@ def test_no_baseline_no_anomaly() -> None:
 
 
 def test_measurements_a_gridded_source_gives_are_left_to_it() -> None:
-    out = world(rows("AAA", "temperature.mean", 1.0), rows("AAA", "temperature.max", 1.0))
-    assert out["measurement"].unique().to_list() == ["temperature.max"]
+    out = world(rows("AAA", "temperature.mean", 1.0), rows("AAA", "temperature.highest", 1.0))
+    assert out["measurement"].unique().to_list() == ["temperature.highest"]
     assert world(rows("AAA", "temperature.mean", 1.0)).is_empty()
 
 
@@ -156,4 +156,4 @@ def test_a_ratio_is_averaged_as_a_percent_of_normal() -> None:
 
 def test_a_country_without_a_land_area_is_an_error() -> None:
     with pytest.raises(ValueError, match="XXX"):
-        world(rows("XXX", "temperature.max", 1.0))
+        world(rows("XXX", "temperature.highest", 1.0))

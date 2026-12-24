@@ -2,19 +2,15 @@
 ListObjectsV2) or in a local folder laid out like it."""
 
 import re
-import urllib.error
-import urllib.request
-import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote
 
 from climate_diary.sources.cckp_cmip6.levels import FILE_PREFIX, HISTORICAL, PREFIX
 from climate_diary.sources.cckp_era5 import BUCKET_URL
+from climate_diary.sources.cckp_era5.bucket import S3, list_bucket, listed_files
 from climate_diary.sources.download import DownloadError
 
-MAX_LISTING_BYTES = 1024 * 1024
-S3 = "{http://s3.amazonaws.com/doc/2006-03-01/}"
 FOLDER = re.compile(
     r"(?P<model>[a-z0-9-]+?)-(?P<variant>r[0-9]+i[0-9]+p[0-9]+f[0-9]+)-(?P<experiment>historical|ssp[0-9]{3})"
 )
@@ -44,27 +40,9 @@ def file_pattern(folder: str) -> re.Pattern[str]:
     )
 
 
-def _list(params: str, timeout: float) -> ElementTree.Element:
-    url = f"{BUCKET_URL}?list-type=2&{params}"
-    try:
-        with urllib.request.urlopen(url, timeout=timeout) as response:
-            data = response.read(MAX_LISTING_BYTES + 1)
-    except (urllib.error.URLError, OSError) as error:
-        raise DownloadError(f"{url}: {error}") from None
-    if len(data) > MAX_LISTING_BYTES:
-        raise DownloadError(f"{url}: the listing is longer than expected")
-    try:
-        root = ElementTree.fromstring(data)
-    except ElementTree.ParseError as error:
-        raise DownloadError(f"{url}: the listing is not XML ({error})") from None
-    if root.findtext(f"{S3}IsTruncated") != "false":
-        raise DownloadError(f"{url}: the listing is cut short")
-    return root
-
-
 def bucket_folders(timeout: float = 60) -> list[str]:
     """The model run folders (`<model>-<variant>-<experiment>`) under the CMIP6 tas prefix."""
-    root = _list(f"prefix={quote(PREFIX)}&delimiter=%2F", timeout)
+    root = list_bucket(f"prefix={quote(PREFIX)}&delimiter=%2F", timeout)
     found = []
     for prefix in root.iter(f"{S3}Prefix"):
         name = (prefix.text or "").removeprefix(PREFIX).rstrip("/")
@@ -81,27 +59,19 @@ def bucket_file(folder: str, timeout: float = 60) -> YearlyFile | None:
     match = FOLDER.fullmatch(folder)
     if match is None:
         raise ValueError(f"{folder!r} is not a model run folder")
-    root = _list(f"prefix={quote(f'{PREFIX}{folder}/{FILE_PREFIX}')}", timeout)
-    pattern = file_pattern(folder)
-    found = []
-    for item in root.iter(f"{S3}Contents"):
-        key = item.findtext(f"{S3}Key") or ""
-        name = key.rsplit("/", 1)[-1]
-        if pattern.fullmatch(name):
-            size, etag = item.findtext(f"{S3}Size"), item.findtext(f"{S3}ETag")
-            if size is None or not size.isdigit():
-                raise DownloadError(f"{key}: the listing gives no size")
-            found.append(
-                YearlyFile(
-                    model=f"{match['model']}-{match['variant']}",
-                    experiment=match["experiment"],
-                    name=name,
-                    key=key,
-                    size=int(size),
-                    etag=(etag or "").strip('"') or None,
-                    url=BUCKET_URL + quote(key),
-                )
-            )
+    root = list_bucket(f"prefix={quote(f'{PREFIX}{folder}/{FILE_PREFIX}')}", timeout)
+    found = [
+        YearlyFile(
+            model=f"{match['model']}-{match['variant']}",
+            experiment=match["experiment"],
+            name=file.name,
+            key=file.key,
+            size=file.size,
+            etag=file.etag,
+            url=file.url,
+        )
+        for file in listed_files(root, file_pattern(folder))
+    ]
     if len(found) > 1:
         raise DownloadError(f"{PREFIX}{folder}/: {len(found)} yearly files instead of one")
     return found[0] if found else None

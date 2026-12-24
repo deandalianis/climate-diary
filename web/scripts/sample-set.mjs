@@ -374,6 +374,12 @@ function comparisonLine(own, base) {
   };
 }
 
+/** ERA5's rain beside Greece's stations: how closely it follows them, and no trend. */
+function rainLine(own) {
+  const anomaly = own.map((v, i) => (v === null ? null : round(v * 0.9 + 10 + Math.cos(i), 1)));
+  return { source: SAMPLE_ERA5, first_year: FIRST, anomaly, correlation: 0.87 };
+}
+
 /** ERA5 as a headline: no bands or station counts, and the station years it stands in for. */
 function reanalysisSeries(base, phase) {
   const series = stationSeries("temperature.mean", base, FIRST, phase);
@@ -839,6 +845,10 @@ export function sampleFiles() {
         code.charCodeAt(1),
         c.gap,
       );
+      if (c.gap) {
+        const rain = measurements["precipitation.total"];
+        rain.comparison = [rainLine(rain.anomaly)];
+      }
     } else if (c.from !== null) {
       measurements["precipitation.total"] = notEnoughData("precipitation.total");
     }

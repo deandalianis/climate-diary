@@ -2,6 +2,8 @@ import hashlib
 import io
 import json
 import math
+import shutil
+import urllib.request
 from pathlib import Path
 
 import numpy as np
@@ -11,25 +13,33 @@ import shapely
 from netcdf_writer import write_netcdf
 
 from climate_diary.__main__ import main
+from climate_diary.aggregate.method import load_method as load_aggregate_method
 from climate_diary.aggregate.run import TABLE_SCHEMA as YEARLY_SCHEMA
 from climate_diary.assign.boundaries import Country, area_km2, write_boundaries
 from climate_diary.country_series import write_country_series
+from climate_diary.measurements import load_measurements
 from climate_diary.regions import SUBREGION, Region
-from climate_diary.sources.cckp_era5 import BUCKET_URL, PREFIX, VARIABLE
-from climate_diary.sources.cckp_era5 import run as era5_run
+from climate_diary.sources import download
+from climate_diary.sources.cckp_era5 import BUCKET_URL
+from climate_diary.sources.cckp_era5.bucket import FOLDER, ListedFile, newest_file
 from climate_diary.sources.cckp_era5.compare import CompareError, compare_country, gridded_trend
 from climate_diary.sources.cckp_era5.compare import run as compare_run
+from climate_diary.sources.cckp_era5.grids import grid_from_centres
 from climate_diary.sources.cckp_era5.netcdf import NetCDFError, read_header, read_variable
-from climate_diary.sources.cckp_era5.run import (
-    RunFailed,
-    grid_from_centres,
-    latest_file_url,
-    run,
+from climate_diary.sources.cckp_era5.run import RunFailed, run
+from climate_diary.sources.cckp_era5.variables import (
+    STANDS_IN,
+    Variable,
+    grid_variable,
+    load_variables,
 )
 from climate_diary.sources.cckp_era5.weights import CellGrid, cell_weights
-from climate_diary.sources.download import DownloadError
+from climate_diary.sources.download import CachedFile, DownloadError
 from climate_diary.trends.method import load_method
 from climate_diary.trends.run import run as trends_run
+
+VARIABLE = grid_variable("tas")
+MEAN = "temperature.mean"
 
 # A 1° grid laid out as CCKP's is: latitudes from −90 to 90, longitudes from −180 to 179.
 LATITUDES = np.arange(-90.0, 91.0)
@@ -63,6 +73,8 @@ def era5_file(
     years: tuple[int, ...] = (2000, 2001, 2002),
     units: str = "degC",
     version: int = 1,
+    variable: str = "tas",
+    calculation: str | None = None,
     latitudes: np.ndarray = LATITUDES,
     longitudes: np.ndarray = LONGITUDES,
 ) -> Path:
@@ -78,10 +90,11 @@ def era5_file(
             ("lat", ("lat",), latitudes.astype(np.float64), {"units": "degrees_north"}),
             ("lon", ("lon",), longitudes.astype(np.float64), {"units": "degrees_east"}),
             (
-                VARIABLE,
+                grid_variable(variable),
                 ("time", "lat", "lon"),
                 values.astype(np.float32),
-                {"units": units, "_FillValue": np.float32(9.999e20)},
+                {"units": units, "_FillValue": np.float32(9.999e20)}
+                | ({"calculation": calculation} if calculation else {}),
             ),
         ],
         unlimited="time",
@@ -266,17 +279,17 @@ def data_dir(tmp_path: Path) -> Path:
     return folder
 
 
-def series(data_dir: Path) -> dict[tuple[str, int], float]:
+def series(data_dir: Path, measurement: str = MEAN) -> dict[tuple[str, int], float]:
     table = pl.read_parquet(data_dir / "cckp_era5-country-series.parquet")
-    assert table["measurement"].unique().to_list() == ["temperature.mean"]
-    assert table["unit"].unique().to_list() == ["°C"]
+    table = table.filter(pl.col("measurement") == measurement)
+    assert table["unit"].unique().to_list() == [load_variables()[measurement].unit]
     assert table["uncertainty"].null_count() == table.height
     return {(c, y): v for c, y, v in table.select("country", "year", "value").iter_rows()}
 
 
 def test_run_writes_the_area_weighted_mean_of_each_country(tmp_path: Path, data_dir: Path) -> None:
     grid = era5_file(tmp_path / "grid.nc", field())
-    report = run(data_dir=data_dir, file=grid)
+    report = run(data_dir=data_dir, files={MEAN: grid})
 
     full = area_km2(shapely.box(9.5, 19.5, 10.5, 20.5))
     half = area_km2(shapely.box(9.5, 20.5, 10.5, 21.0))
@@ -292,11 +305,12 @@ def test_run_writes_the_area_weighted_mean_of_each_country(tmp_path: Path, data_
     assert values[("WLD", 2002)] == pytest.approx(world + 2, rel=1e-6)
     assert len(values) == 9
     assert report["status"] == "complete" and report["countries"] == 2
-    assert report["world_years"] == 3
-    assert report["grid"]["years"] == {"first": 2000, "last": 2002}
+    assert report["grids"][MEAN]["world_years"] == 3
+    assert list(report["grids"]) == [MEAN]  # only the file given
+    assert report["grids"][MEAN]["years"] == {"first": 2000, "last": 2002}
     assert "Copernicus Climate Change Service" in report["credit"]
     assert "CC BY 4.0" in report["licence"] and "qj.3803" in report["citation"]
-    assert report["incomplete_country_years"] == []
+    assert report["grids"][MEAN]["incomplete_country_years"] == []
 
 
 def test_a_region_is_the_mean_of_its_own_countries(
@@ -316,7 +330,7 @@ def test_a_region_is_the_mean_of_its_own_countries(
     monkeypatch.setattr("climate_diary.sources.cckp_era5.run.load_regions", lambda: regions)
     values = field()
     values[1, row_of(0.0), column_of(-180.0)] = np.nan  # of BBB
-    report = run(data_dir=data_dir, file=era5_file(tmp_path / "grid.nc", values))
+    report = run(data_dir=data_dir, files={MEAN: era5_file(tmp_path / "grid.nc", values)})
     found = series(data_dir)
     assert found[("XAA", 2000)] == pytest.approx(found[("AAA", 2000)], rel=1e-12)
     assert found[("XAB", 2000)] == pytest.approx(found[("WLD", 2000)], rel=1e-12)
@@ -326,58 +340,257 @@ def test_a_region_is_the_mean_of_its_own_countries(
 
 
 def test_run_converts_kelvin(tmp_path: Path, data_dir: Path) -> None:
-    run(data_dir=data_dir, file=era5_file(tmp_path / "grid.nc", field() + 273.15, units="K"))
+    run(
+        data_dir=data_dir,
+        files={MEAN: era5_file(tmp_path / "grid.nc", field() + 273.15, units="K")},
+    )
     assert series(data_dir)[("BBB", 2000)] == pytest.approx(10.0, abs=1e-4)
 
 
 def test_a_missing_cell_leaves_out_that_country_year(tmp_path: Path, data_dir: Path) -> None:
     values = field()
     values[1, row_of(21.0), column_of(10.0)] = 9.999e20
-    report = run(data_dir=data_dir, file=era5_file(tmp_path / "grid.nc", values))
-    assert report["incomplete_country_years"] == [{"country": "AAA", "year": 2001}]
+    report = run(data_dir=data_dir, files={MEAN: era5_file(tmp_path / "grid.nc", values)})
+    assert report["grids"][MEAN]["incomplete_country_years"] == [{"country": "AAA", "year": 2001}]
     assert ("AAA", 2001) not in series(data_dir) and ("AAA", 2002) in series(data_dir)
     assert ("WLD", 2001) not in series(data_dir) and ("WLD", 2002) in series(data_dir)
 
 
 def test_run_refuses_implausible_temperatures(tmp_path: Path, data_dir: Path) -> None:
     with pytest.raises(RunFailed, match="implausible"):
-        run(data_dir=data_dir, file=era5_file(tmp_path / "grid.nc", field() + 273.15))
+        run(data_dir=data_dir, files={MEAN: era5_file(tmp_path / "grid.nc", field() + 273.15)})
     assert not (data_dir / "cckp_era5-report.json").exists()
 
 
 def test_run_refuses_a_boundary_file_from_another_run(tmp_path: Path, data_dir: Path) -> None:
     (data_dir / "boundaries.geojson").write_text("{}", encoding="utf-8")
     with pytest.raises(RunFailed, match="does not match"):
-        run(data_dir=data_dir, file=era5_file(tmp_path / "grid.nc", field()))
+        run(data_dir=data_dir, files={MEAN: era5_file(tmp_path / "grid.nc", field())})
 
 
-def test_latest_file_url_picks_the_newest_year(monkeypatch: pytest.MonkeyPatch) -> None:
-    def key(last: int, kind: str = "timeseries") -> str:
+def precipitation(years: int = 3) -> np.ndarray:
+    """500 mm in every cell in the first year and 50 mm more in each later one."""
+    return np.stack(
+        [np.full((len(LATITUDES), len(LONGITUDES)), 500.0 + 50 * i) for i in range(years)]
+    )
+
+
+def test_run_reads_every_variable(tmp_path: Path, data_dir: Path) -> None:
+    rain = precipitation()
+    rain[0, row_of(0.0), column_of(-180.0)] = 2000.0  # of BBB
+    report = run(
+        data_dir=data_dir,
+        files={
+            MEAN: era5_file(tmp_path / "tas.nc", field()),
+            "temperature.max": era5_file(tmp_path / "tasmax.nc", field() + 5, variable="tasmax"),
+            "temperature.min": era5_file(tmp_path / "tasmin.nc", field() - 5, variable="tasmin"),
+            "precipitation.total": era5_file(
+                tmp_path / "pr.nc", rain, variable="pr", units="mm", calculation="sum"
+            ),
+        },
+    )
+    mean = series(data_dir)
+    for measurement, more in (("temperature.max", 5), ("temperature.min", -5)):
+        own = series(data_dir, measurement)
+        assert own.keys() == mean.keys() and ("WLD", 2002) in own
+        assert own == {key: pytest.approx(value + more, abs=1e-5) for key, value in mean.items()}
+    depths = series(data_dir, "precipitation.total")
+    assert depths[("AAA", 2002)] == pytest.approx(600.0)
+    assert depths[("BBB", 2000)] == pytest.approx(2000.0)
+    assert 500 < depths[("WLD", 2000)] < 2000  # weighted by the countries' areas
+    assert report["rows"] == 4 * len(mean)
+    assert list(report["grids"]) == list(load_variables())
+    grid = report["grids"]["precipitation.total"]
+    assert grid["variable"] == "timeseries-pr-annual-mean" and grid["world_years"] == 3
+    assert grid["version"]["file"] == "pr.nc"
+
+
+@pytest.mark.parametrize(
+    ("change", "error"),
+    [
+        ({"units": "mm/day"}, "'mm/day', not mm"),
+        ({"calculation": "avg"}, "yearly 'avg', not a sum"),
+        ({"calculation": None}, "yearly None, not a sum"),
+        ({"values": precipitation() - 501}, "implausible"),
+        ({"values": precipitation() * 1000}, "implausible"),
+        ({"values": precipitation() * np.nan}, "every cell"),
+        ({"variable": "tas"}, "no variable 'timeseries-pr-annual-mean'"),
+    ],
+)
+def test_run_refuses_precipitation_that_is_not_a_yearly_sum_in_mm(
+    tmp_path: Path, data_dir: Path, change: dict, error: str
+) -> None:
+    given = {"values": precipitation(), "variable": "pr", "units": "mm", "calculation": "sum"}
+    grid = era5_file(tmp_path / "pr.nc", **(given | change))
+    with pytest.raises(RunFailed, match=error):
+        run(data_dir=data_dir, files={"precipitation.total": grid})
+    assert not (data_dir / "cckp_era5-report.json").exists()
+
+
+def test_no_maximum_or_minimum_where_they_are_sea_air(tmp_path: Path, data_dir: Path) -> None:
+    """Under 3 °C between the normals of day and night; the world still counts that land."""
+    highest = field() + 1.4
+    highest[:, row_of(20.0) - 2 : row_of(20.0) + 3] += 5  # around AAA
+    lowest = field() - 1.4
+    files = {
+        "temperature.max": era5_file(tmp_path / "tasmax.nc", highest, variable="tasmax"),
+        "temperature.min": era5_file(tmp_path / "tasmin.nc", lowest, variable="tasmin"),
+    }
+    report = run(data_dir=data_dir, files={MEAN: era5_file(tmp_path / "t.nc", field()), **files})
+    assert report["sea_air"]["BBB"] == 2.8 and not {"AAA", "WLD"} & set(report["sea_air"])
+    for measurement in files:
+        countries = {code for code, _ in series(data_dir, measurement)}
+        assert "BBB" not in countries and countries >= {"AAA", "WLD"}
+    assert ("BBB", 2000) in series(data_dir)  # its mean temperature stays
+    maximum = series(data_dir, "temperature.max")
+    assert maximum[("WLD", 2000)] < maximum[("AAA", 2000)] - 0.1
+
+    with pytest.raises(RunFailed, match="only read together"):
+        run(data_dir=data_dir, files={"temperature.max": files["temperature.max"]})
+
+
+def test_era5_stands_in_where_it_gives_the_world() -> None:
+    """The roles of variables.json and the world's rule in method.json say the same."""
+    standing = {m for m, variable in load_variables().items() if variable.role == STANDS_IN}
+    assert standing == set(load_aggregate_method().world_from_gridded)
+    kinds, known = load_aggregate_method().measurements, load_measurements()
+    for measurement, variable in load_variables().items():
+        assert variable.unit == known[measurement].unit
+        assert kinds[measurement] == ("difference" if measurement in standing else "ratio")
+
+
+# --- the bucket and the cached averages ----------------------------------------------------
+
+
+def test_newest_file_picks_the_last_year(monkeypatch: pytest.MonkeyPatch) -> None:
+    variable = load_variables()["temperature.max"]
+    folder = FOLDER.format(name="tasmax")
+
+    def item(last: int, kind: str = "timeseries") -> str:
+        name = (
+            f"{kind}-tasmax-annual-mean_era5-x0.25_era5-x0.25-historical_"
+            f"timeseries_mean_1950-{last}.nc"
+        )
         return (
-            f"<Key>{PREFIX}{kind}-tas-annual-mean_era5-x0.25_era5-x0.25-historical_"
-            f"timeseries_mean_1950-{last}.nc</Key>"
+            f"<Contents><Key>{folder}{name}</Key><ETag>&quot;e{last}-38&quot;</ETag>"
+            f"<Size>{last}</Size></Contents>"
         )
 
-    listing = (
-        "<ListBucketResult><IsTruncated>false</IsTruncated>"
-        + key(2024)
-        + key(2025)
-        + key(2026, "timeseriessmooth")
-        + "</ListBucketResult>"
-    ).encode()
-    monkeypatch.setattr(
-        era5_run.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(listing)
-    )
-    assert latest_file_url() == BUCKET_URL + PREFIX + (
-        "timeseries-tas-annual-mean_era5-x0.25_era5-x0.25-historical_timeseries_mean_1950-2025.nc"
-    )
+    def answer(inner: str) -> None:
+        body = f'<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">{inner}'
+        monkeypatch.setattr(
+            urllib.request,
+            "urlopen",
+            lambda url, timeout: io.BytesIO(f"{body}</ListBucketResult>".encode()),
+        )
 
-    truncated = b"<ListBucketResult><IsTruncated>true</IsTruncated></ListBucketResult>"
-    monkeypatch.setattr(
-        era5_run.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(truncated)
+    whole = "<IsTruncated>false</IsTruncated>"
+    answer(whole + item(2025) + item(2024) + item(2026, "timeseriessmooth"))
+    found = newest_file(variable)
+    assert (found.size, found.etag) == (2025, "e2025-38")
+    assert found.url == (
+        f"{BUCKET_URL}{folder}timeseries-tasmax-annual-mean_era5-x0.25_era5-x0.25-historical_"
+        "timeseries_mean_1950-2025.nc"
     )
-    with pytest.raises(DownloadError, match="longer than expected"):
-        latest_file_url()
+    answer(whole)
+    with pytest.raises(DownloadError, match="no yearly file"):
+        newest_file(variable)
+    answer("<IsTruncated>true</IsTruncated>")
+    with pytest.raises(DownloadError, match="cut short"):
+        newest_file(variable)
+
+
+class Bucket:
+    """Serves small grids of all four variables in place of the bucket."""
+
+    def __init__(self, folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.folder = folder
+        self.etags = {v.name: "a" for v in load_variables().values()}
+        self.downloaded: list[str] = []
+        folder.mkdir()
+        more = {"tas": 0, "tasmax": 5, "tasmin": -5}
+        for variable in load_variables().values():
+            rain = variable.name == "pr"
+            era5_file(
+                folder / f"{variable.name}.nc",
+                precipitation() if rain else field() + more[variable.name],
+                variable=variable.name,
+                units="mm" if rain else "degC",
+                calculation="sum" if rain else None,
+            )
+        monkeypatch.setattr("climate_diary.sources.cckp_era5.averages.newest_file", self.newest)
+        monkeypatch.setattr(download, "fetch_file", self.fetch)
+
+    def newest(self, variable: Variable) -> ListedFile:
+        path = self.folder / f"{variable.name}.nc"
+        return ListedFile(f"x/{variable.name}.nc", path.stat().st_size, self.etags[variable.name])
+
+    def fetch(self, url: str, folder: Path, name: str, *, max_bytes: int) -> CachedFile:
+        folder.mkdir(parents=True, exist_ok=True)
+        assert list(folder.iterdir()) == []  # one grid on disk at a time
+        self.downloaded.append(name)
+        path = Path(shutil.copyfile(self.folder / name, folder / name))
+        (folder / f"{name}.json").write_text("{}", encoding="utf-8")
+        checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+        etag = f'"{self.etags[path.stem]}"'
+        modified = "Sun, 28 Jun 2026 22:37:25 GMT"
+        size = path.stat().st_size
+        return CachedFile(path, url, etag, modified, size, checksum, "2026-12-24T10:00:00+00:00")
+
+
+ALL = ["tas.nc", "tasmax.nc", "tasmin.nc", "pr.nc"]
+
+
+def test_run_keeps_the_averages_and_not_the_grids(
+    tmp_path: Path, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    for name in ("cckp-era5-tas-annual.nc", "cckp-era5-tas-annual.nc.json", "other.zip"):
+        (cache / name).write_bytes(b"kept by an earlier version")
+    bucket = Bucket(tmp_path / "bucket", monkeypatch)
+    first = run(data_dir=data_dir, cache_dir=cache)
+    assert bucket.downloaded == ALL
+    assert sorted(p.name for p in cache.iterdir()) == ["cckp-era5", "other.zip"]
+    kept = sorted(p.name for p in (cache / "cckp-era5").iterdir() if p.is_file())
+    assert kept == sorted(f"{Path(n).stem}.{kind}" for n in ALL for kind in ("json", "parquet"))
+    assert list((cache / "cckp-era5" / "download").iterdir()) == []
+    table = (data_dir / "cckp_era5-country-series.parquet").read_bytes()
+
+    # Unchanged, or offline: the same table from the cache, and the same version of each grid
+    bucket.downloaded.clear()
+    for offline in (False, True):
+        again = run(data_dir=data_dir, cache_dir=cache, offline=offline)
+        assert bucket.downloaded == []
+        assert (data_dir / "cckp_era5-country-series.parquet").read_bytes() == table
+        assert again["grids"] == first["grids"]
+    version = again["grids"]["temperature.max"]["version"]
+    assert version["url"].endswith("tasmax.nc") and version["last_modified"].startswith("Sun")
+
+    # Only a grid that changed is read again, and a damaged table is made again
+    bucket.etags["pr"] = "b"
+    run(data_dir=data_dir, cache_dir=cache)
+    assert bucket.downloaded == ["pr.nc"]
+    (cache / "cckp-era5" / "tas.parquet").write_bytes(b"cut")
+    run(data_dir=data_dir, cache_dir=cache)
+    assert bucket.downloaded == ["pr.nc", "tas.nc"]
+
+
+def test_averages_of_other_boundaries_are_not_used(
+    tmp_path: Path, data_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bucket = Bucket(tmp_path / "bucket", monkeypatch)
+    run(data_dir=data_dir, cache_dir=tmp_path / "cache")
+    write_boundaries(COUNTRIES[:1], data_dir / "boundaries.geojson")
+    checksum = hashlib.sha256((data_dir / "boundaries.geojson").read_bytes()).hexdigest()
+    (data_dir / "stations-report.json").write_text(
+        json.dumps({"outputs": {"boundaries.geojson": checksum}}), encoding="utf-8"
+    )
+    with pytest.raises(RunFailed, match="without --offline"):
+        run(data_dir=data_dir, cache_dir=tmp_path / "cache", offline=True)
+    bucket.downloaded.clear()
+    assert run(data_dir=data_dir, cache_dir=tmp_path / "cache")["countries"] == 1
+    assert bucket.downloaded == ALL
 
 
 # --- the comparison ------------------------------------------------------------------
@@ -497,11 +710,13 @@ def test_compare_run_writes_the_reference_countries_first(tmp_path: Path) -> Non
     write_station_series(tmp_path)
     write_gridded_series(tmp_path)
 
-    report = compare_run(tmp_path)
+    report = compare_run(tmp_path)["measurements"][MEAN]
     assert list(report["countries"]) == ["GRC", "AAA", "ZZZ"]
     assert report["station_sources"] == ["ghcnm", "gsoy"]
     assert report["trend_window"] == {"first": 1971, "last": {"ghcnm": 2024, "gsoy": 2025}}
-    written = json.loads((tmp_path / "cckp_era5-comparison.json").read_text("utf-8"))
+    whole = json.loads((tmp_path / "cckp_era5-comparison.json").read_text("utf-8"))
+    written = whole["measurements"][MEAN]
+    assert list(whole["measurements"]) == [MEAN] and written["unit"] == "°C"
     greece = written["countries"]["GRC"]
     assert greece["station_source"] == "ghcnm"
     assert greece["all_years"]["mean_offset"] == pytest.approx(3.0)
@@ -526,7 +741,7 @@ def test_compare_run_writes_the_reference_countries_first(tmp_path: Path) -> Non
     trends = greece["trend_since_1971"]
     assert trends["station"]["per_decade"] == pytest.approx(trends["era5"]["per_decade"], abs=0.02)
     assert written["trends_differ"] == []
-    assert set(written["inputs"]) == {
+    assert set(whole["inputs"]) == {
         "ghcnm-country-yearly.parquet",
         "ghcnm-country-trends.parquet",
         "gsoy-country-yearly.parquet",
@@ -546,13 +761,55 @@ def test_compare_run_refuses_an_input_that_does_not_match_its_report(tmp_path: P
     assert not (tmp_path / "cckp_era5-comparison.json").exists()
 
 
+def test_precipitation_is_compared_by_percent_of_normal_and_has_no_era5_trend(
+    tmp_path: Path,
+) -> None:
+    write_station_series(tmp_path)
+    temperature = pl.read_parquet(tmp_path / "gsoy-country-yearly.parquet")
+    rain = temperature.with_columns(
+        measurement=pl.lit("precipitation.total"),
+        unit=pl.lit("mm"),
+        value=pl.lit(None, pl.Float64),  # percent of normal is what the two have in common
+        anomaly=100 + 20 * pl.col("anomaly"),
+        anomaly_unit=pl.lit("% of normal"),
+    )
+    path = tmp_path / "gsoy-country-yearly.parquet"
+    pl.concat([temperature, rain]).write_parquet(path)
+    checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+    (tmp_path / "gsoy-country-yearly-report.json").write_text(
+        json.dumps({"outputs": {path.name: checksum}}), encoding="utf-8"
+    )
+    trends_run(tmp_path, source="gsoy")
+    gridded = rain.select(
+        pl.lit("cckp_era5").alias("source"),
+        "country",
+        "year",
+        "measurement",
+        value=8 * pl.col("anomaly"),
+        uncertainty=pl.lit(None, pl.Float64),
+        unit="unit",
+    )
+    write_country_series(tmp_path, "cckp_era5", gridded, {})
+
+    report = compare_run(tmp_path)
+    assert list(report["measurements"]) == ["precipitation.total"]
+    part = report["measurements"]["precipitation.total"]
+    assert part["unit"] == "% of normal" and part["station_sources"] == ["gsoy"]
+    for result in part["countries"].values():
+        close = result["all_years"]
+        assert close["years"] == 66 and close["correlation"] == pytest.approx(1)
+        assert abs(close["mean_offset"]) < 3  # percent, not millimetres
+        assert result["trend_since_1971"]["station"] is not None
+        assert result["trend_since_1971"]["era5"] is None and result["trends_differ"] is None
+
+
 # --- the command line ---------------------------------------------------------------
 
 
 def test_commands(tmp_path: Path, data_dir: Path, capsys: pytest.CaptureFixture[str]) -> None:
     grid = era5_file(tmp_path / "grid.nc", field())
-    assert main(["cckp-era5", "--data-dir", str(data_dir), "--file", str(grid)]) == 0
-    assert "ERA5 (CCKP): 2 countries, 2000 to 2002" in capsys.readouterr().out
+    assert main(["cckp-era5", "--data-dir", str(data_dir), "--file", f"{MEAN}={grid}"]) == 0
+    assert "temperature.mean: 2 countries, 2000 to 2002" in capsys.readouterr().out
 
     assert main(["compare-era5", "--data-dir", str(data_dir)]) == 1
     assert "FAILED" in capsys.readouterr().err  # no station series yet
@@ -561,9 +818,9 @@ def test_commands(tmp_path: Path, data_dir: Path, capsys: pytest.CaptureFixture[
     write_gridded_series(data_dir)
     assert main(["compare-era5", "--data-dir", str(data_dir)]) == 0
     out = capsys.readouterr().out
-    assert "Compared 3 countries" in out and "GRC (ghcnm): 65 years" in out
+    assert "temperature.mean: compared 3 countries" in out and "GRC (ghcnm): 65 years" in out
     assert "ARG: not enough years in both" in out
 
     (data_dir / "boundaries.geojson").write_text("{}", encoding="utf-8")
-    assert main(["cckp-era5", "--data-dir", str(data_dir), "--file", str(grid)]) == 1
+    assert main(["cckp-era5", "--data-dir", str(data_dir), "--file", f"{MEAN}={grid}"]) == 1
     assert "Nothing was written" in capsys.readouterr().err

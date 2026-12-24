@@ -153,17 +153,28 @@ describe("notYetPublished", () => {
   });
 });
 
+describe("the further ERA5 series", () => {
+  it("are missing where ERA5 is in the mean temperature only", () => {
+    expect(notYetPublished(open()).era5More).toBe(false);
+    const files = sampleWithoutProjections();
+    const greece = structuredClone(files["series/GRC.json"]) as SeriesFile;
+    delete greece.measurements["precipitation.total"]!.comparison;
+    expect(notYetPublished(open({ ...files, "series/GRC.json": greece })).era5More).toBe(true);
+  });
+});
+
 describe("comingText", () => {
   it("names everything a set from an older release lacks", () => {
     const text = comingText({
       era5Trends: true,
       era5Lines: true,
+      era5More: true,
       smooth: true,
       projections: true,
       emissions: true,
     });
     expect(text).toMatch(
-      /^The pipeline already works out the trends of the ERA5 series, an ERA5 comparison line beside each station series, the smoothed line, temperature projections .* and each country's fossil CO2 emissions, but/,
+      /^The pipeline already works out the trends of the ERA5 series, an ERA5 comparison line beside each station series, ERA5's maximum and minimum temperature, and its precipitation beside the stations', the smoothed line, temperature projections .* and each country's fossil CO2 emissions, but/,
     );
     expect(text).toContain("carry them yet");
     expect(text).toContain("no smoothed line and no ERA5 line beside the station series.");
@@ -173,6 +184,7 @@ describe("comingText", () => {
     const text = comingText({
       era5Trends: false,
       era5Lines: false,
+      era5More: false,
       smooth: true,
       projections: false,
       emissions: false,
@@ -188,6 +200,7 @@ describe("comingText", () => {
     const text = comingText({
       era5Trends: false,
       era5Lines: true,
+      era5More: false,
       smooth: false,
       projections: true,
       emissions: false,
@@ -202,6 +215,7 @@ describe("comingText", () => {
     const text = comingText({
       era5Trends: false,
       era5Lines: false,
+      era5More: false,
       smooth: false,
       projections: true,
       emissions: false,
@@ -216,6 +230,7 @@ describe("comingText", () => {
     const text = comingText({
       era5Trends: false,
       era5Lines: false,
+      era5More: false,
       smooth: false,
       projections: false,
       emissions: true,
@@ -231,6 +246,7 @@ describe("comingText", () => {
       comingText({
         era5Trends: false,
         era5Lines: false,
+        era5More: false,
         smooth: false,
         projections: false,
         emissions: false,

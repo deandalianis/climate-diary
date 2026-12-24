@@ -34,9 +34,9 @@ uv run climate-diary aggregate  # each country's yearly series from its stations
 uv run climate-diary aggregate --source ghcnm
 uv run climate-diary trends     # decades, trends and smoothed lines of those series
 uv run climate-diary trends --source ghcnm
-uv run climate-diary cckp-era5  # ERA5 yearly temperature averaged over each country
+uv run climate-diary cckp-era5  # ERA5 temperature and precipitation averaged over each country
 uv run climate-diary trends --source cckp_era5  # ERA5 anomalies, decades, trends
-uv run climate-diary compare-era5  # compare the station and ERA5 temperature series
+uv run climate-diary compare-era5  # compare the station and ERA5 series
 uv run climate-diary gcb-fossil-co2  # fossil CO2 emissions per country
 uv run climate-diary gwis-burned-area  # burned area and fire season per country
 uv run climate-diary wgms-fog  # yearly mass balance of the measured glaciers
@@ -52,7 +52,7 @@ its own: `check-sources` (did a source file change since the live release?) and
 `check-drop` (is the new set short of the live one?).
 
 The source commands download into `data/cache/`, so the first run takes a while and
-needs room: the ERA5 grid alone is about 315 MB, and `aggregate` takes some minutes on
+needs room: each of the four ERA5 grids is about 315 MB, read one at a time and then deleted, and `aggregate` takes some minutes on
 GSOY. `data/` is not committed. Each stage writes a run report beside its outputs and
 checks its inputs against the reports of the stages before it; a missing or changed input
 stops it with exit code 1 and nothing written. Exit code 2 from `gsoy`, or from
@@ -69,24 +69,24 @@ written them into the same folder. After new station or ERA5 tables, run `cckp-c
 
 ## Where each stage is described
 
-| Command                     | Note                                                                                           |
-| --------------------------- | ---------------------------------------------------------------------------------------------- |
-| `gsoy`                      | [station observations](../docs/design/station-observations.md)                                 |
-| `ghcnm`                     | [GHCN-Monthly](../docs/design/ghcnm.md)                                                        |
-| `noaa-gml`                  | [atmospheric CO2](../docs/design/atmospheric-co2.md)                                           |
-| `nsidc-sea-ice`             | [sea ice](../docs/design/sea-ice.md)                                                           |
-| `quality`                   | [quality rules](../docs/design/quality-rules.md)                                               |
-| `assign`                    | [station inventory](../docs/design/station-inventory.md)                                       |
-| `aggregate`                 | [country yearly series](../docs/design/country-yearly-series.md)                               |
-| `trends`                    | [decadal values and trends](../docs/design/country-trends.md)                                  |
-| `cckp-era5`, `compare-era5` | [gridded temperature](../docs/design/gridded-temperature.md)                                   |
-| `gcb-fossil-co2`            | [CO2 emissions](../docs/design/co2-emissions.md)                                               |
-| `gwis-burned-area`          | [fires](../docs/design/fires.md)                                                               |
-| `wgms-fog`                  | [glaciers](../docs/design/glaciers.md)                                                         |
-| `cckp-cmip6`                | [projections](../docs/design/projections.md)                                                   |
-| `cckp-cmip6-levels`         | [warming levels](../docs/design/warming-levels.md)                                             |
-| `towns`                     | [towns in weather in your lifetime](../docs/design/lifetime.md#towns)                          |
-| `publish`, `release`        | [published outputs](../docs/design/published-outputs.md), with [the schemas](schema/README.md) |
+| Command                     | Note                                                                                                                |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `gsoy`                      | [station observations](../docs/design/station-observations.md)                                                      |
+| `ghcnm`                     | [GHCN-Monthly](../docs/design/ghcnm.md)                                                                             |
+| `noaa-gml`                  | [atmospheric CO2](../docs/design/atmospheric-co2.md)                                                                |
+| `nsidc-sea-ice`             | [sea ice](../docs/design/sea-ice.md)                                                                                |
+| `quality`                   | [quality rules](../docs/design/quality-rules.md)                                                                    |
+| `assign`                    | [station inventory](../docs/design/station-inventory.md)                                                            |
+| `aggregate`                 | [country yearly series](../docs/design/country-yearly-series.md)                                                    |
+| `trends`                    | [decadal values and trends](../docs/design/country-trends.md)                                                       |
+| `cckp-era5`, `compare-era5` | [gridded temperature](../docs/design/gridded-temperature.md), [more from ERA5](../docs/design/era5-measurements.md) |
+| `gcb-fossil-co2`            | [CO2 emissions](../docs/design/co2-emissions.md)                                                                    |
+| `gwis-burned-area`          | [fires](../docs/design/fires.md)                                                                                    |
+| `wgms-fog`                  | [glaciers](../docs/design/glaciers.md)                                                                              |
+| `cckp-cmip6`                | [projections](../docs/design/projections.md)                                                                        |
+| `cckp-cmip6-levels`         | [warming levels](../docs/design/warming-levels.md)                                                                  |
+| `towns`                     | [towns in weather in your lifetime](../docs/design/lifetime.md#towns)                                               |
+| `publish`, `release`        | [published outputs](../docs/design/published-outputs.md), with [the schemas](schema/README.md)                      |
 
 The measurements and their units are listed in `src/climate_diary/measurements.json`;
 each source's own mapping, thresholds and method numbers are JSON files beside its code.

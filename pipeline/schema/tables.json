@@ -37,7 +37,7 @@
           "name": "value",
           "type": "number",
           "unit": "unit",
-          "description": "The country value of the year. For a station series, the country normal plus the anomaly; for ERA5, the mean over the country's area, not comparable with station values. Empty for the station series of WLD and the world regions, a mean of country anomalies (docs/design/world-series.md)."
+          "description": "The country value of the year. For a station series, the country normal plus the anomaly; for ERA5, the mean over the country's area, not comparable with station values; its precipitation is from a weather model, and its long-term change is unreliable (docs/design/era5-measurements.md). Empty for the station series of WLD and the world regions, a mean of country anomalies (docs/design/world-series.md)."
         },
         {
           "name": "unit",

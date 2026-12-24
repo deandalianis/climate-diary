@@ -40,7 +40,8 @@ ice series of the common country-series table do not (Dean, 2026-12-03).
 ## The ERA5 series
 
 `uv run climate-diary trends --source cckp_era5 --data-dir <dir>` does the same for
-[ERA5 mean temperature](gridded-temperature.md). The site shows it as the headline series for
+[ERA5 mean temperature](gridded-temperature.md) and its
+[maximum and minimum](era5-measurements.md). The site shows it as the headline series for
 countries without a station series and as a comparison line elsewhere
 ([methodology](methodology.md#mean-temperature-from-era5)), so it needs anomalies, decades
 and trends from the pipeline too (CLIMATEDIARY-57).
@@ -63,6 +64,9 @@ The country-series table holds only values, so the stage first makes the yearly 
   A series without one keeps its values, with no anomaly, `shown = false` and the reason
   `no 1991–2020 baseline`, as a station series does.
 - A year the series does not have stays absent; nothing is filled.
+- **Precipitation** gets this yearly table alone, its anomaly in percent of its own 1991–2020 mean. It
+  gets no decades, trends or smoothed line, because its long-term change is unreliable
+  ([more from ERA5](era5-measurements.md#precipitation)).
 
 Decades, normal periods, trends and the smoothed line then follow the rules below
 unchanged. The `since_1971` window ends in the **same year as the headline station series'
@@ -79,12 +83,12 @@ its station series' window ends in the same year.
 
 | Column | Type | Meaning |
 |---|---|---|
-| `source`, `country`, `measurement` | string | `cckp_era5`, ISO alpha-3, `temperature.mean` |
+| `source`, `country`, `measurement` | string | `cckp_era5`, ISO alpha-3, one of the four measurements from ERA5 |
 | `year` | int16 | |
 | `value` | float64 | As in the series table, in `unit` (absolute; not comparable with station values) |
-| `unit` | string | `°C` |
+| `unit` | string | `°C`, or `mm` for precipitation |
 | `anomaly` | float64, null | Against the series' own 1991–2020 mean, in `anomaly_unit` |
-| `anomaly_unit` | string | `°C` |
+| `anomaly_unit` | string | `°C`, or `% of normal` for precipitation |
 | `normal` | float64, null | That mean, in `unit` |
 | `shown` | bool | Whether the series has a baseline |
 | `reason` | string, null | `no 1991–2020 baseline` |

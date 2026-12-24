@@ -87,12 +87,50 @@ def test_a_series_needs_21_years_of_the_base_period() -> None:
     assert bbb["value"].null_count() == 0
 
 
-def test_only_differences_are_re_zeroed() -> None:
-    rain = series(warming("AAA", range(1991, 2021))).with_columns(
-        measurement=pl.lit("precipitation.total"), unit=pl.lit("mm")
+def rainfall(country: str, years: range, depth: float = 500.0) -> pl.DataFrame:
+    """`depth` mm a year, and half as much again in 1950."""
+    values = [(country, year, depth * (1.5 if year == 1950 else 1.0)) for year in years]
+    return series(values).with_columns(measurement=pl.lit("precipitation.total"), unit=pl.lit("mm"))
+
+
+def test_precipitation_is_a_percent_of_its_normal() -> None:
+    both = pl.concat(
+        [rainfall("AAA", range(1950, 2026)), series(warming("AAA", range(1950, 2026)))]
     )
-    with pytest.raises(TrendsError, match="precipitation.total"):
-        anomalies(rain)
+    table = anomalies(both)
+    rain = table.filter(pl.col("measurement") == "precipitation.total")
+    assert rain["normal"].unique().to_list() == [500.0]
+    assert rain["anomaly"].to_list() == pytest.approx([150.0] + [100.0] * 75)
+    assert rain["anomaly_unit"].unique().to_list() == ["% of normal"]
+    assert rain["unit"].unique().to_list() == ["mm"] and rain["shown"].all()
+    assert set(table.filter(pl.col("unit") == "°C")["anomaly_unit"]) == {"°C"}
+
+
+def test_no_percent_of_a_normal_of_zero() -> None:
+    table = anomalies(rainfall("AAA", range(1950, 2026), depth=0.0))
+    assert table["anomaly"].null_count() == table.height and not table["shown"].any()
+
+
+def test_a_measurement_without_a_rule_is_refused() -> None:
+    days = series(warming("AAA", range(1991, 2021))).with_columns(
+        measurement=pl.lit("days.max_at_most_0c"), unit=pl.lit("days")
+    )
+    with pytest.raises(TrendsError, match="days.max_at_most_0c"):
+        anomalies(days)
+
+
+def test_precipitation_has_a_yearly_table_and_no_trend(data: Path) -> None:
+    both = pl.concat(
+        [rainfall("AAA", range(1950, 2026)), series(warming("AAA", range(1950, 2026)))]
+    )
+    write_country_series(data, "cckp_era5", both, {})
+    report = run(data, source="cckp_era5")
+    yearly, *others = (pl.read_parquet(data / name) for name in OUTPUTS)
+    assert set(yearly["measurement"]) == {"precipitation.total", "temperature.mean"}
+    for table in others:
+        assert set(table["measurement"]) == {"temperature.mean"}
+    # The end of a window it does not have is not asked of the stations either
+    assert list(report["window_end_from"]) == ["temperature.mean"]
 
 
 def test_writes_yearly_decadal_and_trend_tables(data: Path) -> None:

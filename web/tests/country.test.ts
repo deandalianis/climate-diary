@@ -64,7 +64,7 @@ describe("a page's restricted values", () => {
     manifest.files.find((f) => f.path === "series/GRC.json")!.restricted = ["cckp_era5"];
     const { restriction } = countryPage({ ...data, manifest }, "GRC");
     expect(restriction?.measurements).toEqual([]);
-    expect(restriction?.charts).toEqual(["temperature.mean"]);
+    expect(restriction?.charts).toEqual(["precipitation.total", "temperature.mean"]);
   });
 });
 

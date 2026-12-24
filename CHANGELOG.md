@@ -20,6 +20,9 @@ The revamp: a static site fed by a reproducible data pipeline replaces the 2023 
 
 ### Added
 
+- [Maximum and minimum temperature from ERA5](docs/design/era5-measurements.md) for countries
+  whose weather stations make no series, for the world and for its regions, and ERA5's
+  precipitation as a line beside a country's stations.
 - [Comparing places](docs/design/compare.md): series for the world regions of the UN M49
   standard, a page that charts up to five countries or regions, a ranking of countries by
   warming with how sure each place is, and each country's trend beside its region's and the

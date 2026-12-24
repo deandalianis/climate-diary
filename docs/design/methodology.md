@@ -233,7 +233,7 @@ puts accuracy first:
   one is missing. The order of station sources per measurement is data
   (`pipeline/src/climate_diary/station_choice.json`).
 - **For every other measurement**, the GSOY series computed here is primary wherever it
-  meets the coverage rule. No homogenised source exists for maximum and minimum
+  meets the coverage rule. No homogenised station source exists for maximum and minimum
   temperature, extremes, day counts or precipitation at this scale.
 - **A second source is shown as a comparison line** on the same chart, re-zeroed to
   1991–2020, labelled with its name and method (for example "ERA5 reanalysis,
@@ -324,6 +324,14 @@ so it does not take the place of the station series where that series stands up.
 - Where the two trends since 1971 differ by more than the half widths of their intervals
   added together, the country page says so next to the trend.
 
+**Maximum and minimum temperature** follow the same rules, except on small islands, where ERA5 has
+the air over the sea: where its mean maximum is less than 3 °C above its mean minimum, neither is
+used. They are less certain than the mean, most of all in the tropics, and do not tell whether
+days or nights warm faster. **Precipitation** from ERA5 is only a comparison line beside a country's
+station series, with how closely it follows the stations: its trend is clearly wrong in many
+countries, so it never stands in and has no trend. The evidence is in
+[more from ERA5](era5-measurements.md).
+
 **How the two compare** (the run of 3 December 2026: GHCN-Monthly 4.0.1.20261202, GSOY
 archive of 28 November 2026, ERA5 1950–2025), for the reference countries. The station
 series is each country's headline one, GHCN-Monthly for all three. Years compared are those
@@ -366,7 +374,7 @@ on the scenario and on each model's sensitivity, which the scenario values answe
 The `WLD` entry gives the world's series of each mapped measurement
 ([world series](world-series.md), Dean's choice in CLIMATEDIARY-87):
 
-- **Mean temperature** from ERA5: every country's ERA5 mean weighted by its land area, which
+- **Mean, maximum and minimum temperature** from ERA5: every country's ERA5 mean weighted by its land area, which
   is every land cell weighted by its area inside a country, Antarctica included. It is the
   world's land, not land and ocean, and gets decades and trends like any ERA5 series.
 - **Every other mapped measurement**: the mean of the shown anomalies of the countries the map
@@ -382,8 +390,8 @@ The regions are the 22 finest and 5 continental regions of the UN M49 standard. 
 made as the world's are, but a year of a mean of countries is shown only when those cover at
 least half of the region's land, the rule a country's year meets with its grid boxes.
 
-Two trends are compared only from the same kind of source: ERA5 for mean temperature, station
-series for the rest. The comparison is the trend of the yearly *difference* over the years both
+Two trends are compared only from the same kind of source: ERA5 for mean,
+maximum and minimum temperature, station series for the rest. The comparison is the trend of the yearly *difference* over the years both
 have, with its 95 % interval, never two intervals held side by side. The ranking of countries by
 ERA5 warming gives each a range of places from such tests between all pairs. Reasons, limits and
 the exact rules are in [comparing countries, regions and the world](compare.md).
@@ -526,6 +534,9 @@ pipeline first runs on real GSOY data.
   of the world's land. More ERA5 measurements, to replace those means, are CLIMATEDIARY-94.
 - 2026-12-24, CLIMATEDIARY-37: series for the UN M49 regions, shown from half of their land,
   and comparisons by the trend of the difference ("World regions and comparisons").
+- 2026-12-24, CLIMATEDIARY-94: ERA5's maximum and minimum temperature are used as its mean
+  temperature is, small islands left out, also for the world and its regions; its precipitation
+  only as a comparison line without a trend ([more from ERA5](era5-measurements.md)).
 
 Later changes are added here with their date and work item.
 

@@ -7,11 +7,12 @@ from pathlib import Path
 import numpy as np
 
 from climate_diary.sources.cckp_cmip6.levels.method import Summary
-from climate_diary.sources.cckp_era5 import VARIABLE
-from climate_diary.sources.cckp_era5 import run as era5_run
+from climate_diary.sources.cckp_era5 import grids as era5_grids
 from climate_diary.sources.cckp_era5.netcdf import Header, NetCDFError, read_header, read_variable
+from climate_diary.sources.cckp_era5.variables import grid_variable
 from climate_diary.sources.cckp_era5.weights import CellGrid, CellWeights
 
+VARIABLE = grid_variable("tas")
 FILL_ABOVE = 1e19  # CCKP's missing value is 1e20
 PLAUSIBLE_C = (-90.0, 60.0)  # a cell's yearly mean outside this is a unit or file error
 PLAUSIBLE_GLOBAL_C = (0.0, 30.0)
@@ -81,7 +82,7 @@ def coordinates(path: Path) -> tuple[Header, Coordinates]:
 
 def grid_of(coords: Coordinates) -> CellGrid:
     try:
-        return era5_run.grid_from_centres(coords.latitude, coords.longitude)
+        return era5_grids.grid_from_centres(coords.latitude, coords.longitude)
     except ValueError as error:
         raise GridError(str(error)) from error
 
@@ -95,8 +96,8 @@ def cell_areas(grid: CellGrid) -> np.ndarray:
 
 def _years(path: Path, header: Header) -> np.ndarray:
     try:
-        years = era5_run._years(header, path)
-    except (era5_run.RunFailed, NetCDFError) as error:
+        years = era5_grids.years_of(header, path, VARIABLE)
+    except (era5_grids.GridError, NetCDFError) as error:
         raise GridError(str(error)) from error
     if len(years) == 0 or not np.array_equal(years, np.arange(years[0], years[0] + len(years))):
         raise GridError(f"{path.name}: the years are not consecutive")

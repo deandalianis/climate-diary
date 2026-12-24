@@ -1,0 +1,34 @@
+{
+  "sea_air": { "above": "temperature.max", "below": "temperature.min", "min_range": 3.0 },
+  "variables": {
+    "temperature.mean": {
+      "variable": "tas",
+      "unit": "°C",
+      "file_units": ["degC", "K"],
+      "plausible": [-90, 60],
+      "role": "stands_in"
+    },
+    "temperature.max": {
+      "variable": "tasmax",
+      "unit": "°C",
+      "file_units": ["degC", "K"],
+      "plausible": [-90, 60],
+      "role": "stands_in"
+    },
+    "temperature.min": {
+      "variable": "tasmin",
+      "unit": "°C",
+      "file_units": ["degC", "K"],
+      "plausible": [-90, 60],
+      "role": "stands_in"
+    },
+    "precipitation.total": {
+      "variable": "pr",
+      "unit": "mm",
+      "file_units": ["mm"],
+      "calculation": "sum",
+      "plausible": [0, 50000],
+      "role": "compared"
+    }
+  }
+}

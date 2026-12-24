@@ -22,8 +22,8 @@ from climate_diary.sources.cckp_cmip6.run import OUTPUT as SCENARIO_TABLE
 from climate_diary.sources.cckp_cmip6.run import REPORT as SCENARIO_REPORT
 from climate_diary.sources.cckp_era5 import BUCKET_URL
 from climate_diary.sources.cckp_era5 import SOURCE as ERA5
-from climate_diary.sources.cckp_era5.compare import MEASUREMENT as COMPARED
 from climate_diary.sources.cckp_era5.compare import OUTPUT as COMPARISON
+from climate_diary.sources.cckp_era5.compare import PUBLISHED as COMPARED
 from climate_diary.sources.geonames import SNAPSHOT_REPORT
 from climate_diary.sources.geonames import SOURCE as GEONAMES
 from climate_diary.sources.wgms_fog import BALANCE as GLACIER_BALANCE
@@ -89,7 +89,10 @@ class Inputs:
     # (country, measurement, station source) -> whether that station series' trend since
     # 1971 differs from ERA5's (compare-era5); None where one of the two has no trend
     trends_differ: dict[tuple[str, str, str], bool | None] = field(default_factory=dict)
-    comparison: dict | None = None  # cckp_era5-comparison.json, where there is an ERA5 series
+    # the same keys -> the correlation of that station series with ERA5's in the shown years
+    closeness: dict[tuple[str, str, str], float | None] = field(default_factory=dict)
+    # the mean temperature part of cckp_era5-comparison.json, where there is an ERA5 series
+    comparison: dict | None = None
     # the CMIP6 projections, where made: role (scenarios, levels) -> table
     projections: dict[str, Path] = field(default_factory=dict)
     # the glaciers, where read: role (glaciers, balance) -> table
@@ -302,21 +305,25 @@ def _comparison(inputs: Inputs) -> None:
     `compare-era5` wrote, checked to compare these inputs."""
     command = "climate-diary compare-era5"
     report = _report(inputs.data_dir, COMPARISON, command)
-    compared = [inputs.series[ERA5]] + [
-        inputs.stations[source][role]
-        for source in station_order(COMPARED)
-        for role in ("yearly", "trends")
-    ]
     try:
+        orders = [station_order(measurement) for measurement in report["measurements"]]
+        compared = [inputs.series[ERA5]] + [
+            inputs.stations[source][role]
+            for source in sorted({source for order in orders for source in order})
+            for role in ("yearly", "trends")
+        ]
         for path in compared:
             if report["inputs"].get(path.name) != sha256(path):
                 raise PublishError(
                     f"{COMPARISON} does not compare this {path.name}; run `{command}`"
                 )
-        for country, result in report["countries"].items():
-            key = (country, report["measurement"], result["station_source"])
-            inputs.trends_differ[key] = result["trends_differ"]
-        inputs.comparison = report
+        for measurement, part in report["measurements"].items():
+            for country, result in part["countries"].items():
+                key = (country, measurement, result["station_source"])
+                inputs.trends_differ[key] = result["trends_differ"]
+                close = result["shown_years"]
+                inputs.closeness[key] = close and close["correlation"]
+        inputs.comparison = report["measurements"].get(COMPARED)
     except (AttributeError, KeyError, TypeError) as error:
         raise PublishError(f"{COMPARISON} has an unexpected layout; run `{command}`") from error
 

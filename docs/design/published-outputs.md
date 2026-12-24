@@ -294,7 +294,7 @@ data/publish/2026.11.28/
 
 Codes are ISO 3166-1 alpha-3 for countries and the reserved codes for areas that are not
 countries: `WLD` (the world), `XAR` (Arctic), `XAN` (Antarctic) and the UN M49 regions in `regions.json` (`XUE`, Southern Europe). `WLD` holds CO2 and sea
-ice, ERA5's mean temperature over all land, and, for the other mapped measurements, a mean of
+ice, ERA5's mean, maximum and minimum temperature over all land, and, for the other mapped measurements, a mean of
 the countries with records ([world series](world-series.md)); a region holds the same two kinds ([compare](compare.md)), and no map
 holds any of them. Every JSON file is UTF-8,
 keys sorted, no extra spaces; `manifest.json` alone is indented, for people who open it.
@@ -419,6 +419,11 @@ two has no such trend. It is the result of `compare-era5`
 of that station source. Where GSOY stands in for GHCN-Monthly that is GSOY's window, while
 the ERA5 line's own `trends` end where GHCN-Monthly's do; the two are the same year unless
 the sources' latest complete years differ ([decadal values and trends](country-trends.md#the-era5-series)).
+
+ERA5's **precipitation** line has none of these, since its long-term change is unreliable. It has
+`correlation` instead: how closely it follows the station series over the years shown there, from
+`compare-era5`, `null` where they share too few
+([more from ERA5](era5-measurements.md#what-is-published)).
 
 Arrays cover the years from the first to the last row of the series. For a series whose
 status is not `shown` the value arrays are all `null` (the downloads keep the numbers);
@@ -717,6 +722,9 @@ valid ([data downloads](data-downloads.md), "URLs").
   source file, with a numbered suffix for a rerun without new source data; values are
   rounded by unit in the JSON and the Parquet files alike; a release holds the manifest,
   each Parquet table, and the site's JSON files in one zip.
+- 2026-12-24, CLIMATEDIARY-94: ERA5 has `temperature.max` and `temperature.min` too, for countries,
+  the world and the regions, and `precipitation.total` as a comparison line with `correlation`
+  ([more from ERA5](era5-measurements.md)). The field is optional, so `schema_version` stays 1.
 - 2026-12-24, CLIMATEDIARY-121: the set holds the towns of the lifetime page and their
   weather stations ([weather in your lifetime](lifetime.md#towns)). The files are optional, so
   `schema_version` stays 1.

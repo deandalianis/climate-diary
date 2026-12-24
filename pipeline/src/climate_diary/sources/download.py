@@ -15,6 +15,8 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from email.message import Message
@@ -178,6 +180,29 @@ def fetch_file(
         raise DownloadError(f"{url}: HTTP {error.code} {error.reason}") from None
     except (urllib.error.URLError, OSError, http.client.HTTPException) as error:
         raise DownloadError(f"{url}: {error}") from None
+
+
+@contextmanager
+def temporary_download(
+    url: str, folder: Path, name: str, *, size: int, etag: str | None, max_bytes: int
+) -> Iterator[CachedFile]:
+    """A large file that is not kept: downloaded into `folder` for the `with` block, checked
+    to be the version a listing gave (`size`, and `etag` without quotes), and deleted after
+    it whatever happens, with what a killed run left there."""
+    folder = Path(folder)
+    try:
+        info = fetch_file(url, folder, name, max_bytes=max_bytes)
+        if info.size != size:
+            raise DownloadError(f"{url}: {info.size} bytes, the listing says {size}")
+        now = (info.etag or "").strip('"') or None
+        if now and etag and now != etag:
+            raise DownloadError(f"{url} changed since it was listed; run again")
+        yield info
+    finally:
+        (folder / name).unlink(missing_ok=True)
+        _metadata_path(folder, name, None).unlink(missing_ok=True)
+        for partial in folder.glob(".*.part"):
+            partial.unlink(missing_ok=True)
 
 
 def _store(

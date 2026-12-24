@@ -15,7 +15,9 @@ import {
   hasRanking,
   placeGroups,
 } from "../lib/compare/page";
+import { WORLD } from "../lib/country";
 import { dataSet } from "../lib/data/load";
+import { ERA5 } from "../lib/era5";
 import { COUNTRIES_PATH, RANKING_PATH } from "../lib/paths";
 
 export function getStaticPaths() {
@@ -27,6 +29,8 @@ const measurements = comparedMeasurements(data);
 const groups = placeGroups(data);
 const { defaultMeasurement, defaultPlaces } = compareOptions(data);
 const ranking = hasRanking(data);
+const world = data.compare(WORLD)?.measurements ?? {};
+const fromEra5 = measurements.filter(({ id }) => world[id]?.source === ERA5);
 ---
 
 <Base title={COMPARE.title} description={COMPARE.description}>
@@ -97,7 +101,7 @@ const ranking = hasRanking(data);
 
   <section class="prose" aria-labelledby="how">
     <h2 id="how">{HOW.title}</h2>
-    {HOW.paragraphs.map((text) => (
+    {[HOW.sources(fromEra5.map(({ name }) => name)), ...HOW.paragraphs].map((text) => (
       <p>{text}</p>
     ))}
     <p>

@@ -49,7 +49,7 @@
     "licences": ["wgms"]
   },
   "cckp_era5": {
-    "name": "ERA5 mean temperature (Copernicus Climate Change Service), World Bank Climate Change Knowledge Portal",
+    "name": "ERA5 temperature and precipitation (Copernicus Climate Change Service), World Bank Climate Change Knowledge Portal",
     "licences": ["cc-by-4.0"]
   },
   "cckp_cmip6": {

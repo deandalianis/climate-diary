@@ -96,11 +96,13 @@ def write_stage_outputs(
     since_given: bool = False,
     restricted_big: bool = False,
     emissions: bool = False,
+    more_era5: bool = False,
 ) -> Path:
     """gsoy, ghcnm, quality, assign, aggregate, trends and other source outputs with their
     reports; the ERA5 trends and the comparison by the real stages. `since_given` gives the
     station series a trend since 1971 too, `restricted_big` makes BIG's GHCN-Monthly
-    series restricted; `emissions` adds CO2 emissions of BIG and NON."""
+    series restricted; `emissions` adds CO2 emissions of BIG and NON; `more_era5` adds maximum
+    temperature to BIG's stations and to ERA5, and precipitation to ERA5."""
     out.mkdir(parents=True, exist_ok=True)
     rows, monthly = [], []
     for year in YEARS:
@@ -140,6 +142,8 @@ def write_stage_outputs(
                 )
             )
             rows.append(_observation(station, year, "days.min_at_most_-17.8c", 0.0, "days"))
+            if more_era5:
+                rows.append(_observation(station, year, "temperature.max", 15.0 + i + warm, "°C"))
             if year >= 1995:  # too short a record for a page series
                 rows.append(
                     _observation(station, year, "degree_days.heating", 2000.0 + year % 5, "°C days")
@@ -283,12 +287,22 @@ def write_stage_outputs(
     )
     if emissions:
         write_emissions(out)
-    era5 = pl.DataFrame(
-        [
-            ("cckp_era5", code, year, "temperature.mean", base + 0.03 * (year - 1950), None, "°C")
-            for code, base in (("BIG", 9.0), ("NON", 26.0), ("WLD", 14.0))
+    places = (("BIG", 9.0), ("NON", 26.0), ("WLD", 14.0))
+    offsets = {"temperature.mean": 0.0} | ({"temperature.max": 5.0} if more_era5 else {})
+    era5_rows = [
+        ("cckp_era5", code, year, measurement, base + more + 0.03 * (year - 1950), None, "°C")
+        for measurement, more in offsets.items()
+        for code, base in places
+        for year in range(1950, 2026)
+    ]
+    if more_era5:
+        era5_rows += [
+            ("cckp_era5", code, year, "precipitation.total", 40 * base + year % 5, None, "mm")
+            for code, base in places
             for year in range(1950, 2026)
-        ],
+        ]
+    era5 = pl.DataFrame(
+        era5_rows,
         schema=SERIES_SCHEMA,
         orient="row",
     )
@@ -302,12 +316,23 @@ def write_stage_outputs(
             "licence": "CC BY 4.0",
             "credit": "World Bank Climate Change Knowledge Portal; ERA5, Copernicus",
             "citation": "Hersbach et al. (2020), doi:10.1002/qj.3803",
-            "file": {
-                "url": "https://example.org/era5.nc",
-                "last_modified": "Tue, 01 Sep 2026 00:00:00 GMT",
-                "etag": None,
-                "size": 1,
-                "sha256": "6" * 64,
+            "grids": {
+                measurement: {
+                    "variable": f"timeseries-{name}-annual-mean",
+                    "version": {
+                        "url": f"https://example.org/{name}.nc",
+                        "last_modified": "Tue, 01 Sep 2026 00:00:00 GMT",
+                        "etag": None,
+                        "size": 1,
+                        "sha256": digit * 64,
+                    },
+                }
+                for measurement, name, digit in (
+                    ("temperature.mean", "tas", "6"),
+                    ("temperature.max", "tasmax", "a"),
+                    ("precipitation.total", "pr", "b"),
+                )
+                if measurement in set(era5["measurement"])
             },
         },
     )
@@ -594,7 +619,10 @@ def write_trends(out: Path, source: str = "gsoy", *, since_given: bool = False) 
                 f"{source}-country-yearly.parquet": sha256(out / f"{source}-country-yearly.parquet")
             },
             # The ERA5 "since 1971" window ends where the primary station source's does
-            "measurements": {"temperature.mean": {"end_year": 2020}},
+            "measurements": {
+                measurement: {"end_year": 2020}
+                for measurement in sorted(set(yearly["measurement"]))
+            },
             "outputs": {
                 name: sha256(out / name)
                 for name in (

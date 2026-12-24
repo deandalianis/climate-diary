@@ -86,7 +86,7 @@ too few for any country series to be shown; a full run on the real archives is i
 |---|---|
 | Station yearly values | NOAA NCEI, [Global Summary of the Year](https://doi.org/10.7289/JWPF-Y430) |
 | Homogenised mean temperature | NOAA NCEI, [GHCN-Monthly v4](https://doi.org/10.7289/V5XW4GTH) |
-| Gridded mean temperature | ERA5 (Copernicus), through the [World Bank Climate Change Knowledge Portal](https://climateknowledgeportal.worldbank.org) |
+| Gridded temperature, and precipitation beside the stations' | ERA5 (Copernicus), through the [World Bank Climate Change Knowledge Portal](https://climateknowledgeportal.worldbank.org) |
 | Temperature projections | CMIP6 models, through the same portal: per scenario, and at +1.5 to +4 °C of [global warming](docs/design/warming-levels.md) |
 | CO2 emissions per country | Global Carbon Project, [national fossil CO2 emissions](https://doi.org/10.5281/zenodo.5569234), CC BY 4.0 |
 | Burned area per country | European Commission, Joint Research Centre, [GWIS country profiles](https://gwis.jrc.ec.europa.eu/apps/country.profile/downloads), CC BY 4.0 |

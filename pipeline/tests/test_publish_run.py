@@ -1379,7 +1379,7 @@ def test_countries_whose_station_and_era5_trends_differ_are_marked(tmp_path: Pat
     run(stages, tmp_path / "publish")
     folder = tmp_path / "publish" / "2026.11.28"
     comparison = json.loads((stages / "cckp_era5-comparison.json").read_text("utf-8"))
-    assert comparison["trends_differ"] == ["BIG"]
+    assert comparison["measurements"]["temperature.mean"]["trends_differ"] == ["BIG"]
     temperature = read(folder, "series/BIG.json")["measurements"]["temperature.mean"]
     assert temperature["comparison"][-1]["trends_differ"] is True
     countries = read(folder, "countries.json")
@@ -1577,7 +1577,7 @@ def _with_reference_countries(tmp_path: Path, *codes: str) -> Path:
     stages = write_stage_outputs(tmp_path / "out", since_given=True)
     path = stages / "cckp_era5-comparison.json"
     report = json.loads(path.read_text("utf-8"))
-    report["reference_countries"] = list(codes)
+    report["measurements"]["temperature.mean"]["reference_countries"] = list(codes)
     path.write_text(json.dumps(report), "utf-8")
     return stages
 
@@ -1589,6 +1589,7 @@ def test_the_comparison_of_the_reference_countries_is_published(tmp_path: Path) 
     document = read(folder, "comparison-era5.json")
     assert list(Draft202012Validator(SCHEMAS["comparison"]).iter_errors(document)) == []
     report = json.loads((stages / "cckp_era5-comparison.json").read_text("utf-8"))
+    report = report["measurements"]["temperature.mean"]
     assert document["data_version"] == "2026.11.28"
     assert document["measurement"] == "temperature.mean" and document["unit"] == "°C"
     assert document["source"] == "cckp_era5" and document["trend_first_year"] == 1971

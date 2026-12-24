@@ -368,14 +368,14 @@
       ]
     },
     {
-      "bytes": 26081,
+      "bytes": 26563,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/GRC.json",
       "restricted": [],
-      "sha256": "a074d2e6075675360f42b5e593eab67a19a456950462aa6611adcd0eae22fb3b",
+      "sha256": "e6a3eca98e1b2e480e9f54a2c19e8377b83acf5b2be0ca28623c32c33da1ecf2",
       "sources": [
         "sample",
         "cckp_era5",

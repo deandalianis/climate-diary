@@ -9,6 +9,8 @@ export interface Coming {
   era5Trends: boolean;
   /** The set has no ERA5 comparison line beside a station series. */
   era5Lines: boolean;
+  /** The set has no maximum and minimum temperature or precipitation from ERA5. */
+  era5More: boolean;
   /** No series of the set has a smoothed line. */
   smooth: boolean;
   /** The set has no temperature projections. */
@@ -27,11 +29,20 @@ export function notYetPublished(data: DataSet): Coming {
       entry.anomaly_smooth?.some((value) => value !== null),
     ),
   );
+  // Before there were more, ERA5 was in the mean temperature only
+  const more = Object.keys(data.countries()).some((code) =>
+    Object.entries(data.series(code)?.measurements ?? {}).some(
+      ([id, entry]) =>
+        id !== "temperature.mean" &&
+        [entry, ...(entry.comparison ?? [])].some(({ source }) => source === ERA5),
+    ),
+  );
   const lines = entries.flatMap((e) => (e.comparison ?? []).filter((l) => l.source === ERA5));
   const headlines = entries.filter((e) => e.source === ERA5);
   return {
     era5Trends: ![...headlines, ...lines].some((series) => !!series.trends?.length),
     era5Lines: lines.length === 0,
+    era5More: !more,
     smooth: !hasSmooth,
     projections: !data.manifest.files.some((file) => file.path.startsWith("projections/")),
     emissions: !data.manifest.measurements.some((m) => isEmissions(m.id)),
@@ -48,6 +59,9 @@ export function comingText(coming: Coming): string | null {
   const absent = [
     ...(coming.era5Trends ? ["the trends of the ERA5 series"] : []),
     ...(coming.era5Lines ? ["an ERA5 comparison line beside each station series"] : []),
+    ...(coming.era5More
+      ? ["ERA5's maximum and minimum temperature, and its precipitation beside the stations'"]
+      : []),
     ...(coming.smooth ? ["the smoothed line"] : []),
     ...(coming.projections
       ? [
@@ -64,9 +78,9 @@ export function comingText(coming: Coming): string | null {
   // Every chart line not drawn is in `absent`, so "Until it does" always has its subject.
   if (absent.length === 0) return null;
   return [
-    // The emissions are plural even when nothing else is absent.
+    // The emissions and the further ERA5 series are plural even when nothing else is absent.
     `The pipeline already works out ${list.format(absent)}, but the data this site ` +
-      `reads does not carry ${absent.length === 1 && !coming.emissions ? "it" : "them"} yet.`,
+      `reads does not carry ${absent.length === 1 && !coming.emissions && !coming.era5More ? "it" : "them"} yet.`,
     ...(undrawn.length > 0
       ? [`Until it does, the country charts draw ` + `${list.format(undrawn)}.`]
       : []),

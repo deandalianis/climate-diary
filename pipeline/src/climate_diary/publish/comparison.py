@@ -29,7 +29,8 @@ def document(
     schema_version: int,
     version: str,
 ) -> dict[str, object] | None:
-    """`report`: `cckp_era5-comparison.json`. None where it compares no reference country."""
+    """`report`: the mean temperature part of `cckp_era5-comparison.json`. None
+    where it compares no reference country."""
     countries = []
     for code in report["reference_countries"]:
         result = report["countries"].get(code)

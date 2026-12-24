@@ -19,6 +19,7 @@ import polars as pl
 from climate_diary.aggregate.method import load_method as load_aggregate_method
 from climate_diary.aggregate.run import RATIO_UNIT
 from climate_diary.headline import station_order
+from climate_diary.sources.cckp_era5.variables import stands_in
 from climate_diary.sources.gsoy import SOURCE
 from climate_diary.trends.gridded import GRIDDED_SOURCES, anomalies, baseline
 from climate_diary.trends.method import Method, TrendsError, load_method
@@ -103,7 +104,9 @@ def gridded_input(
 ) -> tuple[dict[str, str], pl.DataFrame, dict[str, int], dict[str, str]]:
     """The SHA-256 of the inputs, a gridded source's yearly table, made from its
     country-series table, and per measurement the end of the `since` window and the station
-    source it comes from: the primary one, whose trends the headline station series have."""
+    source it comes from: the primary one, whose trends the headline station series have.
+    A measurement that ERA5 only runs beside the stations (precipitation) has no such end: its
+    long-term change is not to be read (docs/design/era5-measurements.md)."""
     series = SERIES.format(source=source)
     series_sha, _ = _checked(
         data_dir, series, SERIES_REPORT.format(source=source), source.replace("_", "-")
@@ -112,7 +115,7 @@ def gridded_input(
     yearly = anomalies(pl.read_parquet(data_dir / series))
     end_years: dict[str, int] = {}
     end_from: dict[str, str] = {}
-    for measurement in yearly["measurement"].unique().sort():
+    for measurement in filter(stands_in, yearly["measurement"].unique().sort()):
         station = station_order(measurement)[0]
         table, report_name = TRENDS.format(source=station), REPORT.format(source=station)
         inputs[table], report = _checked(data_dir, table, report_name, f"trends --source {station}")
@@ -244,11 +247,12 @@ def run(data_dir: Path, *, source: str = SOURCE) -> dict[str, object]:
     if source in GRIDDED_SOURCES:
         inputs, yearly, end_years, end_from = gridded_input(data_dir, source)
         tables[YEARLY.format(source=source)] = yearly
+        trended = yearly.filter(pl.col("measurement").is_in(list(end_years)))
         extra = {"baseline": baseline(), "window_end_from": end_from, "yearly_rows": yearly.height}
     else:
         inputs, end_years = check_input(data_dir, source), None
-        yearly = pl.read_parquet(data_dir / YEARLY.format(source=source))
-    decadal, trend_table, smooth_table, summary = compute(yearly, method, end_years)
+        trended = pl.read_parquet(data_dir / YEARLY.format(source=source))
+    decadal, trend_table, smooth_table, summary = compute(trended, method, end_years)
 
     tables[DECADAL.format(source=source)] = decadal
     tables[TRENDS.format(source=source)] = trend_table

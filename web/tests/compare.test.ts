@@ -5,6 +5,7 @@ import { parseHTML } from "linkedom";
 import { afterEach, describe, expect, it } from "vitest";
 import { droppedWords, freeSlot } from "../src/islands/compare";
 import { comparePath, readChoice, writeChoice, type Options } from "../src/lib/compare/address";
+import { HOW } from "../src/lib/compare/messages";
 import { drawChart, runs, smoothRuns, spread, type Line } from "../src/lib/compare/chart";
 import { percent } from "../src/lib/compare/numbers";
 import {
@@ -84,6 +85,18 @@ describe("the address", () => {
     expect(freeSlot([])).toBe(0);
     expect(freeSlot([0, 1, 3])).toBe(2);
     expect(freeSlot([2, 1, 0])).toBe(3);
+  });
+});
+
+describe("where the lines come from", () => {
+  it("names the measurements that are from ERA5", () => {
+    expect(HOW.sources([])).toBe("Every measurement is from weather stations.");
+    expect(HOW.sources(["Mean temperature"])).toMatch(/^Mean temperature is from the ERA5/);
+    const three = HOW.sources(["Mean temperature", "Maximum temperature", "Minimum temperature"]);
+    expect(three).toMatch(
+      /^Mean temperature, maximum temperature and minimum temperature are from the ERA5/,
+    );
+    expect(three).toContain("Small islands");
   });
 });
 
@@ -293,6 +306,29 @@ describe("the section of a country page", () => {
     expect(section.chart).toBe("/compare/?m=temperature.mean&places=grc,xue,wld");
     expect(section.notes.join(" ")).toContain("Greece has 10 % of the land of Southern Europe");
     expect(section.ranking).toMatch(/^Greece is at place \d of 4 by ERA5 warming since 1971/);
+  });
+
+  it("marks another measurement compared by ERA5 and gives the stations' trend beside it", () => {
+    const files = sampleFiles();
+    expect(comparedSection(open(files), "GRC")!.othersTitle).toContain("from weather stations");
+    const MAXIMUM = "temperature.max";
+    files["measurements.json"][MAXIMUM] = {
+      ...files["measurements.json"][TEMPERATURE],
+      name: "Maximum temperature",
+    };
+    for (const code of ["GRC", "XUE", "WLD"]) {
+      const { measurements } = files[`compare/${code}.json`];
+      measurements[MAXIMUM] = measurements[TEMPERATURE];
+    }
+    const { measurements } = files["series/GRC.json"];
+    measurements[MAXIMUM] = measurements[TEMPERATURE];
+    const section = comparedSection(open(files), "GRC")!;
+    expect(section.othersTitle).toContain("unless marked ERA5");
+    const row = section.measurements.find(({ name }) => name === "Maximum temperature, ERA5")!;
+    expect(row.stations).toMatch(/^Its weather stations: [+−]\d\.\d+ °C per decade, \d{4}–\d{4}$/);
+    expect(section.measurements.find(({ name }) => name === "Total precipitation")!.stations).toBe(
+      null,
+    );
   });
 
   it("does not compare a country with a region that is that country alone", () => {

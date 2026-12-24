@@ -4,6 +4,7 @@ import json
 import math
 import re
 import shutil
+import urllib.request
 from pathlib import Path
 
 import numpy as np
@@ -14,6 +15,7 @@ from netcdf_writer import write_netcdf
 
 from climate_diary.__main__ import main
 from climate_diary.assign.boundaries import Country, write_boundaries
+from climate_diary.sources import download as download_module
 from climate_diary.sources.cckp_cmip6.levels import OUTPUT, REPORT, bucket
 from climate_diary.sources.cckp_cmip6.levels import run as levels_run
 from climate_diary.sources.cckp_cmip6.levels.bucket import chosen_runs, local_files
@@ -33,9 +35,11 @@ from climate_diary.sources.cckp_cmip6.levels.method import (
     pooled,
 )
 from climate_diary.sources.cckp_cmip6.levels.run import RunFailed, run
-from climate_diary.sources.cckp_era5 import VARIABLE
+from climate_diary.sources.cckp_era5.variables import grid_variable
 from climate_diary.sources.cckp_era5.weights import cell_weights
 from climate_diary.sources.download import CachedFile, DownloadError
+
+VARIABLE = grid_variable("tas")
 
 # A 10° grid laid out as CCKP's: latitudes from −90 to 90, longitudes from −180 to 170.
 LATITUDES = np.arange(-90.0, 91.0, 10.0)
@@ -516,7 +520,7 @@ def serve_from(files: Path, monkeypatch: pytest.MonkeyPatch, seen: list[str]) ->
         )
 
     monkeypatch.setattr(levels_run, "bucket_file", bucket_file)
-    monkeypatch.setattr(levels_run, "fetch_file", fake_fetch)
+    monkeypatch.setattr(download_module, "fetch_file", fake_fetch)
 
 
 def test_downloads_one_file_at_a_time_keeps_none_and_resumes_from_summaries(
@@ -579,7 +583,7 @@ def test_a_download_shorter_than_the_listing_fails_and_is_not_kept(
         "bucket_file",
         lambda folder: real(folder).__class__(**{**real(folder).__dict__, "size": 1}),
     )
-    with pytest.raises(RunFailed, match="the listing says 1"):
+    with pytest.raises(DownloadError, match="the listing says 1"):
         run(data_dir=data_dir, cache_dir=tmp_path / "cache")
     assert not list((tmp_path / "cache").rglob("*.nc"))
     assert not (data_dir / OUTPUT).exists()
@@ -609,7 +613,7 @@ def answer_with(monkeypatch: pytest.MonkeyPatch, body: bytes, urls: list[str]) -
         urls.append(url)
         return io.BytesIO(body)
 
-    monkeypatch.setattr(bucket.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
 
 
 def test_lists_model_folders_and_their_yearly_file(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -695,7 +699,7 @@ def test_a_file_changed_since_the_listing_fails_and_partial_downloads_go(
 ) -> None:
     seen: list[str] = []
     serve_from(files, monkeypatch, seen)
-    fetch = levels_run.fetch_file
+    fetch = download_module.fetch_file
     download = tmp_path / "cache" / "cckp-cmip6-levels" / "download"
     download.mkdir(parents=True)
     (download / ".left-by-a-killed-run.part").write_bytes(b"x" * 100)
@@ -704,8 +708,8 @@ def test_a_file_changed_since_the_listing_fails_and_partial_downloads_go(
         info = fetch(url, cache_dir, name, **options)
         return CachedFile(**{**info.__dict__, "etag": '"something-else"'})
 
-    monkeypatch.setattr(levels_run, "fetch_file", other_etag)
-    with pytest.raises(RunFailed, match="changed since it was listed"):
+    monkeypatch.setattr(download_module, "fetch_file", other_etag)
+    with pytest.raises(DownloadError, match="changed since it was listed"):
         run(data_dir=data_dir, cache_dir=tmp_path / "cache")
     assert list(download.iterdir()) == []
 

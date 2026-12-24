@@ -3,6 +3,7 @@
 // from the pipeline's method files where those hold them; the 30 shown years a country series
 // needs is typed here. No climate value is written here.
 import aggregate from "../../../pipeline/src/climate_diary/aggregate/method.json";
+import era5 from "../../../pipeline/src/climate_diary/sources/cckp_era5/variables.json";
 import trends from "../../../pipeline/src/climate_diary/trends/method.json";
 import Era5Comparison from "../components/Era5Comparison.astro";
 import StripesKey from "../components/StripesKey.astro";
@@ -59,7 +60,8 @@ const comingParagraph = comingText(coming);
       </li>
       <li>
         <strong>ERA5 reanalysis</strong> (Copernicus, through the World Bank): a reconstruction of
-        past weather made by a weather model fed with observations, for mean temperature in every
+        past weather made by a weather model fed with observations, for mean temperature
+        {!coming.era5More && ", maximum and minimum temperature and precipitation"} in every
         country. It is not a measurement.
       </li>
       <li>
@@ -207,14 +209,36 @@ const comingParagraph = comingText(coming);
         why.
       </li>
       <li>
-        For every other measurement the GSOY stations come first; no other source on this site
-        covers them.
+        For every other measurement the GSOY stations come first
+        {coming.era5More && "; no other source on this site covers them"}.
       </li>
       <li>
-        Where a country's stations give no mean temperature series (fewer than 30 shown years, or no
+        Where a country's stations give no series of mean
+        {!coming.era5More && ", maximum or minimum"} temperature (fewer than 30 shown years, or no
         baseline), ERA5 stands in, under its own name. It never fills a gap in a station series, and
         no trend mixes the two.
       </li>
+      {!coming.era5More && (
+        <>
+          <li>
+            ERA5's maximum and minimum temperature are less sure than its mean, most of all in the
+            tropics. They are averages over a whole area, often milder than what a station measures,
+            so their change says more than their level. They are not sure enough to say whether days
+            or nights warmed faster in a country.
+          </li>
+          <li>
+            Small islands have no ERA5 maximum or minimum: the model gives them the air over the
+            sea, where day and night hardly differ. The rule leaves out every place where the two
+            are less than {era5.sea_air.min_range} °C apart on average.
+          </li>
+          <li>
+            ERA5's precipitation is only a line beside a station series, with a note on how closely
+            it follows the stations from year to year. It never stands in and has no trend here:
+            over the decades it shifts with the observations fed into the model, and disagrees with
+            rain gauges.
+          </li>
+        </>
+      )}
       {!coming.era5Lines && (
         <li>
           Beside a station series, ERA5 is a comparison line with trends of its own. Where the gap
@@ -249,9 +273,10 @@ const comingParagraph = comingText(coming);
     <h2 id="world">The world</h2>
     <ul>
       <li>
-        The world's mean temperature is ERA5's: the mean of every country weighted by its land area,
-        Antarctica included. It is the world's land, not land and ocean, so it warms faster than the
-        global figures in the news.
+        The world's mean{!coming.era5More && ", maximum and minimum"} temperature
+        {coming.era5More ? "is" : "are"} ERA5's: the mean of every country weighted by its land
+        area, Antarctica included. It is the world's land, not land and ocean, so it warms faster
+        than the global figures in the news.
       </li>
       <li>
         For every other measurement on the map, the world's series is the mean of the countries the

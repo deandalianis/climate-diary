@@ -99,7 +99,7 @@ release is tagged at its commit and the site deploys from `main`.
 
 | What | Where | For how long |
 | --- | --- | --- |
-| Source downloads, the CMIP6 answers and the warming-level summaries (`pipeline/data/cache`, about 0.5 GB) | The Actions cache, saved at the end of every run, also after a failure | Until it is 7 days unused or the repository's 10 GB is full. The schedule runs every 3 or 4 days, so it stays. Losing it costs a full download, never data. |
+| Source downloads, the CMIP6 answers, the warming-level summaries and ERA5's country averages (`pipeline/data/cache`, about 0.2 GB) | The Actions cache, saved at the end of every run, also after a failure | Until it is 7 days unused or the repository's 10 GB is full. The schedule runs every 3 or 4 days, so it stays. Losing it costs a full download, never data. |
 | Output sets | Release assets, `data-<version>` | For good |
 | The set of a run, between its two jobs | A workflow artifact | 7 days |
 

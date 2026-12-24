@@ -8,6 +8,7 @@ docs/design/country-trends.md, "The ERA5 series".
 import polars as pl
 
 from climate_diary.aggregate.method import load_method as load_base_period
+from climate_diary.aggregate.run import RATIO_UNIT
 from climate_diary.aggregate.series import NO_BASELINE
 from climate_diary.sources.cckp_era5 import SOURCE as ERA5
 from climate_diary.trends.method import TrendsError
@@ -47,24 +48,30 @@ def baseline() -> dict[str, int]:
 def anomalies(series: pl.DataFrame) -> pl.DataFrame:
     """The country-series rows with each series' 1991–2020 mean (`normal`) and the
     anomalies against it. A gridded series has no coverage rule: every year is shown if
-    the series has the baseline, and none otherwise."""
+    the series has the baseline, and none otherwise. An anomaly is the difference from the
+    mean or, for a ratio measurement (precipitation), the percentage of it, which a mean of
+    zero does not give."""
     kinds = load_base_period().measurements
     for measurement in series["measurement"].unique().sort():
-        if kinds.get(measurement) != "difference":
+        if kinds.get(measurement) not in ("difference", "ratio"):
             raise TrendsError(f"no anomaly rule for the gridded measurement {measurement}")
+    ratio = pl.col("measurement").is_in([m for m, kind in kinds.items() if kind == "ratio"])
     base = baseline()
     normals = (
         series.filter(pl.col("year").is_between(base["first"], base["last"]))
         .group_by(KEY)
         .agg(normal=pl.col("value").mean(), base_years=pl.len())
         .filter(pl.col("base_years") >= base["min_years"])
+        .filter((pl.col("normal") > 0) | ~ratio)
         .drop("base_years")
     )
     return (
         series.join(normals, on=KEY, how="left")
         .with_columns(
-            anomaly=pl.col("value") - pl.col("normal"),
-            anomaly_unit=pl.col("unit"),
+            anomaly=pl.when(ratio)
+            .then(pl.col("value") / pl.col("normal") * 100)
+            .otherwise(pl.col("value") - pl.col("normal")),
+            anomaly_unit=pl.when(ratio).then(pl.lit(RATIO_UNIT)).otherwise(pl.col("unit")),
             shown=pl.col("normal").is_not_null(),
             reason=pl.when(pl.col("normal").is_null()).then(pl.lit(NO_BASELINE)),
         )

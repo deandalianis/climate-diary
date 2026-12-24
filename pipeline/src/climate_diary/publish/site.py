@@ -23,6 +23,7 @@ from climate_diary.measurements import load_measurements
 from climate_diary.publish.inputs import PublishError
 from climate_diary.publish.tables import load_precision
 from climate_diary.sources.cckp_era5 import SOURCE as ERA5
+from climate_diary.sources.cckp_era5.variables import stands_in
 from climate_diary.trends.gridded import GRIDDED_SOURCES
 
 SCHEMA_VERSION = 1
@@ -108,17 +109,32 @@ def station_sources(series: pl.DataFrame) -> dict[tuple[str, str], str]:
     }
 
 
+def _only_beside(source: str, measurement: str) -> bool:
+    """Whether a source's own series is only a line beside a country's station series, never
+    the one shown: ERA5's precipitation (docs/design/era5-measurements.md)."""
+    return source == ERA5 and not stands_in(measurement)
+
+
 def site_series(series: pl.DataFrame) -> pl.DataFrame:
     """The one series the site shows per code and measurement (methodology, "Which series
     the site shows"): of the station-derived ones the headline source's; that one where its
-    status is `shown`, else a source's own series where there is one, else the station one
-    (whose page then says why it is not shown). Every series stays in the Parquet table."""
+    status is `shown`, else a source's own series where there is one that may be shown, else
+    the station one (whose page then says why it is not shown). Every series stays in the
+    Parquet table."""
     keys = ["country", "measurement"]
     headlines = {
         key: _headline(key[1], by_source) for key, by_source in _station_series(series).items()
     }
     own = series.filter(pl.col("stations").is_null())
     alone = own.select(*keys, "source").unique()
+    beside = [
+        (source, measurement)
+        for source, measurement in alone.select("source", "measurement").unique().iter_rows()
+        if _only_beside(source, measurement)
+    ]
+    for source, measurement in beside:
+        other = (pl.col("source") != source) | (pl.col("measurement") != measurement)
+        own, alone = own.filter(other), alone.filter(other)
     if alone.select(keys).is_duplicated().any():
         row = alone.filter(alone.select(keys).is_duplicated()).row(0, named=True)
         raise PublishError(
@@ -233,9 +249,15 @@ def _summaries(
 
 def _own_lines(series: pl.DataFrame) -> dict[tuple[str, str], pl.DataFrame]:
     """The rows of a source's own series with anomalies (ERA5), per code and measurement:
-    what can run beside a station series as a comparison line."""
+    what can run beside a station series as a comparison line. One that is only such a line
+    has none for the world and its regions, where the station series is of other land."""
     own = series.filter(pl.col("stations").is_null() & pl.col("anomaly").is_not_null())
-    return dict(own.group_by("country", "measurement", maintain_order=True))
+    areas = region_names()
+    return {
+        (code, measurement): rows
+        for (code, measurement), rows in own.group_by("country", "measurement", maintain_order=True)
+        if code not in areas or not _only_beside(rows["source"][0], measurement)
+    }
 
 
 def countries_document(
@@ -409,11 +431,13 @@ def series_documents(
     all_series: pl.DataFrame,
     smoothed: pl.DataFrame,
     trends_differ: Mapping[tuple[str, str, str], bool | None] | None = None,
+    closeness: Mapping[tuple[str, str, str], float | None] | None = None,
 ) -> dict[str, dict[str, object]]:
     """One document per code with rows: `series` is what `site_series` chose of
     `all_series`, which also gives the comparison lines and the station series another
     source stands in for. `smoothed` holds the smoothed lines of every series the trends
-    stage ran on."""
+    stage ran on, `closeness` the correlation of ERA5 with a station series (keys as
+    `trends_differ`)."""
     station_series = _station_series(all_series)
     beside = _own_lines(all_series)
     # Decades and trends of the shown series' own source only: never a mix of two series
@@ -470,7 +494,10 @@ def series_documents(
             if visible and anomaly_decimals is not None:
                 lines = _comparisons(measurement, rows["source"][0], by_source, anomaly_decimals)
                 own = beside.get((code, measurement))
-                if own is not None:
+                if own is not None and _only_beside(own["source"][0], measurement):
+                    close = (closeness or {}).get((code, measurement, rows["source"][0]))
+                    lines.append({**_line(own, anomaly_decimals), "correlation": close})
+                elif own is not None:
                     key = (code, measurement, own["source"][0])
                     periods = decades.get(key)
                     own_normal = own["normal"].drop_nulls()

@@ -55,10 +55,10 @@ const { columns } = SECTION;
   )}
   {measurements.length > 0 && (
     <details class="more" open={!temperature}>
-      <summary>{SECTION.others}</summary>
+      <summary>{section.othersTitle}</summary>
       <div class="table-wrap">
         <table class="against">
-          <caption class="visually-hidden">{SECTION.others}</caption>
+          <caption class="visually-hidden">{section.othersTitle}</caption>
           <thead>
             <tr>
               <th scope="col">{columns.measurement}</th>
@@ -77,6 +77,7 @@ const { columns } = SECTION;
                       {RESTRICTED}
                     </a>
                   )}
+                  {row.stations && <small class="num">{row.stations}</small>}
                 </th>
                 {row.cells.map((cell) => (
                   <td>

@@ -310,6 +310,35 @@ describe("chartModel", () => {
     expect(m.summary.at(-1)).toMatch(/^The dashed line is ERA5 reanalysis/);
   });
 
+  it("says how closely ERA5's rain follows the stations, and that it has no trend", () => {
+    const m = model("precipitation.total", precipitation);
+    expect(m.comparisons[0]?.era5).toBe(true);
+    expect(m.summary.at(-1)).toMatch(
+      /its correlation with the stations is 0\.87, .* no trend here/,
+    );
+    expect(model("temperature.mean", temperature).summary.join(" ")).not.toContain("correlation");
+  });
+
+  it("warns of the level of ERA5's maximum and gives both trends where they differ", () => {
+    const maximum: Measurements[string] = {
+      ...measurements["temperature.mean"]!,
+      name: "Maximum temperature",
+    };
+    const line = { ...temperature.comparison![0]!, source: "cckp_era5", trends_differ: true };
+    const beside = model("temperature.max", { ...temperature, comparison: [line] }, maximum);
+    expect(beside.summary.at(-1)).toMatch(
+      /^The trends of the two sources differ clearly: .* per decade, .*; ERA5 reanalysis .* per decade/,
+    );
+    const era5: SeriesEntry = { ...temperature, source: "cckp_era5" };
+    delete era5.comparison;
+    const headline = model("temperature.max", era5, maximum);
+    expect(headline.title).toBe("Maximum temperature, ERA5 reanalysis");
+    expect(headline.summary.at(-1)).toMatch(
+      /not their level\. Do not judge from ERA5 whether days/,
+    );
+    expect(model("temperature.mean", era5).summary.join(" ")).not.toContain("not their level");
+  });
+
   it("says the trend in the summary with rose and fell outside temperature", () => {
     const m = model("temperature.mean", temperature);
     expect(m.summary.join(" ")).toMatch(/Mean temperature warmed by about/);

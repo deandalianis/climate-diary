@@ -4,7 +4,8 @@ Design for CLIMATEDIARY-42. Station data leaves many countries sparse, or empty 
 stretches: on the first real GSOY run, Argentina has no mean temperature after 2003 and
 Chad none after 1977. A reanalysis covers every country every year. This note says which
 gridded product the pipeline uses, how it turns the grid into country values, and how the
-result was checked against the station series. When the site shows which series is in
+result was checked against the station series. Maximum and minimum temperature and
+precipitation, which use the same adapter, are in [more from ERA5](era5-measurements.md). When the site shows which series is in
 [methodology.md](methodology.md) ("When two sources give the same measurement").
 
 ## Source
@@ -60,19 +61,22 @@ comparison line ("ERA5 reanalysis, Copernicus").
 
 ```mermaid
 flowchart LR
-  bucket["CCKP bucket on AWS<br/>yearly ERA5 grid, 0.25°"] -->|"list, take the newest<br/>conditional GET"| cache["Download cache"]
+  bucket["CCKP bucket on AWS<br/>yearly ERA5 grids, 0.25°"] -->|"list, download the newest<br/>if it is new or changed"| read
   boundaries["boundaries.geojson<br/>(assign run)"] --> weights
-  cache --> read["Read the grid<br/>check units, years,<br/>plausible values"]
+  read["Read the grid<br/>check units, years,<br/>plausible values"]
   read --> weights["Area of each cell<br/>inside each country"]
-  weights --> series["cckp_era5-country-series.parquet<br/>one row per country and year"]
-  weights --> report["cckp_era5-report.json<br/>file version, licence,<br/>credit, citation"]
+  weights --> averages["Country averages<br/>kept in the download cache"]
+  averages --> series["cckp_era5-country-series.parquet<br/>one row per country, measurement and year"]
+  averages --> report["cckp_era5-report.json<br/>file version, licence,<br/>credit, citation"]
   series --> compare["compare-era5<br/>with each country's headline<br/>station series and its trends"]
   compare --> comparison["cckp_era5-comparison.json"]
 ```
 
 `uv run climate-diary cckp-era5 --data-dir <dir> --cache-dir <dir>` runs it after
 `assign`; `uv run climate-diary compare-era5 --data-dir <dir>` compares it with the
-station series after `aggregate` and `trends` of both station sources.
+station series after `aggregate` and `trends` of both station sources. The grid itself is deleted
+after reading: only its country averages stay in the cache
+([why](era5-measurements.md#the-refresh-keep-the-averages-not-the-grids)).
 
 ## From the grid to a country
 
@@ -107,7 +111,7 @@ station series after `aggregate` and `trends` of both station sources.
 
 The output is the common country-series table (see
 [atmospheric CO2](atmospheric-co2.md#the-country-series-table)): source `cckp_era5`,
-measurement `temperature.mean` in °C, no uncertainty. The value is ERA5's mean of hourly
+measurement `temperature.mean` in °C (and those of [the other grids](era5-measurements.md)), no uncertainty. The value is ERA5's mean of hourly
 2 m temperature over the whole country. That is not quite what the station series
 measures: air temperature at the stations' own heights and places, with a yearly mean built
 from monthly means. The two differ by a roughly constant offset (Greece: the GHCN-Monthly
@@ -187,9 +191,6 @@ gives Chad a trend its stations cannot.
   after the year ends. A newest-month value needs ERA5 from the Copernicus Climate Data
   Store, with an account.
 - **1940–1949.** CCKP's grid starts in 1950.
-- **Maximum and minimum temperature, precipitation.** CCKP has ERA5 grids for these as
-  well (`tasmax`, `tasmin`, `pr` folders); they fit the same adapter once the methodology
-  wants them.
 - **CRU-CY cross-check.** The datasets research suggests it; its ODbL licence keeps it out
   of our outputs, and ERA5 against the stations and Berkeley Earth's trends was enough
   here.

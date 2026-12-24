@@ -269,6 +269,7 @@ def build(inputs: Inputs, version: str) -> Build:
         all_series=all_series,
         smoothed=every_smoothed,
         trends_differ=inputs.trends_differ,
+        closeness=inputs.closeness,
     )
     for code, document in series_files.items():
         add(

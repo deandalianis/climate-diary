@@ -146,7 +146,7 @@ Colorado, USA. Citing the data set is a
 
 Yearly values are calculated by Climate Diary from NSIDC's monthly extents.
 
-Gridded mean temperature is ERA5 from the Copernicus Climate Change Service (ECMWF,
+Gridded temperature and precipitation are ERA5 from the Copernicus Climate Change Service (ECMWF,
 Copernicus Climate Data Store, https://cds.climate.copernicus.eu), accessed through the [World Bank Climate Change Knowledge Portal](https://climateknowledgeportal.worldbank.org)
 ([CC BY 4.0](https://datacatalog.worldbank.org/search/dataset/0065626)). Contains
 modified Copernicus Climate Change Service information 2026. Neither the European

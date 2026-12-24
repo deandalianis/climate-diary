@@ -97,12 +97,27 @@ export const CHART = {
     "the world.",
 } as const;
 
+const inSentence = (name: string) => `${name.charAt(0).toLowerCase()}${name.slice(1)}`;
+const list = new Intl.ListFormat("en-GB", { type: "conjunction" });
+
 export const HOW = {
   title: "How to read this",
+  /** `era5` names the measurements that are from ERA5 for every place. */
+  sources: (era5: readonly string[]) => {
+    if (era5.length === 0) return "Every measurement is from weather stations.";
+    const names = list.format(era5.map(inSentence));
+    return (
+      `${names.charAt(0).toUpperCase()}${names.slice(1)} ${era5.length === 1 ? "is" : "are"} ` +
+      "from the ERA5 reanalysis for every place, so all lines are made the same way. Every " +
+      "other measurement is from weather stations. A country's own page may show its " +
+      "temperature from stations instead, with a different trend" +
+      (era5.length === 1
+        ? "."
+        : ". The two can differ clearly for the maximum and the minimum. Small islands have no " +
+          "ERA5 maximum or minimum, since the model gives them the air over the sea.")
+    );
+  },
   paragraphs: [
-    "Mean temperature is from the ERA5 reanalysis for every place, so all lines are made the " +
-      "same way. Every other measurement is from weather stations. A country's own page may " +
-      "show its mean temperature from stations instead, with a slightly different trend.",
     "For a region or the world, a measurement from stations is the mean of the countries with " +
       "records, weighted by their land. A region's year is shown only when those countries " +
       "cover at least half of its land, the world's when they cover a quarter.",
@@ -193,6 +208,9 @@ export const SECTION = {
       ? `1 year is left out, when the mean was ${country} alone`
       : `${years} years are left out, when the mean was ${country} alone`,
   others: "Other measurements, from weather stations",
+  othersMixed: "Other measurements, from weather stations unless marked ERA5",
+  stationTrend: (rate: string, unit: string, first: number, last: number) =>
+    `Its weather stations: ${rate} ${unit} per decade, ${first}–${last}`,
   notes: {
     tested:
       "A difference is called clear when the 95 % interval of the trend of the yearly " +

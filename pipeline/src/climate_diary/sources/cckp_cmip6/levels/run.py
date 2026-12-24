@@ -62,7 +62,7 @@ from climate_diary.sources.cckp_era5 import CITATION as ERA5_CITATION
 from climate_diary.sources.cckp_era5 import SOURCE as ERA5_SOURCE
 from climate_diary.sources.cckp_era5 import run as era5_run
 from climate_diary.sources.cckp_era5.weights import CellGrid, cell_weights
-from climate_diary.sources.download import fetch_file
+from climate_diary.sources.download import temporary_download
 
 MEASUREMENT = "temperature.mean"
 UNIT = "°C"
@@ -284,20 +284,10 @@ class Summaries:
         assert self.cache is not None and file.url is not None
         folder = self.cache / "download"
         self.log(f"Downloading {file.name} ({file.size / 1e6:,.0f} MB)...")
-        try:
-            info = fetch_file(file.url, folder, file.name, max_bytes=MAX_FILE_BYTES)
-            if info.size != file.size:
-                raise RunFailed(f"{file.key}: {info.size} bytes, the listing says {file.size}")
-            etag = (info.etag or "").strip('"') or None
-            if etag and file.etag and etag != file.etag:
-                raise RunFailed(f"{file.key} changed since it was listed; run again")
+        with temporary_download(
+            file.url, folder, file.name, size=file.size, etag=file.etag, max_bytes=MAX_FILE_BYTES
+        ) as info:
             return self._read(file, info.path)
-        finally:
-            # Large files are never kept, whatever happened; nor what a killed run left.
-            (folder / file.name).unlink(missing_ok=True)
-            (folder / f"{file.name}.json").unlink(missing_ok=True)
-            for partial in folder.glob(".*.part"):
-                partial.unlink(missing_ok=True)
 
 
 # --- the run ---------------------------------------------------------------------------

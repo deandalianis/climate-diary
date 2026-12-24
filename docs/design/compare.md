@@ -17,12 +17,11 @@ So each measurement has **one source for every comparison**:
 
 | Measurement | Source of every comparison | Why |
 |---|---|---|
-| Mean temperature | ERA5, for the country too | The same method, area and years for all 249 countries, every region and the world |
+| Mean, maximum and minimum temperature | ERA5, for the country too | The same method, area and years for all 249 countries (maximum and minimum: [all but small islands](era5-measurements.md#small-islands)), every region and the world |
 | Every other mapped climate measurement | The station series (GSOY) of countries; for regions and the world, the mean of the countries with records | The only source there is |
 
-It follows the world's rule (`world.from_gridded` in `aggregate/method.json`). A measurement
-that gets an ERA5 series later (CLIMATEDIARY-94) is added there; one shown as percent of normal
-also needs the trends stage to learn ratios of gridded series. A country's own headline stays
+It follows the world's rule (`world.from_gridded` in `aggregate/method.json`). ERA5's
+precipitation is not good enough for it ([more from ERA5](era5-measurements.md)). A country's own headline stays
 what it is on its page and the map. Where ERA5 stands beside it, both are shown and named.
 
 **Emissions are left out.** Fossil CO2 is not a climate measurement: it has no normal, no
@@ -134,7 +133,8 @@ Things the page says beside it:
 - The interval covers year-to-year chance, not faults in the source.
 
 For mean temperature the headline station trend stands in the first row of the table and the
-ERA5 rows below it, each named. The sentence uses ERA5 throughout.
+ERA5 rows below it, each named. The sentence uses ERA5 throughout. The other measurements from
+ERA5 are marked so in the second table, with the trend of the country's stations beside them.
 
 ## The ranking
 

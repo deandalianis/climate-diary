@@ -491,6 +491,10 @@ export interface Series {
            */
           anomaly: (number | null)[];
           /**
+           * ERA5 precipitation only, which has no trends because its long-term change is unreliable: how closely it follows the shown years of the station series, from year to year; null where they share too few years
+           */
+          correlation?: number | null;
+          /**
            * ERA5 line only: its 1991-2020 mean in unit
            */
           normal?: number;
@@ -521,6 +525,10 @@ export interface Series {
            * Anomaly against 1991-2020 in anomaly_unit; null where not shown
            */
           anomaly: (number | null)[];
+          /**
+           * ERA5 precipitation only, which has no trends because its long-term change is unreliable: how closely it follows the shown years of the station series, from year to year; null where they share too few years
+           */
+          correlation?: number | null;
           /**
            * ERA5 line only: its 1991-2020 mean in unit
            */

@@ -3,6 +3,7 @@
 import { isEmissions } from "../emissions";
 import { ERA5 } from "../era5";
 import {
+  differingTrends,
   landShareNote,
   seriesSourceLabel,
   sourceLabel,
@@ -19,6 +20,9 @@ import { DEFAULT_PERIOD, periodLabel, type Period } from "../reference";
 
 type Measurement = Measurements[string];
 type Trend = SeriesEntry["trends"][number];
+
+/** The mean daily maximum and minimum, which ERA5 gives less surely than the mean. */
+const DAY_AND_NIGHT: ReadonlySet<string> = new Set(["temperature.max", "temperature.min"]);
 
 export const BASE_PERIOD = "1991–2020";
 
@@ -40,6 +44,8 @@ export interface ComparisonLine {
   /** ERA5 is dashed and in its own colour (methodology, "How visitors can tell"). */
   era5: boolean;
   points: { year: number; y: number | null }[];
+  /** With the station series in the years both have, where the set gives it. */
+  correlation: number | null;
 }
 
 export interface DecadeMark {
@@ -262,6 +268,7 @@ export function chartModel(
         label: sourceLabel(c.source, sources),
         era5: c.source === ERA5,
         points: c.anomaly.map((y, i) => ({ year: yearAt(c.first_year, i), y })),
+        correlation: c.correlation ?? null,
       }))
     : [];
 
@@ -403,6 +410,28 @@ export function chartModel(
   }
   for (const c of comparisons) {
     summary.push(`The ${c.era5 ? "dashed" : "dotted"} line is ${c.label}, for comparison.`);
+    if (typeof c.correlation === "number") {
+      summary.push(
+        `From year to year its correlation with the stations is ${formatNumber(c.correlation, 2)}, ` +
+          "where 1 is a perfect match. Its long-term change is not reliable for this " +
+          "measurement, so it has no trend here.",
+      );
+    }
+  }
+  if (DAY_AND_NIGHT.has(id)) {
+    const differs = differingTrends(entry, measurement, sources);
+    if (differs) {
+      const rates = differs.trends.map((t) => `${t.source}, ${t.trend}`).join("; ");
+      summary.push(`The trends of the two sources differ clearly: ${rates}.`);
+    }
+    if (era5) {
+      summary.push(
+        "ERA5 is a model reconstruction of the weather, averaged over the whole area. Its daily " +
+          "highs and lows can be clearly milder than those a station measures, so read their " +
+          "change, not their level. Do not judge from ERA5 whether days or nights warmed " +
+          "faster: it is not sure enough for that.",
+      );
+    }
   }
 
   return {

@@ -26,8 +26,6 @@ export const test = base.extend<{ missing: string; noErrors: void }>({
 
 /** Places well inside a country, as longitude and latitude. */
 export const KENYA = { lon: 37.9, lat: 0.5 };
-/** A country the sample set has no page for. */
-export const GREENLAND = { lon: -42, lat: 72 };
 export const ICELAND = { lon: -18.5, lat: 64.9 };
 /** Egypt is not in the sample set; it lies near the middle of the globe's first view. */
 export const EGYPT = { lon: 29, lat: 26.5 };

@@ -2,7 +2,6 @@
 // takes the choice over, turns to the country and shows its card, on a desktop and a phone.
 import type { Page } from "@playwright/test";
 import {
-  GREENLAND,
   expect,
   ICELAND,
   mapCanvas,
@@ -15,6 +14,7 @@ import {
 } from "./site";
 
 /** Places on the globe around Iceland, once it has been turned to. */
+const GREENLAND = { lon: -42, lat: 72 };
 const SEA = { lon: -30, lat: 58 };
 
 const box = (page: Page) => page.locator("[data-finder] [role=combobox]");

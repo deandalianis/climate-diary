@@ -1,7 +1,10 @@
 // A journey in French and one in Greek (docs/design/translations.md), for the texts that only
 // scripts write: the map's card, a comparison, a country page's readout and its new period.
 import type { Page } from "@playwright/test";
-import { expect, GREENLAND, KENYA, openMap, pointAt, test, tooltip, tooltipText } from "./site";
+import { expect, KENYA, openMap, pointAt, test, tooltip, tooltipText } from "./site";
+
+/** In the middle of the map, and a country the sample set has no page for. */
+const CONGO = { lon: 24, lat: -3 };
 
 const WORDS = {
   fr: {
@@ -58,8 +61,8 @@ for (const locale of ["fr", "el"] as const) {
 
     // A country without a page has no name in what the page carries.
     if (!hasTouch) {
-      await pointAt(page, GREENLAND, hasTouch);
-      await expect(page.locator("[data-card-name]")).toHaveText("GRL");
+      await pointAt(page, CONGO, hasTouch);
+      await expect(page.locator("[data-card-name]")).toHaveText("COD");
     }
 
     await page.goto(`/${locale}/compare/?m=temperature.mean&places=grc`);

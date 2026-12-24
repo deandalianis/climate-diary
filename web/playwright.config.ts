@@ -26,7 +26,9 @@ const server = (dir: string, at: string, measurementId: string) => ({
   url: at,
   // A developer's own `npm run preview` holds Astro's preview lock; this one need not wait.
   reuseExistingServer: false,
-  timeout: 90_000,
+  // The build counts as part of the start: 19 s for both on a quiet computer, 44 s at 95%
+  // load, over 90 s on a full one (docs/design/end-to-end-tests.md, "Time limits").
+  timeout: 300_000,
   // The sample set whatever the developer's DATA_DIR or .data/ names, and the contact form
   // with a made-up key, which nothing is sent with.
   env: {
@@ -52,8 +54,9 @@ export default defineConfig({
   // The map is drawn without a graphics card, which is slow on a small CI machine.
   timeout: 60_000,
   expect: { timeout: 15_000 },
-  // Stops a hung run (docs/design/end-to-end-tests.md, "Time limits").
-  globalTimeout: 720_000,
+  // Stops a hung run (docs/design/end-to-end-tests.md, "Time limits"): a part of one on GitHub,
+  // the whole of it on a developer's machine, which may be busy with other work.
+  globalTimeout: process.env["GITHUB_ACTIONS"] ? 720_000 : 1_800_000,
   use: {
     baseURL: url,
     trace: "retain-on-failure",

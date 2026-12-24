@@ -56,15 +56,19 @@ from screenshots for the item and is not checked here.
 
 ## Time limits
 
-| Limit    | Value      | Where                                           |
-| -------- | ---------- | ----------------------------------------------- |
-| One test | 60 s       | `timeout` in `playwright.config.ts`             |
-| One run  | 12 minutes | `globalTimeout`, same file; in CI, one part     |
-| A CI job | 20 minutes | `timeout-minutes` of `ci` and `e2e` in `ci.yml` |
+| Limit            | Value      | Where                                                   |
+| ---------------- | ---------- | ------------------------------------------------------- |
+| One test         | 60 s       | `timeout` in `playwright.config.ts`                     |
+| One server start | 5 minutes  | `webServer.timeout`, same file; the build is part of it |
+| One run, local   | 30 minutes | `globalTimeout`, same file                              |
+| One part on CI   | 12 minutes | `globalTimeout`, chosen by `GITHUB_ACTIONS`             |
+| A CI job         | 20 minutes | `timeout-minutes` of `ci` and `e2e` in `ci.yml`         |
+
+The test's limit stops a hung test; the others only a run that has stopped getting anywhere.
 
 The map is drawn in software, which takes every processor it is given, so the number of
 tests running at once follows the machine: one below eight logical processors, as on
-GitHub's runners (four), and two from eight up, as before; that threshold was not measured.
+GitHub's runners (four), and two from eight up ("On a developer's machine").
 Measured on a CI runner (28 tests, CLIMATEDIARY-99, 2026-12-04), two runs each:
 
 | Workers | The run            | Longest test | Failures      |
@@ -87,6 +91,41 @@ whole, and `python tools/run_tests.py` still runs every suite; CI passes `--no-e
 `ci` job and `--e2e-shard` in the `e2e` job. When a part nears the limit, add a number to the
 job's `matrix.shard` rather than add workers. The job's limit covers a full part, the few
 other steps and a slow installation of the browser, which once took seven minutes.
+
+### On a developer's machine
+
+Measured on 24 logical processors (CLIMATEDIARY-149, 2026-12-24 and 25) with the whole suite,
+213 tests run and 48 left out by design, two at once:
+
+| The computer                  | The run  | Both builds | Longest test               |
+| ----------------------------- | -------- | ----------- | -------------------------- |
+| Nothing else running          | 7.5 min  | 19 s        | 39 s (allowed 180 s)       |
+| Busy, 95% with the run itself | 11.8 min | 44 s        | 70 s, the next 41 s (60 s) |
+
+Before this the limits were 12 minutes for the run and 90 s for the server start. A busier
+computer went past both: a run stopped at 12 minutes with none of its tests failed, and two
+runs stopped before the first test, the site not yet built (CLIMATEDIARY-147). On GitHub
+the run's limit is still 12 minutes, as a part takes about five there.
+
+The number of tests at once, on 54 tests of the map on a quiet computer:
+
+| Workers | The run | All tests together | Longest test |
+| ------- | ------- | ------------------ | ------------ |
+| 1       | 261 s   | 232 s              | 14 s         |
+| 2       | 170 s   | 297 s              | 17 s         |
+| 4       | 143 s   | 480 s              | 26 s         |
+
+Two finish much sooner than one and keep each test nearly as short; four save little and
+double each test's time, which a busy computer then doubles again. If single tests run into
+their 60 s on a very busy computer, give each more of it, at about half as long again for the
+run (measured on a quiet computer only):
+
+```sh
+npm run test:e2e -- --workers=1
+```
+
+Work that waits for its turn before it starts, in a build queue say, counts against none of
+these limits: Playwright's clocks start with Playwright.
 
 ## Setup
 

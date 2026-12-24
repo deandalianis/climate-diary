@@ -39,8 +39,7 @@
     },
     "towns": {
       "type": "object",
-      "description": "By GeoNames ID",
-      "minProperties": 1,
+      "description": "By GeoNames ID; only the towns of the part that have a station",
       "propertyNames": {
         "pattern": "^[1-9][0-9]*$"
       },

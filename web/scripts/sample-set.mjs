@@ -685,16 +685,16 @@ function stationFiles(countries) {
 /**
  * Made-up towns and the stations near them (docs/design/lifetime.md, "Towns"). In Greece:
  * a town whose station starts late, so that a farther one over the border answers for older
- * readers; one whose station has no rain, with a second name; two of one name; and one
+ * readers; one whose station has no rain, with a second name; two of one name and region; and one
  * without a station.
  */
 function townFiles() {
   const list = [
     [101, "Sampleton", ["Δειγματόπολη", "Échantillonville"], 0, 1],
     [102, "Port Example", [], 1, 1],
-    [103, "Twinham", [], 0, 1],
+    [103, "Twinham", [], 1, 1],
     [104, "Twinham", [], 1, 1],
-    [105, "Farbury", [], 1, null],
+    [105, "Farbury", [], 1, 1],
   ];
   const [hot, frost, rain] = LIFETIME;
   const record = (id, from, i, restricted = false) => {
@@ -721,6 +721,7 @@ function townFiles() {
       schema_version: 1,
       code: "GRC",
       regions: ["North Sample", "South Sample"],
+      near: { 103: "Sampleton", 104: "Port Example" },
       towns: {
         id: list.map((t) => t[0]),
         name: list.map((t) => t[1]),

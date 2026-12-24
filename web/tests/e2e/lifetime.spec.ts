@@ -163,12 +163,16 @@ test("a town has the record of its nearest station, and the country's is a link 
   await expect(town(page)).toHaveValue("Sampleton, North Sample");
   await expect(hot).toContainText("SAMPLETON AIRPORT");
   await body.getByRole("link", { name: /average of the weather stations of Greece/ }).click();
-  await expect(title(page, "Greece, for someone born in 1983")).toBeVisible();
+  await expect(title(page, "Greece, for someone born in 1983")).toBeFocused();
   await expect(town(page)).toHaveValue("");
 });
 
 test("a town without a station says so, and an unclear name is not guessed", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => asked.push(new URL(request.url()).pathname));
   await page.goto("/lifetime/#country=grc&town=105&born=1980");
+  // The same file as for a town with a station, so the host cannot tell which it was.
+  await expect.poll(() => asked.filter((path) => path.endsWith("/GRC/1.json"))).toHaveLength(1);
   await expect(title(page, "Farbury, Greece, for someone born in 1980")).toBeVisible();
   await expect(page.getByText(/^No weather station can answer for Farbury\./)).toBeVisible();
   await expect(page.locator("[data-result-body] article")).toHaveCount(0);
@@ -184,7 +188,7 @@ test("a town without a station says so, and an unclear name is not guessed", asy
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await expect(town(page)).toHaveValue("Twinham, South Sample");
+  await expect(town(page)).toHaveValue("Twinham, South Sample, near Port Example");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await expect(title(page, "Twinham, Greece, for someone born in 1980")).toBeFocused();
@@ -201,6 +205,63 @@ test("a town without a station says so, and an unclear name is not guessed", asy
 
   await page.goto("/lifetime/#country=grc&town=999&born=1980");
   await expect(page.getByText("The town in this address is not in the list.")).toBeVisible();
+});
+
+/** Holds the list of Greece's towns until the function it gives is called. */
+async function holdTowns(page: Page): Promise<() => void> {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/towns/GRC.json", async (route) => {
+    await held;
+    await route.continue();
+  });
+  return release;
+}
+
+test("a slow list of towns fills no field that has changed since", async ({ page }) => {
+  const release = await holdTowns(page);
+  await page.goto("/lifetime/");
+  await country(page).selectOption("GRC");
+  await born(page).fill("1983");
+  await town(page).fill("Sampleton");
+  const popup = page.locator("[data-town-popup]");
+  await expect(popup).toContainText("Loading the towns");
+  await town(page).press("Enter"); // waits for the list
+  await country(page).selectOption("KEN");
+  await country(page).selectOption("GRC");
+  await town(page).fill("Port");
+  const list = page.waitForResponse("**/towns/GRC.json");
+  release();
+  await list;
+  await expect(popup.getByRole("option")).toHaveText(["Port Example South Sample"]);
+  await expect(town(page)).toHaveValue("Port");
+  await expect(page.locator("[data-result]")).toBeHidden();
+  await expect(page).toHaveURL(/\/lifetime\/$/);
+});
+
+test("leaving the field while the towns load leaves no list open", async ({ page }) => {
+  await holdTowns(page);
+  await page.goto("/lifetime/");
+  await country(page).selectOption("GRC");
+  await town(page).fill("Sampleton");
+  await born(page).focus();
+  await page.waitForTimeout(400); // past the delay after which the list says it is loading
+  await expect(page.locator("[data-town-popup]")).toBeHidden();
+});
+
+test("a list of towns that fails says so, and the country still answers", async ({ page }) => {
+  await page.route("**/towns/GRC.json", (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "cut o" }),
+  );
+  await page.goto("/lifetime/");
+  await country(page).selectOption("GRC");
+  await town(page).fill("Sampleton");
+  await expect(page.getByText("The towns could not be loaded.")).toBeVisible();
+  await expect(page.locator("[data-town-popup]")).toBeHidden();
+  await town(page).fill("");
+  await born(page).fill("1983");
+  await born(page).press("Enter");
+  await expect(title(page, "Greece, for someone born in 1983")).toBeFocused();
 });
 
 test("the birth year is in no request, script or not", async ({ page, browser, baseURL }) => {

@@ -82,18 +82,19 @@ export function initLifetime(): void {
     // Together: the country's file has its name and whether it has a result to link to.
     const [data, file] = await Promise.all([
       load(code),
-      town?.part == null ? null : kept<TownStations>(townStationsPath(version, code, town.part)),
+      !town ? null : kept<TownStations>(townStationsPath(version, code, town.part)),
     ]);
     if (!town || !settings) return [RESULT.title(data.name, year), resultHtml(data, year)];
-    const latest = file ? Object.values(file.measurements)[0]! : null;
+    const answered = file && String(town.id) in file.towns ? file : null;
+    const latest = answered && Object.values(answered.measurements)[0]!;
     return [
       TOWN.title(town.name, data.name, year),
       townResultHtml(
         {
           town,
           country: data,
-          entries: file
-            ? LIFETIME_MEASUREMENTS.map((id) => townEntry(file, town, id, year, settings))
+          entries: answered
+            ? LIFETIME_MEASUREMENTS.map((id) => townEntry(answered, town, id, year, settings))
             : [],
           latest: latest && { first: latest.first_year, last: latest.last_year },
           countryName,
@@ -135,7 +136,7 @@ export function initLifetime(): void {
   }
 
   /** Fills the form from the address and shows its result where it has a whole choice. */
-  async function follow(): Promise<void> {
+  async function follow(focus = false): Promise<void> {
     const choice = readChoice(location.hash);
     if (!choice) {
       if (location.hash.length > 1 && shownAddress) history.replaceState(null, "", shownAddress);
@@ -164,7 +165,7 @@ export function initLifetime(): void {
     const whole = await checked();
     if (request !== latest) return;
     if ("wrong" in whole) clear();
-    else await show(whole, false);
+    else await show(whole, focus);
   }
 
   async function submit(): Promise<void> {
@@ -190,6 +191,16 @@ export function initLifetime(): void {
     status.textContent = "";
     offerTowns();
   });
-  window.addEventListener("hashchange", () => void follow());
+  // The link to the country's result replaces the text it stands in, so the new heading
+  // takes the focus.
+  let linked = false;
+  body.addEventListener("click", (event) => {
+    linked = (event.target as Element).closest("a") !== null;
+  });
+  window.addEventListener("hashchange", () => {
+    void follow(linked);
+    linked = false;
+  });
+  offerTowns(); // for a country chosen before this script ran
   void follow();
 }

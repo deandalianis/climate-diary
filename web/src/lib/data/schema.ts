@@ -1337,6 +1337,12 @@ export interface Towns {
    */
   regions: string[];
   /**
+   * By GeoNames ID, for towns that share both name and region: the nearest larger town, to tell them apart
+   */
+  near: {
+    [k: string]: string;
+  };
+  /**
    * One list per field, the largest town first
    */
   towns: {
@@ -1354,9 +1360,9 @@ export interface Towns {
      */
     region: (number | null)[];
     /**
-     * The town-stations/<CODE>/<part>.json that has the town; null: no weather station can answer for it
+     * The town-stations/<CODE>/<part>.json for the town, also where no weather station can answer for it
      */
-    part: (number | null)[];
+    part: number[];
   };
 }
 
@@ -1390,7 +1396,7 @@ export interface TownStations {
     "precipitation.total"?: TownMeasurement;
   };
   /**
-   * By GeoNames ID
+   * By GeoNames ID; only the towns of the part that have a station
    */
   towns: {
     [k: string]: Answers;

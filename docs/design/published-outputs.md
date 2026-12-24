@@ -319,8 +319,8 @@ still says which set it belongs to.
 Sources are the station sources `gsoy` (NOAA NCEI GSOY) and `ghcnm` (NOAA NCEI
 GHCN-Monthly), both required, every source with a `<source>-country-series.parquet`
 (now `noaa_gml`, `nsidc_sea_ice`, `cckp_era5`, `gcb_fossil_co2` and `gwis_burned_area`) and `naturalearth` (the boundaries the
-station assignment used); `cckp_cmip6` where there are projections, and
-`geonames` where there are towns. Licence, credit and citation come from `publish/sources.json`,
+station assignment used); `geonames` (the town list of the
+repository); `cckp_cmip6` where there are projections. Licence, credit and citation come from `publish/sources.json`,
 or from the source's run report where that file has none; they are those of `NOTICE.md`.
 `licences` come from `publish/sources.json` alone.
 The site's credits come from this list (architecture, decision 8).
@@ -476,12 +476,13 @@ The towns a reader of the lifetime page can choose, and the weather stations tha
 them ([weather in your lifetime](lifetime.md#towns), which has the rules and why the files are
 cut this way). The first lists the country's towns, the largest first, one list per field:
 `id` (GeoNames), `name`, `other_names`, `region` (an index into `regions`, or `null`) and
-`part`, the file with its stations (`null`: no station can answer). The second has:
+`part`, the file for it, also where no station can answer; and, for towns that share both name
+and region, `near`, the nearest larger town by ID. The second has:
 
 | Field | Content |
 |---|---|
 | `measurements` | By measurement: `source`, `unit`, and the `first_year` and `last_year` of the latest ten |
-| `towns` | By town ID and measurement: `[station index, km, metres above the town]`, the nearest first; the first with a row for the birth year answers |
+| `towns` | By town ID and measurement, only towns with a station: `[station index, km, metres above the town]`, the nearest first; the first with a row for the birth year answers |
 | `stations` | `id`, `name`, `country`, `elevation` and `records` by measurement: `restricted`, `first_year` and `values` of the record, `latest`, and `births`, the rows of `lifetime/<CODE>.json` as one list per field, comparable birth years only |
 
 A part is restricted where one of its records is ("Restricted values"); the town list holds no

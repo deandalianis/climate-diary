@@ -115,7 +115,8 @@ export const TOWN = {
     "No weather station within 75 km and 200 m of the town's height has a long enough record " +
     "of this that reaches into the latest ten years.",
   noneForYear: (first: Years) =>
-    `No station near has values in 7 of your first ten years, ${span(first)}.`,
+    `No station near has a record to use for your first ten years, ${span(first)}. It takes ` +
+    "values in 7 of them, and no gap of 10 years or more since.",
   country: (country: string, born: number) =>
     `The average of the weather stations of ${country}, for someone born in ${born}`,
 } as const;
@@ -247,8 +248,9 @@ export const HOW = {
   towns:
     "For a town, the page takes the nearest weather station within 75 km and 200 m of its " +
     "height that has 30 years of records or more, with enough of your first ten years and of " +
-    "the latest ten. That can be another station for rain than for hot days, and another one " +
-    "for another birth year, so two results can differ because their stations do. Stations " +
+    "the latest ten. Only the record after its last gap of 10 years or more counts. It can be " +
+    "another station for rain than for hot days, and another one for another birth year, so " +
+    "two results can differ because their stations do. Stations " +
     "near each other can share a change of instruments or of the hour of reading, so their " +
     "agreeing does not prove a change of the weather.",
   methodology: "The methodology",

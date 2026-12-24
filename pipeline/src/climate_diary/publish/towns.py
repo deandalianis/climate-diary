@@ -246,7 +246,7 @@ class _Parts:
         self.described, self.rules = described, rules
 
     def document(self, towns: pl.DataFrame, part: int) -> dict[str, object]:
-        ids = sorted(towns["id"].to_list())
+        ids = sorted(id for id in towns["id"].to_list() if id in self.answers)
         used = sorted(
             {entry[0] for id in ids for listed in self.answers[id].values() for entry in listed}
         )
@@ -267,6 +267,8 @@ class _Parts:
         }
 
     def cut(self, towns: pl.DataFrame) -> list[pl.DataFrame]:
+        """Every town goes to a part, one without a station too: which part a page asks for
+        must not tell more than that a town is one of so many (lifetime.md, "Privacy")."""
         if (
             towns.height < 2 * self.rules.min_part_towns
             or len(site.dumps(self.document(towns, 1))) <= self.rules.part_bytes
@@ -283,6 +285,24 @@ def stations_path(code: str, part: int) -> str:
     return f"town-stations/{code}/{part}.json"
 
 
+def _near(towns: pl.DataFrame) -> dict[str, str]:
+    """For the towns of one name and region, which nothing else tells apart, the nearest
+    larger town of another name."""
+    shared = towns.filter(pl.struct("name", "region").is_duplicated())
+    latitude, longitude, population = (
+        towns[name].to_numpy() for name in ("latitude", "longitude", "population")
+    )
+    names, found = towns["name"].to_numpy(), {}
+    for town in shared.iter_rows(named=True):
+        larger = np.flatnonzero((population > town["population"]) & (names != town["name"]))
+        if larger.size:
+            east = (longitude[larger] - town["longitude"] + 180) % 360 - 180
+            east *= math.cos(math.radians(town["latitude"]))
+            distance = np.hypot(latitude[larger] - town["latitude"], east)
+            found[str(town["id"])] = str(names[larger[distance.argmin()]])
+    return found
+
+
 def _town_list(code: str, towns: pl.DataFrame, part_of: Mapping[int, int]) -> dict[str, object]:
     ordered = towns.sort(["population", "id"], descending=[True, False])
     regions = ordered["region"].drop_nulls().unique().sort().to_list()
@@ -291,6 +311,7 @@ def _town_list(code: str, towns: pl.DataFrame, part_of: Mapping[int, int]) -> di
         "schema_version": SCHEMA_VERSION,
         "code": code,
         "regions": regions,
+        "near": _near(towns),
         "towns": {
             "id": ordered["id"].to_list(),
             "name": ordered["name"].to_list(),
@@ -301,7 +322,7 @@ def _town_list(code: str, towns: pl.DataFrame, part_of: Mapping[int, int]) -> di
                 for names in ordered["other_names"].to_list()
             ],
             "region": [place.get(region) for region in ordered["region"].to_list()],
-            "part": [part_of.get(id) for id in ordered["id"].to_list()],
+            "part": [part_of[id] for id in ordered["id"].to_list()],
         },
     }
 
@@ -439,12 +460,11 @@ def town_files(
     made_from = {STATION_SOURCE, SOURCE, licences.BOUNDARIES}
     found = []
     for (code,), own in towns.sort("iso3", "id").group_by("iso3", maintain_order=True):
-        covered = own.filter(pl.col("id").is_in(answers.keys()))
-        if covered.is_empty():
+        if not any(id in answers for id in own["id"].to_list()):
             continue
         maker = _Parts(code, measurements, answers, described, rules)
         part_of = {}
-        for part, part_towns in enumerate(maker.cut(covered), start=1):
+        for part, part_towns in enumerate(maker.cut(own), start=1):
             document = maker.document(part_towns, part)
             part_of.update(dict.fromkeys(part_towns["id"].to_list(), part))
             held = {STATION_SOURCE} if _is_restricted(document) else set()

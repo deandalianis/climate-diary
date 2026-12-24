@@ -16,8 +16,10 @@ export interface Town {
   id: number;
   name: string;
   region: string | null;
-  /** Which file has its stations; null: no station can answer for it. */
-  part: number | null;
+  /** A larger town near it, where another town has its name and region. */
+  near: string | null;
+  /** Which file has its stations, or that it has none. */
+  part: number;
 }
 
 /** A town and the names a search compares. */
@@ -64,7 +66,7 @@ export function foldTown(name: string): string {
 }
 
 /** The towns of a file, still the largest first. */
-export function readTowns({ regions, towns }: Towns): TownList {
+export function readTowns({ regions, near, towns }: Towns): TownList {
   return towns.id.map((id, i) => {
     const names = [towns.name[i]!, ...towns.other_names[i]!];
     const region = towns.region[i] ?? null;
@@ -73,7 +75,8 @@ export function readTowns({ regions, towns }: Towns): TownList {
         id,
         name: names[0]!,
         region: region === null ? null : regions[region]!,
-        part: towns.part[i] ?? null,
+        near: near[id] ?? null,
+        part: towns.part[i]!,
       },
       names,
       folded: names.map(foldTown),
@@ -84,8 +87,13 @@ export function readTowns({ regions, towns }: Towns): TownList {
 export const townById = (list: TownList, id: number): Town | null =>
   list.find((entry) => entry.town.id === id)?.town ?? null;
 
+/** What follows a town's name to tell it apart: `Iowa`, or `England, near Weymouth`. */
+export const townPlace = ({ region, near }: Town): string =>
+  [region, near === null ? null : `near ${near}`].filter(Boolean).join(", ");
+
 /** `Clinton, Iowa`, as the field shows a chosen town. */
-export const townLabel = ({ name, region }: Town): string => (region ? `${name}, ${region}` : name);
+export const townLabel = (town: Town): string =>
+  [town.name, townPlace(town)].filter(Boolean).join(", ");
 
 const matchOf = ({ town, names }: Entry, at: number): Match => ({
   town,

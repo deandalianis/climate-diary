@@ -244,7 +244,8 @@ reader typed. After the country is chosen, a town field offers matches as the re
   count as spaces: "diyarbakir", "plock" and "saint etienne" find their towns.
 - **Matches** start a name, or a word in it; larger towns come first. Each shows the
   name that matched, the main name where that is another, and its region, since there are 23
-  Clintons in the United States.
+  Clintons in the United States. Where a region has several of one name (3,600 towns, among
+  them the Prestons of England), each also names the nearest larger town.
 - **Its country** is GeoNames', where the site has that country; otherwise (Kosovo, which has
   no ISO code) the country whose shape holds the town, as for stations. A town in neither is
   left out.
@@ -313,8 +314,9 @@ hot days, 39 % for frost days and none for rain. India and Japan have none: thei
 GSOY stop too early or have too many gaps.
 
 **Stations drop out.** The latest ten years move on, and a record that has ended stops
-answering. Greece's stations for hot and frost days all have exactly 7 of 2016–2025: without
-newer values, every Greek town loses its station when the latest years become 2017–2026. That
+answering. The stations in Greece for hot and frost days all have exactly 7 of 2016–2025: without
+newer values, they stop answering when the latest years become 2017–2026, which leaves only
+the few towns near a Bulgarian station. That
 is right, since the record is then no longer about the latest years. The refresh check names
 the countries that lose all their towns, and stops nothing.
 
@@ -352,7 +354,7 @@ reading hours with every result, not only under "How this is worked out".
 | The country has no town with a station | Under the country, as soon as it is chosen: no weather station there can answer for a town, so the comparison is the country's. No town field |
 | The town has no station for any of the three | One sentence in place of the cards, with the limits, and that the record may be too short or have ended |
 | None for one measurement | The same in that card |
-| Stations are near, but none for this birth year | Which birth years they can answer for |
+| Stations are near, but none for this birth year | That none has a record to use, what it takes (7 of the ten years and no gap of 10 years since), and which birth years they can answer for |
 
 Under every town result, also one without a station, is a link to the country's result for the
 same birth year, but only where the country has one. In Belgium, Italy, Czechia and Poland
@@ -370,7 +372,7 @@ takes the first station of the town's list that has a row for the birth year.
 
 | File | Holds |
 |---|---|
-| `towns/<CODE>.json` | The towns of a country, largest first: GeoNames ID, name, other names, region, and which file below has it (null: no station) |
+| `towns/<CODE>.json` | The towns of a country, largest first: GeoNames ID, name, other names, region, the nearest larger town where name and region are shared, and which file below is for it, also without a station |
 | `town-stations/<CODE>/<part>.json` | For the towns of one part of the country: each town's stations by measurement, nearest first, with distance and height difference; and each station's name, country, elevation, yearly values and rows by birth year |
 
 - **Only countries with a town that has a station** have files.
@@ -381,7 +383,7 @@ takes the first station of the town's list that has a row for the birth year.
 - **Parts.** All of the United States would be over 40 MB. A country whose file is over 1.2 MB is
   halved, by the middle town from west to east or from south to north, whichever is longer,
   until each part is under it, but never into parts of fewer than 100 towns, which wins over
-  the size. That gives 132 parts, 42 of them in the United States, the largest 270 KB gzipped.
+  the size. That gives 132 parts, 42 of them in the United States, the largest 285 KB gzipped.
 - **Terms.** Both kinds of file are made from GSOY, GeoNames (CC BY 4.0) and Natural Earth. A
   town list holds no climate values. A part holds values, so it is restricted where one of its
   records is, as station files are ([stations](stations.md#restricted-values)). The mark is per
@@ -394,7 +396,9 @@ takes the first station of the town's list that has a row for the birth year.
 The town goes after the `#` with the birth year, `#country=grc&town=264371&born=1980`, by its
 GeoNames ID, which stays the same in the next release. Matching happens in the browser. What
 the host sees is a request for the country's list and for one part: the country, and in a
-country cut into parts which one, each with 100 towns or more. The page says that, and that a
+country cut into parts which one. Every town of the country belongs to a part, also one without a station, so a part
+stands for 100 towns or more or for the whole country, and the request does not tell whether
+the town has a station. The page says that, and that a
 link you share holds the town and the year. Cutting by town or by birth year would have been
 smaller and would have told the host both.
 

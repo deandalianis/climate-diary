@@ -5,7 +5,7 @@
   "type": "object",
   "description": "towns/<CODE>.json: the towns a reader can choose (docs/design/lifetime.md, \"Towns\"). Only countries with a town that has a station",
   "additionalProperties": false,
-  "required": ["schema_version", "code", "regions", "towns"],
+  "required": ["schema_version", "code", "regions", "near", "towns"],
   "properties": {
     "schema_version": {
       "const": 1,
@@ -23,6 +23,11 @@
         "minLength": 1
       },
       "description": "The regions the towns lie in"
+    },
+    "near": {
+      "type": "object",
+      "description": "By GeoNames ID, for towns that share both name and region: the nearest larger town, to tell them apart",
+      "additionalProperties": { "type": "string", "minLength": 1 }
     },
     "towns": {
       "type": "object",
@@ -67,10 +72,10 @@
         "part": {
           "type": "array",
           "items": {
-            "type": ["integer", "null"],
+            "type": "integer",
             "minimum": 1
           },
-          "description": "The town-stations/<CODE>/<part>.json that has the town; null: no weather station can answer for it"
+          "description": "The town-stations/<CODE>/<part>.json for the town, also where no weather station can answer for it"
         }
       }
     }

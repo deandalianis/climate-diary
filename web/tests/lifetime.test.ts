@@ -438,7 +438,7 @@ describe("the towns of a country", () => {
 
   it("put the town of exactly that name before larger ones that start with it", () => {
     const towns = { id: [1, 2], name: ["Yorktown", "York"], other_names: [[], []] };
-    const file = { schema_version: 1, code: "USA", regions: [], towns: { ...towns } } as object;
+    const file = { schema_version: 1, code: "USA", regions: [], near: {} } as object;
     const both = readTowns({
       ...file,
       towns: { ...towns, region: [null, null], part: [1, 1] },
@@ -449,7 +449,9 @@ describe("the towns of a country", () => {
   it("are taken as typed only where one has that name", () => {
     expect(names(townsNamed(list, "port example"))).toEqual([[102]]);
     expect(names(townsNamed(list, "Twinham"))).toEqual([[103], [104]]);
-    expect(names(townsNamed(list, "Twinham, South Sample"))).toEqual([[104]]);
+    // Both lie in one region, so a larger town near each tells them apart.
+    expect(names(townsNamed(list, "Twinham, South Sample"))).toEqual([]);
+    expect(names(townsNamed(list, "Twinham, South Sample, near Port Example"))).toEqual([[104]]);
     expect(names(townsNamed(list, "Sample"))).toEqual([]);
     expect(townById(list, 105)?.name).toBe("Farbury");
     expect(townById(list, 1)).toBeNull();
@@ -479,7 +481,7 @@ describe("the result of a town", () => {
         town: townById(list, id)!,
         country: of,
         entries: entries(id, year),
-        latest: townById(list, id)!.part === null ? null : { first: 2016, last: 2025 },
+        latest: String(id) in file.towns ? { first: 2016, last: 2025 } : null,
         countryName: (code) => (code === "TCD" ? "Chad" : code),
       },
       year,
@@ -549,7 +551,9 @@ describe("the result of a town", () => {
     expect(bare).not.toContain("<a ");
 
     const early = text(html(103, 1950));
-    expect(early).toContain("No station near has values in 7 of your first ten years, 1950–1959.");
+    expect(early).toContain(
+      "No station near has a record to use for your first ten years, 1950–1959.",
+    );
     expect(early).toContain("Birth years that can be compared here: 1972–2006.");
     expect(early).toContain("No weather station within 75 km and 200 m of the town's height");
     expect(text(html(101, 2010))).toContain("share years with the latest ten");

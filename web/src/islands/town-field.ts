@@ -6,6 +6,7 @@ import {
   searchTowns,
   townById,
   townLabel,
+  townPlace,
   townsNamed,
   type Match,
   type Town,
@@ -63,13 +64,22 @@ export function mountTownField(
     if (reveal) option.scrollIntoView({ block: "nearest" });
   };
 
+  /** Lists matches; none while they are not known, so that no key picks an older one. */
+  const fillList = (matches: Match[]): void => {
+    mark(-1);
+    found = matches;
+    list.replaceChildren(...found.map(option));
+    input.setAttribute("aria-expanded", String(found.length > 0));
+  };
+
   const hide = (): void => {
     mark(-1);
     popup.hidden = true;
     input.setAttribute("aria-expanded", "false");
   };
 
-  const option = ({ town: { id, name, region }, other }: Match): HTMLLIElement => {
+  const option = ({ town: match, other }: Match): HTMLLIElement => {
+    const { id, name } = match;
     const item = document.createElement("li");
     item.id = `lifetime-town-${id}`;
     item.setAttribute("role", "option");
@@ -78,7 +88,7 @@ export function mountTownField(
     main.textContent = other ?? name;
     const rest = document.createElement("span");
     rest.className = "where";
-    rest.textContent = [other === null ? null : name, region].filter(Boolean).join(", ");
+    rest.textContent = [other === null ? null : name, townPlace(match)].filter(Boolean).join(", ");
     item.append(main, " ", rest);
     return item;
   };
@@ -96,8 +106,8 @@ export function mountTownField(
     const current = () => code === country && text === input.value;
     let towns: TownList;
     const waiting = setTimeout(() => {
-      if (!current()) return;
-      list.replaceChildren();
+      if (!current() || document.activeElement !== input) return;
+      fillList([]);
       tell(TOWN_FIELD.loading);
       popup.hidden = false;
     }, 150);
@@ -112,12 +122,9 @@ export function mountTownField(
     }
     if (!current() || document.activeElement !== input) return;
     const all = searchTowns(towns, text);
-    mark(-1);
-    found = all.slice(0, SHOWN);
-    list.replaceChildren(...found.map(option));
+    fillList(all.slice(0, SHOWN));
     list.scrollTop = 0;
     popup.hidden = false;
-    input.setAttribute("aria-expanded", String(found.length > 0));
     tell(all.length === 0 ? TOWN_FIELD.noMatch : TOWN_FIELD.matches(found.length, all.length));
     if (first) mark(found.length > 0 ? 0 : -1);
   };
@@ -188,6 +195,7 @@ export function mountTownField(
       town = null;
       input.value = "";
       say("");
+      fillList([]);
       hide();
       root.hidden = code === null;
     },
@@ -205,13 +213,15 @@ export function mountTownField(
       if (town) return town;
       try {
         const named = townsNamed(await load(code), text);
+        // The field has changed since: it is not for this to fill or judge.
+        if (code !== country || text !== input.value.trim()) return undefined;
         if (named.length === 1) {
           choose(named[0]!.town);
           return named[0]!.town;
         }
         say(named.length > 1 ? ERRORS.townSeveral(text) : ERRORS.townUnknown(text));
       } catch {
-        say(ERRORS.towns);
+        if (code === country) say(ERRORS.towns);
       }
       return undefined;
     },

@@ -133,7 +133,7 @@ def test_the_limits_of_distance_and_height(tmp_path: Path, km, elevation, answer
     rows = values("S", FULL) + values("OTHER", FULL)
     built = build(tmp_path, stations, rows, [town(1), town(2, km=150)])
     part = built["towns/AAA.json"].document["towns"]
-    assert dict(zip(part["id"], part["part"], strict=True)) == {2: 1, 1: 1 if answers else None}
+    assert dict(zip(part["id"], part["part"], strict=True)) == {2: 1, 1: 1}
     assert bool(listed(built, 1)) is answers
 
 
@@ -217,17 +217,39 @@ def test_the_numbers_are_those_of_the_countries_method(tmp_path: Path) -> None:
 def test_a_large_country_is_cut_into_parts_of_enough_towns(tmp_path, monkeypatch) -> None:
     small = load_rules().__class__(75, 200, 30, 10, part_bytes=1, min_part_towns=3)
     monkeypatch.setattr(towns, "load_rules", lambda: small)
-    places = [town(i, km=i / 10) for i in range(1, 14)]
+    places = [town(i, km=i / 10) for i in range(1, 10)]
+    places += [town(i, km=10 * i - 60) for i in range(20, 24)]  # too far from the station
     built = build(tmp_path, [station("S", 1)], values("S", FULL), places)
-    parts = [
-        sorted(int(id) for id in file.document["towns"])
-        for path, file in built.items()
-        if path.startswith("town-stations/")
-    ]
-    assert [len(part) for part in parts] == [3, 3, 3, 4]
-    assert parts[0] == [1, 2, 3]  # from south to north, along which they lie
     listing = built["towns/AAA.json"].document["towns"]
-    assert dict(zip(listing["id"], listing["part"], strict=True))[1] == 1
+    parts: dict[int, list[int]] = {}
+    for id, part in zip(listing["id"], listing["part"], strict=True):
+        parts.setdefault(part, []).append(id)
+    # From south to north, along which they lie
+    cut = [[1, 2, 3], [4, 5, 6], [7, 8, 9], [20, 21, 22, 23]]
+    assert sorted(map(sorted, parts.values())) == cut
+    assert list(built["town-stations/AAA/1.json"].document["towns"]) == ["1", "2", "3"]
+    assert built["town-stations/AAA/4.json"].document["towns"] == {}
+    assert built["town-stations/AAA/4.json"].document["stations"] == []
+
+
+def test_every_town_has_a_part_so_that_the_request_does_not_name_it(tmp_path: Path) -> None:
+    """One town of two with a station: both ask for the same file."""
+    built = build(tmp_path, [station("S", 1)], values("S", FULL), [town(1), town(2, km=-150)])
+    assert built["towns/AAA.json"].document["towns"]["part"] == [1, 1]
+    assert list(built["town-stations/AAA/1.json"].document["towns"]) == ["1"]
+
+
+def test_towns_of_one_name_and_region_are_told_apart_by_a_larger_one_near(tmp_path) -> None:
+    places = [
+        town(1, name="Preston", population=50, km=0),
+        town(2, name="Preston", population=60, km=-100),
+        town(3, name="Preston", population=60, km=-50, region="Elsewhere"),
+        town(8, name="Big", population=500, km=10),
+        town(9, name="Port", population=100, km=-90),
+        town(7, name="Hamlet", population=10, km=1),
+    ]
+    built = build(tmp_path, [station("S", 1)], values("S", FULL), places)
+    assert built["towns/AAA.json"].document["near"] == {"1": "Big", "2": "Port"}
 
 
 def test_no_station_no_files(tmp_path: Path) -> None:

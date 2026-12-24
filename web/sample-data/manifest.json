@@ -759,14 +759,14 @@
       ]
     },
     {
-      "bytes": 298,
+      "bytes": 343,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "towns/GRC.json",
       "restricted": [],
-      "sha256": "3e2fba16ee70a94f02b930a6a84a09605ed5fb72f993143971c19c729e2ff1c1",
+      "sha256": "c14b1d0207141c86319726abfd9d5a8c6130aeb1492139c97e38109d23b630fa",
       "sources": [
         "sample"
       ]

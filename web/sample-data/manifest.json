@@ -2,14 +2,177 @@
   "data_version": "2000.01.01",
   "files": [
     {
-      "bytes": 3965,
+      "bytes": 3292,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "compare/GRC.json",
+      "restricted": [],
+      "sha256": "63555a8f26ed22cf3db4bf324edb4382b5c5201c678567a6ab803c13219b92bf",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 3432,
+      "commercial_use": false,
+      "licences": [
+        "mit",
+        "sample-noncommercial"
+      ],
+      "path": "compare/ISL.json",
+      "restricted": [
+        "sample"
+      ],
+      "sha256": "20fca7387af8212f052beef7fabc16076ac73c5bb00000b051c9bd24a5a71ab9",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 1848,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "compare/KEN.json",
+      "restricted": [],
+      "sha256": "eda7d6055299eea103c5de9851acea070b8ea011932c4b044cc04e7c719de78e",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 1849,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "compare/TCD.json",
+      "restricted": [],
+      "sha256": "e7abaaa24105e37b078741d0428ac527791180750acd6d37169fbcd2ef94b632",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 3008,
+      "commercial_use": false,
+      "licences": [
+        "mit",
+        "sample-noncommercial"
+      ],
+      "path": "compare/WLD.json",
+      "restricted": [
+        "sample"
+      ],
+      "sha256": "42f14e0bc18d82633e5616463f16dcc126e4ce2e4e4bf894f83f92905d97198c",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 1447,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "compare/XAF.json",
+      "restricted": [],
+      "sha256": "db64c62fb21258585678014dcaa838b97d3875133095548d1b987309b2e47f6b",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 1456,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "compare/XEF.json",
+      "restricted": [],
+      "sha256": "7eec619fc7d1845c42869ae950ec479a7e7918eb0af62e9358218980f84b788e",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 1439,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "compare/XEU.json",
+      "restricted": [],
+      "sha256": "c72cf8c18e2d19b09f6674bdc24d004ee57eec24af2b9976f39cee2232a8890c",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 1460,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "compare/XMF.json",
+      "restricted": [],
+      "sha256": "2766ba646793e59aab77504d280d8d53565887b5706a56ea1df498b4be8f4f5b",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 3019,
+      "commercial_use": false,
+      "licences": [
+        "mit",
+        "sample-noncommercial"
+      ],
+      "path": "compare/XNE.json",
+      "restricted": [
+        "sample"
+      ],
+      "sha256": "d80d137af072322a870336c4818d1360698aebf2471652b8e6f846e7a504b5a1",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 3035,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "compare/XUE.json",
+      "restricted": [],
+      "sha256": "ed7b6cdd6b81cdc66ffd1e617c1b0e716ac92afa9e5ce432e01d7ffcd233f7d5",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 5306,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "countries.json",
       "restricted": [],
-      "sha256": "028f7b25538e47a291956e8b8a80b3e3a832543b1e2b2551aae6aec753b8d34f",
+      "sha256": "e42f1c7a5179915e7b5458050ce9011c35c5f2d3e76636947cf10e71d12b2266",
       "sources": [
         "sample",
         "cckp_era5",
@@ -175,6 +338,33 @@
       ]
     },
     {
+      "bytes": 1762,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "ranking.json",
+      "restricted": [],
+      "sha256": "36a95c0d3705885ea230d3c39966d77c8b6afe817b9f7bafa8df2ab90ec1582e",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 819,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "regions.json",
+      "restricted": [],
+      "sha256": "8026f29930a65f219741c261ede8561c79086f592caeb27c1f524295bf221262",
+      "sources": [
+        "sample"
+      ]
+    },
+    {
       "bytes": 26081,
       "commercial_use": true,
       "licences": [
@@ -262,6 +452,93 @@
       "sha256": "d021b538a8a70ae52305ed7f2cbfee1eb871748e66e12ef854ded9def6431f54",
       "sources": [
         "sample"
+      ]
+    },
+    {
+      "bytes": 3074,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "series/XAF.json",
+      "restricted": [],
+      "sha256": "c550bebc1ea65b33c1aebc93b22d866dc2bc5c9fb5ae496251499f5bb977cb1f",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 3083,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "series/XEF.json",
+      "restricted": [],
+      "sha256": "ccf8a3c77a151cbd38a183271feb3671b32b332e64fe72df6ebab32699196532",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 3066,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "series/XEU.json",
+      "restricted": [],
+      "sha256": "88461efb83c66249c007b1e8867cd867b41cee3f0bd111fe6521410e3bd9c4c5",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 3087,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "series/XMF.json",
+      "restricted": [],
+      "sha256": "a4ec2d555a0f6ee8cdde3cd21417599aca77f793679e7012c3c312fa0613e0b6",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 6809,
+      "commercial_use": false,
+      "licences": [
+        "mit",
+        "sample-noncommercial"
+      ],
+      "path": "series/XNE.json",
+      "restricted": [
+        "sample"
+      ],
+      "sha256": "6e81402ddda939343667adc8afd240b47f168ea2b0032608a67857ccbd5fa375",
+      "sources": [
+        "sample",
+        "cckp_era5"
+      ]
+    },
+    {
+      "bytes": 7078,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "series/XUE.json",
+      "restricted": [],
+      "sha256": "1437e3b8f76396755881d5282f75fc427c5b941506480bca61853e8dfe661155",
+      "sources": [
+        "sample",
+        "cckp_era5"
       ]
     },
     {

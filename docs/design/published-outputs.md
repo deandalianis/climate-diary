@@ -184,7 +184,8 @@ CLIMATEDIARY-52). The code is `publish/restricted.py`.
   quality rules dropped, or at a station with no country, restricts no series, but its
   station-year row is restricted. The world's station series (`WLD`, a mean of country
   series; [world series](world-series.md)) is restricted when any country series of its
-  source and measurement is.
+  source and measurement is, a region's when one of its own countries is
+  ([comparing places](compare.md)).
 - **Projections.** A country's projections are its CCKP values plus an offset, the mean
   of 1995–2014 in one series ([projections](projections.md#re-base-to-19912020)). Where
   that series (`offset_source`, mean temperature) is restricted, so are the country's
@@ -240,6 +241,8 @@ The sources of a file:
 | `stations/<CODE>.json`, `station-counts/<measurement>.json` | The station sources whose stations they list or count, and `naturalearth` |
 | `stations/<CODE>/<measurement>/<first year>.json` | The station source of its values, and `naturalearth` |
 | `lifetime/<CODE>.json` | The source of every series it compares, and `naturalearth` |
+| `compare/<CODE>.json`, `ranking.json` | The source of every series behind them, and `naturalearth` |
+| `regions.json` | `naturalearth` (the land areas) |
 | `measurements.json` | Every source with a country series |
 | `tables/<station source>-stations.parquet`, `-country-series`, `-country-decadal`, `-country-trends`, `-country-smoothed` and the `-restricted` of the last four | That station source and `naturalearth` |
 | `tables/<station source>-station-years.parquet` and `-restricted` | That station source |
@@ -265,6 +268,9 @@ data/publish/2026.11.28/
   series/<CODE>.json        one per country or region with a series
   map/<measurement>.json    one per measurement with country values
   lifetime/<CODE>.json      one per country with a shown series of one of its measurements
+  regions.json              the UN M49 regions and their countries
+  compare/<CODE>.json       one per country, region and the world with a series to compare
+  ranking.json              countries by their ERA5 warming since 1971
   comparison-era5.json      only when a reference country has both series
   stations/<CODE>.json      one per country with stations (stations.md)
   stations/<CODE>/<measurement>/<first year>.json   their values, for a run of years
@@ -278,9 +284,10 @@ data/publish/2026.11.28/
 ```
 
 Codes are ISO 3166-1 alpha-3 for countries and the reserved codes for areas that are not
-countries: `WLD` (the world), `XAR` (Arctic), `XAN` (Antarctic). `WLD` holds CO2 and sea
+countries: `WLD` (the world), `XAR` (Arctic), `XAN` (Antarctic) and the UN M49 regions in `regions.json` (`XUE`, Southern Europe). `WLD` holds CO2 and sea
 ice, ERA5's mean temperature over all land, and, for the other mapped measurements, a mean of
-the countries with records ([world series](world-series.md)); no map holds it. Every JSON file is UTF-8,
+the countries with records ([world series](world-series.md)); a region holds the same two kinds ([compare](compare.md)), and no map
+holds any of them. Every JSON file is UTF-8,
 keys sorted, no extra spaces; `manifest.json` alone is indented, for people who open it.
 Years are plain integers, never dates.
 
@@ -385,8 +392,8 @@ Each entry:
 | `anomaly_smooth`, `smooth_line` | Station-derived and ERA5 series: the [smoothed line](country-trends.md#the-smoothed-line) the trends stage wrote for the entry's own `source`, in `anomaly_unit` and rounded as anomalies are, and the number of the line each year belongs to; a chart joins the points of one number only. Both `null` where the year is not shown or is in no line (a stretch too short for one), and throughout for a series whose status is not `shown`. The CO2 and sea ice series do not have the two fields, and comparison lines carry none |
 | `uncertainty` | Source series only: the source's own uncertainty (NOAA GML), or `null` |
 | `stations`, `boxes` | Station-derived only: stations and grid boxes behind each year, also where not shown (the bar under the chart) |
-| `reason` | Station-derived only: why a year is not shown, one of the reasons in [country yearly series](country-yearly-series.md), or for `WLD` `too little land covered` ([world series](world-series.md)) (the schema lists them, and a test keeps the list equal to the aggregate stage's), `null` where shown |
-| `land_share` | `WLD`'s station-derived series only: the share of the world's land (0 to 1, three decimals) in the countries its mean is made of, each year. Its `value`, `normal` and band are `null`: a mean of country anomalies has no absolute value |
+| `reason` | Station-derived only: why a year is not shown, one of the reasons in [country yearly series](country-yearly-series.md), or for `WLD` and the regions `too little land covered` ([world series](world-series.md), [compare](compare.md)) (the schema lists them, and a test keeps the list equal to the aggregate stage's), `null` where shown |
+| `land_share` | Station-derived series of `WLD` and the regions only: the share of the area's land (0 to 1, three decimals) in the countries its mean is made of, each year. Its `value`, `normal` and band are `null`: a mean of country anomalies has no absolute value |
 | `primary_missing` | Only where the series is not of the measurement's primary station source: `{source, shown_years, reason}` of that source. `reason` is why it has no series (one of the reasons above), `null` where it only has fewer than 30 shown years. The site shows this series under its own name and says why |
 | `comparison` | Only beside a shown station series: `[{source, first_year, anomaly}]`, the other station sources whose own series has at least 30 shown years, then ERA5 where it has the code, as anomaly lines, each against its own 1991–2020 mean. The ERA5 line has more, below |
 | `decades` | `[{first_year, last_year, years, value, anomaly, change}]`: the decades (1991–2000 style) with at least 7 shown years; `change` is the anomaly minus the decade before's |
@@ -452,6 +459,13 @@ the words). Its numbers follow from the rounded values of `series/<CODE>.json`. 
 `publish/lifetime.py`; the run's output names the countries with too few of the latest ten
 years.
 
+### `regions.json`, `compare/<CODE>.json` and `ranking.json`
+
+The world regions, the like-for-like series and tested comparisons of every place, and the
+countries by warming ([comparing places](compare.md), which has the rules). Their numbers follow
+from the rounded values of `series/<CODE>.json`, but for the ranking's shares of land. The code is
+`publish/compare.py` and `publish/ranking.py`; the schemas describe every field.
+
 ### Parquet tables
 
 For downloads and analysis ([data downloads](data-downloads.md)). Each table holds the
@@ -469,7 +483,7 @@ every column of every table.
 |---|---|---|---|
 | `stations` | Station sources | One per station (the sources share many IDs, so join on source and station) | The station inventory as `assign` writes it ([station inventory](station-inventory.md)) |
 | `station-years` | Station sources | One per station, year and measurement | The source's value with its attributes and the `quality` status: `used`, or the rule that dropped it ([quality rules](quality-rules.md)) |
-| `country-series` | Every source with a country series | One per code, measurement and year | `source`, `country`, `measurement`, `year`, `value`, `unit`, `uncertainty`, `anomaly`, `anomaly_unit`, `anomaly_low`, `anomaly_high`, `normal`, `stations`, `boxes`, `boxes_ever`, `coverage`, `shown`, `reason`. Station-derived rows as in [country yearly series](country-yearly-series.md); source series have the station columns empty and `shown` true, except an ERA5 series without a baseline; ERA5's anomalies and normal are those of `cckp_era5-country-yearly.parquet`, the CO2 and sea ice series have none. `WLD`'s station-derived rows are a mean of country series ([world series](world-series.md)): no `value`, `normal` or band, `stations`, `boxes` and `boxes_ever` summed over its countries, `coverage` the share of the world's land they cover |
+| `country-series` | Every source with a country series | One per code, measurement and year | `source`, `country`, `measurement`, `year`, `value`, `unit`, `uncertainty`, `anomaly`, `anomaly_unit`, `anomaly_low`, `anomaly_high`, `normal`, `stations`, `boxes`, `boxes_ever`, `coverage`, `station_land_share`, `shown`, `reason`. Station-derived rows as in [country yearly series](country-yearly-series.md); source series have the station columns empty and `shown` true, except an ERA5 series without a baseline; ERA5's anomalies and normal are those of `cckp_era5-country-yearly.parquet`, the CO2 and sea ice series have none. `WLD`'s station-derived rows are a mean of country series ([world series](world-series.md)): no `value`, `normal` or band, `stations`, `boxes` and `boxes_ever` summed over its countries, `coverage` the share of the world's land they cover; a region's the same for its own countries. The rows of areas overlap those of countries, so leave them out of a sum or mean. `station_land_share`: the share of a country's land in boxes with a station that year |
 | `country-decadal` | Station sources and ERA5 | One per code, measurement and period (decade or 30-year normal), given or not | As the trends stage writes it ([decadal values and trends](country-trends.md)): `kind`, `first_year`, `last_year`, `years`, `value`, `anomaly`, `change`, `given`, `reason` |
 | `country-trends` | Station sources and ERA5 | One per code, measurement and period (`since_1971`, `record`) | As the trends stage writes it: the OLS `rate` per decade with its 95 % interval, `theil_sen`, `mean_year` and `mean_anomaly` (where the line sits), `r1`, `n_eff`, `given`, `reason` |
 | `country-smoothed` | Station sources and ERA5 | One per code, measurement and shown year with an anomaly | As the trends stage writes it ([the smoothed line](country-trends.md#the-tables)): `year`, `anomaly_smooth` (rounded as anomalies are), `anomaly_unit`, `line`, both values empty where the year is in no line |

@@ -1,0 +1,310 @@
+/* The compare page, the ranking and the comparison on a country page (docs/design/compare.md).
+   The five colours are given to places in this order and stay with them; they were checked
+   for colour-blind readers against each other and both surfaces, and each line also carries
+   its place's number. The scripts write markup, so the styles are not scoped. */
+:root {
+  --place-0: light-dark(#1b64be, #338ced);
+  --place-1: light-dark(#e06018, #e76624);
+  --place-2: light-dark(#00a383, #00a888);
+  --place-3: light-dark(#c48600, #d28e05);
+  --place-4: light-dark(#d8559a, #e24d8b);
+}
+
+.slot-0 {
+  --place: var(--place-0);
+}
+
+.slot-1 {
+  --place: var(--place-1);
+}
+
+.slot-2 {
+  --place: var(--place-2);
+}
+
+.slot-3 {
+  --place: var(--place-3);
+}
+
+.slot-4 {
+  --place: var(--place-4);
+}
+
+html:not(.js) :is(.compare, .filters) {
+  display: none;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--step-4) var(--step-5);
+}
+
+.choices .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--step-1);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.choices .row {
+  display: flex;
+  gap: var(--step-2);
+  min-width: 0;
+}
+
+.choices label {
+  font-weight: 600;
+}
+
+.choices select {
+  width: 20rem;
+  min-width: 0;
+  max-width: 100%;
+  height: 2.75rem;
+  padding: 0 var(--step-3);
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.choices button[type="submit"] {
+  height: 2.75rem;
+  padding: 0 var(--step-5);
+  /* Kept transparent, so forced colours still draw an edge. */
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.choices .check {
+  display: flex;
+  align-items: center;
+  gap: var(--step-2);
+  min-height: 2.75rem;
+  font-weight: 400;
+}
+
+.choices .check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--accent);
+}
+
+.filters {
+  margin: var(--step-5) 0 var(--step-3);
+}
+
+.filters p {
+  flex-basis: 100%;
+  min-height: 1.6em;
+  margin: 0;
+}
+
+.chosen {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: var(--step-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chosen li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--step-2);
+  padding-left: var(--step-3);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.chosen button {
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.chosen button:hover {
+  color: var(--text);
+}
+
+.notice {
+  flex-basis: 100%;
+  min-height: 1.6em;
+  margin: 0;
+}
+
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 1.1rem;
+  height: 0;
+  margin-right: 0.35rem;
+  border-top: 4px solid var(--place);
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.chosen .swatch {
+  margin-right: 0;
+}
+
+.compare-chart {
+  margin-top: var(--step-5);
+}
+
+.compare-chart h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.compare-svg text {
+  fill: var(--muted);
+}
+
+.compare-svg .x-name {
+  fill: var(--text);
+}
+
+.compare-svg .x-grid {
+  stroke: var(--chart-grid);
+}
+
+.compare-svg .x-base {
+  stroke: var(--chart-axis);
+}
+
+.compare-svg :is(.x-years, .x-smooth) {
+  fill: none;
+  stroke: var(--place);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.compare-svg .x-years {
+  stroke-width: 1.25;
+  opacity: 0.4;
+}
+
+.compare-svg .x-smooth {
+  stroke-width: 3;
+}
+
+.compare-svg .x-end {
+  fill: var(--place);
+}
+
+.trends .about span {
+  display: block;
+}
+
+:is(.trends, .ranking, .against) tbody th {
+  color: var(--text);
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+:is(.trends, .ranking, .against) small {
+  color: var(--muted);
+}
+
+:is(.trends, .against) td.num,
+.trends th[scope="row"] {
+  white-space: nowrap;
+}
+
+:is(.trends, .ranking, .against, .compared) .flag {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sure h2 {
+  margin-top: 0;
+}
+
+.sure p {
+  max-width: var(--prose);
+  margin-bottom: 0;
+}
+
+.ranking {
+  min-width: 60rem;
+}
+
+.ranking td small,
+.against td small {
+  display: block;
+  white-space: nowrap;
+}
+
+.ranking td .flag {
+  color: var(--text);
+}
+
+.ranking .model-only {
+  background: var(--surface-2);
+}
+
+.ranking .range {
+  min-width: 9rem;
+}
+
+.ranking svg {
+  display: block;
+  width: 8rem;
+  height: 0.6rem;
+  margin-top: 0.3rem;
+}
+
+.r-all {
+  fill: var(--border);
+}
+
+.r-range {
+  fill: var(--muted);
+}
+
+.r-place {
+  fill: var(--accent);
+}
+
+.ranking .records {
+  color: var(--muted);
+  font-size: var(--type-small);
+}
+
+.region-places {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0 var(--step-5);
+  margin: 0 0 var(--step-4);
+  padding: 0;
+  list-style: none;
+}
+
+.region-places li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--step-3);
+  min-height: 2.75rem;
+  border-bottom: 1px solid var(--border);
+}

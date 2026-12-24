@@ -6,7 +6,7 @@
 // the page's own markup back.
 import { chartInner, chartMissing } from "../lib/charts/figure";
 import { chartModel } from "../lib/charts/model";
-import { latestTile, sourceLabel } from "../lib/country";
+import { landOf, latestTile, sourceLabel } from "../lib/country";
 import { formatAnomaly } from "../lib/format";
 import { stripeColour } from "../lib/map/colour";
 import { pageFilePath } from "../lib/paths";
@@ -115,7 +115,14 @@ function redrawCharts(page: PageData, period: Period, drawChart: Draw): void {
       figure.innerHTML = chartMissing(id, title, rebased.missing);
       continue;
     }
-    const model = chartModel(id, rebased.entry, series.measurement, page.sources, period);
+    const model = chartModel(
+      id,
+      rebased.entry,
+      series.measurement,
+      page.sources,
+      period,
+      landOf(page.code),
+    );
     if (!model) continue;
     for (const source of rebased.dropped) {
       model.summary.push(

@@ -7,6 +7,7 @@ import {
   seriesSourceLabel,
   sourceLabel,
   trendText,
+  type LandOf,
   type SeriesEntry,
 } from "../country";
 import type { Manifest, Measurements } from "../data/schema";
@@ -225,7 +226,8 @@ function smoothLine(entry: SeriesEntry): SmoothLine | null {
 
 /**
  * The chart of measurement `id` of a country, from its series entry: as published, or
- * re-based on `period` (lib/reference.ts), which the chart's words then name.
+ * re-based on `period` (lib/reference.ts), which the chart's words then name. `land` says
+ * whose land a mean of countries is over.
  */
 export function chartModel(
   id: string,
@@ -233,6 +235,7 @@ export function chartModel(
   measurement: Measurement,
   sources: Manifest["sources"],
   period: Period = DEFAULT_PERIOD,
+  land: LandOf = "world",
 ): ChartModel | null {
   const base = periodLabel(period);
   const anomalyUnit = entry.anomaly_unit;
@@ -390,7 +393,7 @@ export function chartModel(
     );
     summary.push(finding);
   }
-  const covered = landShareNote(entry);
+  const covered = landShareNote(entry, land);
   if (covered) summary.push(covered);
   if (smooth) {
     summary.push(

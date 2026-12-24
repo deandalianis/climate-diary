@@ -20,6 +20,10 @@ The revamp: a static site fed by a reproducible data pipeline replaces the 2023 
 
 ### Added
 
+- [Comparing places](docs/design/compare.md): series for the world regions of the UN M49
+  standard, a page that charts up to five countries or regions, a ranking of countries by
+  warming with how sure each place is, and each country's trend beside its region's and the
+  world's. The pages appear once a data release holds the new files.
 - [Fires](docs/design/fires.md) in the data: the area that burned in each country since 2002,
   how much of it was cropland and how long the fire season lasted, from the Global Wildfire
   Information System (`climate-diary gwis-burned-area`). The country pages do not show them

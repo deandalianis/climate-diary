@@ -53,6 +53,15 @@ export function lifetimeFilePath(dataVersion: string, code: string): string {
   return `/files/${dataVersion}/lifetime/${countrySlug(code)}.json`;
 }
 
+/** The compare page and the ranking, where the set has them (docs/design/compare.md). */
+export const COMPARE_PATH = "/compare/";
+export const RANKING_PATH = "/ranking/";
+
+/** What the compare page fetches for a country, a region or the world. */
+export function compareFilePath(dataVersion: string, code: string): string {
+  return `/files/${dataVersion}/compare/${countrySlug(code)}.json`;
+}
+
 /** The privacy and cookies page, linked from the footer and the About page. */
 export const PRIVACY_PATH = "/privacy/";
 
@@ -138,11 +147,15 @@ export const NAVIGATION: readonly NavigationEntry[] = [
   { href: "/about/", label: "About" },
 ];
 
-/** The navigation with the lifetime page after Countries, where the set has comparisons. */
-export function navigation(lifetime: boolean): readonly NavigationEntry[] {
-  if (!lifetime) return NAVIGATION;
+/** The navigation with the pages only some sets have after Countries, where this one does. */
+export function navigation(lifetime: boolean, compare = false): readonly NavigationEntry[] {
+  if (!lifetime && !compare) return NAVIGATION;
+  const more = [
+    ...(compare ? [{ href: COMPARE_PATH, label: "Compare" }] : []),
+    ...(lifetime ? [{ href: LIFETIME_PATH, label: "Lifetime" }] : []),
+  ];
   return NAVIGATION.flatMap((entry) =>
-    entry.href === COUNTRIES_PATH ? [entry, { href: LIFETIME_PATH, label: "Lifetime" }] : [entry],
+    entry.href === COUNTRIES_PATH ? [entry, ...more] : [entry],
   );
 }
 
@@ -153,6 +166,8 @@ export function navigation(lifetime: boolean): readonly NavigationEntry[] {
 export function currentOf(href: string, pathname: string): "page" | "true" | undefined {
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   if (path === href) return "page";
+  // The ranking is reached from the compare page, and belongs to it.
+  if (href === COMPARE_PATH && path === RANKING_PATH) return "true";
   // A country's page lives under /country/, and belongs to the list at /countries/.
   const under = href === COUNTRIES_PATH ? "/country/" : href;
   return under !== "/" && path.startsWith(under) ? "true" : undefined;

@@ -1,0 +1,112 @@
+---
+// Compare countries, regions and the world (docs/design/compare.md, "The compare page"). A set
+// without series to compare has no such page, which is why the name comes in as a parameter.
+// Its words are in lib/compare/messages.ts.
+import "../styles/content.css";
+import "../styles/chart.css";
+import "../styles/compare.css";
+import PageBand from "../components/PageBand.astro";
+import Base from "../layouts/Base.astro";
+import { COMPARE, HOW } from "../lib/compare/messages";
+import {
+  comparedMeasurements,
+  compareOptions,
+  hasCompare,
+  hasRanking,
+  placeGroups,
+} from "../lib/compare/page";
+import { dataSet } from "../lib/data/load";
+import { COUNTRIES_PATH, RANKING_PATH } from "../lib/paths";
+
+export function getStaticPaths() {
+  return hasCompare(dataSet()) ? [{ params: { compare: "compare" } }] : [];
+}
+
+const data = dataSet();
+const measurements = comparedMeasurements(data);
+const groups = placeGroups(data);
+const { defaultMeasurement, defaultPlaces } = compareOptions(data);
+const ranking = hasRanking(data);
+---
+
+<Base title={COMPARE.title} description={COMPARE.description}>
+  <PageBand slot="top" title={COMPARE.title}>
+    <p class="lead">{COMPARE.lead}</p>
+  </PageBand>
+
+  <noscript>
+    <p>
+      {COMPARE.noScript}{" "}
+      {ranking && (
+        <>
+          <a href={RANKING_PATH}>{COMPARE.noScriptRanking}</a> {COMPARE.noScriptOr}{" "}
+        </>
+      )}
+      <a href={COUNTRIES_PATH}>{COMPARE.noScriptCountries}</a>.
+    </p>
+  </noscript>
+
+  <div
+    class="compare"
+    data-compare
+    data-version={data.manifest.data_version}
+    data-measurements={JSON.stringify(measurements)}
+    data-default-measurement={defaultMeasurement}
+    data-default-places={defaultPlaces.join(",")}
+  >
+    <form class="card choices" data-form autocomplete="off">
+      <div class="field">
+        <label for="compare-measurement">{COMPARE.measurement}</label>
+        <select id="compare-measurement" data-measurement>
+          {measurements.map(({ id, name }) => (
+            <option value={id} selected={id === defaultMeasurement}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div class="field">
+        <label for="compare-place">{COMPARE.place}</label>
+        <div class="row">
+          <select id="compare-place" data-place aria-describedby="compare-notice">
+            <option value="">{COMPARE.choosePlace}</option>
+            {(["world", "continents", "regions", "countries"] as const)
+              .filter((group) => groups[group].length > 0)
+              .map((group) => (
+                <optgroup label={COMPARE.groups[group]}>
+                  {groups[group].map(({ code, name }) => (
+                    <option value={code}>{name}</option>
+                  ))}
+                </optgroup>
+              ))}
+          </select>
+          <button type="submit">{COMPARE.add}</button>
+        </div>
+      </div>
+      <ul class="chosen" aria-label={COMPARE.chosen} data-chosen></ul>
+      <p id="compare-notice" class="notice" role="status" data-notice></p>
+    </form>
+    <div data-result></div>
+  </div>
+
+  {ranking && (
+    <p>
+      <a href={RANKING_PATH}>{COMPARE.toRanking}</a>
+    </p>
+  )}
+
+  <section class="prose" aria-labelledby="how">
+    <h2 id="how">{HOW.title}</h2>
+    {HOW.paragraphs.map((text) => (
+      <p>{text}</p>
+    ))}
+    <p>
+      <a href="/methodology/">{HOW.methodology}</a>
+    </p>
+  </section>
+</Base>
+
+<script>
+  import { initCompare } from "../islands/compare";
+  initCompare();
+</script>

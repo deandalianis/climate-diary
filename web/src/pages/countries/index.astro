@@ -2,9 +2,11 @@
 import "../../styles/content.css";
 import Base from "../../layouts/Base.astro";
 import { dataSet } from "../../lib/data/load";
+import { hasCompare, hasRanking, regionsOf } from "../../lib/compare/page";
+import { COMPARE, REGION } from "../../lib/compare/messages";
 import { sortedCountries } from "../../lib/data/site";
 import { isEmissions } from "../../lib/emissions";
-import { countryPath, countrySlug, stripesPath } from "../../lib/paths";
+import { COMPARE_PATH, countryPath, countrySlug, RANKING_PATH, stripesPath } from "../../lib/paths";
 import { countriesMeta } from "../../lib/seo";
 import { stripesPaths } from "../../lib/stripes/paths";
 import type { CountryEntry } from "../../lib/data/site";
@@ -12,6 +14,26 @@ import PageBand from "../../components/PageBand.astro";
 
 const all = sortedCountries(dataSet().countries());
 const regions = all.filter((c) => c.kind === "region");
+// The world and the polar regions, then each continent followed by its regions.
+const known = dataSet().regions() ?? {};
+const byCode = new Map(regions.map((r) => [r.code, r]));
+const listed = (code: string) => byCode.get(code) ?? [];
+const regionGroups = [
+  {
+    id: "regions-world",
+    name: "The world and the polar regions",
+    list: regions.filter((r) => !known[r.code]),
+  },
+  ...regionsOf(dataSet(), "continent").map((continent) => ({
+    id: `regions-${countrySlug(continent.code)}`,
+    name: continent.name,
+    list: [
+      ...[listed(continent.code)].flat(),
+      ...regionsOf(dataSet(), "subregion", continent.code).flatMap((r) => listed(r.code)),
+    ],
+  })),
+].filter(({ list }) => list.length > 0);
+const compare = hasCompare(dataSet());
 const countries = all.filter((c) => c.kind === "country");
 /** What a country without a climate series is marked with; null for one that has some. */
 const missing = (entry: CountryEntry): string | null => {
@@ -46,22 +68,40 @@ for (const country of countries) {
     <p class="muted" data-search-result role="status"></p>
   </div>
 
-  <section aria-labelledby="regions" data-group>
-    <h2 id="regions">Regions</h2>
-    <ul class="tiles">
-      {regions.map((r) => (
-        <li data-name={r.name} data-code={r.code}>
-          <span class="name">
-            <a href={countryPath(r.code)}>{r.name}</a>
-          </span>
-          {thumbnail(r.code) && (
-            <img src={thumbnail(r.code)} width="64" height="24" alt="" loading="lazy" />
-          )}
-          <span class="muted num code">{r.code}</span>
-        </li>
-      ))}
-    </ul>
-  </section>
+  {compare && (
+    <p>
+      <a href={COMPARE_PATH}>{COMPARE.title}</a>
+      {hasRanking(dataSet()) && (
+        <>
+          {" · "}
+          <a href={RANKING_PATH}>{COMPARE.toRanking}</a>
+        </>
+      )}
+    </p>
+  )}
+
+  <h2 id="regions" data-regions-heading>
+    Regions
+  </h2>
+  {regionGroups.map(({ id, name, list }) => (
+    <section aria-labelledby={id} class="region-group" data-group>
+      <h3 id={id}>{name}</h3>
+      <ul class="tiles">
+        {list.map((r) => (
+          <li data-name={r.name} data-code={r.code}>
+            <span class="name">
+              <a href={countryPath(r.code)}>{r.name}</a>
+            </span>
+            {thumbnail(r.code) && (
+              <img src={thumbnail(r.code)} width="64" height="24" alt="" loading="lazy" />
+            )}
+            <span class="muted num code">{r.code}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  {regionGroups.length > 1 && <p class="muted small">{REGION.m49}</p>}
 
   <h2 data-countries-heading>Countries</h2>
   <nav aria-label="Letters" class="letters">
@@ -97,6 +137,7 @@ for (const country of countries) {
   const result = document.querySelector<HTMLElement>("[data-search-result]");
   const letters = document.querySelector<HTMLElement>(".letters");
   const heading = document.querySelector<HTMLElement>("[data-countries-heading]");
+  const regionsHeading = document.querySelector<HTMLElement>("[data-regions-heading]");
   const groups = [...document.querySelectorAll<HTMLElement>("[data-group]")];
 
   const filter = (): void => {
@@ -105,6 +146,7 @@ for (const country of countries) {
     const searching = query.trim() !== "";
     let found = 0;
     let countriesFound = false;
+    let regionsFound = false;
     for (const group of groups) {
       let any = false;
       for (const item of group.querySelectorAll<HTMLElement>("li[data-code]")) {
@@ -117,9 +159,11 @@ for (const country of countries) {
       }
       group.hidden = !any;
       if (any && group.classList.contains("group")) countriesFound = true;
+      if (any && group.classList.contains("region-group")) regionsFound = true;
     }
     if (letters) letters.hidden = searching;
     if (heading) heading.hidden = !countriesFound;
+    if (regionsHeading) regionsHeading.hidden = !regionsFound;
     if (result) {
       result.textContent = searching ? matchCount(found) : "";
     }
@@ -234,7 +278,7 @@ for (const country of countries) {
     font-weight: 600;
   }
 
-  .group h3 {
+  :is(.group, .region-group) h3 {
     margin: 1.5rem 0 0.5rem;
     color: var(--accent);
   }

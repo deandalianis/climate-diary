@@ -1,5 +1,7 @@
 // The charts of a country page, grouped (docs/design/country-charts.md, "Groups").
+import { landOf } from "../country";
 import type { DataSet } from "../data/load";
+import { DEFAULT_PERIOD } from "../reference";
 import { CHART_GROUPS, compareMeasurements, type ChartGroupId } from "./groups";
 import { chartModel, type ChartModel } from "./model";
 
@@ -26,7 +28,14 @@ export function countryCharts(data: DataSet, code: string): ChartGroup[] {
     })
     .sort(compareMeasurements)
     .flatMap(({ id, measurement, entry }) => {
-      const model = chartModel(id, entry, measurement, data.manifest.sources);
+      const model = chartModel(
+        id,
+        entry,
+        measurement,
+        data.manifest.sources,
+        DEFAULT_PERIOD,
+        landOf(code),
+      );
       return model ? [model] : [];
     });
   return CHART_GROUPS.map((g) => ({ ...g, charts: charts.filter((c) => c.group === g.id) })).filter(

@@ -6,10 +6,14 @@ import { expect, mapReady, test } from "./site";
 
 // With the weather stations on the map and in the country's list.
 const LIFETIME = "/lifetime/#country=grc&born=1970";
+const COMPARE = "/compare/?m=temperature.mean&places=grc,xue,wld,ken,isl";
 const SCANNED = [
   "/?stations=1",
   "/country/grc/#stations",
   LIFETIME,
+  COMPARE,
+  "/ranking/",
+  "/country/xue/",
   "/about/",
   "/data/",
   "/contact/",
@@ -33,6 +37,7 @@ async function open(page: Page, path: string): Promise<void> {
   if (path.endsWith("#stations"))
     await expect(page.locator("[data-stations-rows] tr")).not.toHaveCount(0);
   if (path === LIFETIME) await expect(page.locator("[data-result] article")).toHaveCount(3);
+  if (path === COMPARE) await expect(page.locator("[data-result] figure")).toHaveCount(1);
 }
 
 /** The serious and critical issues axe finds, in a form that reads well in a failure. */

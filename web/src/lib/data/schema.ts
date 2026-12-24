@@ -379,7 +379,7 @@ export interface Series {
    */
   data_version: string;
   /**
-   * ISO 3166-1 alpha-3, or a reserved region code (WLD, XAR, XAN)
+   * ISO 3166-1 alpha-3, or a reserved region code (WLD, XAR, XAN, or a world region's in regions.json)
    */
   code: string;
   name: string;
@@ -445,7 +445,7 @@ export interface Series {
        */
       reason?: Reason[];
       /**
-       * The world's station-derived series only: the share of the world's land in the countries its mean is made of, each year (docs/design/world-series.md)
+       * The station-derived series of the world and its regions only: the share of that area's land in the countries its mean is made of, each year (docs/design/world-series.md, compare.md)
        */
       land_share?: (number | null)[];
       /**
@@ -1003,6 +1003,321 @@ export interface Birth {
    * more and fewer: the interval is above or below zero; unclear: it includes zero; rare: both means are under 1 day a year; few_*: fewer than 7 years with a value on that side
    */
   result: "more" | "fewer" | "unclear" | "rare" | "few_first_years" | "few_latest_years";
+}
+
+/**
+ * regions.json: the UN M49 regions with a country of the boundary file (docs/design/compare.md)
+ */
+export interface Regions {
+  /**
+   * Changes only when a file's shape changes in a way an older site build cannot read
+   */
+  schema_version: 1;
+  data_version: string;
+  regions: {
+    [k: string]: {
+      name: string;
+      /**
+       * M49's own number
+       */
+      m49: string;
+      /**
+       * subregion: one of M49's finest regions; continent: a continental region made of them
+       */
+      level: "subregion" | "continent";
+      /**
+       * The continent a finest region is in; null for a continent
+       */
+      continent: string | null;
+      land_km2: number;
+      countries: {
+        /**
+         * The country's share of the region's land
+         */
+        [k: string]: number;
+      };
+    };
+  };
+}
+
+/**
+ * compare/<CODE>.json: the like-for-like series of a country, a region or the world, and a country's trend against its region's and the world's (docs/design/compare.md)
+ */
+export interface Compare {
+  /**
+   * Changes only when a file's shape changes in a way an older site build cannot read
+   */
+  schema_version: 1;
+  data_version: string;
+  /**
+   * ISO 3166-1 alpha-3, a region's code (regions.json) or WLD
+   */
+  code: string;
+  name: string;
+  kind: "country" | "region" | "world";
+  measurements: {
+    [k: string]: ComparedSeries;
+  };
+}
+export interface ComparedSeries {
+  /**
+   * The one source every place's series of this measurement is from
+   */
+  source: string;
+  /**
+   * As in countries.json; the other fields are there only for a shown series
+   */
+  status: "shown" | "not_enough_data" | "not_applicable";
+  anomaly_unit?: string;
+  /**
+   * Year of entry 0 of every array
+   */
+  first_year?: number;
+  /**
+   * Anomaly against 1991-2020; null where not shown
+   */
+  anomaly?: (number | null)[];
+  /**
+   * The smoothed line of the anomalies, a guide for the eye
+   */
+  anomaly_smooth?: (number | null)[];
+  /**
+   * The number of the line each year of anomaly_smooth belongs to
+   */
+  smooth_line?: (number | null)[];
+  /**
+   * A mean of countries only: the share of the area's land in the countries behind each year
+   */
+  land_share?: (number | null)[];
+  /**
+   * The trend since 1971, given or not
+   */
+  trend?: {
+    first_year: number | null;
+    last_year: number | null;
+    years?: number;
+    /**
+     * Per decade, in anomaly_unit
+     */
+    rate: number | null;
+    rate_low: number | null;
+    rate_high: number | null;
+    /**
+     * Which rule failed where no trend is given
+     */
+    reason: string | null;
+  };
+  /**
+   * A country only: against its region, where it has one, and the world
+   */
+  comparisons?: TrendAgainst[];
+}
+export interface TrendAgainst {
+  /**
+   * The region or WLD
+   */
+  with: string;
+  /**
+   * higher, lower: the interval of the difference is above or below zero; unclear: it includes zero; alone: the region's mean is this country alone in every year; no_series: the region or the world has no shown series; no_trend: too few common years
+   */
+  result: "higher" | "lower" | "unclear" | "alone" | "no_series" | "no_trend";
+  /**
+   * The country's share of the land behind the other mean, in the median year compared
+   */
+  share?: number | null;
+  /**
+   * Years left out because the other mean was this country alone
+   */
+  years_alone?: number;
+  /**
+   * The first year compared; null without any
+   */
+  first_year?: number | null;
+  /**
+   * The last year compared; null without any
+   */
+  last_year?: number | null;
+  /**
+   * How many years are compared
+   */
+  years?: number;
+  /**
+   * The place's own rate per decade over the years compared
+   */
+  rate?: number | null;
+  /**
+   * The other series' rate per decade over the same years
+   */
+  other_rate?: number | null;
+  /**
+   * rate less other_rate
+   */
+  difference?: number | null;
+  /**
+   * Lower end of the 95 % interval of the trend of the yearly difference
+   */
+  low?: number | null;
+  /**
+   * Upper end of that interval
+   */
+  high?: number | null;
+  /**
+   * Which rule failed where no trend is given
+   */
+  reason?: string | null;
+}
+
+/**
+ * ranking.json: every country's ERA5 trend of mean temperature since 1971, how sure its place is and the station records behind it (docs/design/compare.md)
+ */
+export interface Ranking {
+  /**
+   * Changes only when a file's shape changes in a way an older site build cannot read
+   */
+  schema_version: 1;
+  data_version: string;
+  measurement: string;
+  /**
+   * The source of every rate and place
+   */
+  source: string;
+  anomaly_unit: string;
+  first_year: number;
+  last_year: number;
+  /**
+   * The confidence of the intervals and, for one country at a time and about, of the ranges of places
+   */
+  interval: number;
+  /**
+   * Countries whose whole range of places is in the upper half
+   */
+  upper_half: number;
+  /**
+   * Countries whose whole range of places is in the lower half
+   */
+  lower_half: number;
+  /**
+   * Places in the median range
+   */
+  median_range: number;
+  /**
+   * By place, equal rates by name
+   *
+   * @minItems 2
+   */
+  rows: [RankedCountry, RankedCountry, ...RankedCountry[]];
+}
+export interface RankedCountry {
+  /**
+   * ISO 3166-1 alpha-3
+   */
+  code: string;
+  name: string;
+  /**
+   * Its finest region in regions.json
+   */
+  region: string | null;
+  /**
+   * One more than the countries with a higher rate
+   */
+  place: number;
+  /**
+   * One more than the countries that warmed clearly faster
+   */
+  best: number;
+  /**
+   * All countries less those that warmed clearly more slowly
+   */
+  worst: number;
+  /**
+   * Per decade, in anomaly_unit
+   */
+  rate: number;
+  rate_low: number;
+  rate_high: number;
+  station: RankedStations;
+}
+export interface RankedStations {
+  /**
+   * The source of the country's station series
+   */
+  source?: string;
+  /**
+   * As in countries.json; no_stations: no station series at all
+   */
+  status: "shown" | "not_enough_data" | "not_applicable" | "no_stations";
+  /**
+   * Stations in the median year of the window, a year without any as 0
+   */
+  stations: number;
+  /**
+   * The share of the country's land in 2.5 degree boxes with a station, in the median year of the window
+   */
+  land_share: number;
+  /**
+   * Years of the window with a shown value
+   */
+  years: number;
+  /**
+   * The trend since 1971, given or not
+   */
+  trend?: {
+    first_year: number | null;
+    last_year: number | null;
+    years?: number;
+    /**
+     * Per decade, in anomaly_unit
+     */
+    rate: number | null;
+    rate_low: number | null;
+    rate_high: number | null;
+    /**
+     * Which rule failed where no trend is given
+     */
+    reason: string | null;
+  };
+  /**
+   * The station trend against ERA5's of the same years; other_rate is ERA5's
+   */
+  less_era5?: {
+    /**
+     * The first year compared; null without any
+     */
+    first_year: number | null;
+    /**
+     * The last year compared; null without any
+     */
+    last_year: number | null;
+    /**
+     * How many years are compared
+     */
+    years: number;
+    /**
+     * The place's own rate per decade over the years compared
+     */
+    rate: number | null;
+    /**
+     * The other series' rate per decade over the same years
+     */
+    other_rate: number | null;
+    /**
+     * rate less other_rate
+     */
+    difference: number | null;
+    /**
+     * Lower end of the 95 % interval of the trend of the yearly difference
+     */
+    low: number | null;
+    /**
+     * Upper end of that interval
+     */
+    high: number | null;
+    /**
+     * Which rule failed where no trend is given
+     */
+    reason: string | null;
+    result: "higher" | "lower" | "unclear" | "no_trend";
+  };
 }
 
 /**

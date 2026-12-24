@@ -3,14 +3,19 @@
 // (docs/design/country-charts.md).
 import type { GetStaticPaths } from "astro";
 import CountryChart from "../../components/CountryChart.astro";
+import Compared from "../../components/Compared.astro";
 import CountryHero from "../../components/CountryHero.astro";
 import FactTiles from "../../components/FactTiles.astro";
 import Projections from "../../components/Projections.astro";
+import RegionPlaces from "../../components/RegionPlaces.astro";
 import StationList from "../../components/StationList.astro";
 import SectionBar from "../../components/SectionBar.astro";
 import WarmingStripes from "../../components/WarmingStripes.astro";
 import Base from "../../layouts/Base.astro";
 import { countryCharts } from "../../lib/charts/page";
+import { REGION, SECTION } from "../../lib/compare/messages";
+import { hasRanking } from "../../lib/compare/page";
+import { comparedSection, regionSection } from "../../lib/compare/section";
 import { countryPage } from "../../lib/country";
 import { fileTerms } from "../../lib/data/licences";
 import { dataSet } from "../../lib/data/load";
@@ -63,6 +68,8 @@ const trendInTiles = page.facts.some((f) => f.id === "trend");
 const sources = [...new Set(latest.map((row) => row.source))];
 // The pages of the countries around this one, for readers and search engines.
 const countries = dataSet().countries();
+const compared = comparedSection(dataSet(), code);
+const region = regionSection(dataSet(), code);
 const nearby = nearbyCountries(code, Object.keys(countries)).map((other) => ({
   name: countries[other]!.name,
   href: countryPath(other),
@@ -72,8 +79,10 @@ const sections = [
   stripes && { id: "stripes", label: "Warming stripes" },
   page.hasSeries && { id: "latest", label: "Latest values" },
   ...chartGroups.map((g) => ({ id: `charts-${g.id}`, label: g.name })),
+  compared && { id: "compared", label: SECTION.bar },
   projections && { id: "projections", label: "Projections" },
   notShown.length > 0 && { id: "not-shown", label: "Not shown" },
+  region && { id: "places", label: region.regions.length > 0 ? "Regions" : REGION.countries },
   stationList && { id: "stations", label: "Weather stations" },
   (csv || sources.length > 0) && { id: "sources", label: "Sources" },
   nearby.length > 0 && { id: "nearby", label: "Nearby countries" },
@@ -316,6 +325,8 @@ const sections = [
     </>
   )}
 
+  {compared && <Compared section={compared} />}
+
   {projections && <Projections model={projections} />}
 
   {notShown.length > 0 && (
@@ -342,6 +353,10 @@ const sections = [
         ))}
       </ul>
     </section>
+  )}
+
+  {region && (
+    <RegionPlaces code={code} name={name} section={region} ranking={hasRanking(dataSet())} />
   )}
 
   {stationList && <StationList code={code} name={name} stations={stationList} />}

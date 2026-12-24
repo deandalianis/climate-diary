@@ -18,7 +18,7 @@ so. Any other code has no page.
 
 ## The list
 
-The whole list is in the HTML: regions first, then countries under the first letter of
+The whole list is in the HTML: regions first, in groups by continent ([compare](compare.md)), then countries under the first letter of
 their name, sorted by name. Entries without a shown value say "no data yet", and those with nothing but emissions
 "CO2 emissions only". The search box
 filters that list in the browser by name or code, ignoring accents and case; without
@@ -38,11 +38,12 @@ flowchart TB
   Stripes["Warming stripes: picture and caption | key, files, terms, embed"]
   Latest["Latest values"]
   Charts["Charts by group: two columns from 1024 px"]
+  Compared["Compared with its region and the world; for a region, its countries"]
   Projections["Projections"]
   NotShown["Not shown"]
   Sources["Sources and the CSV"]
   Nearby["Nearby countries"]
-  Hero --> Tiles --> Bar --> Stripes --> Latest --> Charts --> Projections --> NotShown --> Sources --> Nearby
+  Hero --> Tiles --> Bar --> Stripes --> Latest --> Charts --> Compared --> Projections --> NotShown --> Sources --> Nearby
 ```
 
 ### The top
@@ -164,10 +165,10 @@ no marked row or chart, so the notice speaks of the data file.
 Under the latest values, a note says how degree days are summed (heating and cooling years,
 named by the year they end in) and that day counts use United States thresholds.
 
-On the World page, a series that is a mean of the countries with records
+On the World page and those of the regions, a series that is a mean of the countries with records
 ([world series](world-series.md)) has anomalies but no values: its latest value and its
 chart table give "–" for the value, its source reads "Countries with records, Weather stations
-(NOAA GSOY)", and its chart summary says how much of the world's land its countries cover in
+(NOAA GSOY)", and its chart summary says how much of the area's land its countries cover in
 its last shown year.
 
 A page with nothing shown says "Not enough data", with the station count, in place of

@@ -144,6 +144,12 @@ describe("the built site", () => {
       "niu",
       "tcd",
       "wld",
+      "xaf",
+      "xef",
+      "xeu",
+      "xmf",
+      "xne",
+      "xue",
     ]);
     expect(existsSync(join(out, "country", "zzz", "index.html"))).toBe(false);
   });
@@ -237,6 +243,7 @@ describe("the built site", () => {
       "charts-temperature",
       "charts-precipitation",
       "charts-emissions",
+      "compared",
       "projections",
       "stations",
       "sources",
@@ -937,6 +944,12 @@ describe("structured data", () => {
       "/country/ken/": ["Dataset", "BreadcrumbList"],
       "/country/tcd/": ["Dataset", "BreadcrumbList"],
       "/country/wld/": ["Dataset", "BreadcrumbList"],
+      "/country/xaf/": ["Dataset", "BreadcrumbList"],
+      "/country/xef/": ["Dataset", "BreadcrumbList"],
+      "/country/xeu/": ["Dataset", "BreadcrumbList"],
+      "/country/xmf/": ["Dataset", "BreadcrumbList"],
+      "/country/xne/": ["Dataset", "BreadcrumbList"],
+      "/country/xue/": ["Dataset", "BreadcrumbList"],
       // No series, so no data to describe.
       "/country/ata/": ["BreadcrumbList"],
       // Its emissions are no climate records.

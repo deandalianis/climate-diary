@@ -1,0 +1,127 @@
+---
+// A country's trends beside its region's and the world's (docs/design/compare.md, "A country's
+// trend beside its region's and the world's"). Its words are in lib/compare/messages.ts.
+import "../styles/compare.css";
+import { RESTRICTED, SECTION, inText } from "../lib/compare/messages";
+import type { ComparedSection } from "../lib/compare/section";
+import { DATA_PATH, RANKING_PATH } from "../lib/paths";
+
+interface Props {
+  section: ComparedSection;
+}
+
+const { section } = Astro.props;
+const { others, temperature, measurements, notes, ranking } = section;
+const { columns } = SECTION;
+---
+
+<section id="compared" class="compared" aria-labelledby="compared-heading">
+  <h2 id="compared-heading">{section.title}</h2>
+  {temperature && (
+    <>
+      <p>
+        {temperature.intro} <strong>{temperature.sentences.join(" ")}</strong>
+      </p>
+      <div class="table-wrap">
+        <table class="against">
+          <caption class="visually-hidden">{SECTION.since}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{columns.place}</th>
+              <th scope="col">{columns.trend}</th>
+              <th scope="col">{columns.interval}</th>
+              <th scope="col">{columns.difference(section.country)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {temperature.rows.map((row) => (
+              <tr>
+                <th scope="row">{row.label}</th>
+                {row.interval ? (
+                  <>
+                    <td class="num">{row.trend}</td>
+                    <td class="num">{row.interval}</td>
+                  </>
+                ) : (
+                  <td colspan="2">{row.trend}</td>
+                )}
+                <td class="num">{row.difference ?? "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )}
+  {measurements.length > 0 && (
+    <details class="more" open={!temperature}>
+      <summary>{SECTION.others}</summary>
+      <div class="table-wrap">
+        <table class="against">
+          <caption class="visually-hidden">{SECTION.others}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{columns.measurement}</th>
+              {others.map((other) => (
+                <th scope="col">{columns.against(inText(other.code, other.name))}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {measurements.map((row) => (
+              <tr>
+                <th scope="row">
+                  {row.name}
+                  {row.restricted && (
+                    <a class="flag" href={`${DATA_PATH}#licences`}>
+                      {RESTRICTED}
+                    </a>
+                  )}
+                </th>
+                {row.cells.map((cell) => (
+                  <td>
+                    {cell.short}
+                    {cell.details.map((text) => (
+                      <small class="num">{text}</small>
+                    ))}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  )}
+  {notes.map((text) => (
+    <p class="muted small">{text}</p>
+  ))}
+  {ranking && (
+    <p>
+      {ranking} <a href={RANKING_PATH}>{SECTION.toRanking}</a>
+    </p>
+  )}
+  <p>
+    <a href={section.chart}>{SECTION.toChart}</a>
+  </p>
+</section>
+
+<style>
+  .more summary {
+    width: fit-content;
+    min-height: 2.75rem;
+    padding: 0.6rem 0;
+    cursor: pointer;
+    color: var(--link);
+    font-weight: 600;
+  }
+
+  p {
+    max-width: var(--prose);
+  }
+
+  th .flag {
+    display: block;
+    font-size: var(--type-small);
+  }
+</style>

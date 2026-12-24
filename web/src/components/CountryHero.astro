@@ -5,6 +5,8 @@
 // globe linking to the map.
 import type { CountryPage } from "../lib/country";
 import { hasLocator, LOCATOR_SIZE } from "../lib/locator";
+import { regionLine } from "../lib/compare/section";
+import { dataSet } from "../lib/data/load";
 import { COUNTRIES_PATH, locatorPath, stripesPath } from "../lib/paths";
 import type { Stripes } from "../lib/stripes/model";
 
@@ -17,7 +19,7 @@ const { page, stripes } = Astro.props;
 const { code, name, stations, years, mapHref } = page;
 const globe = mapHref !== null && hasLocator(code);
 const line = [
-  page.kind === "region" ? "Region with series of its own" : null,
+  page.kind === "region" ? regionLine(dataSet(), code) : null,
   stripes
     ? `Mean temperature${page.temperature?.reanalysis ? " from the ERA5 reanalysis" : ""}, ` +
       `one stripe per year, ${stripes.first}–${stripes.last}`

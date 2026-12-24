@@ -84,7 +84,10 @@ function setUp(plot: HTMLElement): void {
   plot.tabIndex = 0;
   plot.setAttribute("role", "group");
   plot.setAttribute("aria-roledescription", "chart");
-  plot.setAttribute("aria-label", `${figure.querySelector("h4")?.textContent ?? "Chart"}`);
+  plot.setAttribute(
+    "aria-label",
+    `${figure.querySelector("figcaption :is(h2, h4)")?.textContent ?? "Chart"}`,
+  );
 
   let current: number | null = null;
   const show = (year: number | null) => {

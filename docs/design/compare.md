@@ -157,7 +157,7 @@ evidence. Each row therefore has:
   flag. The paired test finds a clear difference in 68, often a small one: Finland's
   stations warmed by 0.09 °C per decade more than ERA5. Readers need its size, so the page gives it.
 - Rows with **no station trend** are marked and can be hidden, as can other regions. Hiding
-  never renumbers.
+  never renumbers, and the choice is in the address (`/ranking/?region=xue&stations=1`).
 - **Stations** is the median over all years of the window of the stations behind the country's
   station series (a year without any counts as 0). **Land near a station** is the median share
   of the country's land in 2.5° boxes that had a station that year. The existing `coverage`
@@ -206,7 +206,8 @@ take the value of the few grid cells they touch, mostly sea; the page says so.
 - **To start:** mean temperature of the five continental regions.
 - **Chart:** each place's anomaly against its own 1991–2020 normal: a thin line for the years, a
   thick one for the smoothed line, gaps as gaps. Colour is never alone: each line ends in its
-  name, and the table below has every value. Always 1991–2020: another
+  number and name (on a phone the number alone), and a table has every value. A place keeps its
+  colour while it is chosen. The five colours stay apart for colour-blind readers in both themes. Always 1991–2020: another
   [reference period](reference-period.md) moves only the zero line, and the page says which it
   uses.
 - **Under it:** for each place its trend since 1971 with interval, the years, the source, the
@@ -215,7 +216,8 @@ take the value of the few grid cells they touch, mostly sea; the page says so.
   pairs above are tested.
 - **Without a script** the page says that it needs one and links to the ranking and countries.
 
-Region pages come from the existing country page (`/country/xue/`), and the list at
+"Compare" is in the site's navigation after "Countries", and the ranking counts as part of it.
+Region pages come from the existing country page (`/country/xue/`) and list their countries, and the list at
 `/countries/` shows regions in groups.
 
 ## Files

@@ -179,6 +179,15 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
       { label: "Terms of use", href: "https://www.naturalearthdata.com/about/terms-of-use/" },
     ],
   },
+  {
+    id: "un_m49",
+    name: "Standard country or area codes for statistical use (M49)",
+    use: "Which countries make up each world region and continent.",
+    credit:
+      "United Nations Statistics Division. The grouping is for statistical convenience and implies no assumption about the political or other affiliation of countries or territories.",
+    terms: "No licence is stated; only the grouping and the names of the regions are used.",
+    links: [{ label: "M49 standard", href: "https://unstats.un.org/unsd/methodology/m49/" }],
+  },
 ];
 
 /** What a country page names beside its emissions, which no licence note further down covers. */

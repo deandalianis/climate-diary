@@ -35,12 +35,12 @@
         "description": "Measurement ID, as in measurements.json"
       },
       "additionalProperties": {
-        "$ref": "#/$defs/measurement"
+        "$ref": "#/$defs/compared_series"
       }
     }
   },
   "$defs": {
-    "measurement": {
+    "compared_series": {
       "type": "object",
       "additionalProperties": false,
       "required": ["source", "status"],
@@ -130,7 +130,7 @@
         "comparisons": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/comparison"
+            "$ref": "#/$defs/trend_against"
           },
           "description": "A country only: against its region, where it has one, and the world"
         }
@@ -146,7 +146,7 @@
         "required": ["anomaly_unit", "first_year", "anomaly", "anomaly_smooth", "smooth_line"]
       }
     },
-    "comparison": {
+    "trend_against": {
       "type": "object",
       "additionalProperties": false,
       "required": ["with", "result"],

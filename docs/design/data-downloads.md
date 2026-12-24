@@ -64,7 +64,7 @@ measurement, line and year:
 
 | Column | Meaning |
 |---|---|
-| `country` | ISO 3166-1 alpha-3, or `WLD`, `XAR`, `XAN` |
+| `country` | ISO 3166-1 alpha-3, `WLD`, `XAR`, `XAN`, or a world region of `regions.json` |
 | `measurement` | Measurement ID |
 | `line` | `shown` for the series the page shows; `comparison` for a comparison line drawn with it |
 | `source` | Source ID of the line |
@@ -74,7 +74,7 @@ measurement, line and year:
 | `uncertainty` | The source's own uncertainty (NOAA GML), else empty |
 | `stations`, `boxes` | Stations and grid boxes behind the value (station-derived series) |
 | `reason` | Why a year of a station-derived series is not shown |
-| `land_share` | `WLD`'s mean of the countries with records only: the share of the world's land they cover ([world series](world-series.md)) |
+| `land_share` | Means of the countries with records only (`WLD` and the regions): the share of the area's land they cover ([world series](world-series.md), [compare](compare.md)) |
 
 Only measurements whose series is shown are in it; the tables have the others. The file
 is the series file's: its licences and `restricted` are those of `series/<CODE>.json` in

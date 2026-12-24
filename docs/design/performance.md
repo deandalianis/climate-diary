@@ -42,6 +42,7 @@ Data files, gzipped, each one:
 | `files/<version>/page/*.json`                          | 60 KB   |
 | `files/<version>/support/*.json`                       | 60 KB   |
 | `files/<version>/lifetime/*.json`                      | 30 KB   |
+| `files/<version>/compare/*.json`                       | 30 KB   |
 | `files/<version>/station-counts/*.json`                | 30 KB   |
 | `files/<version>/stations/<CODE>.json`                 | 1200 KB |
 | `files/<version>/stations/<CODE>/<measurement>/*.json` | 300 KB  |

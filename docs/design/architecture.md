@@ -301,4 +301,7 @@ older commits still hold it.
   [weather in your lifetime](lifetime.md): the reader's birth year makes them, so the page
   draws them itself as simple SVG instead of loading Plot.
 
+- 2026-12-24, CLIMATEDIARY-37: the UN M49 regions have reserved codes too (`XUE`), and the
+  [compare page](compare.md) is a second exception to decision 5, as a reader chooses its lines.
+
 Later changes are added here with their date and work item.

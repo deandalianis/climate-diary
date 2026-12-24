@@ -75,13 +75,13 @@
       "type": "array",
       "minItems": 2,
       "items": {
-        "$ref": "#/$defs/row"
+        "$ref": "#/$defs/ranked_country"
       },
       "description": "By place, equal rates by name"
     }
   },
   "$defs": {
-    "row": {
+    "ranked_country": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -135,11 +135,11 @@
           "type": "number"
         },
         "station": {
-          "$ref": "#/$defs/station"
+          "$ref": "#/$defs/ranked_stations"
         }
       }
     },
-    "station": {
+    "ranked_stations": {
       "type": "object",
       "additionalProperties": false,
       "required": ["status", "stations", "land_share", "years"],

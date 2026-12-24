@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import type { ValidateFunction } from "ajv";
+import compareSchema from "../../../../pipeline/schema/compare.schema.json";
 import comparisonSchema from "../../../../pipeline/schema/comparison.schema.json";
 import countriesSchema from "../../../../pipeline/schema/countries.schema.json";
 import lifetimeSchema from "../../../../pipeline/schema/lifetime.schema.json";
@@ -13,10 +14,13 @@ import manifestSchema from "../../../../pipeline/schema/manifest.schema.json";
 import mapSchema from "../../../../pipeline/schema/map.schema.json";
 import measurementsSchema from "../../../../pipeline/schema/measurements.schema.json";
 import projectionsSchema from "../../../../pipeline/schema/projections.schema.json";
+import rankingSchema from "../../../../pipeline/schema/ranking.schema.json";
+import regionsSchema from "../../../../pipeline/schema/regions.schema.json";
 import seriesSchema from "../../../../pipeline/schema/series.schema.json";
 import stationsSchema from "../../../../pipeline/schema/stations.schema.json";
 import { isFires } from "../fires";
 import type {
+  Compare,
   Comparison,
   Countries,
   Lifetime,
@@ -24,6 +28,8 @@ import type {
   MapFile,
   Measurements,
   Projections,
+  Ranking,
+  Regions,
   Series,
   Stations,
 } from "./schema";
@@ -51,6 +57,9 @@ const validators = {
   lifetime: ajv.compile<Lifetime>(lifetimeSchema as Schema),
   projections: ajv.compile<Projections>(projectionsSchema as Schema),
   stations: ajv.compile<Stations>(stationsSchema as Schema),
+  regions: ajv.compile<Regions>(regionsSchema as Schema),
+  compare: ajv.compile<Compare>(compareSchema as Schema),
+  ranking: ajv.compile<Ranking>(rankingSchema as Schema),
 };
 
 function sha256(bytes: Buffer): string {
@@ -81,6 +90,12 @@ export interface DataSet {
   projections(code: string): Projections | null;
   /** The lifetime comparisons of a country, or `null` when the set has none for it. */
   lifetime(code: string): Lifetime | null;
+  /** The regions of the world, or `null` when the set has none (docs/design/compare.md). */
+  regions(): Regions["regions"] | null;
+  /** The like-for-like series of a place, or `null` when the set has none for it. */
+  compare(code: string): Compare | null;
+  /** The ranking of countries by warming, or `null` when the set has none. */
+  ranking(): Ranking | null;
   /** The stations of a country, or `null` when the set has none for it. */
   stations(code: string): Stations | null;
   /** The set's station files (docs/design/stations.md), which the site serves as they are. */
@@ -183,6 +198,9 @@ export function openDataSet(dir: string): DataSet {
     comparison: () => read("comparison-era5.json", validators.comparison),
     projections: (code) => read(`projections/${code}.json`, validators.projections),
     lifetime: (code) => read(`lifetime/${code}.json`, validators.lifetime),
+    regions: () => read("regions.json", validators.regions)?.regions ?? null,
+    compare: (code) => read(`compare/${code}.json`, validators.compare),
+    ranking: () => read("ranking.json", validators.ranking),
     stations: (code) => read(`stations/${code}.json`, validators.stations),
     stationFiles: () => [...listed.keys()].filter((p) => /^station(s|-counts)\//.test(p)),
   };

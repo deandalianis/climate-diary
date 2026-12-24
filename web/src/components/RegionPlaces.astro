@@ -1,0 +1,47 @@
+---
+// What a region is made of, on its page (docs/design/compare.md, "Regions"): the regions of a
+// continent, or the countries of a region with their share of its land.
+import "../styles/compare.css";
+import { REGION, inText } from "../lib/compare/messages";
+import type { RegionSection } from "../lib/compare/section";
+import { countryPath, countrySlug, RANKING_PATH } from "../lib/paths";
+
+interface Props {
+  code: string;
+  name: string;
+  section: RegionSection;
+  ranking: boolean;
+}
+
+const { code, name, section, ranking } = Astro.props;
+const { regions, countries, most } = section;
+const text = inText(code, name);
+---
+
+<section id="places" aria-labelledby="places-heading">
+  <h2 id="places-heading">{regions.length > 0 ? REGION.subregions(text) : REGION.heading(text)}</h2>
+  {most && <p>{REGION.most(most.name, most.share)}</p>}
+  <ul class="region-places">
+    {regions.map((region) => (
+      <li>
+        <a href={countryPath(region.code)}>{region.name}</a>
+      </li>
+    ))}
+    {countries.map((country) => (
+      <li>
+        <a href={countryPath(country.code)}>{country.name}</a>
+        <span class="muted small num">{REGION.share(country.share)}</span>
+      </li>
+    ))}
+  </ul>
+  <p>
+    <a href={section.chart}>{REGION.toChart}</a>
+    {ranking && (
+      <>
+        {" · "}
+        <a href={`${RANKING_PATH}?region=${countrySlug(code)}`}>{REGION.toRanking}</a>
+      </>
+    )}
+  </p>
+  <p class="muted small">{REGION.m49}</p>
+</section>

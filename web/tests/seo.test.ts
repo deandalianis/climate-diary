@@ -115,7 +115,7 @@ describe("page metadata", () => {
   it("counts what the set holds for the other pages", () => {
     expect(homeMeta(data).title).toMatch(/^World climate map \d{4}–2025$/);
     expect(homeMeta(data).description).toContain("mean temperature and 1 more measurement");
-    expect(countriesMeta(data).description).toContain("Pages for 6 countries and 1 region");
+    expect(countriesMeta(data).description).toContain("Pages for 6 countries and 7 regions");
     expect(dataMeta(data).title).toBe("Climate data by country: CSV downloads");
     expect(dataMeta(data).description).toContain("data version 2000.01.01");
     expect(dataMeta(data).description).toContain("5 sources and their licences");

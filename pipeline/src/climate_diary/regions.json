@@ -1,34 +1,284 @@
 {
   "continents": {
-    "XAF": {"m49": "002", "name": "Africa"},
-    "XAM": {"m49": "019", "name": "Americas"},
-    "XAS": {"m49": "142", "name": "Asia"},
-    "XEU": {"m49": "150", "name": "Europe"},
-    "XOC": {"m49": "009", "name": "Oceania"}
+    "XAF": { "m49": "002", "name": "Africa" },
+    "XAM": { "m49": "019", "name": "Americas" },
+    "XAS": { "m49": "142", "name": "Asia" },
+    "XEU": { "m49": "150", "name": "Europe" },
+    "XOC": { "m49": "009", "name": "Oceania" }
   },
   "regions": {
-    "XNF": {"m49": "015", "name": "Northern Africa", "continent": "XAF", "countries": ["DZA", "EGY", "ESH", "LBY", "MAR", "SDN", "TUN"]},
-    "XEF": {"m49": "014", "name": "Eastern Africa", "continent": "XAF", "countries": ["ATF", "BDI", "COM", "DJI", "ERI", "ETH", "IOT", "KEN", "MDG", "MOZ", "MUS", "MWI", "MYT", "REU", "RWA", "SOM", "SSD", "SYC", "TZA", "UGA", "ZMB", "ZWE"]},
-    "XMF": {"m49": "017", "name": "Middle Africa", "continent": "XAF", "countries": ["AGO", "CAF", "CMR", "COD", "COG", "GAB", "GNQ", "STP", "TCD"]},
-    "XSF": {"m49": "018", "name": "Southern Africa", "continent": "XAF", "countries": ["BWA", "LSO", "NAM", "SWZ", "ZAF"]},
-    "XWF": {"m49": "011", "name": "Western Africa", "continent": "XAF", "countries": ["BEN", "BFA", "CIV", "CPV", "GHA", "GIN", "GMB", "GNB", "LBR", "MLI", "MRT", "NER", "NGA", "SEN", "SHN", "SLE", "TGO"]},
-    "XCB": {"m49": "029", "name": "Caribbean", "continent": "XAM", "countries": ["ABW", "AIA", "ATG", "BES", "BHS", "BLM", "BRB", "CUB", "CUW", "CYM", "DMA", "DOM", "GLP", "GRD", "HTI", "JAM", "KNA", "LCA", "MAF", "MSR", "MTQ", "PRI", "SXM", "TCA", "TTO", "VCT", "VGB", "VIR"]},
-    "XCM": {"m49": "013", "name": "Central America", "continent": "XAM", "countries": ["BLZ", "CRI", "GTM", "HND", "MEX", "NIC", "PAN", "SLV"]},
-    "XSM": {"m49": "005", "name": "South America", "continent": "XAM", "countries": ["ARG", "BOL", "BRA", "BVT", "CHL", "COL", "ECU", "FLK", "GUF", "GUY", "PER", "PRY", "SGS", "SUR", "URY", "VEN"]},
-    "XNM": {"m49": "021", "name": "Northern America", "continent": "XAM", "countries": ["BMU", "CAN", "GRL", "SPM", "USA"]},
-    "XCS": {"m49": "143", "name": "Central Asia", "continent": "XAS", "countries": ["KAZ", "KGZ", "TJK", "TKM", "UZB"]},
-    "XES": {"m49": "030", "name": "Eastern Asia", "continent": "XAS", "countries": ["CHN", "HKG", "JPN", "KOR", "MAC", "MNG", "PRK", "TWN"]},
-    "XSE": {"m49": "035", "name": "South-eastern Asia", "continent": "XAS", "countries": ["BRN", "IDN", "KHM", "LAO", "MMR", "MYS", "PHL", "SGP", "THA", "TLS", "VNM"]},
-    "XSS": {"m49": "034", "name": "Southern Asia", "continent": "XAS", "countries": ["AFG", "BGD", "BTN", "IND", "IRN", "LKA", "MDV", "NPL", "PAK"]},
-    "XWS": {"m49": "145", "name": "Western Asia", "continent": "XAS", "countries": ["ARE", "ARM", "AZE", "BHR", "CYP", "GEO", "IRQ", "ISR", "JOR", "KWT", "LBN", "OMN", "PSE", "QAT", "SAU", "SYR", "TUR", "YEM"]},
-    "XEE": {"m49": "151", "name": "Eastern Europe", "continent": "XEU", "countries": ["BGR", "BLR", "CZE", "HUN", "MDA", "POL", "ROU", "RUS", "SVK", "UKR"]},
-    "XNE": {"m49": "154", "name": "Northern Europe", "continent": "XEU", "countries": ["ALA", "DNK", "EST", "FIN", "FRO", "GBR", "GGY", "IMN", "IRL", "ISL", "JEY", "LTU", "LVA", "NOR", "SJM", "SWE"]},
-    "XUE": {"m49": "039", "name": "Southern Europe", "continent": "XEU", "countries": ["ALB", "AND", "BIH", "ESP", "GIB", "GRC", "HRV", "ITA", "MKD", "MLT", "MNE", "PRT", "SMR", "SRB", "SVN", "VAT"]},
-    "XWE": {"m49": "155", "name": "Western Europe", "continent": "XEU", "countries": ["AUT", "BEL", "CHE", "DEU", "FRA", "LIE", "LUX", "MCO", "NLD"]},
-    "XAZ": {"m49": "053", "name": "Australia and New Zealand", "continent": "XOC", "countries": ["AUS", "CCK", "CXR", "HMD", "NFK", "NZL"]},
-    "XML": {"m49": "054", "name": "Melanesia", "continent": "XOC", "countries": ["FJI", "NCL", "PNG", "SLB", "VUT"]},
-    "XMC": {"m49": "057", "name": "Micronesia", "continent": "XOC", "countries": ["FSM", "GUM", "KIR", "MHL", "MNP", "NRU", "PLW", "UMI"]},
-    "XPL": {"m49": "061", "name": "Polynesia", "continent": "XOC", "countries": ["ASM", "COK", "NIU", "PCN", "PYF", "TKL", "TON", "TUV", "WLF", "WSM"]}
+    "XNF": {
+      "m49": "015",
+      "name": "Northern Africa",
+      "continent": "XAF",
+      "countries": ["DZA", "EGY", "ESH", "LBY", "MAR", "SDN", "TUN"]
+    },
+    "XEF": {
+      "m49": "014",
+      "name": "Eastern Africa",
+      "continent": "XAF",
+      "countries": [
+        "ATF",
+        "BDI",
+        "COM",
+        "DJI",
+        "ERI",
+        "ETH",
+        "IOT",
+        "KEN",
+        "MDG",
+        "MOZ",
+        "MUS",
+        "MWI",
+        "MYT",
+        "REU",
+        "RWA",
+        "SOM",
+        "SSD",
+        "SYC",
+        "TZA",
+        "UGA",
+        "ZMB",
+        "ZWE"
+      ]
+    },
+    "XMF": {
+      "m49": "017",
+      "name": "Middle Africa",
+      "continent": "XAF",
+      "countries": ["AGO", "CAF", "CMR", "COD", "COG", "GAB", "GNQ", "STP", "TCD"]
+    },
+    "XSF": {
+      "m49": "018",
+      "name": "Southern Africa",
+      "continent": "XAF",
+      "countries": ["BWA", "LSO", "NAM", "SWZ", "ZAF"]
+    },
+    "XWF": {
+      "m49": "011",
+      "name": "Western Africa",
+      "continent": "XAF",
+      "countries": [
+        "BEN",
+        "BFA",
+        "CIV",
+        "CPV",
+        "GHA",
+        "GIN",
+        "GMB",
+        "GNB",
+        "LBR",
+        "MLI",
+        "MRT",
+        "NER",
+        "NGA",
+        "SEN",
+        "SHN",
+        "SLE",
+        "TGO"
+      ]
+    },
+    "XCB": {
+      "m49": "029",
+      "name": "Caribbean",
+      "continent": "XAM",
+      "countries": [
+        "ABW",
+        "AIA",
+        "ATG",
+        "BES",
+        "BHS",
+        "BLM",
+        "BRB",
+        "CUB",
+        "CUW",
+        "CYM",
+        "DMA",
+        "DOM",
+        "GLP",
+        "GRD",
+        "HTI",
+        "JAM",
+        "KNA",
+        "LCA",
+        "MAF",
+        "MSR",
+        "MTQ",
+        "PRI",
+        "SXM",
+        "TCA",
+        "TTO",
+        "VCT",
+        "VGB",
+        "VIR"
+      ]
+    },
+    "XCM": {
+      "m49": "013",
+      "name": "Central America",
+      "continent": "XAM",
+      "countries": ["BLZ", "CRI", "GTM", "HND", "MEX", "NIC", "PAN", "SLV"]
+    },
+    "XSM": {
+      "m49": "005",
+      "name": "South America",
+      "continent": "XAM",
+      "countries": [
+        "ARG",
+        "BOL",
+        "BRA",
+        "BVT",
+        "CHL",
+        "COL",
+        "ECU",
+        "FLK",
+        "GUF",
+        "GUY",
+        "PER",
+        "PRY",
+        "SGS",
+        "SUR",
+        "URY",
+        "VEN"
+      ]
+    },
+    "XNM": {
+      "m49": "021",
+      "name": "Northern America",
+      "continent": "XAM",
+      "countries": ["BMU", "CAN", "GRL", "SPM", "USA"]
+    },
+    "XCS": {
+      "m49": "143",
+      "name": "Central Asia",
+      "continent": "XAS",
+      "countries": ["KAZ", "KGZ", "TJK", "TKM", "UZB"]
+    },
+    "XES": {
+      "m49": "030",
+      "name": "Eastern Asia",
+      "continent": "XAS",
+      "countries": ["CHN", "HKG", "JPN", "KOR", "MAC", "MNG", "PRK", "TWN"]
+    },
+    "XSE": {
+      "m49": "035",
+      "name": "South-eastern Asia",
+      "continent": "XAS",
+      "countries": ["BRN", "IDN", "KHM", "LAO", "MMR", "MYS", "PHL", "SGP", "THA", "TLS", "VNM"]
+    },
+    "XSS": {
+      "m49": "034",
+      "name": "Southern Asia",
+      "continent": "XAS",
+      "countries": ["AFG", "BGD", "BTN", "IND", "IRN", "LKA", "MDV", "NPL", "PAK"]
+    },
+    "XWS": {
+      "m49": "145",
+      "name": "Western Asia",
+      "continent": "XAS",
+      "countries": [
+        "ARE",
+        "ARM",
+        "AZE",
+        "BHR",
+        "CYP",
+        "GEO",
+        "IRQ",
+        "ISR",
+        "JOR",
+        "KWT",
+        "LBN",
+        "OMN",
+        "PSE",
+        "QAT",
+        "SAU",
+        "SYR",
+        "TUR",
+        "YEM"
+      ]
+    },
+    "XEE": {
+      "m49": "151",
+      "name": "Eastern Europe",
+      "continent": "XEU",
+      "countries": ["BGR", "BLR", "CZE", "HUN", "MDA", "POL", "ROU", "RUS", "SVK", "UKR"]
+    },
+    "XNE": {
+      "m49": "154",
+      "name": "Northern Europe",
+      "continent": "XEU",
+      "countries": [
+        "ALA",
+        "DNK",
+        "EST",
+        "FIN",
+        "FRO",
+        "GBR",
+        "GGY",
+        "IMN",
+        "IRL",
+        "ISL",
+        "JEY",
+        "LTU",
+        "LVA",
+        "NOR",
+        "SJM",
+        "SWE"
+      ]
+    },
+    "XUE": {
+      "m49": "039",
+      "name": "Southern Europe",
+      "continent": "XEU",
+      "countries": [
+        "ALB",
+        "AND",
+        "BIH",
+        "ESP",
+        "GIB",
+        "GRC",
+        "HRV",
+        "ITA",
+        "MKD",
+        "MLT",
+        "MNE",
+        "PRT",
+        "SMR",
+        "SRB",
+        "SVN",
+        "VAT"
+      ]
+    },
+    "XWE": {
+      "m49": "155",
+      "name": "Western Europe",
+      "continent": "XEU",
+      "countries": ["AUT", "BEL", "CHE", "DEU", "FRA", "LIE", "LUX", "MCO", "NLD"]
+    },
+    "XAZ": {
+      "m49": "053",
+      "name": "Australia and New Zealand",
+      "continent": "XOC",
+      "countries": ["AUS", "CCK", "CXR", "HMD", "NFK", "NZL"]
+    },
+    "XML": {
+      "m49": "054",
+      "name": "Melanesia",
+      "continent": "XOC",
+      "countries": ["FJI", "NCL", "PNG", "SLB", "VUT"]
+    },
+    "XMC": {
+      "m49": "057",
+      "name": "Micronesia",
+      "continent": "XOC",
+      "countries": ["FSM", "GUM", "KIR", "MHL", "MNP", "NRU", "PLW", "UMI"]
+    },
+    "XPL": {
+      "m49": "061",
+      "name": "Polynesia",
+      "continent": "XOC",
+      "countries": ["ASM", "COK", "NIU", "PCN", "PYF", "TKL", "TON", "TUV", "WLF", "WSM"]
+    }
   },
   "no_region": ["ATA"]
 }

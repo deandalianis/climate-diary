@@ -69,7 +69,7 @@ flowchart TD
   1991–2020 has no anomalies (`no 1991–2020 baseline`), as for a country.
 - **When a year is shown:** when its countries cover at least **25 %** of the world's land
   (`world.min_land_share`); otherwise it is kept with `shown = false` and the reason
-  `too little land covered`.
+  `too little land covered`. A world region needs half of its land ([compare](compare.md)).
 - **No absolute value, normal or band:** a mean of country anomalies has no value in mm or days
   that means anything, and the bootstrap band of each country does not add up to one of the
   world. `stations` and `boxes` are the sums over the countries in the mean; `coverage` is the

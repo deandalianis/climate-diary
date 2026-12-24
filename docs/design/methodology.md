@@ -374,6 +374,18 @@ The `WLD` entry gives the world's series of each mapped measurement
   most 43.5 % of the land (about 21 % in 2024), so the series leans on North America, Europe and
   Australia, and the site says what it stands on.
 
+## World regions and comparisons
+
+The regions are the 22 finest and 5 continental regions of the UN M49 standard. Their series are
+made as the world's are, but a year of a mean of countries is shown only when those cover at
+least half of the region's land, the rule a country's year meets with its grid boxes.
+
+Two trends are compared only from the same kind of source: ERA5 for mean temperature, station
+series for the rest. The comparison is the trend of the yearly *difference* over the years both
+have, with its 95 % interval, never two intervals held side by side. The ranking of countries by
+ERA5 warming gives each a range of places from such tests between all pairs. Reasons, limits and
+the exact rules are in [comparing countries, regions and the world](compare.md).
+
 ## What we do not do, and say so
 
 - **No homogenisation.** GSOY is built from GHCN-Daily, which is quality-controlled
@@ -510,6 +522,8 @@ pipeline first runs on real GSOY data.
   temperature from ERA5 over all land, Antarctica included; the other mapped measurements as a
   land-area-weighted mean of the countries with records, shown where they cover at least 25 %
   of the world's land. More ERA5 measurements, to replace those means, are CLIMATEDIARY-94.
+- 2026-12-24, CLIMATEDIARY-37: series for the UN M49 regions, shown from half of their land,
+  and comparisons by the trend of the difference ("World regions and comparisons").
 
 Later changes are added here with their date and work item.
 

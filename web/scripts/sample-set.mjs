@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { addComparisons } from "./sample-compare.mjs";
 
 export const SAMPLE_DIR = fileURLToPath(new URL("../sample-data/", import.meta.url));
 export const SAMPLE_SOURCE = "sample";
@@ -16,8 +17,12 @@ export const SAMPLE_LICENCE = "mit";
 export const SAMPLE_RESTRICTED_LICENCE = "sample-noncommercial";
 const RESTRICTED_FILES = [
   "map/precipitation.total.json",
+  "compare/ISL.json",
+  "compare/WLD.json",
+  "compare/XNE.json",
   "lifetime/ISL.json",
   "series/ISL.json",
+  "series/XNE.json",
   "stations/ISL/precipitation.total/1950.json",
 ];
 // A second made-up source under ERA5's ID, since the site treats that source in its own
@@ -824,6 +829,17 @@ export function sampleFiles() {
       ),
     },
   };
+
+  addComparisons(files, countries, {
+    version: VERSION,
+    first: FIRST,
+    years,
+    measurements: MEASUREMENTS,
+    source: SAMPLE_SOURCE,
+    era5: SAMPLE_ERA5,
+    round,
+    smoothed: smoothedLine,
+  });
 
   // Greece is re-based with its stations, Iceland with ERA5 beside its station series, and
   // Chad with its ERA5 headline; Kenya and Antarctica have no projections.

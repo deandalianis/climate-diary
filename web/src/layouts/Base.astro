@@ -11,6 +11,7 @@ import ThemeToggle from "../components/ThemeToggle.astro";
 import { mapCredits } from "../lib/credits";
 import { dataSet, isSample } from "../lib/data/load";
 import type { JsonLd } from "../lib/jsonld";
+import { hasCompare } from "../lib/compare/page";
 import { hasLifetime } from "../lib/lifetime/page";
 import { markSvg } from "../lib/logo";
 import { siteImage, type PreviewImage } from "../lib/og";
@@ -58,7 +59,7 @@ const measurementId = analytics ? GA_MEASUREMENT_ID : "";
 const { manifest } = dataSet();
 const sample = isSample(manifest);
 const pathname = Astro.url.pathname;
-const pages = navigation(hasLifetime(dataSet()));
+const pages = navigation(hasLifetime(dataSet()), hasCompare(dataSet()));
 // Each source by its short name; the full credits are on the Data page (visual-design.md,
 // "Header, footer and the other pages").
 const credits = mapCredits(manifest.sources, sample);

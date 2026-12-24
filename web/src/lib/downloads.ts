@@ -139,7 +139,7 @@ export const COUNTRY_CSV_COLUMNS: readonly ColumnDoc[] = [
     name: "country",
     type: "string",
     unit: null,
-    description: "ISO 3166-1 alpha-3 code, or WLD, XAR, XAN.",
+    description: "ISO 3166-1 alpha-3 code, a region's code (regions.json), or WLD, XAR, XAN.",
   },
   { name: "measurement", type: "string", unit: null, description: "Measurement ID." },
   {

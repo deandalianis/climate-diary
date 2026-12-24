@@ -170,6 +170,14 @@ in the [public domain](https://www.naturalearthdata.com/about/terms-of-use/). Ma
 with Natural Earth. The new site's map draws a simplified copy of the pipeline's boundary
 file, `web/public/boundaries/` ([how](docs/design/world-map.md)).
 
+## World regions
+
+Which country is in which region follows the
+[M49 standard](https://unstats.un.org/unsd/methodology/m49/) of the United Nations Statistics
+Division. The groups are for statistical convenience and imply no view on the political or other
+affiliation of countries or territories. The means of the regions are Climate Diary's, not the
+United Nations'.
+
 ## Map library
 
 The new site's map is drawn with [MapLibre GL JS](https://maplibre.org/), which is under

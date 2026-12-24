@@ -15,7 +15,7 @@ export function tableName(wrap: Element): string {
 }
 
 export function initScrollTables(): void {
-  if (!document.querySelector(".table-wrap, [data-chart]")) return;
+  if (!document.querySelector(".table-wrap, [data-chart], [data-compare]")) return;
   const update = (wrap: Element) => {
     const scrolls = wrap.scrollWidth > wrap.clientWidth || wrap.scrollHeight > wrap.clientHeight;
     if (scrolls) {

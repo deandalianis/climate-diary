@@ -38,11 +38,19 @@ export function seriesSourceLabel(entry: SeriesEntry, sources: Manifest["sources
   return entry.land_share ? `Countries with records, ${label}` : label;
 }
 
+/** Whose land the share of a mean of countries is of: the world's or a region's. */
+export type LandOf = "world" | "region";
+
+/** The world, whose series is a mean over all countries. */
+export const WORLD = "WLD";
+
+export const landOf = (code: string): LandOf => (code === WORLD ? "world" : "region");
+
 /**
- * What the world's station series stands on, in a sentence: the share of the world's land
- * its countries cover in its last shown year; `null` for any other series.
+ * What the station series of the world or a region stands on, in a sentence: the share of the
+ * land its countries cover in its last shown year; `null` for any other series.
  */
-export function landShareNote(entry: SeriesEntry): string | null {
+export function landShareNote(entry: SeriesEntry, of: LandOf = "world"): string | null {
   const shares = entry.land_share;
   if (!shares) return null;
   for (let i = entry.anomaly.length - 1; i >= 0; i--) {
@@ -51,7 +59,7 @@ export function landShareNote(entry: SeriesEntry): string | null {
       return (
         "The mean of the countries whose weather station series are shown, weighted by " +
         `their land area; in ${yearAt(entry.first_year, i)} they covered ` +
-        `${formatNumber(share * 100, 0)} % of the world's land.`
+        `${formatNumber(share * 100, 0)} % of the ${of}'s land.`
       );
     }
   }
@@ -158,10 +166,15 @@ export function normalsChangeText(entry: SeriesEntry, measurement: Measurement):
   );
 }
 
-/** What a region's ERA5 series is, in a sentence (docs/design/world-series.md). */
-const REGION_ERA5_NOTE =
-  "This is the ERA5 reanalysis, a model reconstruction of the weather from observations, " +
-  "averaged over all land, Antarctica included: the world's land, not land and ocean.";
+/** What the ERA5 series of the world or a region is (docs/design/world-series.md). */
+const AREA_ERA5_NOTES: Readonly<Record<LandOf, string>> = {
+  world:
+    "This is the ERA5 reanalysis, a model reconstruction of the weather from observations, " +
+    "averaged over all land, Antarctica included: the world's land, not land and ocean.",
+  region:
+    "This is the ERA5 reanalysis, a model reconstruction of the weather from observations, " +
+    "averaged over the land of the region's countries.",
+};
 
 /** Why the series shown is not the usual one, in a sentence, or `null`. */
 function sourceNote(entry: SeriesEntry, sources: Manifest["sources"]): string | null {
@@ -537,7 +550,7 @@ export function countryPage(data: DataSet, code: string): CountryPage {
         // A region's ERA5 series is not standing in for stations (the world: world-series.md)
         note:
           country.kind === "region" && entry.source === ERA5
-            ? REGION_ERA5_NOTE
+            ? AREA_ERA5_NOTES[landOf(code)]
             : sourceNote(entry, sources),
         sentence: trendText(entry, measurement),
         summary: trendSummary(entry, measurement),

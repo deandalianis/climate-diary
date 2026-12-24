@@ -209,7 +209,9 @@ data" and the country page lists its stations instead.
   included, and the tables it writes, is in [decadal values and trends](country-trends.md).
 
 The change since a reader's birth compares two ten-year means under the same 7-of-10 rule,
-with an interval of its own ([weather in your lifetime](lifetime.md)).
+with an interval of its own ([weather in your lifetime](lifetime.md)). For a town it uses the
+yearly values of one weather station near it, not adjusted for moves or new instruments
+([which station](lifetime.md#which-station)).
 
 ## When two sources give the same measurement
 

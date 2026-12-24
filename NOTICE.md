@@ -163,6 +163,18 @@ NASA Center for Climate Simulation (NCCS). Cite:
 The saved answers in `pipeline/tests/fixtures/cckp_cmip6/` are CCKP data under the same
 terms.
 
+## Towns
+
+The towns a reader can choose on the lifetime page come from
+[GeoNames](https://www.geonames.org/), under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+([readme of the files](https://download.geonames.org/export/dump/readme.txt)): places with
+1,000 people or more, with their names, position, height, region and population. The snapshot is
+`pipeline/src/climate_diary/publish/towns.tsv.xz`; `towns.json` beside it says which files it
+was made from. Climate Diary changed the data: it keeps only the names in the languages of the
+site and of each country, leaves out places that are gone, and adds the weather stations near
+each town. GeoNames does not endorse it.
+
 ## Country boundaries
 
 Country shapes come from [Natural Earth](https://www.naturalearthdata.com/), which is

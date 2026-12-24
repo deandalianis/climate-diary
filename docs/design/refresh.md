@@ -61,7 +61,9 @@ flowchart TD
      the shown series of any measurement, or in the files of the manifest; on any series
      whose last year moved back in more than 5 % of a measurement's series (so the single
      CO2 or sea ice series may not end earlier at all, the case CLIMATEDIARY-47 raised); and
-     on any source of the live set that the new one lacks.
+     on any source of the live set that the new one lacks. It also names the countries whose
+     towns lost every weather station ([lifetime](lifetime.md#which-station)), which stops
+     nothing.
    - The site is built from the new set (`DATA_DIR`): the loader checks the manifest's
      checksums, the schema version and every file against its JSON Schema, and
      `scripts/check-release-build.mjs` checks the pages, as CI does for a release.

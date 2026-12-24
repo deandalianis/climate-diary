@@ -37,7 +37,7 @@ flowchart LR
 | Folder | What it holds |
 |---|---|
 | [`pipeline/`](pipeline/README.md) | The data pipeline (Python, uv, Polars) and the JSON Schema of its outputs |
-| [`web/`](web/README.md) | The static site (Astro, TypeScript): a full-page [world map](docs/design/world-map.md), a night globe, on the home page, and a [page for every country](docs/design/country-pages.md), with [charts of its series](docs/design/country-charts.md), [warming stripes](docs/design/warming-stripes.md) and [temperature projections](docs/design/country-projections.md), and a searchable list of them, and the [weather stations](docs/design/stations.md) behind the numbers on both; a page compares the [weather in a reader's lifetime](docs/design/lifetime.md), by birth year and country; others [compare countries, regions and the world and rank countries by warming](docs/design/compare.md); readers can compare with 1991–2020 or a [reference period of their choice](docs/design/reference-period.md) |
+| [`web/`](web/README.md) | The static site (Astro, TypeScript): a full-page [world map](docs/design/world-map.md), a night globe, on the home page, and a [page for every country](docs/design/country-pages.md), with [charts of its series](docs/design/country-charts.md), [warming stripes](docs/design/warming-stripes.md) and [temperature projections](docs/design/country-projections.md), and a searchable list of them, and the [weather stations](docs/design/stations.md) behind the numbers on both; a page compares the [weather in a reader's lifetime](docs/design/lifetime.md), by birth year and country, or by town from its nearest weather station; others [compare countries, regions and the world and rank countries by warming](docs/design/compare.md); readers can compare with 1991–2020 or a [reference period of their choice](docs/design/reference-period.md) |
 | [`docs/design/`](docs/design/architecture.md) | How things are built and why; [the methodology](docs/design/methodology.md) says how the numbers are made |
 | [`docs/research/`](docs/research/2026-12-03-codebase-review.md) | Findings, among them the review of the 2023 code |
 | `tools/` | The test runner |
@@ -92,6 +92,7 @@ too few for any country series to be shown; a full run on the real archives is i
 | Burned area per country | European Commission, Joint Research Centre, [GWIS country profiles](https://gwis.jrc.ec.europa.eu/apps/country.profile/downloads), CC BY 4.0 |
 | Atmospheric CO2 | [NOAA Global Monitoring Laboratory](https://gml.noaa.gov/ccgg/trends/) |
 | Sea ice extent | [NSIDC Sea Ice Index](https://nsidc.org/data/g02135/versions/4) |
+| Town names and places | [GeoNames](https://www.geonames.org/), CC BY 4.0 |
 | Country boundaries | [Natural Earth](https://www.naturalearthdata.com/) |
 | World regions | UN Statistics Division, [M49 standard](https://unstats.un.org/unsd/methodology/m49/) |
 

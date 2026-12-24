@@ -43,6 +43,8 @@ Data files, gzipped, each one:
 | `files/<version>/support/*.json`                       | 60 KB   |
 | `files/<version>/lifetime/*.json`                      | 30 KB   |
 | `files/<version>/compare/*.json`                       | 30 KB   |
+| `files/<version>/towns/*.json`                         | 250 KB  |
+| `files/<version>/town-stations/<CODE>/*.json`          | 350 KB  |
 | `files/<version>/station-counts/*.json`                | 30 KB   |
 | `files/<version>/stations/<CODE>.json`                 | 1200 KB |
 | `files/<version>/stations/<CODE>/<measurement>/*.json` | 300 KB  |
@@ -53,7 +55,10 @@ The map's limit is the pipeline's own ([published outputs](published-outputs.md)
 others leave room above the sizes of December 2026. The station files
 ([stations](stations.md)) load only when a visitor asks for stations; the list of the United
 States, 37,000 stations and about 800 KB, is far above the next largest (Australia, about
-310 KB). A JSON, CSV, map-tile,
+310 KB). The town files
+([weather in your lifetime](lifetime.md#towns)) load only when a visitor names a town; the
+largest are the list of the United States, 185 KB, and one of its parts, 268 KB.
+A JSON, CSV, map-tile,
 Parquet or archive file that none of these lines covers fails the budget until it is
 given a limit here and in the script.
 

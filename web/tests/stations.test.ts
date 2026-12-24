@@ -200,7 +200,7 @@ describe("the station files of a set", () => {
 
   it("are optional", () => {
     const without = Object.fromEntries(
-      Object.entries(sampleFiles()).filter(([path]) => !path.startsWith("station")),
+      Object.entries(sampleFiles()).filter(([path]) => !/^(station|town)/.test(path)),
     );
     const { dir: bare } = writeOutputSet({ files: without });
     try {

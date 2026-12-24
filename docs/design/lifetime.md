@@ -306,9 +306,9 @@ height difference.
 (Thessaloniki among them) GeoNames' height model has none, because their cell is sea: every
 one lies within 8 km of a coast. They take the elevation GeoNames gives separately, or 0 m.
 
-**How many towns.** For some birth year, 38 % of the list (68 countries) have a station for hot days, 37 % (60
-countries) for frost days and 37 % (54 countries) for rain. That is nearly every town in the
-United States, Germany and Great Britain and four in five in France. In Greece it is 52 % for
+**How many towns.** For some birth year, 38 % of the list (68 countries) have a station for hot
+days, 37 % (60 countries) for frost days and 37 % (54 countries) for rain. That is nearly every
+town in the United States, Germany and Great Britain and four in five in France. In Greece it is 52 % for
 hot days, 39 % for frost days and none for rain. India and Japan have none: their records in
 GSOY stop too early or have too many gaps.
 

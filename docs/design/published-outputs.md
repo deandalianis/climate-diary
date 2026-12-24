@@ -135,7 +135,7 @@ for every file (CLIMATEDIARY-49).
 | `metno` (NLOD and CC BY 4.0; `=`), `dwd` (CC BY 4.0; `?`), `jma` (Public Data License 1.0; `;`), `ukmo` (Open Government Licence; `<`), `meteoswiss` (CC BY 4.0; `d`), `smhi` (CC BY 4.0 SE; `5`), `scar-reader` (Open Government Licence v3.0; `*`), `amrc` (CC BY 4.0; `#` `$`), `nsidc-central-asia` (citation required; `@`) | `ghcnm` | yes |
 | `noaa-gml` (public domain) | `noaa_gml` | yes |
 | `nsidc` (citation required) | `nsidc_sea_ice` | yes |
-| `cc-by-4.0` | `cckp_era5`, `cckp_cmip6`, `gcb_fossil_co2`, `gwis_burned_area` | yes |
+| `cc-by-4.0` | `cckp_era5`, `cckp_cmip6`, `gcb_fossil_co2`, `gwis_burned_area`, `geonames` | yes |
 | `natural-earth` (public domain) | `naturalearth` | yes |
 
 A station source carries the licence of every supplier whose terms were read and whose
@@ -241,6 +241,7 @@ The sources of a file:
 | `stations/<CODE>.json`, `station-counts/<measurement>.json` | The station sources whose stations they list or count, and `naturalearth` |
 | `stations/<CODE>/<measurement>/<first year>.json` | The station source of its values, and `naturalearth` |
 | `lifetime/<CODE>.json` | The source of every series it compares, and `naturalearth` |
+| `towns/<CODE>.json`, `town-stations/<CODE>/<part>.json` | `gsoy`, `geonames` and `naturalearth` |
 | `compare/<CODE>.json`, `ranking.json` | The source of every series behind them, and `naturalearth` |
 | `regions.json` | `naturalearth` (the land areas) |
 | `measurements.json` | Every source with a country series |
@@ -268,6 +269,8 @@ data/publish/2026.11.28/
   series/<CODE>.json        one per country or region with a series
   map/<measurement>.json    one per measurement with country values
   lifetime/<CODE>.json      one per country with a shown series of one of its measurements
+  towns/<CODE>.json         one per country with a town that has a weather station near
+  town-stations/<CODE>/<part>.json   the stations of those towns and their comparisons
   regions.json              the UN M49 regions and their countries
   compare/<CODE>.json       one per country, region and the world with a series to compare
   ranking.json              countries by their ERA5 warming since 1971
@@ -316,7 +319,8 @@ still says which set it belongs to.
 Sources are the station sources `gsoy` (NOAA NCEI GSOY) and `ghcnm` (NOAA NCEI
 GHCN-Monthly), both required, every source with a `<source>-country-series.parquet`
 (now `noaa_gml`, `nsidc_sea_ice`, `cckp_era5`, `gcb_fossil_co2` and `gwis_burned_area`) and `naturalearth` (the boundaries the
-station assignment used); `cckp_cmip6` where there are projections. Licence, credit and citation come from `publish/sources.json`,
+station assignment used); `cckp_cmip6` where there are projections, and
+`geonames` where there are towns. Licence, credit and citation come from `publish/sources.json`,
 or from the source's run report where that file has none; they are those of `NOTICE.md`.
 `licences` come from `publish/sources.json` alone.
 The site's credits come from this list (architecture, decision 8).
@@ -465,6 +469,25 @@ The world regions, the like-for-like series and tested comparisons of every plac
 countries by warming ([comparing places](compare.md), which has the rules). Their numbers follow
 from the rounded values of `series/<CODE>.json`, but for the ranking's shares of land. The code is
 `publish/compare.py` and `publish/ranking.py`; the schemas describe every field.
+
+### `towns/<CODE>.json` and `town-stations/<CODE>/<part>.json`
+
+The towns a reader of the lifetime page can choose, and the weather stations that answer for
+them ([weather in your lifetime](lifetime.md#towns), which has the rules and why the files are
+cut this way). The first lists the country's towns, the largest first, one list per field:
+`id` (GeoNames), `name`, `other_names`, `region` (an index into `regions`, or `null`) and
+`part`, the file with its stations (`null`: no station can answer). The second has:
+
+| Field | Content |
+|---|---|
+| `measurements` | By measurement: `source`, `unit`, and the `first_year` and `last_year` of the latest ten |
+| `towns` | By town ID and measurement: `[station index, km, metres above the town]`, the nearest first; the first with a row for the birth year answers |
+| `stations` | `id`, `name`, `country`, `elevation` and `records` by measurement: `restricted`, `first_year` and `values` of the record, `latest`, and `births`, the rows of `lifetime/<CODE>.json` as one list per field, comparable birth years only |
+
+A part is restricted where one of its records is ("Restricted values"); the town list holds no
+climate values. The towns come from a snapshot in the repository (`publish/towns.tsv.xz`,
+written by `climate-diary towns`), so its date does not count for the data version. The code
+is `publish/towns.py`, the limits are in `publish/town-rules.json`.
 
 ### Parquet tables
 
@@ -684,6 +707,9 @@ valid ([data downloads](data-downloads.md), "URLs").
   source file, with a numbered suffix for a rerun without new source data; values are
   rounded by unit in the JSON and the Parquet files alike; a release holds the manifest,
   each Parquet table, and the site's JSON files in one zip.
+- 2026-12-24, CLIMATEDIARY-121: the set holds the towns of the lifetime page and their
+  weather stations ([weather in your lifetime](lifetime.md#towns)). The files are optional, so
+  `schema_version` stays 1.
 - 2026-12-24, CLIMATEDIARY-116: the set holds a comparison for every birth year and country
   ([weather in your lifetime](lifetime.md)). The files are optional, so `schema_version`
   stays 1.

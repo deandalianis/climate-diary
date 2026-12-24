@@ -141,7 +141,9 @@ Monaco (3.07) and Mauritius (3.09), are kept. The limit is a judgement. It is da
 `variables.json`.
 
 - 56 of the 64 have no station series either, so they stay "not enough data" for both.
-- Their land still counts in the world and the regions, where it weighs next to nothing.
+- Their land still counts in the world and the regions, where it weighs next to nothing. Two
+  regions are made of such islands, **Micronesia and Polynesia**. They fall under the same rule
+  and have no maximum or minimum, so 25 of the 27 regions do.
 - Mean temperature keeps ERA5 there as before: day and night cancel out in it, and
   [its own note](gridded-temperature.md) has the limits.
 - The run's report lists the places with their difference of day and night (`sea_air`).

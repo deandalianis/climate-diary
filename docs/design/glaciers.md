@@ -308,8 +308,9 @@ it builds from releases without them and with them.
    workflow run. This source changes once a year; it must not stop the refresh of the station
    records twice a week. The accepted zip stays in the cache until a newer one is accepted. If the
    cache is lost, `--previous` names the manifest of the live release, which has the address of the
-   zip it was made from, and the run downloads that one. Without either it fails, and it does so too
-   when WGMS withdraws the live version and the cache is lost.
+   zip it was made from (after `--file`, the version in its citation gives it), and the run downloads
+   that one. Without either it fails, and it does so too when WGMS withdraws the live version and the
+   cache is lost.
 6. **Report**: version, checksum, licence, credit and the citation of that version (from the
    file), glaciers and values, those that qualify, gaps, statuses, methods and calving with
    the remarks behind them, stretches without a total, glaciers without a country of the site, and

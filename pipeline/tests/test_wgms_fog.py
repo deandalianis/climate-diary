@@ -634,10 +634,16 @@ def test_a_warning_is_shown_on_the_workflow_run(
     assert "\n::warning::the newest WGMS version" in capsys.readouterr().out
 
 
-def live_manifest(folder: Path, url: str | None = URL) -> Path:
+def live_manifest(folder: Path, url: str = URL, *, by_file: bool = False) -> Path:
+    """The manifest of a release made from the zip at `url`, or from a local copy of it."""
     path = folder / "manifest.json"
-    files = [{"name": "x.zip", "url": url}]
-    path.write_text(json.dumps({"sources": [{"id": "wgms_fog", "files": files}]}), "utf-8")
+    version = url.removesuffix(".zip").split("FoG-")[1]
+    source = {
+        "id": "wgms_fog",
+        "files": [{"name": "x.zip", "url": None if by_file else url}],
+        "citation": f"WGMS: FoG Database. https://doi.org/10.5904/wgms-fog-{version}.",
+    }
+    path.write_text(json.dumps({"sources": [source]}), "utf-8")
     return path
 
 
@@ -652,7 +658,7 @@ def test_without_a_cache_the_version_of_the_live_release_is_the_last_good_one(
 NEXT = URL.replace(VERSION, "2027-02-09")
 
 
-def live_release(folder: Path, url: str | None, *, count: int, last_year: int) -> Path:
+def live_release(folder: Path, url: str, *, count: int, last_year: int) -> Path:
     """The manifest of a live release with `count` glaciers up to `last_year`."""
     (folder / "glaciers").mkdir(parents=True)
     glacier = {"first_year": last_year - 9, "balance": [-0.5] * 10}
@@ -681,20 +687,24 @@ def test_a_first_version_is_compared_with_the_live_release(
     assert report["version"] == VERSION and why in report["newer_version_refused"]
 
 
+@pytest.mark.parametrize("page_there", [True, False])
 @pytest.mark.parametrize("by_file", [True, False])
 def test_a_drop_a_person_published_is_not_held_up_by_the_cached_version(
-    data_dir: Path, tmp_path: Path, wgms: Wgms, by_file: bool
+    data_dir: Path, tmp_path: Path, wgms: Wgms, by_file: bool, page_there: bool
 ) -> None:
     cache = tmp_path / "cache"
     run(data_dir=data_dir, cache_dir=cache)
     newer(wgms, cut())
     assert run(data_dir=data_dir, cache_dir=cache)["version"] == VERSION
     shown = run_zip(data_dir, cut())["qualifying"]["glaciers"]
-    # A run with --file leaves no address in the manifest
-    url = None if by_file else NEXT
-    live = live_release(tmp_path / "live", url, count=shown, last_year=2025)
+    live = live_release(tmp_path / "live", NEXT, count=shown, last_year=2025)
+    if by_file:  # a run with --file leaves no address in the manifest
+        live_manifest(live.parent, NEXT, by_file=True)
+    if not page_there:
+        del wgms.files[PAGE_URL]
     report = run(data_dir=data_dir, cache_dir=cache, previous=live)
-    assert (report["version"], report["newer_version_refused"]) == ("2027-02-09", None)
+    assert report["version"] == "2027-02-09"
+    assert (report["newer_version_refused"] is None) == page_there
 
 
 def test_a_version_older_than_the_live_release_is_not_used(

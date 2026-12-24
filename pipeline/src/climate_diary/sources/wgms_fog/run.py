@@ -28,6 +28,7 @@ from climate_diary.sources.download import CachedFile, DownloadError, cached_fil
 from climate_diary.sources.wgms_fog import (
     BALANCE,
     CREDIT,
+    DOWNLOADS_URL,
     GLACIERS,
     LICENCE,
     MIN_YEARS,
@@ -35,10 +36,12 @@ from climate_diary.sources.wgms_fog import (
     REPORT,
     SOURCE,
     UNIT,
+    ZIP_NAME,
 )
 from climate_diary.sources.wgms_fog import remarks as read
 from climate_diary.sources.wgms_fog.names import display_names, latin_names, own_name
 from climate_diary.sources.wgms_fog.parse import (
+    DOI,
     Database,
     FileError,
     newest_version,
@@ -176,7 +179,7 @@ def _check(codes: Mapping[str, str], cache_dir: Path, previous: Path | None) -> 
         with suppress(RefreshError, KeyError):
             count, last_year = _live_extent(Path(previous).parent)
             what = "the live release"
-        with suppress(FileError):  # no glaciers, or read from a file without an address
+        with suppress(FileError):  # no glaciers
             oldest = version_in(_released(Path(previous)))
     if not count:
         with suppress(FileError, OSError):  # none, or not readable any more
@@ -225,15 +228,21 @@ def _accept(cache_dir: Path, check: Check, url: str) -> _Source:
 
 
 def _released(manifest: Path) -> str:
-    """The address of the zip a release was made from, by its manifest."""
+    """The address of the zip a release was made from, by its manifest: as downloaded, or for
+    a zip read with `--file` that of the version its citation names."""
     try:
         sources = json.loads(manifest.read_text("utf-8"))["sources"]
-        file = next(s for s in sources if s["id"] == SOURCE)["files"][0]
-        return str(file["url"])
+        source = next(s for s in sources if s["id"] == SOURCE)
+        if url := source["files"][0].get("url"):
+            return str(url)
+        version = DOI.search(source["citation"])
     except StopIteration:
         raise FileError(f"{manifest} has no glaciers") from None
-    except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
+    except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError) as error:
         raise FileError(f"{manifest} cannot be used: {error!r}") from None
+    if version is None:
+        raise FileError(f"{manifest} does not name the version of its glaciers")
+    return DOWNLOADS_URL + ZIP_NAME.format(version=version[1])
 
 
 def _newest(cache_dir: Path, check: Check) -> _Source:

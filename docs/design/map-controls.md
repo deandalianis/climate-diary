@@ -34,6 +34,7 @@ Since CLIMATEDIARY-89 the controls float over the full-page map
 - It lists **every measurement the manifest publishes** (F9: 5 of 14 could be picked in
   2023), in the groups of the country charts (`lib/charts/groups.ts`): Temperature,
   Precipitation, Snow, Other, CO2 emissions. A group with nothing in it is left out.
+  The [fires](fires.md) are not listed until the country pages show them.
 - A measurement without a map (CO2 in the air and sea ice are series of the world and the polar
   regions; snow stays on station pages) is listed as "(no map)" and cannot be picked.
   Their pages are found through Countries (the list under the map that linked them went

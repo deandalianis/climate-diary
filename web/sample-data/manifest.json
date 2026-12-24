@@ -2,18 +2,19 @@
   "data_version": "2000.01.01",
   "files": [
     {
-      "bytes": 2982,
+      "bytes": 3965,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "countries.json",
       "restricted": [],
-      "sha256": "7f3ab8939103ed9b3a2f9e4ef936b95dad164a5121de26f4e0285547760a32ee",
+      "sha256": "028f7b25538e47a291956e8b8a80b3e3a832543b1e2b2551aae6aec753b8d34f",
       "sources": [
         "sample",
         "cckp_era5",
-        "gcb_fossil_co2"
+        "gcb_fossil_co2",
+        "gwis_burned_area"
       ]
     },
     {
@@ -117,14 +118,14 @@
       ]
     },
     {
-      "bytes": 1450,
+      "bytes": 2121,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "measurements.json",
       "restricted": [],
-      "sha256": "c9047d5eadc8f8e52c3535a25cd333669f47e4e66f2603648d913fb297f3e35e",
+      "sha256": "e406f1f4fe9aa0ecbcc19df5327772910136bbb4c83fa131403d93ce715b8c18",
       "sources": [
         "sample"
       ]
@@ -174,22 +175,23 @@
       ]
     },
     {
-      "bytes": 23564,
+      "bytes": 26081,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/GRC.json",
       "restricted": [],
-      "sha256": "6bbf188cc88eafaa02685f28a9c352b91c4359c1df9e0ef88eaa9c892d6d8249",
+      "sha256": "a074d2e6075675360f42b5e593eab67a19a456950462aa6611adcd0eae22fb3b",
       "sources": [
         "sample",
         "cckp_era5",
-        "gcb_fossil_co2"
+        "gcb_fossil_co2",
+        "gwis_burned_area"
       ]
     },
     {
-      "bytes": 22488,
+      "bytes": 24045,
       "commercial_use": false,
       "licences": [
         "mit",
@@ -199,10 +201,11 @@
       "restricted": [
         "sample"
       ],
-      "sha256": "0074639270e6dc180b36a125cbdc86cc4d7e75134c53f8adf1ea525c59726d3b",
+      "sha256": "62b4fa2b5ce3560f8563d0bf8c037f09e91442ab2cffa6ae9d47cdd72d2c42fe",
       "sources": [
         "sample",
-        "gcb_fossil_co2"
+        "gcb_fossil_co2",
+        "gwis_burned_area"
       ]
     },
     {
@@ -233,18 +236,19 @@
       ]
     },
     {
-      "bytes": 9930,
+      "bytes": 12508,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/TCD.json",
       "restricted": [],
-      "sha256": "6cc070e99d65e6ab161489f3cb965c426fe6a3937d86454e23c935cae7974487",
+      "sha256": "08451f71ee8ff81568c3622019fae8219e3b8c96d809d93c4c6880cfdcf1b17c",
       "sources": [
         "sample",
         "cckp_era5",
-        "gcb_fossil_co2"
+        "gcb_fossil_co2",
+        "gwis_burned_area"
       ]
     },
     {
@@ -539,6 +543,33 @@
       "name": "Fossil CO2 emissions per person",
       "trend_decimals": 4,
       "unit": "tonnes per person"
+    },
+    {
+      "anomaly_decimals": null,
+      "anomaly_unit": null,
+      "decimals": 0,
+      "id": "fires.burned_area",
+      "name": "Area burned by fires",
+      "trend_decimals": 1,
+      "unit": "hectares"
+    },
+    {
+      "anomaly_decimals": null,
+      "anomaly_unit": null,
+      "decimals": 0,
+      "id": "fires.burned_area.cropland",
+      "name": "Cropland burned by fires",
+      "trend_decimals": 1,
+      "unit": "hectares"
+    },
+    {
+      "anomaly_decimals": null,
+      "anomaly_unit": null,
+      "decimals": 0,
+      "id": "fires.season_length",
+      "name": "Length of the fire season (months with 80 % of the burned area)",
+      "trend_decimals": 1,
+      "unit": "months"
     }
   ],
   "pipeline": {
@@ -603,6 +634,20 @@
         "mit"
       ],
       "name": "Sample CO2 emissions, made up for development and tests",
+      "restricted_licences": [],
+      "suppliers": []
+    },
+    {
+      "citation": null,
+      "credit": "Sample data made up by a formula; these are not climate records",
+      "date": null,
+      "files": [],
+      "id": "gwis_burned_area",
+      "licence": "MIT, as the rest of the repository",
+      "licences": [
+        "mit"
+      ],
+      "name": "Sample fires, made up for development and tests",
       "restricted_licences": [],
       "suppliers": []
     }

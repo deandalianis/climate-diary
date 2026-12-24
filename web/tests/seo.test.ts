@@ -118,7 +118,7 @@ describe("page metadata", () => {
     expect(countriesMeta(data).description).toContain("Pages for 6 countries and 1 region");
     expect(dataMeta(data).title).toBe("Climate data by country: CSV downloads");
     expect(dataMeta(data).description).toContain("data version 2000.01.01");
-    expect(dataMeta(data).description).toContain("4 sources and their licences");
+    expect(dataMeta(data).description).toContain("5 sources and their licences");
   });
 });
 

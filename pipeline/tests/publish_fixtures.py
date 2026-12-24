@@ -352,6 +352,48 @@ def write_emissions(out: Path) -> None:
     )
 
 
+def write_fires(out: Path) -> None:
+    """Fires as the gwis-burned-area command writes them: BIG burned enough for a season
+    except in 2003, NON never burned."""
+    area, cropland, season = (
+        "fires.burned_area",
+        "fires.burned_area.cropland",
+        "fires.season_length",
+    )
+    rows = []
+    for year in range(2002, 2026):
+        burned = 21.466 if year == 2003 else 12345.678
+        for code, value in (("BIG", burned), ("NON", 0.0)):
+            rows += [
+                ("gwis_burned_area", code, year, area, value, None, "hectares"),
+                ("gwis_burned_area", code, year, cropland, value / 2, None, "hectares"),
+            ]
+        if year != 2003:
+            rows.append(("gwis_burned_area", "BIG", year, season, 3.0, None, "months"))
+    write_country_series(
+        out,
+        "gwis_burned_area",
+        pl.DataFrame(rows, schema=SERIES_SCHEMA, orient="row"),
+        {
+            "source": "gwis_burned_area",
+            "status": "complete",
+            "licence": "CC BY 4.0",
+            "credit": "GWIS",
+            "citation": "European Commission, Joint Research Centre (2026)",
+            "files": [
+                {
+                    "file": "MCD64A1_burned_area_full_dataset_2002_2025.zip",
+                    "url": "https://example.org/MCD64A1_burned_area_full_dataset_2002_2025.zip",
+                    "etag": '"5b41"',
+                    "last_modified": "Tue, 25 Aug 2026 12:18:25 GMT",
+                    "size": 8,
+                    "sha256": "8" * 64,
+                }
+            ],
+        },
+    )
+
+
 # CCKP anomaly of each percentile at the first period, SSP1-1.9; each later period and
 # scenario adds to it, so every value says where it came from.
 ANOMALY = {"median": 1.0, "p10": 0.5, "p90": 1.75}

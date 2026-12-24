@@ -22,14 +22,15 @@ last changed on 2026-08-25, SHA-256 `279a356d…`):
 - **Layout:** one CSV with 1,039,680 rows: 3,610 regions of 228 areas × 288 months. Every region
   has a row for every month, and no cell is empty. The smallest value above zero is 21.466 ha, one
   pixel.
-- **What it misses:** much. NASA's validation found that the product
-  [misses 72.6 % of what burned and that 40.2 % of what it marks had not burned](https://modis-fire.umd.edu/files/MODIS_C61_BA_User_Guide_1.1.pdf)
-  when compared pixel by pixel with sharper images, and that it maps about half the area (−54 %),
-  mostly because small fires are lost. The same guide calls burned cropland "low confidence".
+- **What it misses:** much. NASA's validation found that the product [misses 72.6 % of what burned
+  and that 40.2 % of what it marks had not
+  burned](https://modis-fire.umd.edu/files/MODIS_C61_BA_User_Guide_1.1.pdf) when compared pixel by
+  pixel with sharper images, and that it maps about half the area (−54 %), mostly because small
+  fires are lost. The same guide calls burned cropland "low confidence".
 - **Version:** the GWIS guide names Collection 6 of the product, which NASA replaced with
   Collection 6.1 in 2023. Which one each year of the file comes from is not stated. NASA calls the
-  two consistent enough to mix for many purposes. The error rates are for Collection 6, from images of
-  2014 and 2015.
+  two consistent enough to mix for many purposes. The error rates are for Collection 6, from
+  images of 2014 and 2015.
 
 ## What is published
 
@@ -74,13 +75,13 @@ was compared with the full one:
 | 10,000 ha | 96 / 84 / 71 % | −0.3 / −0.7 / −1.0 |
 | 20,000 ha | 99 / 92 / 84 % | −0.2 / −0.4 / −0.7 |
 
-On average a small year looks too short. At 10,000 ha (about 470 pixels) the mean error is a month or
-less where fires are of 600 ha or smaller. It is larger where a few very large fires make up the year (−1.6
-months for fires of 1,500 ha on average, −2.1 for 3,000 ha), and no limit cures that: a year in
-which most of the area burned in one month has a length of 1 however much burned. 89 country
-years are like that, among them Greece in 2021 (129,031 ha) and Portugal in 2025 (266,906 ha). The
-number is then right by its definition, and the site must word it as that definition, "80 % of the
-area burned in one month", not as "the season lasted a month".
+On average a small year looks too short. At 10,000 ha (about 470 pixels) the mean error is a month
+or less where fires are of 600 ha or smaller. It is larger where a few very large fires make up
+the year (−1.6 months for fires of 1,500 ha on average, −2.1 for 3,000 ha), and no limit cures
+that: a year in which most of the area burned in one month has a length of 1 however much burned.
+89 country years are like that, among them Greece in 2021 (129,031 ha) and Portugal in 2025
+(266,906 ha). The number is then right by its definition, and the site must word it as that
+definition, "80 % of the area burned in one month", not as "the season lasted a month".
 
 A limit of 20,000 ha would lower the error a little and take the season from 8 more countries (127
 instead of 135) and 234 more country years. The lower limit is kept: 71 % of the country years with
@@ -100,8 +101,8 @@ the site must not show one.
 | No row for a country, or for a year | No data |
 
 The source writes 0 also where nobody looked. NASA makes the product for a fixed set of 268 tiles
-of its 10° grid (the same ones in March 2002, July 2019 and July 2025, by
-[NASA's catalogue](https://cmr.earthdata.nasa.gov/search/granules.json?short_name=MCD64A1&version=061)).
+of its 10° grid (the same ones in March 2002, July 2019 and July 2025, by [NASA's
+catalogue](https://cmr.earthdata.nasa.gov/search/granules.json?short_name=MCD64A1&version=061)).
 Compared with the site's country shapes:
 
 - **Svalbard and Jan Mayen** lies wholly outside them. Its 0 is not a measurement, so it gets no
@@ -112,13 +113,13 @@ Compared with the site's country shapes:
   values. So do Canada, Russia, Norway and the United States, of which only land north of 70° N is
   missing (1 to 12 % of the area).
 
-35 more countries, such as Malta, Singapore and the United Arab Emirates, lie in the tiles and have 0
-in every year. It is published as what it is: nothing was marked as burned there.
+35 more countries, such as Malta, Singapore and the United Arab Emirates, lie in the tiles and
+have 0 in every year. It is published as what it is: nothing was marked as burned there.
 
 What cannot be told from the file: how much of a country was seen. Pixels hidden by cloud or polar
-night for a whole month are unmapped in NASA's product, as may be the land of atolls such as Tokelau and
-Tuvalu, which is smaller than a pixel or two across; both count as not burned here. The source draws the
-unmapped share in its charts but does not give it in the file.
+night for a whole month are unmapped in NASA's product, as may be the land of atolls such as
+Tokelau and Tuvalu, which is smaller than a pixel or two across; both count as not burned here.
+The source draws the unmapped share in its charts but does not give it in the file.
 
 ## Unfinished years
 
@@ -130,7 +131,8 @@ lists it under `unfinished_years` in the report, when a month of it
   years before. That catches months to come filled in with 0, and months processed for a part
   of the world. In the file no month fell below 75 % of the lowest one before it.
 
-A month missing from an earlier year, or 0 there all over the world, means a broken file and stops the run.
+A month missing from an earlier year, or 0 there all over the world, means a broken file and stops
+the run.
 
 The current year is not filled in from GWIS's weekly figures: they come from another method and
 differ from the yearly file (for Greece in 2025, 42,189 against 49,565 ha).
@@ -142,14 +144,14 @@ The product uses both Terra and Aqua, and neither is steady over the record:
 - **The first half of 2002 has Terra alone;** Aqua was launched in May 2002. The world's total of
   those months (134 million ha) is within the range of the later years (114 to 161), so 2002 is
   published.
-- **Aqua lost two weeks in August 2020.** NASA
-  [expects no significant loss](https://modis-fire.umd.edu/files/MODIS_C61_BA_User_Guide_1.1.pdf)
-  in the product, since Terra went on. 2020 is published.
+- **Aqua lost two weeks in August 2020.** NASA [expects no significant
+  loss](https://modis-fire.umd.edu/files/MODIS_C61_BA_User_Guide_1.1.pdf) in the product, since
+  Terra went on. 2020 is published.
 - **Terra's orbit drifted** at the end of its life, as NASA says in the notice below. Neither the
   source nor NASA's guide says what that does to the burned area. It is one more reason for
   publishing no trend.
-- **Terra was due to stop on
-  [1 December 2026](https://science.nasa.gov/blogs/science-news/2026/11/17/nasas-terra-mission-to-end/).**
+- **Terra was due to stop on [1 December
+  2026](https://science.nasa.gov/blogs/science-news/2026/11/17/nasas-terra-mission-to-end/).**
   What the source will do after that is not known. The adapter therefore publishes **no year after
   2025**, even if a file holds it, and lists such years under `held_back_years`. Raising the limit
   (`LAST_YEAR`) is a decision to take once GWIS says how later years are made; if they come from
@@ -173,19 +175,19 @@ also the land its temperatures are averaged over:
 | The region Golan of `ISR` | Syria | Security Council resolution 497, which the boundary file follows. It is a region of its own in the source, and holds 46 % of what the source counts as burned in Israel |
 
 Months are added before the season is worked out. The site names the parts wherever it shows a
-value of these four countries (CLIMATEDIARY-122), and the report lists them under `moved`. This differs from the
-[CO2 emissions](co2-emissions.md), where Kosovo is left out: those are the accounts of a state,
-these are what burned on the land the map shows.
+value of these four countries (CLIMATEDIARY-122), and the report lists them under `moved`. This
+differs from the [CO2 emissions](co2-emissions.md), where Kosovo is left out: those are the
+accounts of a state, these are what burned on the land the map shows.
 
-Any other code that the boundary file lacks is not guessed at: it gets no values and is listed with
-its burned area under `not_in_boundaries`. There is none in this file. 24 countries of the boundary
-file are not in the source, among them Antarctica, the Maldives, Monaco and Kiribati. They have no
-data, not 0, and are listed under `without_values`.
+Any other code that the boundary file lacks, should its countries change, gets no values and is
+listed with its burned area under `not_in_boundaries`. There is none today. 24 countries of the
+boundary file are not in the source, among them Antarctica, the Maldives, Monaco and Kiribati.
+They have no data, not 0, and are listed under `without_values`.
 
-Where the two sources draw a border differently inside a region, the source's line stands. Crimea is
-in Ukraine in both, and Kashmir is divided the same way. East Jerusalem and Latrun, which the site draws in
-Palestine, are inside regions of Israel in the source and stay there. No GADM shape is downloaded, used or published; its licence forbids passing
-them on.
+Where the two sources draw a border differently inside a region, the source's line stands. Crimea
+is in Ukraine in both, and Kashmir is divided the same way. East Jerusalem and Latrun, which the
+site draws in Palestine, are inside regions of Israel in the source and stay there. No GADM shape
+is downloaded, used or published; its licence forbids passing them on.
 
 ## What the stage does
 
@@ -206,18 +208,17 @@ flowchart LR
 - **Only when changed.** The server sends `ETag` and `Last-Modified`, so an unchanged file is not
   downloaded again.
 - **The address holds the years.** The files of earlier editions (2002–2022 to 2002–2024) are
-  still at their own addresses, so this one is expected to stay. A new edition is taken by changing
-  the address by hand, together with the decision on later years above. If the file disappears the
-  run fails, as for every other source, and the live data stays.
+  still at their own addresses, so this one is expected to stay. A new edition is taken by
+  changing the address by hand, together with the decision on later years above. If the file
+  disappears the run fails, as for every other source, and the live data stays.
 - **Checks.** The run stops, and writes nothing, when the zip does not hold exactly the one
   expected file or that file is far larger than expected; when the header differs or a row does
   not parse; when a region has a month twice or lacks one that other regions have; when a region
-  belongs to two areas; when the file does not have the 228 areas and 3,610 regions of today, which a
-  dropped region or a newer edition of GADM would change; or when a value is negative, no number, or above zero but less than a
-  pixel, which would mean another unit.
-- **The report** gives the edition (its years), address,
-  `ETag`, size and SHA-256 of the file, licence, credit, citation, the season rule, and the lists
-  named above.
+  belongs to two areas; when the file does not have the 228 areas and 3,610 regions of today,
+  which a dropped region or a newer edition of GADM would change; or when a value is negative, no
+  number, or above zero but less than a pixel, which would mean another unit.
+- **The report** gives the edition (its years), address, `ETag`, size and SHA-256 of the file,
+  licence, credit, citation, the season rule, and the lists named above.
 
 ## Published outputs
 
@@ -235,9 +236,9 @@ CO2 emissions.
 ## Not on the site yet
 
 The country pages get a Fires section with CLIMATEDIARY-122. Until then the site leaves the
-measurements out where it opens a data set (`web/src/lib/data/load.ts`), so no chart, value, picker entry or
-"has data" mark shows them half-finished. Only the Data page names them, with their source and
-licence, because the files it offers hold them.
+measurements out where it opens a data set (`web/src/lib/data/load.ts`), so no chart, value,
+picker entry or "has data" mark shows them half-finished. Only the lists of measurements, sources
+and licences name them, because the files on the Data page hold them.
 
 A release without fire values builds as before.
 
@@ -255,7 +256,7 @@ regions and months and worked out the season.
 
 ## Decisions
 
-- 2026-12-24, CLIMATEDIARY-118, taken under Dean's delegation of that day and open to change:
-  the season rule of the source on calendar years; none below 10,000 ha; no year after 2025;
-  Svalbard and Jan Mayen without data; Kosovo, Northern Cyprus, the British bases and the Golan added
-  to the countries the map draws them in; no trend, world total or map.
+- 2026-12-24, CLIMATEDIARY-118, taken under Dean's delegation of that day and open to change: the
+  season rule of the source on calendar years; none below 10,000 ha; no year after 2025; Svalbard
+  and Jan Mayen without data; Kosovo, Northern Cyprus, the British bases and the Golan added to
+  the countries the map draws them in; no trend, world total or map.

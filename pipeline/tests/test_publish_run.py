@@ -10,7 +10,7 @@ from pathlib import Path
 import polars as pl
 import pytest
 from jsonschema import Draft202012Validator
-from publish_fixtures import read_table, write_era5_stages, write_stage_outputs
+from publish_fixtures import read_table, write_era5_stages, write_fires, write_stage_outputs
 
 from climate_diary.__main__ import main
 from climate_diary.publish import comparison, licences, site
@@ -347,6 +347,54 @@ def test_emissions_have_a_map_of_values_and_no_climate_fields(tmp_path: Path) ->
     assert source["citation"] == "Andrew & Peters (2026)"
     file = next(f for f in manifest["files"] if f["path"] == f"map/{total}.json")
     assert file["sources"] == ["gcb_fossil_co2", "naturalearth"]
+    assert file["commercial_use"] is True and file["restricted"] == []
+
+
+def test_fires_are_published_without_a_map(tmp_path: Path) -> None:
+    stages = write_stage_outputs(tmp_path / "out")
+    write_fires(stages)
+    run(stages, tmp_path / "publish", now=lambda: MOMENT)
+    folder = tmp_path / "publish" / "2026.11.28"
+    for path in ("measurements.json", "countries.json", "series/BIG.json", "series/NON.json"):
+        Draft202012Validator(SCHEMAS[schema_for(path)]).validate(read(folder, path))
+
+    measurements = read(folder, "measurements.json")
+    for measurement, unit in (
+        ("fires.burned_area", "hectares"),
+        ("fires.burned_area.cropland", "hectares"),
+        ("fires.season_length", "months"),
+    ):
+        info = measurements[measurement]
+        assert (info["unit"], info["decimals"], info["kind"]) == (unit, 0, "series")
+        assert info["map"] is False and info["anomaly_unit"] is None
+        assert not (folder / f"map/{measurement}.json").exists()
+
+    big = read(folder, "series/BIG.json")["measurements"]
+    area, season = big["fires.burned_area"], big["fires.season_length"]
+    assert area["first_year"] == season["first_year"] == 2002
+    # 2003 burned too little for a season, which is not the same as no data
+    assert area["value"][:3] == [12346, 21, 12346]
+    assert season["value"][:3] == [3, None, 3]
+    assert area["trends"] == area["decades"] == area["normals"] == []
+    # Nothing burned in NON: 0, not null, and no season at all
+    none = read(folder, "series/NON.json")["measurements"]
+    assert none["fires.burned_area"]["value"] == [0] * 24
+    assert "fires.season_length" not in none
+    assert read(folder, "countries.json")["NON"]["measurements"]["fires.burned_area"] == {
+        "source": "gwis_burned_area",
+        "status": "shown",
+        "shown_years": 24,
+        "first_year": 2002,
+        "last_year": 2025,
+    }
+
+    manifest = read(folder, "manifest.json")
+    source = next(s for s in manifest["sources"] if s["id"] == "gwis_burned_area")
+    assert source["licences"] == ["cc-by-4.0"] and source["date"] == "2026-08-25"
+    assert source["citation"] == "European Commission, Joint Research Centre (2026)"
+    path = "tables/gwis_burned_area-country-series.parquet"
+    file = next(f for f in manifest["files"] if f["path"] == path)
+    assert file["sources"] == ["gwis_burned_area", "naturalearth"]
     assert file["commercial_use"] is True and file["restricted"] == []
 
 

@@ -5,6 +5,7 @@ import { isSample, type DataSet } from "./data/load";
 import type { Manifest } from "./data/schema";
 import { tableFile } from "./downloads";
 import { isEmissions } from "./emissions";
+import { isFires } from "./fires";
 import { inSentence } from "./format";
 import { COUNTRIES_PATH, countryPath } from "./paths";
 import { releaseAssets, assetNameOf, type ReleaseAsset } from "./release";
@@ -138,15 +139,17 @@ export function dataVersionLd(data: DataSet, site: URL, path: string): JsonLd {
   const lasts = years.flatMap((m) => (m.last_year === null ? [] : [m.last_year]));
   const span = firsts.length ? { first: Math.min(...firsts), last: Math.max(...lasts) } : null;
   const names = manifest.measurements
-    .filter((m) => !isEmissions(m.id))
+    .filter((m) => !isEmissions(m.id) && !isFires(m.id))
     .map((m) => inSentence(m.name));
   const emissions = manifest.measurements.some((m) => isEmissions(m.id));
+  const fires = manifest.measurements.some((m) => isFires(m.id));
   return dataset(data, site, path, {
     name: `${SITE_NAME} data version ${manifest.data_version}`,
     description: [
       `Yearly climate records by country and region${span ? `, shown from ${span.first} to ${span.last}` : ""}:`,
       `${names.join(", ")}.`,
       ...(emissions ? ["Also yearly fossil CO2 emissions by country."] : []),
+      ...(fires ? ["Also the area burned by fires each year by country."] : []),
       `Data version ${manifest.data_version}, made from ${manifest.sources.length} sources.`,
       ...warnings(manifest, manifest.files),
     ].join(" "),

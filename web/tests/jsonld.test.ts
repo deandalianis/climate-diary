@@ -114,7 +114,13 @@ describe("a country's dataset", () => {
       "https://example.org/nc",
     ]);
     expect(object["description"]).toContain("may not be used commercially");
-    expect(object["citation"]).toEqual(["Cite station", "Cite cckp_era5", "Cite gcb_fossil_co2"]);
+    expect(object["citation"]).toEqual([
+      "Cite station",
+      "Cite cckp_era5",
+      "Cite gcb_fossil_co2",
+      // The series file holds its fires, though no page shows them yet
+      "Cite gwis_burned_area",
+    ]);
   });
 
   it("links the country-series tables of the sources a series file holds", () => {

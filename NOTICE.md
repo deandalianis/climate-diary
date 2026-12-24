@@ -97,6 +97,24 @@ The test files in `pipeline/tests/fixtures/gcb_fossil_co2/` are a few countries 
 2026v11 edition, under the same licence; their
 [README](pipeline/tests/fixtures/gcb_fossil_co2/README.md) says what was changed.
 
+Burned area per country is from the country profiles of the Global Wildfire Information
+System (GWIS) of the European Commission's Joint Research Centre, made from NASA's burned
+area product MCD64A1, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Climate Diary adds up the regions and months of each country and works out the length of the
+fire season; the Commission does not endorse Climate Diary. Cite:
+
+> European Commission, Joint Research Centre (2026). GWIS Country Profile: MODIS Global
+> Monthly Burned Area, 2002–2025 [Data set]. Global Wildfire Information System.
+
+> Giglio, L., Boschetti, L., Roy, D. P., Humber, M. L. & Justice, C. O. (2018). The
+> Collection 6 MODIS burned area mapping algorithm and product. Remote Sensing of
+> Environment 217, 72–85.
+> [doi:10.1016/j.rse.2018.08.005](https://doi.org/10.1016/j.rse.2018.08.005)
+
+The test file in `pipeline/tests/fixtures/gwis_burned_area/` is a small part of it, under the
+same licence; its [README](pipeline/tests/fixtures/gwis_burned_area/README.md) says what was
+changed.
+
 Atmospheric CO2 comes from the NOAA Global Monitoring Laboratory, Boulder, Colorado,
 USA; the Mauna Loa record is shared with the Scripps Institution of Oceanography. The
 data are in the [public domain](https://gml.noaa.gov/about/disclaimer.html), with

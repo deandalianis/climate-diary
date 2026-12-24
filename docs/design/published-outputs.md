@@ -20,7 +20,7 @@ flowchart LR
   dec["&lt;station source&gt;-country-decadal.parquet,<br/>-trends and -smoothed.parquet"] --> pub
   quality["&lt;station source&gt;-quality.parquet"] --> pub
   inv["stations.parquet<br/>boundaries.geojson"] --> pub
-  other["&lt;source&gt;-country-series.parquet<br/>(NOAA GML, NSIDC, ERA5, Global Carbon Budget)"] --> pub
+  other["&lt;source&gt;-country-series.parquet<br/>(NOAA GML, NSIDC, ERA5, Global Carbon Budget, GWIS)"] --> pub
   era5["cckp_era5-country-yearly.parquet,<br/>-decadal, -trends and -smoothed,<br/>cckp_era5-comparison.json"] --> pub
   proj["cckp_cmip6-country-projections.parquet<br/>and -warming-levels.parquet<br/>(if made)"] --> pub
   pub["climate-diary publish<br/>check, round, shape"] --> set["data/publish/&lt;version&gt;/<br/>manifest, JSON, Parquet"]
@@ -85,6 +85,8 @@ the run, so a new source must add its unit.
 | ppm | 2 | CO2 concentration |
 | million km² | 3 | sea ice extent |
 | million tonnes | 3 | CO2 emissions of a country |
+| hectares | 0 | area burned by fires |
+| months | 0 | length of the fire season |
 | tonnes per person | 3 | CO2 emissions per person |
 
 - Trend rates and their bounds (per decade) and `mean_anomaly` have one decimal more than
@@ -133,7 +135,7 @@ for every file (CLIMATEDIARY-49).
 | `metno` (NLOD and CC BY 4.0; `=`), `dwd` (CC BY 4.0; `?`), `jma` (Public Data License 1.0; `;`), `ukmo` (Open Government Licence; `<`), `meteoswiss` (CC BY 4.0; `d`), `smhi` (CC BY 4.0 SE; `5`), `scar-reader` (Open Government Licence v3.0; `*`), `amrc` (CC BY 4.0; `#` `$`), `nsidc-central-asia` (citation required; `@`) | `ghcnm` | yes |
 | `noaa-gml` (public domain) | `noaa_gml` | yes |
 | `nsidc` (citation required) | `nsidc_sea_ice` | yes |
-| `cc-by-4.0` | `cckp_era5`, `cckp_cmip6`, `gcb_fossil_co2` | yes |
+| `cc-by-4.0` | `cckp_era5`, `cckp_cmip6`, `gcb_fossil_co2`, `gwis_burned_area` | yes |
 | `natural-earth` (public domain) | `naturalearth` | yes |
 
 A station source carries the licence of every supplier whose terms were read and whose
@@ -242,7 +244,7 @@ The sources of a file:
 | `tables/<station source>-stations.parquet`, `-country-series`, `-country-decadal`, `-country-trends`, `-country-smoothed` and the `-restricted` of the last four | That station source and `naturalearth` |
 | `tables/<station source>-station-years.parquet` and `-restricted` | That station source |
 | `tables/cckp_era5-country-series`, `-country-decadal`, `-country-trends`, `-country-smoothed` | `cckp_era5` and `naturalearth` |
-| `tables/<other source>-country-series` | The source, and `naturalearth` where it has rows of countries (`gcb_fossil_co2`, not the world's and polar `noaa_gml` and `nsidc_sea_ice`) |
+| `tables/<other source>-country-series` | The source, and `naturalearth` where it has rows of countries (`gcb_fossil_co2` and `gwis_burned_area`, not the world's and polar `noaa_gml` and `nsidc_sea_ice`) |
 | `projections/<CODE>.json` | `cckp_cmip6`, the source that gave the country's offset, and `naturalearth` |
 | `tables/cckp_cmip6-country-projections.parquet`, `cckp_cmip6-warming-levels.parquet` and their `-restricted` | `cckp_cmip6`, every source that gave an offset in the table, and `naturalearth` |
 
@@ -306,7 +308,7 @@ still says which set it belongs to.
 
 Sources are the station sources `gsoy` (NOAA NCEI GSOY) and `ghcnm` (NOAA NCEI
 GHCN-Monthly), both required, every source with a `<source>-country-series.parquet`
-(now `noaa_gml`, `nsidc_sea_ice`, `cckp_era5` and `gcb_fossil_co2`) and `naturalearth` (the boundaries the
+(now `noaa_gml`, `nsidc_sea_ice`, `cckp_era5`, `gcb_fossil_co2` and `gwis_burned_area`) and `naturalearth` (the boundaries the
 station assignment used); `cckp_cmip6` where there are projections. Licence, credit and citation come from `publish/sources.json`,
 or from the source's run report where that file has none; they are those of `NOTICE.md`.
 `licences` come from `publish/sources.json` alone.
@@ -411,7 +413,8 @@ them, the CO2 and sea ice series none.
 ### `map/<measurement>.json`
 
 One per measurement that has station-derived country series, or a source's own series of
-countries ([CO2 emissions](co2-emissions.md)). `measurement`, `unit`,
+countries ([CO2 emissions](co2-emissions.md)), unless the pipeline's `measurements.json` says
+`"map": false` for it ([fires](fires.md)). `measurement`, `unit`,
 `anomaly_unit`, `data_version`, `first_year`, `last_year`, and `countries`: for every
 country whose status is `shown` and whose shown series has anomalies, that series (as in
 its series file), a station series or ERA5 (or, where the measurement itself has no
@@ -603,6 +606,9 @@ valid ([data downloads](data-downloads.md), "URLs").
 
 ## Decisions
 
+- 2026-12-24, CLIMATEDIARY-118: a source's own series of countries can go without a map file,
+  as the [fires](fires.md) do: a total of hectares mostly tells how large a country is.
+  `schema_version` stays 1.
 - 2026-12-24, CLIMATEDIARY-74 (made by the session; Dean can change it): every table with
   a `source` column is split into one file per source, named `<source>-<table>`, so each
   file carries only its own source's licences. Before, GSOY's values came with the terms of

@@ -27,6 +27,8 @@ const SAMPLE_ERA5 = "cckp_era5";
 const SAMPLE_CMIP6 = "cckp_cmip6";
 // And one for the CO2 emissions, so no station terms seem to cover them.
 const SAMPLE_EMISSIONS = "gcb_fossil_co2";
+// And one for the fires, which no page shows yet (docs/design/fires.md).
+const SAMPLE_FIRES = "gwis_burned_area";
 const VERSION = "2000.01.01";
 const FIRST = 1950;
 const LAST = 2025;
@@ -61,6 +63,19 @@ function dayCount(name) {
     anomaly_decimals: 1,
     trend_decimals: 2,
     kind: "count",
+    map: false,
+  };
+}
+
+function fireSeries(name, unit) {
+  return {
+    name,
+    unit,
+    anomaly_unit: null,
+    decimals: 0,
+    anomaly_decimals: null,
+    trend_decimals: 1,
+    kind: "series",
     map: false,
   };
 }
@@ -119,7 +134,14 @@ const MEASUREMENTS = {
     kind: "series",
     map: true,
   },
+  "fires.burned_area": fireSeries("Area burned by fires", "hectares"),
+  "fires.burned_area.cropland": fireSeries("Cropland burned by fires", "hectares"),
+  "fires.season_length": fireSeries(
+    "Length of the fire season (months with 80 % of the burned area)",
+    "months",
+  ),
 };
+const FIRE_IDS = Object.keys(MEASUREMENTS).filter((id) => id.startsWith("fires."));
 const EMISSION_IDS = Object.keys(MEASUREMENTS).filter((id) => id.startsWith("co2.emissions."));
 
 // Made-up emissions: the largest yearly total, and the people it is shared by, in millions.
@@ -130,6 +152,12 @@ const EMISSIONS = {
   TCD: { most: 2, people: 15 },
   NIU: { most: 0.01, people: null },
 };
+
+// Made-up fires: the area of a middling year. Iceland is watched and has none, so its 0 is a
+// value; Kenya, Niue and Antarctica have no data.
+const FIRES = { GRC: 20000, ISL: 0, TCD: 900000 };
+const FIRES_FROM = 2002;
+const FIRE_SEASON_FROM = 10000; // hectares
 
 // Made-up places: real codes so the map and pages can be tried, values from a formula.
 const COUNTRIES = {
@@ -450,6 +478,43 @@ function emissionSeries(code) {
   };
 }
 
+/** The fires of a country; a year with too little burned has no season length. */
+function fireEntries(code) {
+  const middling = FIRES[code];
+  if (middling === undefined) return {};
+  const own = years.filter((y) => y >= FIRES_FROM);
+  const empty = own.map(() => null);
+  const area = own.map((y) => round(middling * (1.2 + Math.sin(y * 2.3)), 0));
+  const season = own.map((y, i) => (area[i] < FIRE_SEASON_FROM ? null : 2 + (y % 3)));
+  const series = (id, value) => ({
+    source: SAMPLE_FIRES,
+    status: "shown",
+    unit: MEASUREMENTS[id].unit,
+    anomaly_unit: null,
+    normal: null,
+    first_year: FIRES_FROM,
+    value,
+    anomaly: empty,
+    anomaly_low: empty,
+    anomaly_high: empty,
+    uncertainty: empty,
+    decades: [],
+    normals: [],
+    trends: [],
+  });
+  return {
+    "fires.burned_area": series("fires.burned_area", area),
+    "fires.burned_area.cropland": series(
+      "fires.burned_area.cropland",
+      area.map((v) => round(v / 4, 0)),
+    ),
+    // A country without a single season has no entry for it.
+    ...(season.some((v) => v !== null) && {
+      "fires.season_length": series("fires.season_length", season),
+    }),
+  };
+}
+
 /** A day count whose threshold no station has ever reached. */
 function neverReached(measurement) {
   return {
@@ -510,7 +575,7 @@ function madeUpLifetime(entry) {
 const LIFETIME = ["days.max_at_least_32.2c", "days.min_at_most_0c", "precipitation.total"];
 
 function shownYears(entry) {
-  const shown = years.filter((_, i) => entry.value[i] !== null);
+  const shown = entry.value.flatMap((v, i) => (v === null ? [] : [entry.first_year + i]));
   return {
     source: entry.source,
     status: entry.status,
@@ -618,6 +683,13 @@ const madeUpValue = (m, base, year, i) =>
     m.decimals,
   );
 
+const sampleSourceOf = (id) =>
+  EMISSION_IDS.includes(id)
+    ? SAMPLE_EMISSIONS
+    : FIRE_IDS.includes(id)
+      ? SAMPLE_FIRES
+      : SAMPLE_SOURCE;
+
 /**
  * Every file of the sample set except the manifest, keyed by path.
  * @returns {Record<string, any>}
@@ -672,7 +744,7 @@ export function sampleFiles() {
     if (c.reanalysis) {
       measurements["temperature.mean"] = reanalysisSeries(c.reanalysis, code.charCodeAt(0));
     }
-    Object.assign(measurements, emissionSeries(code));
+    Object.assign(measurements, emissionSeries(code), fireEntries(code));
     countries[code] = {
       name: c.name,
       kind: "country",
@@ -784,10 +856,7 @@ export function sampleFiles() {
   Object.assign(files, stationFiles(COUNTRIES));
   files["countries.json"] = countries;
   files["measurements.json"] = Object.fromEntries(
-    Object.entries(MEASUREMENTS).map(([id, m]) => [
-      id,
-      { ...m, sources: [EMISSION_IDS.includes(id) ? SAMPLE_EMISSIONS : SAMPLE_SOURCE] },
-    ]),
+    Object.entries(MEASUREMENTS).map(([id, m]) => [id, { ...m, sources: [sampleSourceOf(id)] }]),
   );
   return files;
 }
@@ -866,6 +935,18 @@ export function manifestOf(bytes, schemaVersion = 1) {
         date: null,
         files: [],
       },
+      {
+        id: SAMPLE_FIRES,
+        name: "Sample fires, made up for development and tests",
+        licence: "MIT, as the rest of the repository",
+        licences: [SAMPLE_LICENCE],
+        restricted_licences: [],
+        suppliers: [],
+        credit: "Sample data made up by a formula; these are not climate records",
+        citation: null,
+        date: null,
+        files: [],
+      },
     ],
     measurements: Object.entries(MEASUREMENTS).map(([id, m]) => ({
       id,
@@ -884,7 +965,7 @@ export function manifestOf(bytes, schemaVersion = 1) {
         // A file with one of the other sources in it holds that source's values too.
         sources: [
           SAMPLE_SOURCE,
-          ...[SAMPLE_ERA5, SAMPLE_CMIP6, SAMPLE_EMISSIONS].filter((id) =>
+          ...[SAMPLE_ERA5, SAMPLE_CMIP6, SAMPLE_EMISSIONS, SAMPLE_FIRES].filter((id) =>
             b.toString("utf8").includes(`"source":"${id}"`),
           ),
         ],

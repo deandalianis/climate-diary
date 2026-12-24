@@ -123,6 +123,25 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
     ],
   },
   {
+    id: "gwis_burned_area",
+    name: "Global Wildfire Information System (GWIS), monthly burned area from MODIS MCD64A1",
+    use: "The area burned by fires in each country and year, and the length of the fire season. They are in the data to download; the pages do not show them yet.",
+    credit:
+      "Global Wildfire Information System, European Commission Joint Research Centre, from NASA's burned area product MCD64A1. Climate Diary adds up the regions and months of each country and works out the fire season; the Commission does not endorse this site.",
+    terms: "CC BY 4.0.",
+    citation:
+      "European Commission, Joint Research Centre (2026). GWIS Country Profile: MODIS Global Monthly Burned Area, 2002–2025 [Data set]. Giglio, L. et al. (2018). The Collection 6 MODIS burned area mapping algorithm and product. Remote Sensing of Environment 217, 72–85.",
+    links: [
+      CC_BY_4,
+      {
+        label: "GWIS country profiles",
+        href: "https://gwis.jrc.ec.europa.eu/apps/country.profile/",
+      },
+      { label: "GWIS data licence", href: "https://gwis.jrc.ec.europa.eu/about-gwis/data-license" },
+      { label: "doi:10.1016/j.rse.2018.08.005", href: "https://doi.org/10.1016/j.rse.2018.08.005" },
+    ],
+  },
+  {
     id: "noaa_gml",
     name: "Atmospheric carbon dioxide",
     use: "Yearly CO2 in the air, as a global marine-surface mean and at Mauna Loa.",
@@ -168,7 +187,7 @@ export const EMISSIONS_SOURCE = { dataset: EMISSIONS_DATASET, licence: CC_BY_4 }
 /**
  * The short names of the sources in the home map's credits line, in the order shown.
  * Every licence lets the line point to the Data page for the full notices: ERA5, the
- * World Bank portal and the Global Carbon Project are CC BY 4.0, whose section 3(a)(2) allows
+ * World Bank portal, the Global Carbon Project and GWIS are CC BY 4.0, whose section 3(a)(2) allows
  * a link to them;
  * NOAA and NSIDC data are public domain with a credit asked; Natural Earth asks for none.
  * The Copernicus notice keeps its own words (docs/design/visual-design.md, "Home's i").
@@ -178,6 +197,7 @@ const SHORT_NAMES: readonly (readonly [id: string, name: string])[] = [
   ["ghcnm", "NOAA NCEI"],
   ["cckp_era5", "ERA5 through the World Bank"],
   ["gcb_fossil_co2", "Global Carbon Project"],
+  ["gwis_burned_area", "GWIS (European Commission)"],
   ["noaa_gml", "NOAA GML and Scripps"],
   ["nsidc_sea_ice", "NSIDC"],
   ["naturalearth", "Made with Natural Earth"],

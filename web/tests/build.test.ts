@@ -180,6 +180,14 @@ describe("the built site", () => {
     expect(text("countries")).toMatch(/Antarctica no data yet/);
   });
 
+  it("shows the fires on no page, and lists them on the Data page", () => {
+    const fires = /burned|fire season/i;
+    for (const page of ["", "countries", "country/grc", "country/isl", "country/tcd"]) {
+      expect(html(page), page).not.toMatch(fires);
+    }
+    expect(text("data")).toMatch(fires);
+  });
+
   it("draws the charts of a country in groups, each with a summary and a table", () => {
     const page = text("country/grc");
     const markup = html("country/grc");

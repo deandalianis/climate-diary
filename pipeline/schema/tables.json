@@ -13,7 +13,7 @@
           "name": "source",
           "type": "string",
           "unit": null,
-          "description": "Source ID: a station source (gsoy, ghcnm) for a series averaged from stations, else the source of the series itself (noaa_gml, nsidc_sea_ice, cckp_era5, gcb_fossil_co2)."
+          "description": "Source ID: a station source (gsoy, ghcnm) for a series averaged from stations, else the source of the series itself (noaa_gml, nsidc_sea_ice, cckp_era5, gcb_fossil_co2, gwis_burned_area)."
         },
         {
           "name": "country",

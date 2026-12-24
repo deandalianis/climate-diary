@@ -72,6 +72,12 @@ HTML: it was 2.27 s on CI in December 2026 and should come to about 2.4 s with t
 release that has the two (2.34 and 2.42 s in two runs on a busy computer, where the page
 without them took 2.20 s). So make the page lighter (CLIMATEDIARY-144) before adding more.
 
+CLIMATEDIARY-44 then wrote the charts' paths as steps from point to point, which draws the same
+picture: without the two, Germany's page is 193 KB in English, 197 KB in French and 205 KB in
+Greek, down from 231, 236 and 245 KB (`gzip -6`). Greek is the heaviest, with two bytes a letter
+and three more font files; its largest paint went from 2.64 to 2.27 s on a busy computer. The
+words that the page's scripts seldom need are fetched ([translations](translations.md)).
+
 ### The home page's map
 
 These limits are for the home page without its map (Dean, 2026-12-23). MapLibre and its

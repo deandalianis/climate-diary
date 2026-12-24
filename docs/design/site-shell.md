@@ -81,6 +81,7 @@ All lower case, every page ending in a slash (`trailingSlash: "always"`, one
 | `/data/` | Data version, sources with licence and citation, the set's Parquet tables |
 | `/files/<version>/map/<id>.json` | Map data, fetched by the map |
 | `/files/<version>/stations/…`, `/files/<version>/station-counts/<id>.json` | The set's [station files](stations.md), fetched by the station layer and the country pages' lists |
+| `/files/<version>/words/<language>.<hash>.json` | The [words](translations.md) of a country page's scripts, fetched when they need them |
 | `/fr/…`, `/el/…` | Every page above in French and in Greek ([translations](translations.md)); the files are shared |
 | 404 | Any other address (`404.html`, which Cloudflare Pages serves) |
 

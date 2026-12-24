@@ -58,7 +58,11 @@ flowchart LR
 - **Parsing.** A run fails, and writes nothing, when a header differs, a line has another
   number of fields, a year is out of order or appears twice, a number is negative or is no
   number, or the two files are of different editions. An empty total is a year without data
-  and gives no row; a 0 is a value.
+  and gives no row.
+- **Zeros.** A 0 is a value when coal, oil or gas has a number beside it (New Zealand before
+  1878). Beside three blank fuels it is not: there the source fills only cement or flaring with 0
+  in years it has nothing for, such as Antarctica from 2008 and India before 1858. In 2026v11 that
+  is 503 rows, and they are read as years without data.
 - **Two measurements:**
 
 | Measurement | Name | Unit | Years |
@@ -76,7 +80,7 @@ boundary file without emissions under `without_emissions`. In 2026v11:
 
 - **In the data, not in the boundaries:** the world, international aviation and
   international shipping, which are not countries; Kosovo, which the data counts apart from Serbia
-  from 1994 on and the boundary file draws as part of it; and three entries without a code (Kuwaiti
+  from 2000 on and the boundary file draws as part of it; and three entries without a code (Kuwaiti
   Oil Fires, Pacific Islands (Palau), Ryukyu Islands). None of them is added to a country.
 - **In the boundaries, not in the data:** 29 small territories, such as Gibraltar, Guam and the
   Vatican. Where the data counts them within another country, the site does not say so country
@@ -123,13 +127,20 @@ Both have a chart in a group of their own, "CO2 emissions", after the climate gr
 says what is counted and that a country's emissions do not set its own temperature: CO2 mixes
 through the whole atmosphere.
 
+A line under the note names the source and its licence, and that the values per person are
+calculated by Climate Diary. The Methodology page adds that the source also gives values for the
+years before a country was a state of its own, such as those of the Soviet Union.
+
 ## Before a release has them
 
 The site is built from the newest data release. Until one holds emissions, there is no map,
-no chart, no credit in the page's source list, and every page is as before. The
+no chart and no credit in the pages' source lists. The Methodology page says that they are
+still to come, and the About page already credits the source. The
 [scheduled refresh](refresh.md) runs the adapter with the rest of the pipeline, so the first
 run after this change in which NOAA's or NSIDC's data changed publishes them. No release is
-made by hand. A new GCB edition alone does not start a refresh, as ERA5 does not: it comes
+made by hand. A failure of this source stops the whole refresh, like that of any other: the live
+data stays as it is and the failed run is seen. Leaving the source out instead would take the
+emissions off the site. A new GCB edition alone does not start a refresh, as ERA5 does not: it comes
 out once a year and is read with the next change of the others.
 
 ## Licence and credit

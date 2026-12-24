@@ -64,8 +64,9 @@ export function comingText(coming: Coming): string | null {
   // Every chart line not drawn is in `absent`, so "Until it does" always has its subject.
   if (absent.length === 0) return null;
   return [
+    // The emissions are plural even when nothing else is absent.
     `The pipeline already works out ${list.format(absent)}, but the data this site ` +
-      `reads does not carry ${absent.length === 1 ? "it" : "them"} yet.`,
+      `reads does not carry ${absent.length === 1 && !coming.emissions ? "it" : "them"} yet.`,
     ...(undrawn.length > 0
       ? [`Until it does, the country charts draw ` + `${list.format(undrawn)}.`]
       : []),

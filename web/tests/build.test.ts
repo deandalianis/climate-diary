@@ -163,6 +163,9 @@ describe("the built site", () => {
   it("sets a country's emissions apart from its climate", () => {
     const greece = text("country/grc");
     expect(greece).toContain("Fossil CO2 emissions per person");
+    expect(greece).toMatch(
+      /Data: Global Carbon Project ?, CC BY 4\.0 licence ?\. Emissions per person are calculated by Climate Diary\./,
+    );
     expect(greece).toContain("do not set its own temperature");
     expect(greece).toContain("Years covered 1959–2025");
     const niue = text("country/niu");

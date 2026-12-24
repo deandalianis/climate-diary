@@ -31,6 +31,7 @@ EMISSIONS_HEADER = [
 POPULATION_HEADER = ["CountryName", "ISO3", "UNcode", "Year", "Population"]
 EMISSIONS_FILE = re.compile(r"GCB([0-9]{4}v[0-9]+)_MtCO2_flat\.csv")
 POPULATION_FILE = re.compile(r"GCB([0-9]{4}v[0-9]+)_population_flat\.csv")
+FUELS = [EMISSIONS_HEADER.index(name) for name in ("Coal", "Oil", "Gas")]
 NUMBER = re.compile(r"[0-9]+(?:\.[0-9]+)?")  # no sign: an emission is never negative
 YEAR = re.compile(r"[0-9]{4}")
 CODE = re.compile(r"[A-Z]{3}")
@@ -157,6 +158,13 @@ def _number(line: int, column: str, text: str, high: float) -> float | None:
     raise FileError(f"line {line}: {column} {text[:20]!r} is not a number from 0 to {high:g}")
 
 
+def _is_filled(value: float | None, fields: list[str]) -> bool:
+    """Whether a total of 0 stands for "no data". Where the source knows nothing of a year it
+    can still fill cement or flaring with 0, which gives a total of 0 beside blank fuels
+    (Antarctica from 2008). A real 0 has a fuel's 0 beside it."""
+    return value == 0 and not any(fields[at] for at in FUELS)
+
+
 def _entities(
     data: bytes, header: list[str], column: str, high: float, own_column: str | None
 ) -> list[Entity]:
@@ -185,9 +193,10 @@ def _entities(
             raise FileError(f"line {line}: year {year} does not follow {last_year}")
         last_year = year
         value = _number(line, column, fields[at], high)
-        if value is not None:
+        filled = own is not None and _is_filled(value, fields)
+        if value is not None and not filled:
             entities[-1].values[year] = value
-        if own is not None:
+        if own is not None and not filled:
             per_person = _number(line, str(own_column), fields[own], math.inf)
             if per_person is not None:
                 entities[-1].per_person[year] = per_person

@@ -136,6 +136,9 @@ def test_parses_the_real_files() -> None:
     assert entities["Côte d'Ivoire"].code == "CIV"
     assert entities["Ryukyu Islands"].code is None
     assert 1750 not in entities["Greece"].values  # blank: a year without data, not a 0
+    # A total of 0 beside blank fuels is the source's filling, not a measured 0
+    assert max(entities["Antarctica"].values) == 2007
+    assert min(entities["Kosovo"].values) == 2000
     people = {entity.code: entity for entity in parse_population(fixture(POPULATION))}
     assert people["GRC"].values[2025] == 9938844
     assert "ATA" not in people
@@ -144,11 +147,6 @@ def test_parses_the_real_files() -> None:
 def test_crlf_line_endings_are_read() -> None:
     data = fixture(EMISSIONS)
     assert parse_emissions(data.replace(b"\n", b"\r\n")) == parse_emissions(data)
-
-
-def test_a_zero_is_a_value() -> None:
-    (entity,) = parse_emissions((HEADER + row("A", "AAA", 1950, "0", "0")).encode())
-    assert entity.values == {1950: 0.0}
 
 
 @pytest.mark.parametrize(
@@ -179,6 +177,22 @@ def test_a_zero_is_a_value() -> None:
 def test_rejects_what_does_not_fit(text: str, message: str) -> None:
     with pytest.raises(FileError, match=message):
         parse_emissions(text.encode())
+
+
+@pytest.mark.parametrize(
+    ("parts", "expected"),
+    [
+        ("0,,,,0,0,,", {}),
+        ("0,,,,,0,,0", {}),
+        ("0,0,,,,,,", {1900: 0.0}),
+        ("0,,0,,0,0,,", {1900: 0.0}),
+        ("1.5,,,,1.5,,,", {1900: 1.5}),
+    ],
+)
+def test_a_total_of_0_counts_only_beside_a_fuel(parts: str, expected: dict) -> None:
+    text = HEADER + f'"Greece","GRC",300,1900,{parts}\n"Greece","GRC",300,1901,2,2,,,,,,\n'
+    (greece,) = parse_emissions(text.encode())
+    assert greece.values == {**expected, 1901: 2.0}
 
 
 def test_run_writes_totals_and_values_per_person(files: Path, data_dir: Path) -> None:
@@ -213,7 +227,7 @@ def test_run_reports_the_countries_without_a_match(files: Path, data_dir: Path) 
     assert unmatched["Kosovo"] == {
         "name": "Kosovo",
         "code": "KSV",
-        "years": {"first": 1994, "last": 2025},
+        "years": {"first": 2000, "last": 2025},
     }
     assert unmatched["Ryukyu Islands"]["code"] is None
     assert report["without_emissions"] == [{"code": "GUM", "name": "Guam"}]

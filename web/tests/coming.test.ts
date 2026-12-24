@@ -1,7 +1,10 @@
 import { rmSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
+import { countryCharts } from "../src/lib/charts/page";
 import { comingText, notYetPublished } from "../src/lib/coming";
+import { countryPage } from "../src/lib/country";
 import { openDataSet } from "../src/lib/data/load";
+import { isEmissions } from "../src/lib/emissions";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
 
 const made: string[] = [];
@@ -68,6 +71,45 @@ function withoutEra5Trends(): Record<string, unknown> {
   }
   return files;
 }
+
+/** The sample as a set from before CO2 emissions were published. */
+function withoutEmissions(): Record<string, unknown> {
+  const files = structuredClone(sampleFiles()) as Record<string, unknown>;
+  for (const [path, file] of Object.entries(files)) {
+    if (path.startsWith("map/co2.emissions.")) delete files[path];
+    const lists: Record<string, unknown>[] =
+      path === "measurements.json"
+        ? [file as Record<string, unknown>]
+        : path === "countries.json"
+          ? Object.values(file as Record<string, SeriesFile>).map((c) => c.measurements)
+          : path.startsWith("series/")
+            ? [(file as SeriesFile).measurements]
+            : [];
+    for (const list of lists)
+      for (const id of Object.keys(list)) if (isEmissions(id)) delete list[id];
+  }
+  // Its emissions are all this country has, and a set has no series file without a series.
+  delete files["series/NIU.json"];
+  return files;
+}
+
+describe("a set from before the CO2 emissions", () => {
+  it("has its pages without them, and says they are to come", () => {
+    const set = open(withoutEmissions());
+    // The sample's manifest names every measurement of the script, whatever files are given.
+    const measurements = set.manifest.measurements.filter((m) => !isEmissions(m.id));
+    const manifest = { ...set.manifest, measurements } as typeof set.manifest;
+    const data = { ...set, manifest };
+    expect(notYetPublished(data).emissions).toBe(true);
+    expect(notYetPublished(open(sampleFiles())).emissions).toBe(false);
+    expect(Object.keys(data.measurements()).some(isEmissions)).toBe(false);
+    expect(countryCharts(data, "GRC").map((g) => g.id)).not.toContain("emissions");
+    const greece = countryPage(data, "GRC");
+    expect(greece.hasData).toBe(true);
+    expect(greece.latest.some((row) => isEmissions(row.id))).toBe(false);
+    expect(countryPage(data, "NIU").hasSeries).toBe(false);
+  });
+});
 
 describe("notYetPublished", () => {
   it("leaves ERA5 out where the set has ERA5 trends", () => {
@@ -168,6 +210,20 @@ describe("comingText", () => {
       /^The pipeline already works out temperature projections .* carry it yet\. Projections are/,
     );
     expect(text).not.toContain("Until it does");
+  });
+
+  it("speaks of the emissions in the plural where the set has the rest", () => {
+    const text = comingText({
+      era5Trends: false,
+      era5Lines: false,
+      smooth: false,
+      projections: false,
+      emissions: true,
+    });
+    expect(text).toBe(
+      "The pipeline already works out each country's fossil CO2 emissions, but the data this " +
+        "site reads does not carry them yet.",
+    );
   });
 
   it("is null where the set lacks nothing", () => {

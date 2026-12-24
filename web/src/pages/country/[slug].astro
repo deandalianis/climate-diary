@@ -15,6 +15,7 @@ import { countryPage } from "../../lib/country";
 import { fileTerms } from "../../lib/data/licences";
 import { dataSet } from "../../lib/data/load";
 import { countryDownload } from "../../lib/downloads";
+import { EMISSIONS_SOURCE } from "../../lib/credits";
 import { EMISSIONS_NOTE } from "../../lib/emissions";
 import { STATUS_LABELS } from "../../lib/data/site";
 import { countryLd } from "../../lib/jsonld";
@@ -271,7 +272,16 @@ const sections = [
         {chartGroups.map((g) => (
           <section id={`charts-${g.id}`} aria-labelledby={`charts-${g.id}-heading`}>
             <h3 id={`charts-${g.id}-heading`}>{g.name}</h3>
-            {g.id === "emissions" && <p class="muted note">{EMISSIONS_NOTE}</p>}
+            {g.id === "emissions" && (
+              <>
+                <p class="muted note">{EMISSIONS_NOTE}</p>
+                <p class="muted note">
+                  Data: <a href={EMISSIONS_SOURCE.dataset.href}>Global Carbon Project</a>,{" "}
+                  <a href={EMISSIONS_SOURCE.licence.href}>{EMISSIONS_SOURCE.licence.label}</a>.
+                  Emissions per person are calculated by Climate Diary.
+                </p>
+              </>
+            )}
             {g.charts.some((model) => restrictedCharts.has(model.id)) && (
               <p class="restricted-line">
                 <a class="flag" href="#terms">

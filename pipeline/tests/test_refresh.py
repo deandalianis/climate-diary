@@ -121,6 +121,15 @@ def test_check_drop_passes_a_set_like_the_live_one(tmp_path: Path) -> None:
     assert main(["check-drop", str(new), "--previous", str(old)]) == 0
 
 
+def test_check_drop_passes_the_first_set_with_a_new_source(tmp_path: Path) -> None:
+    old = _set(tmp_path / "old", _countries(100))
+    countries = _countries(100)
+    for country in countries.values():
+        country["measurements"]["co2.emissions.fossil"] = {"status": "shown", "last_year": 2025}
+    new = _set(tmp_path / "new", countries, sources=("gsoy", "ghcnm", "gcb_fossil_co2"))
+    assert main(["check-drop", str(new), "--previous", str(old)]) == 0
+
+
 def test_check_drop_refuses_fewer_shown_series(tmp_path: Path) -> None:
     old = _set(tmp_path / "old", _countries(100))
     new = _set(tmp_path / "new", _countries(90))

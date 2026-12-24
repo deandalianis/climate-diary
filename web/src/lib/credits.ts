@@ -11,6 +11,11 @@ export interface Link {
   href: string;
 }
 
+/** The dataset of the CO2 emissions, for the line beside their charts. */
+const EMISSIONS_DATASET: Link = {
+  label: "doi:10.5281/zenodo.5569234",
+  href: "https://doi.org/10.5281/zenodo.5569234",
+};
 const CC_BY_4: Link = {
   label: "CC BY 4.0 licence",
   href: "https://creativecommons.org/licenses/by/4.0/",
@@ -108,12 +113,12 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
     use: "Each country's yearly fossil CO2 emissions, in total and per person.",
     credit:
       "Global Carbon Project; R. M. Andrew and G. P. Peters. Emissions per person are calculated by Climate Diary from the emissions and the population of the data set; the authors do not endorse this site.",
-    terms: "CC BY 4.0. The data page gives the edition this site was built from.",
+    terms: "CC BY 4.0. Once the site's data holds them, the data page gives the edition.",
     citation:
       "Andrew, R. M. & Peters, G. P. The Global Carbon Project's fossil CO2 emissions dataset [Data set]. Zenodo.",
     links: [
       CC_BY_4,
-      { label: "doi:10.5281/zenodo.5569234", href: "https://doi.org/10.5281/zenodo.5569234" },
+      EMISSIONS_DATASET,
       { label: "Global Carbon Budget", href: "https://globalcarbonbudget.org/" },
     ],
   },
@@ -157,12 +162,15 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
   },
 ];
 
+/** What a country page names beside its emissions, which no licence note further down covers. */
+export const EMISSIONS_SOURCE = { dataset: EMISSIONS_DATASET, licence: CC_BY_4 };
+
 /**
  * The short names of the sources in the home map's credits line, in the order shown.
  * Every licence lets the line point to the Data page for the full notices: ERA5, the
  * World Bank portal and the Global Carbon Project are CC BY 4.0, whose section 3(a)(2) allows
- * a link to them; NOAA
- * and NSIDC data are public domain with a credit asked; Natural Earth asks for none.
+ * a link to them;
+ * NOAA and NSIDC data are public domain with a credit asked; Natural Earth asks for none.
  * The Copernicus notice keeps its own words (docs/design/visual-design.md, "Home's i").
  */
 const SHORT_NAMES: readonly (readonly [id: string, name: string])[] = [

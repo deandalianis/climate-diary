@@ -131,12 +131,15 @@ for one country's forecast, alone and with related series, with 4 threads.
 
 ## Changes to the plan
 
-Made after the first results were seen; none of them touches the rule or the models it is
-judged on.
+Decided after the plan was committed, some of them after the first results were seen. None
+of them touches the rule or the model it is judged on.
 
-- "Related series" was run for tiny and mini only. It did no better than the other two
-  ways there, and it is the slowest.
 - Large was not run, because base is no better than mini.
+- Chronos-2 was tuned with a shortest history of 25 years, where the package's default is
+  5, to match the rule for taking part. The LoRA learning rate is the one the package
+  recommends.
+- The range error is given as twice the mean quantile loss, which puts it on the scale of
+  the error. That changes no comparison.
 - Two comparisons were added: the first and the second half of the cutoffs, and the
   30-year trend with the El Niño rise added by hand.
 
@@ -187,7 +190,8 @@ together):
 | 3. No horizon more than 2 % worse | No, up to 11.2 % worse | Yes, up to 1.8 % worse |
 | 4. Range error no higher, hit rate 70 to 90 % | No, the range error is higher | No, the range error is higher |
 
-The model gets worse the further it looks. Against the trend, by years ahead:
+On stations the model falls further behind the trend the further it looks. In ERA5 it is
+ahead for the first year only. Against the trend, by years ahead:
 
 | | 1 | 2 | 3 | 4 | 5 |
 |---|---|---|---|---|---|
@@ -195,10 +199,11 @@ The model gets worse the further it looks. Against the trend, by years ahead:
 | ERA5, all countries together | +2.4 % | −1.3 % | −1.7 % | −1.0 % | −1.8 % |
 
 It expects too little warming: its forecasts for stations are on average 0.22 to 0.24 °C
-too cold, the trend's 0.12 °C. In ERA5 it is 0.14 °C against 0.08 °C. That matters more
-as warming goes on: with all countries together it is 2.1 % worse than the trend on
-stations for cutoffs 1979 to 2001 and 12.4 % worse for 2002 to 2024 (ERA5: 2.3 % better,
-then 4.5 % worse).
+too cold, the trend's 0.12 °C. In ERA5 it is 0.14 °C against 0.08 °C. With all
+countries together, that bias stayed about the same over the years, while the trend's
+nearly vanished on stations and halved in ERA5. So the gap widened: the model is 2.1 %
+worse than the trend on stations for cutoffs 1979 to 2001 and 12.4 % worse for 2002 to
+2024 (ERA5: 2.3 % better, then 4.5 % worse).
 
 ### Other sizes and the normal models
 
@@ -209,12 +214,12 @@ seen** in training by the normal models, which could only flatter them.
 |---|---|---|---|---|---|---|
 | Synth tiny | −6.6 % | −5.1 % | −1.6 % | −5.1 % | −2.9 % | +0.5 % |
 | Synth mini | −6.9 % | −7.4 % | −6.5 % | −5.3 % | −3.2 % | −0.7 % |
-| Synth small | −5.6 % | | −6.3 % | −4.3 % | | −3.2 % |
-| Synth base | −5.8 % | | −6.0 % | −4.6 % | | −4.2 % |
+| Synth small | −5.6 % | −11.4 % | −6.3 % | −4.3 % | −5.3 % | −3.2 % |
+| Synth base | −5.8 % | −11.0 % | −6.0 % | −4.6 % | −3.1 % | −4.2 % |
 | Normal tiny (possibly seen) | −6.2 % | −3.6 % | −5.9 % | −5.3 % | −1.6 % | −0.4 % |
 | Normal mini (possibly seen) | −6.5 % | −4.9 % | −5.9 % | −4.1 % | −0.8 % | −2.8 % |
-| Normal small (possibly seen) | −4.0 % | | −6.1 % | −4.1 % | | −1.7 % |
-| Normal base (possibly seen) | −4.9 % | | −10.0 % | −3.7 % | | −3.3 % |
+| Normal small (possibly seen) | −4.0 % | −4.4 % | −6.1 % | −4.1 % | −1.8 % | −1.7 % |
+| Normal base (possibly seen) | −4.9 % | −9.4 % | −10.0 % | −3.7 % | −2.8 % | −3.3 % |
 
 A larger model does not help. The best figure of all, +0.5 % for synth tiny, is well
 within chance (98.3 % interval −4.0 to +4.5).
@@ -237,8 +242,8 @@ is a check and not evidence of its own.
 
 The true 2025 value fell in the 80 % range for 81 to 87 % of the normal mini's station
 forecasts and 88 to 90 % of its ERA5 forecasts (the trend: 88 % and 87 %). The normal
-model is worse in 2025 than the trend, in both sets and all three ways, so the clean year
-agrees with the rest.
+model is worse in 2025 than the trend, on average over the five horizons, in both sets
+and all three ways, so the clean year agrees with the rest.
 
 ### Chronos-2 tuned on our data
 
@@ -258,8 +263,14 @@ Chronos-2 itself.
 Tuning helps, and the LoRA version is the closest any model comes over these cutoffs. It
 draws level with the trend and does not beat it.
 
-Tuned on values up to 2024 and asked for 2025 only, LoRA with all countries has an error
-of 0.29 °C on stations (trend 0.31) and 0.24 °C in ERA5 (trend 0.24).
+For 2025 only, one year ahead, all countries together:
+
+| Model | Stations: error °C | ERA5: error °C |
+|---|---|---|
+| **30-year trend** | 0.31 | 0.24 |
+| Tuned with LoRA up to 2024 | 0.29 | 0.24 |
+| Tuned with LoRA up to 2004 | 0.30 | 0.23 |
+| Tuned in full up to 2024 | 0.31 | 0.27 |
 
 ### Text steering
 
@@ -288,24 +299,33 @@ both models. Minus means a **lower** error here.
   elsewhere; the normal model by 0.23 and 0.35 °C. What really happened, against the
   forecast without text, was the other way round: 0.16 °C in the tropics and 0.03 °C
   elsewhere.
-- Plain wording about El Niño, with no size given, is all but ignored.
-- The 30-year trend with no text at all (0.344) is as good as the steered model, and
-  adding the rise to it by hand changes nothing (0.343).
+- In the tropics the right statement does help: synth mini's error falls from 0.259 to
+  0.235. Adding the same rise by hand, with no model, helps more (0.223). Elsewhere both
+  make the forecast worse (0.458 without text, 0.470 with it, 0.500 by hand).
+- Telling synth mini "warm" every year, whatever El Niño does, also lowers its error a
+  little. That is a correction of its cold bias, not knowledge of El Niño.
+- Plain wording about El Niño, with no size given, is all but ignored. The package does
+  not promise otherwise: it expects a language model to turn such wording into its fixed
+  sentence forms first.
+- The 30-year trend with no text at all (0.344) is as good as the steered model. Adding
+  the rise to the trend by hand helps in the tropics (0.257 to 0.222) and hurts elsewhere
+  (0.449 to 0.488).
 
 ### Cost on an ordinary computer
 
-Processor only, 4 threads, on a 12-core AMD Ryzen 9 5900X. Other programs kept it 88 to
-100 % busy during all three rounds of measuring, so the times are upper limits and vary a
-lot; the sizes and memory do not.
+Processor only, on a 12-core AMD Ryzen 9 5900X, with a made-up series of 125 years and,
+for "related", six made-up related series. Other programs kept the processor 88 to 100 %
+busy in every round, so **the times are rough**: they show what a busy computer gives, and
+an idle one should be faster. Four rounds, three with 4 threads and one with 3.
 
 | | Tiny | Mini |
 |---|---|---|
 | Model download | 50 MB | 93 MB |
-| Peak memory | 0.85 to 0.87 GB | 0.94 to 0.95 GB |
+| Peak memory | 0.84 to 0.89 GB | 0.94 to 0.99 GB |
 | Load the libraries | about 30 s | about 30 s |
-| Load the model | 0.3 to 1.0 s | 0.3 to 0.7 s |
-| One country, alone (median) | 0.15 to 0.70 s | 0.26 to 0.62 s |
-| One country, related series (median) | 0.6 to 3.9 s | 0.8 to 1.2 s |
+| Load the model | 0.3 to 4.3 s | 0.3 to 4.7 s |
+| One country, alone (median) | 0.15 to 0.70 s | 0.26 to 1.5 s |
+| One country, related series (median) | 0.6 to 3.9 s | 0.8 to 1.2 s, and 21 s in one round |
 
 About 0.7 GB of the memory is the libraries. Text steering also needs a 1.2 GB text
 encoder. The trend needs no download and no measurable time.
@@ -314,11 +334,21 @@ encoder. The trend needs no download and no measurable time.
 
 `chronos-forecasting` 3.0.0, `torch` 2.14.1, `peft` 0.22.0, `transformers` 5.27.1, on an
 RTX 3060 Ti (the costs above excepted). Model versions on Hugging Face:
-`chronos-3-synth-mini` `3570314`, `chronos-3-mini` `beab35f`, `chronos-3-tiny` `54f1ce6`,
-`chronos-2` `915ec43`. Downloaded in all: 4.5 GB of models, of which 1.2 GB is the text
+
+| Model | Normal | Synth |
+|---|---|---|
+| Chronos-3 tiny | `54f1ce6` | `9340913` |
+| Chronos-3 mini | `beab35f` | `3570314` |
+| Chronos-3 small | `970fce7` | `af4bca2` |
+| Chronos-3 base | `b65dbfd` | `4fd8fc6` |
+| Chronos-2 | `915ec43` | |
+| Qwen3-Embedding-0.6B (text encoder) | `97b0c61` | |
+
+Downloaded in all: 4.5 GB of models, of which 1.2 GB is the text
 encoder. Models, environment and scripts are outside the repository, and nothing was added
-to `pipeline/`. The trend forecasts and the mean errors were computed a second time
-straight from the release files, with the same results.
+to `pipeline/`. A second, separately written calculation from the release files gave the same
+simple guesses, the same figures for mini in all three ways, and the same text and 2025
+tables.
 
 Limits: the published series are today's corrected version, the best simple guess was
 picked on the same years it is judged on (all five are shown above), and only

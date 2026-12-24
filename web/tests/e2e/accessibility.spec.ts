@@ -79,9 +79,9 @@ for (const path of SCANNED) {
   });
 }
 
-test("no page scrolls sideways, from 320 px up", async ({ page, isMobile }) => {
-  test.skip(isMobile, "sets its own widths");
-  for (const path of EVERY) {
+for (const path of EVERY) {
+  test(`${path} does not scroll sideways, from 320 px up`, async ({ page, isMobile }) => {
+    test.skip(isMobile, "sets its own widths");
     await page.setViewportSize({ width: WIDTHS[0]!, height: 800 });
     await page.goto(path);
     for (const width of WIDTHS) {
@@ -89,8 +89,8 @@ test("no page scrolls sideways, from 320 px up", async ({ page, isMobile }) => {
       const content = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(content, `${path} at ${width} px`).toBeLessThanOrEqual(width);
     }
-  }
-});
+  });
+}
 
 test("the header holds all its parts, either side of its breakpoints", async ({
   page,

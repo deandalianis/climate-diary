@@ -62,6 +62,15 @@ A JSON, CSV, map-tile,
 Parquet or archive file that none of these lines covers fails the budget until it is
 given a limit here and in the script.
 
+### What a measurement costs a country page
+
+Each measurement adds about 11 KB gzipped to the HTML of a country with a full set of series,
+as its charts are drawn into the page. `DX70` and `DP1X` (CLIMATEDIARY-39) take Germany's page
+from 223 to 246 KB, and its data file from 40.7 to 43.6 KB. The largest paint waits for the
+HTML: it was 2.27 s on CI in December 2026 and should come to about 2.4 s with the first
+release that has the two (2.34 and 2.42 s in two runs on a busy computer, where the page
+without them took 2.20 s). So make the page lighter (CLIMATEDIARY-144) before adding more.
+
 ### The home page's map
 
 These limits are for the home page without its map (Dean, 2026-12-23). MapLibre and its

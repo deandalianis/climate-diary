@@ -428,6 +428,22 @@ the three `X` codes:
 - Both have GSOY's completeness rule, the same as the counts already published, and share
   their limit: up to 5 missing days a month are not made up for.
 
+### What the two cost
+
+From one run of every stage but the projections, on the archive above, with and without them:
+
+| | Without | With |
+|---|---|---|
+| Files in the output set | 5,194 | 5,763 |
+| Size of the set | 400 MB | 432 MB |
+| Its JSON files, zipped | 68 MB | 74 MB |
+| Measurements in the map's list | 25 | 27 |
+
+Most of the growth is in the station files. The publish step's peak memory did not change by
+more than two runs can differ (13.0 and 13.9 GB on Windows): the peak
+is the sorting of all of GSOY's station values for the downloads, which held the two already.
+The effect on the pages is in [performance](../design/performance.md#what-a-measurement-costs-a-country-page).
+
 ### Why not the others
 
 | Measurements | Reason |

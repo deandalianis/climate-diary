@@ -4,7 +4,7 @@
 // they colour are only read from the map file. The country charts take their colours from
 // here too.
 import { isEmissions } from "../emissions";
-import scales from "./scales.json";
+import scales from "./scales.json" with { type: "json" };
 
 /** The anomaly unit whose normal is 100 rather than 0. */
 export const PERCENT_OF_NORMAL = "% of normal";

@@ -204,6 +204,18 @@ flowchart LR
   rules would spread through every step and the output files, and the first new
   source would mean rewriting the pipeline and the site's data loading.
 
+### 9. MCP server: a program on the reader's computer
+
+- **Choice.** `mcp-server/` is a Python package that people install to ask their own AI
+  assistant about the data ([the local MCP server](mcp.md)). It runs on their computer,
+  reads the published files from the site and keeps a copy of those it has read. The
+  site's build serves the files it needs and an index of them. It shares files with the
+  pipeline and the site, no code.
+- **Why.** It keeps the system as it is: files on a static host, nothing of ours that has
+  to stay alive, no cost and no usage data. No AI runs on the site.
+- **Main alternative.** A hosted server, which assistants on the web need. It may come
+  later (CLIMATEDIARY-134), beside the static site and with the same tools.
+
 ## Folder layout
 
 ```
@@ -217,6 +229,7 @@ web/                 Astro site (npm)
   src/lib/             data loading and types, checked against pipeline/schema
   public/              boundaries, icons
   tests/               Vitest; e2e/ for Playwright
+mcp-server/          MCP server people install (Python, uv; planned, see mcp.md)
 docs/design/         decisions (this note, methodology, data contract notes)
 docs/research/       findings
 tools/               repository tooling (run_tests.py)
@@ -307,5 +320,8 @@ older commits still hold it.
 - 2026-12-24, CLIMATEDIARY-114: decision 8 extended. A glacier's year is not a calendar year
   and its running total has no place in the common tables, so the glaciers have two tables of
   their own ([glaciers](glaciers.md)).
+
+- 2026-12-24, CLIMATEDIARY-132: decision 9 added. Dean chose a local MCP server first; its
+  design is in [the local MCP server](mcp.md).
 
 Later changes are added here with their date and work item.

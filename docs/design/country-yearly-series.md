@@ -113,7 +113,7 @@ baseline. Otherwise `reason` says why, the first that applies:
 | `reason` | When |
 |---|---|
 | `threshold never reached` | A day count whose values in the country are all zero (DT00 in the tropics) |
-| `threshold reached nearly every day` | A day count with a country normal over 350 days (DX70 in the tropics). It can only fall, by days its stations miss, so its changes say nothing about the weather. The rows keep their values |
+| `threshold reached nearly every day` | A day count with a country normal over 350 days (`count_max_normal`; DX70 in the tropics); without a 1991–2020 normal, the weighted mean of the station normals (step 10) is judged. It can only fall, by days its stations miss, so its changes say nothing about the weather. The rows keep their values |
 | `no station takes part` | No record of the country passed step 3; `value` and `anomaly` are empty |
 | `station normals did not settle` | Step 4 did not settle; `value` and `anomaly` are empty |
 | `no station takes part this year` | Records take part, but none reports this year |

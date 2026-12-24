@@ -247,6 +247,15 @@ def test_count_reached_nearly_every_day_is_not_shown(days: float, shown: bool) -
     assert year_row(rows, 2000)["value"] == days  # kept, with the reason
 
 
+def test_a_count_without_a_normal_is_judged_by_its_stations() -> None:
+    early = range(1950, 1980)  # nothing in 1991-2020
+    values = table(station("A", 1, flat(early, 360.0)), station("B", 1, flat(early, 360.0)))
+    rows, _ = country_series(values, kind="count", box_weights={1: 1.0}, small=True, method=METHOD)
+
+    assert rows["normal"].null_count() == rows.height
+    assert set(rows["reason"]) == {"threshold reached nearly every day"}
+
+
 def test_only_a_count_is_held_to_the_days_of_a_year() -> None:
     values = table(station("A", 1, flat(BASE, 3000.0)), station("B", 1, flat(BASE, 3000.0)))
     rows, _ = country_series(
@@ -432,11 +441,12 @@ def test_counts_and_totals_never_go_below_zero() -> None:
 
 
 def test_a_count_of_days_never_passes_the_length_of_its_year() -> None:
-    # A has 365 warm days a year, B 300: the country normal is about 333. In 1992 and 1993
-    # only B reports, 40 days over its own normal, which would make about 373.
+    # A has 365 warm days a year, B and C 300: the country normal is about 322. In 1992 and
+    # 1993 only B and C report, 60 and 50 days over their own, which would make about 377.
     values = table(
         station("A", 1, {y: v for y, v in flat(BASE, 365.0).items() if y not in (1992, 1993)}),
-        station("B", 1, {**flat(BASE, 300.0), 1992: 340.0, 1993: 340.0}),
+        station("B", 1, {**flat(BASE, 300.0), 1992: 360.0, 1993: 360.0}),
+        station("C", 1, {**flat(BASE, 300.0), 1992: 350.0, 1993: 350.0}),
     )
     raw, _ = country_series(values, kind="count", box_weights={1: 1.0}, small=True, method=METHOD)
     assert year_row(raw, 1993)["value"] > 370
@@ -452,6 +462,9 @@ def test_a_count_of_days_never_passes_the_length_of_its_year() -> None:
     warm = year_row(rows, 1993)
     assert warm["value"] == 365.0 and warm["shown"]
     assert warm["anomaly"] == pytest.approx(365.0 - warm["normal"])
+    raw_warm = year_row(raw, 1993)  # the band ends there too
+    assert raw_warm["normal"] + raw_warm["anomaly_high"] > 370
+    assert warm["anomaly_high"] == pytest.approx(365.0 - warm["normal"])
     assert year_row(rows, 2000)["value"] == pytest.approx(year_row(raw, 2000)["value"])
 
 

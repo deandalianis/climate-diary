@@ -57,8 +57,8 @@ is committed; `npm run boundaries` rewrites it from `../pipeline/data/out/bounda
 
 The picker, the legend and the fixed colour scales are described in
 [../docs/design/map-controls.md](../docs/design/map-controls.md). A measurement the
-pipeline newly combines into country values needs its entry in `SCALE_DOMAINS`
-(`src/lib/map/colour.ts`); a test fails until it has one.
+pipeline newly combines into country values needs its entry in
+`src/lib/map/scales.json`; a test fails until it has one.
 
 ## Credits and method numbers
 

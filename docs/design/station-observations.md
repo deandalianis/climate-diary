@@ -63,7 +63,8 @@ it.
 The first list is what the methodology uses: mean and extreme temperature, precipitation,
 snow, the threshold day counts and degree days. A GSOY column not in the list is not read,
 but the run report counts its non-empty values per code, so nothing is dropped unseen.
-CLIMATEDIARY-39 adds measurements by editing these two files. The units are GSOY's own: the
+To read another GSOY code, edit these two files; to make country series of it, add it to
+`aggregate/method.json` and give it a scale on the map ([map controls](map-controls.md)). The units are GSOY's own: the
 archive is metric throughout.
 
 ## Download

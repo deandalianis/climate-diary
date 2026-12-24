@@ -407,16 +407,18 @@ the three `X` codes:
   maximum and 0.51 with days of 32.2 °C. It is added because a number of warm days needs no
   explaining, and degree days do. The nearest international index is SU (summer days, above
   25 °C).
-- **Where `DX70` is not shown.** In 9 countries and islands of the tropics (Thailand, the
+- **Where `DX70` is not shown.** In the tropics nearly every day reaches 21.1 °C. Of the
+  countries that would have a series, 9 are such places (Thailand, the
   Philippines, Puerto Rico, Guatemala, the US Virgin Islands, the Marshall Islands, Guam, Palau
-  and American Samoa) nearly every day reaches 21.1 °C. Such a count can only fall, by the
+  and American Samoa). Such a count can only fall, by the
   days its stations miss: at stations where every day should count, values from synoptic
   reports (source `S`) average 352 days and most others 363 to 365, so a change of source
   made a false trend of −6.3 days per decade since 1991 in the Philippines. A count with a
   normal over 350 days is therefore not shown and takes no part in the world's and regions'
   means ([country series](../design/country-yearly-series.md), "When a row is shown"). That
-  leaves 44 of the 53 countries. The limit cuts no group in two: the next normal below it
-  is Mexico's, 314 days. Below the limit the missing days stay a limit of the count, as in the
+  leaves 44 of the 53 countries. None of these is near the limit: the lowest
+  above it is Thailand's normal, 355 days, and the next below it Mexico's, 314. Among countries
+  with too few years for a series some lie close (Senegal 349, New Caledonia 353). Below the limit the missing days stay a limit of the count, as in the
   counts already published: leaving out the `S` values changed the trends since 1971 by 1.4
   days per decade in Israel and by 0.5 or less in the other countries that still have a series
   without them. Japan, New Zealand, South Africa and others have none without them, so there

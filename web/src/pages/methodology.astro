@@ -352,7 +352,9 @@ const comingParagraph = comingText(coming);
             <td>Days above or below a threshold</td>
             <td>
               Days per year. The thresholds are United States ones (such as 90 °F, 32.2 °C), not the
-              international climate indices. Where a threshold is never reached, it does not apply.
+              international climate indices. Where a threshold is never reached, or is reached on
+              more than {aggregate.count_max_normal} days a year, it does not apply: such a count
+              could only move by the days that stations miss.
             </td>
           </tr>
           <tr>

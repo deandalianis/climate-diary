@@ -215,6 +215,8 @@ describe("a thin record", () => {
       "None of the 2 years with records here has such a day.",
     );
     expect(missing("not_applicable", 0, 1)).toBe("The one year with records here has no such day.");
+    // Not applicable for the other reason: the threshold is reached nearly every day.
+    expect(missing("not_applicable")).toMatch(/^Nearly every day of the year is such a day here/);
     expect(missing("absent")).toBe("The data has no usable values of this here.");
   });
 

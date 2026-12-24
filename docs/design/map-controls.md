@@ -56,7 +56,7 @@ side of the normal (`spread`), and the ends of its value scale (`value`). The pa
 `lib/map/colour.ts`: ramps of colours spread evenly over a scale, with the
 middle one on its centre. Scales never depend on the data, so a colour means the same
 number in every year, range and data version (F8). These are display settings chosen from
-the spread of the run of 3 December 2026 (about its 5th to 95th percentile), not climate
+the spread of the archive of November 2026 (about its 5th to 95th percentile), not climate
 numbers; values beyond an end take the end colour, and the legend marks such an end with
 "≤" or "≥".
 

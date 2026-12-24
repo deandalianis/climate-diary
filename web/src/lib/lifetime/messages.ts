@@ -220,6 +220,8 @@ export const MISSING = {
     years === 1
       ? "The one year with records here has no such day."
       : `None of the ${years} years with records here has such a day.`,
+  nearlyEveryDay:
+    "Nearly every day of the year is such a day here, so the count cannot show a change.",
   absent: "The data has no usable values of this here.",
 } as const;
 

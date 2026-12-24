@@ -20,6 +20,9 @@ The revamp: a static site fed by a reproducible data pipeline replaces the 2023 
 
 ### Added
 
+- [Warm days and heavy rain days](docs/research/gsoy-archive.md#every-measurement-coverage-and-choice):
+  the days a year that reach 21.1 °C (70 °F) and those with at least 25.4 mm (1 inch) of
+  precipitation, as country series, maps and downloads. They appear with the next data release.
 - [Maximum and minimum temperature from ERA5](docs/design/era5-measurements.md) for countries
   whose weather stations make no series, for the world and for its regions, and ERA5's
   precipitation as a line beside a country's stations.

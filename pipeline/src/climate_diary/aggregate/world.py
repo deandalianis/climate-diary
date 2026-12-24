@@ -21,7 +21,8 @@ TOO_LITTLE_LAND = "too little land covered"
 
 def _mapped(table: pl.DataFrame) -> pl.DataFrame:
     """The shown years, with anomalies, of the series a country page and the map show: at
-    least 30 shown years, and not a threshold the country never reaches."""
+    least 30 shown years, and not a threshold the country never reaches (one it reaches
+    nearly every day has no shown year)."""
     keys = ["country", "measurement"]
     standing = (
         table.group_by(keys)

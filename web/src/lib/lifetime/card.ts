@@ -66,7 +66,13 @@ export function cardWords(
     birth: null,
   });
   if (entry.status !== "shown") {
-    if (entry.status === "not_applicable") return without(MISSING.neverReached(entry.neverReached));
+    if (entry.status === "not_applicable")
+      return without(
+        // The other reason a count does not apply (docs/design/country-yearly-series.md)
+        entry.neverReached === 0
+          ? MISSING.nearlyEveryDay
+          : MISSING.neverReached(entry.neverReached),
+      );
     if (entry.status === "absent") return without(MISSING.absent);
     if (entry.noBaseline) return without(MISSING.noBaseline);
     return without(MISSING.tooFewYears(entry.shownYears));

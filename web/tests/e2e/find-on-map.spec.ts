@@ -186,6 +186,33 @@ test("without a drawn map a found country opens its page", async ({ page, hasTou
   await expect(page).toHaveURL(/\/country\/isl\/$/);
 });
 
+/**
+ * Waits until the map has drawn itself still: two frames in a row in which it asked for no
+ * other. A frame asked for before a fake clock is installed comes when the browser draws,
+ * not when that clock moves, and the map asks for no other while it waits for it.
+ */
+async function drawnStill(page: Page): Promise<void> {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        const frame = window.requestAnimationFrame.bind(window);
+        let asked = true;
+        let quiet = 0;
+        window.requestAnimationFrame = (callback) => {
+          asked = true;
+          return frame(callback);
+        };
+        const look = (): void => {
+          quiet = asked ? 0 : quiet + 1;
+          asked = false;
+          if (quiet < 2) frame(look);
+          else resolve();
+        };
+        frame(look);
+      }),
+  );
+}
+
 test.describe("with motion", () => {
   // At 1280 px rounding happens to keep the old card on its side; at 1366 it did not.
   test.use({ viewport: { width: 1366, height: 720 } });
@@ -195,14 +222,15 @@ test.describe("with motion", () => {
     hasTouch,
   }) => {
     test.skip(hasTouch, "the card has its own place on a phone");
-    // The test holds the page's clock, so that a slow machine cannot let the flight land
-    // before the test has looked.
-    await page.clock.install();
-    // The globe loads still, as in the other tests: turning under this clock it draws so
-    // often that loading takes too long for CI. Motion is allowed for the search.
+    // The globe loads still, as in the other tests; motion is allowed for the search.
     await openMap(page);
-    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await drawnStill(page);
+    // The test holds the page's clock, so that a slow machine cannot let the flight land
+    // before the test has looked. Only once the map is ready, as above: the page might not
+    // load it under a fake clock.
+    await page.clock.install();
     await page.clock.pauseAt(Date.now() + 60_000);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     const before = await offCentre(page);
     await find(page, "icel", hasTouch);
     await expect(button(page)).toBeFocused();

@@ -48,6 +48,9 @@ from screenshots for the item and is not checked here.
 - A place on the map is found from its longitude and latitude, as the map's first view
   fits a fixed box ([world-map.md](world-map.md)). "Coloured" and "no records" are read
   from the pixels there: the hatch has little colour.
+- Install Playwright's fake clock only once the map is ready: it empties the list of paints
+  the page waits for before it loads the map. A test that then needs the map to move on that
+  clock also waits until the map asks for no more frames of the real one.
 - Expected values come from the sample set; a change to `scripts/sample-set.mjs` may need
   one here.
 

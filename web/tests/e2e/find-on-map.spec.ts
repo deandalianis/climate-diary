@@ -138,19 +138,42 @@ test("the mouse crosses other countries to the found country's button", async ({
   await expect(page).toHaveURL(/\/country\/isl\/$/);
 });
 
+/**
+ * Keeps the map loading another measurement for as long as the test takes: its file is never
+ * answered, so however slow the machine, a choice made now finds the map without it.
+ */
+async function chooseWhatNeverArrives(page: Page): Promise<void> {
+  await page.route("**/map/precipitation.total.json", () => {});
+  await openControls(page);
+  await page.locator("[data-map-controls] [name=m]").selectOption("precipitation.total");
+}
+
+/** The message that covers the map while it loads, or when it could not. */
+const mapMessage = (page: Page) => page.locator("[data-map-error]");
+
 test("a choice the map cannot show opens its page", async ({ page, hasTouch }) => {
   await openMap(page);
   await find(page, "world", hasTouch);
   await expect(page).toHaveURL(/\/country\/wld\/$/);
 
-  // Nor while it loads another measurement.
-  await page.route("**/map/precipitation.total.json", async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 3_000));
-    await route.continue();
-  });
+  // Nor under the message that it loads another measurement.
   await openMap(page);
-  await openControls(page);
-  await page.locator("[data-map-controls] [name=m]").selectOption("precipitation.total");
+  await chooseWhatNeverArrives(page);
+  await expect(mapMessage(page)).toContainText("Total precipitation");
+  await find(page, "icel", hasTouch);
+  await expect(page).toHaveURL(/\/country\/isl\/$/);
+});
+
+test("so does one made before the loading message is up", async ({ page, hasTouch }) => {
+  await openMap(page);
+  // The message waits a moment, as a kept file is drawn at once. The test holds the page's
+  // clock, so that the moment does not pass however slow the machine. Only once the map is
+  // ready: the fake clock also empties the list of paints, which the page reads to know
+  // when to load the map.
+  await page.clock.install();
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await chooseWhatNeverArrives(page);
+  await expect(mapMessage(page)).toBeHidden();
   await find(page, "icel", hasTouch);
   await expect(page).toHaveURL(/\/country\/isl\/$/);
 });

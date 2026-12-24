@@ -327,16 +327,17 @@ against (CLIMATEDIARY-37).
   [Database versions](https://wgms.ch/data_databaseversions/)
 - **What:** length, area and mass balance per glacier, with a country code on each
   glacier. Yearly statistics come from about 60 reference glaciers.
-- **Format and access:** one zipped CSV of 868 MB, no account.
+- **Format and access:** one zip of 39 MB with 12 CSV tables (869 MB unpacked, nearly all
+  of it satellite elevation changes), no account. *Corrected on 2026-12-24: 868 MB was
+  the unpacked size.*
   - URL: `https://wgms.ch/downloads/DOI-WGMS-FoG-2026-02-10.zip` *(versioned)*.
-- **Updates:** a versioned release about once a year, with preliminary values in
-  between.
+- **Updates:** a versioned release about once a year. Preliminary values are in it, marked
+  only in free-text remarks.
 - **Licence:** citation required, which WGMS says
   [corresponds to CC BY 4.0](https://wgms.ch/data_policy/).
-- **Fit:** per glacier. It could become the station-observation table (glacier as
-  station) or be aggregated straight into a per-country series. Only about 40
-  countries have glaciers, so it is a feature for those country pages, not for the
-  world map.
+- **Fit:** per glacier, with tables of its own ([glaciers](../design/glaciers.md)). 512
+  glaciers in 36 countries have yearly values, so it is a feature for those country
+  pages, not for the world map.
 
 ### Sea level
 
@@ -712,7 +713,7 @@ given the pipeline as designed.
 | 8 | CRU-CY | Temperature and rain per country | Medium | Low | ODbL share-alike |
 | 9 | GRACE ice sheets, NASA-SSH sea level | Ice, sea level | Medium | Low-medium | Earthdata login secret |
 | 10 | Extremes from GHCN-Daily | Extreme events | Medium-high | High | 114 GB streamed; method work |
-| 11 | WGMS glaciers | Ice | Medium (40 countries) | Medium | 868 MB versioned zip |
+| 11 | WGMS glaciers | Ice | Medium (36 countries) | Medium | Yearly versioned zip, 39 MB |
 | 12 | PSMSL tide gauges | Sea level | Medium | Medium | No stated licence |
 | 13 | OpenAQ | Air quality | Medium | High | Per-provider licences, hourly volume |
 | 14 | WHO air quality database | Air quality | Low-medium | Low | Restrictive, revocable terms |

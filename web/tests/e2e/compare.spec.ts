@@ -97,6 +97,40 @@ test("says what it cannot do", async ({ page }) => {
   await expect(notice(page)).toContainText("No place is chosen");
 });
 
+test("a series that fails to load says so and is asked for again", async ({ page }) => {
+  let fail = true;
+  await page.route("**/compare/isl.json", async (route) =>
+    fail
+      ? route.fulfill({ status: 200, contentType: "application/json", body: "cut o" })
+      : route.continue(),
+  );
+  await page.goto(`/compare/?m=${TEMPERATURE}&places=grc,isl`);
+  await expect(notice(page)).toContainText("could not be loaded");
+  await expect(trends(page)).toHaveCount(0);
+  fail = false;
+  await measurement(page).selectOption(RAIN);
+  await expect(trends(page)).toHaveCount(2);
+  await expect(notice(page)).toBeEmpty();
+});
+
+test("a slow answer does not replace a later choice", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("**/compare/isl.json", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto(`/compare/?m=${TEMPERATURE}&places=grc,isl`);
+  await expect(notice(page)).toContainText("Loading");
+  await page.getByRole("button", { name: "Remove Iceland" }).click();
+  await expect(trends(page)).toHaveCount(1);
+  const answered = page.waitForResponse("**/compare/isl.json");
+  release();
+  await (await answered).finished();
+  await expect(trends(page)).toHaveCount(1);
+  await expect(title(page)).toHaveText("Mean temperature: Greece");
+});
+
 test("the ranking narrows to a region without renumbering, by its address", async ({ page }) => {
   await page.goto("/ranking/");
   const rows = page.locator("[data-ranking] tbody tr:visible");

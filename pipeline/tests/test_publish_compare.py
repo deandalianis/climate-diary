@@ -273,3 +273,14 @@ def test_the_ranking_shows_the_records_behind_each_country(read: Callable[[str],
         "land_share": 0.0,
         "years": 0,
     }
+
+
+def test_a_comparison_without_values_brings_no_terms() -> None:
+    def found(result: str) -> set[str]:
+        against = {"with": "XNN", "result": result}
+        entry = {"source": "gsoy", "comparisons": [against]}
+        document = {"code": "NON", "measurements": {"precipitation.total": entry}}
+        return compare.restricted_sources(document, lambda _s, code, _m: code == "XNN")
+
+    assert found("unclear") == {"gsoy"}
+    assert found("no_series") == found("alone") == set()

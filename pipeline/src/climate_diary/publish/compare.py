@@ -285,12 +285,19 @@ def file_sources(document: Mapping[str, object]) -> set[str]:
     return {*sources, licences.BOUNDARIES}
 
 
+def _compared_with(entry: Mapping[str, object]) -> list[str]:
+    """The areas a comparison of the entry holds something of."""
+    return [
+        c["with"] for c in entry.get("comparisons", []) if c["result"] not in (ALONE, NO_SERIES)
+    ]
+
+
 def restricted_sources(document: Mapping[str, object], is_restricted: Keys) -> set[str]:
     """The sources whose restricted series the file holds: the place's own, and those of the
-    region and world it is compared with."""
+    region and world whose values a comparison holds."""
     return {
         entry["source"]
         for measurement, entry in document["measurements"].items()
-        for code in (document["code"], *(c["with"] for c in entry.get("comparisons", [])))
+        for code in (document["code"], *_compared_with(entry))
         if is_restricted(entry["source"], code, measurement)
     }

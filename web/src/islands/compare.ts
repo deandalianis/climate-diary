@@ -1,5 +1,6 @@
 // The compare page's choices and chart (docs/design/compare.md, "The compare page"). The
-// choice is kept in the address, which always names what the chart shows.
+// choice is kept in the address. An address that could not be followed in full stays as written,
+// with a notice, until the next choice.
 import {
   MOST_PLACES,
   readChoice,

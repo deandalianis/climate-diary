@@ -160,7 +160,10 @@ export function placeData(data: DataSet, code: string): PlaceData {
   const file = data.compare(code);
   if (!file) throw new Error(`The output set has no compare/${code}.json`);
   const most = mostOfRegion(data, code);
-  const restricted = restrictedIn(data, code);
+  // The terms of the place's own series: the comparisons, whose sources the comparison file
+  // is marked for too, are not sent.
+  const restricted =
+    data.manifest.files.find((f) => f.path === `series/${code}.json`)?.restricted ?? [];
   return {
     code,
     name: file.name,

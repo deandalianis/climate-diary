@@ -129,7 +129,8 @@ Things the page says beside it:
   only nearly so; tried on all 473 comparisons, no result changed. The share given is of the
   land behind the region's mean, in a typical year.
 - Where the region's mean is that country alone in every year, there is nothing to compare,
-  and it says so instead of "no clear difference". For nine measurements that is Australia.
+  and it says so instead of "no clear difference". For most station measurements that is
+  Australia, and for some Mexico in Central America.
 - The interval covers year-to-year chance, not faults in the source.
 
 For mean temperature the headline station trend stands in the first row of the table and the
@@ -154,7 +155,7 @@ evidence. Each row therefore has:
 
 - **The difference is a number, not a verdict.** The existing `trends_differ` finds only large
   conflicts (12 of 113 countries), so "stations agree" would be false for many it does not
-  flag. The paired test finds a clear difference in 68, often a small one: Finland's
+  flag. The paired test finds a clear difference in more than half, often a small one: Finland's
   stations warmed by 0.09 °C per decade more than ERA5. Readers need its size, so the page gives it.
 - Rows with **no station trend** are marked and can be hidden, as can other regions. Hiding
   never renumbers, and the choice is in the address (`/ranking/?region=xue&stations=1`).

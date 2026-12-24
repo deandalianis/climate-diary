@@ -3,12 +3,15 @@
   "files": [
     {
       "bytes": 3292,
-      "commercial_use": true,
+      "commercial_use": false,
       "licences": [
-        "mit"
+        "mit",
+        "sample-noncommercial"
       ],
       "path": "compare/GRC.json",
-      "restricted": [],
+      "restricted": [
+        "sample"
+      ],
       "sha256": "63555a8f26ed22cf3db4bf324edb4382b5c5201c678567a6ab803c13219b92bf",
       "sources": [
         "sample",
@@ -165,14 +168,14 @@
       ]
     },
     {
-      "bytes": 5306,
+      "bytes": 5786,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "countries.json",
       "restricted": [],
-      "sha256": "e42f1c7a5179915e7b5458050ce9011c35c5f2d3e76636947cf10e71d12b2266",
+      "sha256": "e6b93bba56daba3fe98892ab5dede5e26deb918f7f50a48ff7baa91a62340ac0",
       "sources": [
         "sample",
         "cckp_era5",

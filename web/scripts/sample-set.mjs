@@ -17,6 +17,7 @@ export const SAMPLE_LICENCE = "mit";
 export const SAMPLE_RESTRICTED_LICENCE = "sample-noncommercial";
 const RESTRICTED_FILES = [
   "map/precipitation.total.json",
+  "compare/GRC.json", // for the world it is compared with
   "compare/ISL.json",
   "compare/WLD.json",
   "compare/XNE.json",

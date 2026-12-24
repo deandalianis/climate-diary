@@ -82,7 +82,7 @@ const sections = [
   compared && { id: "compared", label: SECTION.bar },
   projections && { id: "projections", label: "Projections" },
   notShown.length > 0 && { id: "not-shown", label: "Not shown" },
-  region && { id: "places", label: region.regions.length > 0 ? "Regions" : REGION.countries },
+  region && { id: "places", label: region.regions.length > 0 ? REGION.regions : REGION.countries },
   stationList && { id: "stations", label: "Weather stations" },
   (csv || sources.length > 0) && { id: "sources", label: "Sources" },
   nearby.length > 0 && { id: "nearby", label: "Nearby countries" },
@@ -333,7 +333,9 @@ const sections = [
     <section id="not-shown" aria-labelledby="not-shown-heading">
       <h2 id="not-shown-heading">Not shown</h2>
       <p class="muted">
-        A country series needs a 1991–2020 baseline and at least 30 years with enough stations.
+        {region
+          ? REGION.notShown
+          : "A country series needs a 1991–2020 baseline and at least 30 years with enough stations."}
       </p>
       <ul class="not-shown" aria-labelledby="not-shown-heading">
         {notShown.map((row) => (

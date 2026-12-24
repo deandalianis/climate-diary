@@ -160,8 +160,8 @@ export const VERDICTS = {
   ),
   no_series: clear("No series to compare with", (_, b) => `There is no series of ${b}.`),
   no_trend: clear(
-    "Too few common years",
-    (a, b) => `${a} and ${b} have too few common years for a comparison.`,
+    "No comparison possible",
+    (a, b) => `The years ${a} and ${b} have in common do not allow a comparison.`,
   ),
 } as const;
 
@@ -222,6 +222,11 @@ export const REGION = {
   own: "Region with series of its own",
   continent: "Continent, with its regions",
   regionOf: (continent: string) => `Region of ${continent}`,
+  regions: "Regions",
+  worldAndPoles: "The world and the polar regions",
+  notShown:
+    "A measurement needs a 1991–2020 baseline and at least 30 years in which the countries " +
+    "with records cover half of the region's land.",
   countries: "Countries",
   heading: (region: string) => `Countries of ${region}`,
   subregions: (region: string) => `Regions of ${region}`,
@@ -246,8 +251,8 @@ export const RANKING = {
   sureTitle: "How sure is a place?",
   sure: (upper: number, lower: number, total: number, median: number) =>
     `The ranges of places are wide: half of them span ${median} places or more. Only ${upper} of ` +
-    `the ${total} are clearly in the upper half, and ${lower} in the lower half. Two countries ` +
-    "whose ranges overlap may well be the other way round.",
+    `the ${total} are clearly in the upper half, and ${lower} in the lower half. Ranges that ` +
+    "overlap do not settle which of two countries warmed faster.",
   region: "Region",
   allRegions: "All regions",
   hide: "Hide countries without a station trend",

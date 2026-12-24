@@ -242,7 +242,12 @@ export function addComparisons(files, countries, tools) {
       kind: "region",
       stations: 0,
       measurements: Object.fromEntries(
-        Object.entries(own).map(([id, entry]) => {
+        Object.entries(places[code]).map(([id, { source: from, status }]) => {
+          const entry = own[id];
+          if (!entry) {
+            const none = { source: from, status, shown_years: 0 };
+            return [id, { ...none, first_year: null, last_year: null }];
+          }
           const shown = years.filter((_, i) => entry.anomaly[i] !== null);
           return [
             id,

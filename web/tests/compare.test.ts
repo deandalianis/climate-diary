@@ -121,7 +121,7 @@ describe("the words of a comparison", () => {
     expect(short("unclear")).toBe("No clear difference");
     expect(short("alone")).toBe("Nothing to compare");
     expect(short("no_series")).toBe("No series to compare with");
-    expect(short("no_trend")).toBe("Too few common years");
+    expect(short("no_trend")).toBe("No comparison possible");
     expect(() => verdict(RAIN, { result: "higher", rate: null })).toThrow(/without both rates/);
   });
 
@@ -267,6 +267,7 @@ describe("what the page offers", () => {
     expect(measurements[TEMPERATURE]).not.toHaveProperty("comparisons");
     expect(measurements[TEMPERATURE]!.source).toMatch(/ERA5/);
     expect(measurements[RAIN]!.restricted).toBe(true);
+    // Its file is marked for the world's series beside it, which is not sent.
     expect(placeData(open(), "GRC").measurements[RAIN]!.restricted).toBe(false);
     expect(placeData(open(), "XMF").most).toEqual({ name: "Chad", share: 0.6 });
   });

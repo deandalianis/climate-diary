@@ -278,6 +278,14 @@ describe("the built site", () => {
     expect(readFileSync(join(out, "locator", "grc.svg"), "utf8")).toMatch(/^<svg xmlns=/);
   });
 
+  it("says what a region's measurement needs to be shown, not what a country's does", () => {
+    const page = text("country/xmf");
+    expect(page).toContain("Not shown");
+    expect(page).toContain("the countries with records cover half of the region's land");
+    expect(page).not.toContain("A country series needs");
+    expect(text("country/ken")).toContain("A country series needs");
+  });
+
   it("shows a country's projections, every projected number from its file", () => {
     const page = text("country/grc");
     const markup = html("country/grc");

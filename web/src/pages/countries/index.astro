@@ -21,7 +21,7 @@ const listed = (code: string) => byCode.get(code) ?? [];
 const regionGroups = [
   {
     id: "regions-world",
-    name: "The world and the polar regions",
+    name: REGION.worldAndPoles,
     list: regions.filter((r) => !known[r.code]),
   },
   ...regionsOf(dataSet(), "continent").map((continent) => ({
@@ -81,7 +81,7 @@ for (const country of countries) {
   )}
 
   <h2 id="regions" data-regions-heading>
-    Regions
+    {REGION.regions}
   </h2>
   {regionGroups.map(({ id, name, list }) => (
     <section aria-labelledby={id} class="region-group" data-group>

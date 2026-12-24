@@ -87,7 +87,7 @@ test("a country page follows the period in its address", async ({ page }) => {
   await expect(page.locator("a[data-map-link]").first()).toHaveAttribute("href", /ref=1961-1990/);
 
   // Back to 1991–2020: the page as built, and the plain address.
-  await page.getByLabel("Compared with").selectOption("1991-2020");
+  await page.getByRole("combobox", { name: "Compared with" }).selectOption("1991-2020");
   await expect(chart.locator(".chart-axis")).toHaveText("°C against 1991–2020");
   await expect.poll(() => new URL(page.url()).search).toBe("");
   await expect(page.locator("a[data-map-link]").first()).not.toHaveAttribute("href", /ref=/);
@@ -103,7 +103,7 @@ test("a country page says when a series has no reference, and recovers", async (
   await expect(page.locator("[data-stripes-missing]")).toContainText("No reference for 1961–1990");
 
   // A period Kenya has values in: the charts and the stripes are back.
-  await page.getByLabel("Compared with").selectOption("custom");
+  await page.getByRole("combobox", { name: "Compared with" }).selectOption("custom");
   await page.getByRole("spinbutton", { name: "From" }).fill("1981");
   await page.getByRole("spinbutton", { name: "To" }).fill("2010");
   await page.getByRole("button", { name: "Apply" }).click();

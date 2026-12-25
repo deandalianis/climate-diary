@@ -62,8 +62,11 @@ export default defineConfig({
     trace: "retain-on-failure",
     // The globe stays still, so a place is where the map last said it was.
     reducedMotion: "reduce",
-    // WebGL in software, the same on a developer's machine and in CI.
-    launchOptions: { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+    // WebGL in software, the same on a developer's machine and in CI. Without Skia Graphite,
+    // whose wait for the software GPU has stalled a page for 30 s (end-to-end-tests.md).
+    launchOptions: {
+      args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-skia-graphite"],
+    },
   },
   projects: [
     { name: "desktop", testIgnore: CONSENT, use: { ...devices["Desktop Chrome"] } },

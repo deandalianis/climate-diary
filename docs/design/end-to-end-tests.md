@@ -20,7 +20,11 @@ the test server and never accepts.
 
 Every test but the banner's, which sets its own window sizes, runs twice in Chromium: on a
 desktop and on a phone-sized viewport with touch.
-The map's WebGL is drawn in software (SwiftShader), the same everywhere.
+The map's WebGL is drawn in software (SwiftShader), the same everywhere. Skia Graphite,
+Chromium's newer drawing of pages and 2D canvases, is off (`--disable-skia-graphite`): on the
+software GPU its wait for finished work stalled the graphics process for 30 s with no processor
+time used, mostly at the first map after many pages without one. The page's thread waited with
+it, the map's worker could not start and the map stayed "Loading" (CLIMATEDIARY-153).
 
 The journeys: the home page's coloured map; changing the measurement and the year and the
 address following; a shared address opening the same view; from the map to a country page

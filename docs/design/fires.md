@@ -1,9 +1,10 @@
 # Fires per country
 
 Design for CLIMATEDIARY-118: the area that burns in each country every year, how much of it is
-cropland, and how long the fire season lasts. Why this source was picked is in
-[the datasets research](../research/datasets.md#fire). The country pages show the values in a section of
-their own ("The section").
+cropland, and how long the fire season lasts; and for CLIMATEDIARY-157: the share of the country's
+land that burns, on the map. Why this source was picked is in
+[the datasets research](../research/datasets.md#fire). The country pages show the areas in a section of
+their own ("The section"), and the world map shows the share ("On the map").
 
 ## The source
 
@@ -40,15 +41,53 @@ Per country of the site and complete year:
 |---|---|---|---|
 | `fires.burned_area` | Area burned by fires | hectares | All land cover classes, regions and months |
 | `fires.burned_area.cropland` | Cropland burned by fires | hectares | The `croplands` class, which includes mixed cropland and natural vegetation; part of the first |
+| `fires.burned_share` | Share of land burned by fires | % of land | The first, divided by the country's land that the product maps ("The share of the land") |
 | `fires.season_length` | Length of the fire season | months | The rule below |
 
-Values are whole hectares and whole months. A pixel is 21 ha, so rounding never turns a burned
-area into zero.
+Areas are whole hectares and seasons whole months. A pixel is 21 ha, so rounding never turns a
+burned area into zero. The share has 6 decimals for the same reason ("The share of the land").
 
 Not published: a **trend** (24 years are too few for a statement about the climate, and the burned
 area also follows farming and the satellites' age), a **normal**, decades or anomalies (the
 reference period 1991–2020 starts before the record), a **world total**, the **number of fires**
-(the source for it drops small ones), and a **map**: a total mostly tells how large a country is.
+(the source for it drops small ones), and a **map** of the areas or
+of the season: a total of hectares mostly tells how large a country is, and the season is missing for
+every country year with little fire. Only the share of the land has a map.
+
+### The share of the land
+
+> The burned area of the year, divided by the area of the country's land south of 70° N, in percent.
+
+- **The land** is the country's shape in the site's
+  [boundary file](../research/boundaries.md#the-agreed-rule), measured on the WGS84 ellipsoid (`area_km2` in
+  `assign/boundaries.py`). It is the shape the map draws and the one that says which country a burned
+  area belongs to ("Matching the site's countries"), so for Serbia, Cyprus, Syria and Israel
+  both sides of the division cover the same land. The shapes take in lakes and rivers.
+- **Only the land that the product maps.** Its tiles end at 70° N ("Zero, too little and no data"),
+  and land nobody looked at cannot be called unburned. So land north of there is left out of the
+  division, by one rule for every country:
+
+  | Country | Its land south of 70° N |
+  |---|---|
+  | Greenland | 32 % |
+  | Canada | 91 % |
+  | Russia | 92 % |
+  | Norway | 92 % |
+  | United States | 99.5 % |
+  | Finland | 99.97 % |
+
+  Of its whole land, Greenland's share would come out three times too low. The other way to treat it, no
+  value, would hide the fires of 2017 and 2019 that its page shows. Its card on the map says which
+  land the share is of. Outside these six, the tiles miss only islands of New Zealand and Fiji
+  (under 0.3 % of their land), which stay in the division. The report lists the six under
+  `partly_mapped`, with both areas.
+- **6 decimals.** One pixel is 0.0000014 % of Russia, the largest country, and 0.000013 % of
+  Libya, where a year with a single pixel occurs three times. With fewer decimals such a year would
+  read 0, which means that nothing was marked. The decimals are no claim of accuracy: the site shows
+  two, and "< 0.01" for anything smaller that is not 0.
+- **Land that burns twice** in a year counts in each month it burns, as in the area. The highest
+  share is 56 % (South Sudan). One over 100 % stops the run, since the two areas would then not be
+  of the same land.
 
 ### The fire season
 
@@ -108,10 +147,10 @@ Compared with the site's country shapes:
 - **Svalbard and Jan Mayen** lies wholly outside them. Its 0 is not a measurement, so it gets no
   values, and the run report lists it under `not_mapped`. It is the only such area in the file.
   If the source ever gives it a value above 0, the run stops, since the tiles have then changed.
-- **Greenland** is mapped only up to 70° N, a fifth of its area. Most of the rest is ice, and the
+- **Greenland** is mapped only up to 70° N, a third of its area (32 %). Most of the rest is ice, and the
   mapped part holds the south and west, where its fires of 2017 and 2019 were. It keeps its
   values. So do Canada, Russia, Norway and the United States, of which only land north of 70° N is
-  missing (1 to 12 % of the area).
+  missing (0.5 to 10 % of the area). Its share of the land is of the mapped part only.
 
 35 more countries, such as Malta, Singapore and the United Arab Emirates, lie in the tiles and
 have 0 in every year. It is published as what it is: nothing was marked as burned there.
@@ -222,16 +261,60 @@ flowchart LR
 
 ## Published outputs
 
-The three are a source's own series of countries (`kind` is `series`), without anomalies. They are
+The four are a source's own series of countries (`kind` is `series`), without anomalies. They are
 in the country series table, in `measurements.json`, `countries.json` and `series/<CODE>.json`.
-The units `hectares` and `months` have no decimals.
+The units `hectares` and `months` have no decimals, `% of land` has 6.
 
-`map` is `false` in the published `measurements.json` and there is no map file. A country series has
-a map otherwise, so the pipeline's own `measurements.json` says `"map": false` for these three.
+`fires.burned_share` has a map file, `map/fires.burned_share.json`, with values and no anomalies (18 kB
+gzipped), as the [CO2 emissions](co2-emissions.md) have. For the other three `map` is `false` in
+the published `measurements.json` and there is no map file: the pipeline's own `measurements.json`
+says `"map": false` for them.
 
 The [scheduled refresh](refresh.md) runs the adapter with the rest of the pipeline. A new file from
 GWIS does not start a refresh; it is read with the next change of the others, like ERA5 and the
 CO2 emissions.
+
+## On the map
+
+CLIMATEDIARY-157: the picker lists `fires.burned_share` under Fires, and the other three there as
+"(no map)". The map shows values only, as for the
+[CO2 emissions](co2-emissions.md#on-the-map): no "Difference" view, reference period or station
+switch. The timeline runs over the record's years.
+
+- **A logarithmic scale, 0.01 to 100 % of the land**, with 1 % in the middle, so that each of its five
+  colours stands for ten times the share of the one before. It was chosen from the 5,376 values
+  of 2002 to 2025. 1,641 of them (31 %) are 0. The others run from 0.00001 to 56 %, with a median of
+  0.41 %, and spread over the scale like this:
+
+  | Share of the land | Country years above 0 |
+  |---|---|
+  | Under 0.01 % | 10 % |
+  | 0.01 to 0.1 % | 19 % |
+  | 0.1 to 1 % | 32 % |
+  | 1 to 10 % | 27 % |
+  | Over 10 % | 12 % |
+
+  On an even scale to 50 %, nine in ten would share the lowest fifth of the colours, and Greece's worst
+  year (2007, 2.4 %) would look like one without fire. Ending the scale at 10 % would give one
+  colour to the savanna countries, which burn 10 to 56 %. The top end is all of the land, so
+  the legend has no "≥" there.
+- **Magenta**, a ramp of its own: more fire is neither "warmer" nor "wetter". Orange would be the
+  obvious colour, but the values of the temperature measurements have it, red and blue are the
+  temperature differences, brown and green precipitation and gold the emissions. A test keeps the
+  ramp's inner colours apart from every other ramp. To a colour-blind eye magenta is closer to
+  the blues of the temperature map; there the picker, the legend's title and the large name over the
+  year tell the maps apart. The bars of the country page's section have the same colour.
+- **0 is the lowest colour, no data is the hatch.** 0 shares its colour with shares up to 0.01 %, and
+  the card tells them apart: "0" or "< 0.01". The lowest colour is light enough to stand out from
+  the hatch for every kind of colour vision (a test checks it).
+- **The card** shows the share as its large figure and the unit below. For Serbia, Cyprus, Syria and
+  Israel it names the parts, as the country page does, and for Greenland the land the share is of.
+- **The note** in the panel, where other measurements have the year's sentence, says that the record starts
+  in 2002, misses many small fires and takes in fires of every kind, on farmland too, what 0 means,
+  and that land north of 70° N is not counted. It credits GWIS with its licence.
+
+A release from before the share has no map file for it: the picker then does not list it, and the
+map has no note.
 
 ## The section
 
@@ -275,8 +358,8 @@ A country the source gives no values of has a short section that says this is mi
 record of no fires.
 
 Fires are no climate record, so they are left out of the latest values, the climate charts, the
-years a page covers and the reference period. The series CSV holds them, since the page shows
-them. The map's picker lists the three in a group of their own as "(no map)".
+years a page covers and the reference period. The series CSV holds them, the share of
+the land included, which the page itself does not show.
 
 Every sentence of the section is in the message files (`messages/<locale>/fires.ts`,
 [translations](translations.md)). The site works out only which years had the most; every number is the
@@ -292,10 +375,13 @@ pipeline's.
 > [doi:10.1016/j.rse.2018.08.005](https://doi.org/10.1016/j.rse.2018.08.005)
 
 The credit names GWIS and the Joint Research Centre and says that Climate Diary added up the
-regions and months and worked out the season.
+regions and months and worked out the share of the land and the season.
 
 ## Decisions
 
+- 2026-12-25, CLIMATEDIARY-157 (method chosen by the session; Dean can change it): one map, of the share
+  of the land; the share of the land south of 70° N for every country, Greenland included; a
+  logarithmic magenta scale.
 - 2026-12-24, CLIMATEDIARY-118, taken under Dean's delegation of that day and open to change: the
   season rule of the source on calendar years; none below 10,000 ha; no year after 2025; Svalbard
   and Jan Mayen without data; Kosovo, Northern Cyprus, the British bases and the Golan added to

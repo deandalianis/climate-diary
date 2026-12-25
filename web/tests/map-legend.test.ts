@@ -81,6 +81,21 @@ describe("the legend of CO2 emissions", () => {
   });
 });
 
+describe("the legend of the share of the land that burned", () => {
+  it("runs from a hundredth of a percent to all of the land", () => {
+    const share = legendFor(
+      en,
+      scaleFor("fires.burned_share", null, "anomaly"),
+      info("Share of land burned by fires", "% of land", null),
+    );
+    expect(share).toEqual({
+      title: "Share of land burned by fires (% of land, logarithmic scale)",
+      ticks: ["≤ 0.01", "1", "100"],
+      reanalysis: null,
+    });
+  });
+});
+
 describe("rampGradient", () => {
   it("draws every stop of the ramp, evenly, for both themes", () => {
     for (const name of ["warmer", "sequential"] as const) {

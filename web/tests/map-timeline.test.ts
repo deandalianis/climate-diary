@@ -99,6 +99,12 @@ describe("the colours of the stripes", () => {
       expect(scaleColour(total, v), String(v)).toBe(mapColour(total, { v }));
   });
 
+  it("are the map's own on the scale of the burned land, 0 included", () => {
+    const share = scaleFor("fires.burned_share", null, "value");
+    for (const v of [0, 0.000001, 0.01, 0.4, 1, 33, 100])
+      expect(scaleColour(share, v), String(v)).toBe(mapColour(share, { v }));
+  });
+
   it("put the normal on the night ramp's middle", () => {
     expect(scaleColour(anomalyScale, 0)).toBe(middleColour(PALETTES.warmer.dark));
   });

@@ -5,6 +5,7 @@ import { DEFAULT_LOCALE, localePath, type Lang, type Locale } from "./i18n/lang"
 import { spanText } from "./years";
 import type { DataSet } from "./data/load";
 import { isEmissions } from "./emissions";
+import { isFires } from "./fires";
 import { glacierEntries, type GlacierModel } from "./glaciers/model";
 import { mapStateOptions } from "./data/site";
 import { hasCompare, hasRanking } from "./compare/page";
@@ -45,7 +46,7 @@ export function homeMeta(l: Lang, data: DataSet): PageText {
       first,
       last,
       name: l.measurement(defaultMeasurement, published),
-      more: Object.keys(spans).filter((id) => !isEmissions(id)).length - 1,
+      more: Object.keys(spans).filter((id) => !isEmissions(id) && !isFires(id)).length - 1,
     }),
   };
 }

@@ -278,6 +278,7 @@ IPCC's and WMO's texts and of the national weather services (Météo-France, Ε�
 | sea ice extent | étendue de la banquise | έκταση θαλάσσιου πάγου |
 | emissions (fossil CO2) | émissions (CO2 fossile) | εκπομπές (CO2 από ορυκτά καύσιμα) |
 | burned area | surface brûlée | καμένη έκταση |
+| share of land burned | part des terres brûlée | ποσοστό της ξηράς που κάηκε |
 | glacier; mass balance | glacier ; bilan de masse | παγετώνας· ισοζύγιο μάζας |
 | running total (of the balance) | cumul | σωρευτικό άθροισμα |
 | calving | vêlage | απόσπαση παγόβουνων |

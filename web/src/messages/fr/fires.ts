@@ -58,6 +58,17 @@ export default {
   partsSYR: "La Syrie comprend ici le Golan.",
   partsISR: "Israël est compté ici sans le Golan\u202f; la carte le dessine en Syrie.",
   partsGRL: "Le produit satellitaire ne couvre le Groenland que jusqu’à 70° N.",
+  mapNote:
+    "Les satellites repèrent les terres brûlées depuis {first}. Beaucoup de petits feux leur " +
+    "échappent, et ils relèvent les feux de toute nature, y compris ceux des terres agricoles. " +
+    "0 signifie qu’ils n’ont rien relevé dans le pays cette année-là. Les terres au nord de " +
+    "70° N ne sont pas cartographiées\u202f; elles ne comptent donc pas dans la part. " +
+    "Données\u00a0: <a>Global Wildfire Information System</a>, Centre commun de recherche de la " +
+    "Commission européenne\u202f; Climate Diary calcule la part. <a2>{licence}</a2>. <a3>Crédit " +
+    "complet</a3>.",
+  mapGreenland:
+    "Le produit satellitaire ne couvre le Groenland que jusqu’à 70° N\u202f; c’est donc la part " +
+    "de ses terres situées au sud de cette limite.",
   credit:
     "Données\u00a0: <a>Global Wildfire Information System</a>, Centre commun de recherche de la " +
     "Commission européenne, d’après le produit MODIS de la NASA sur les surfaces brûlées. " +

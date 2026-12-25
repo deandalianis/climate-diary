@@ -1,16 +1,18 @@
 import hashlib
 import io
 import json
+import math
 import zipfile
 from collections.abc import Callable
 from pathlib import Path
 
 import polars as pl
 import pytest
-from shapely.geometry import box
+from shapely import segmentize
+from shapely.geometry import Polygon, box
 
 from climate_diary.__main__ import main
-from climate_diary.assign.boundaries import Country, write_boundaries
+from climate_diary.assign.boundaries import Country, area_km2, write_boundaries
 from climate_diary.measurements import load_measurements
 from climate_diary.sources.download import CachedFile, DownloadError
 from climate_diary.sources.gwis_burned_area import (
@@ -21,6 +23,7 @@ from climate_diary.sources.gwis_burned_area import (
     CSV_NAME,
     LAST_YEAR,
     SEASON,
+    SHARE,
     URL,
     ZIP_NAME,
 )
@@ -32,7 +35,13 @@ from climate_diary.sources.gwis_burned_area.parse import (
     parse,
     unzip,
 )
-from climate_diary.sources.gwis_burned_area.run import RunFailed, run, season_length
+from climate_diary.sources.gwis_burned_area.run import (
+    NORTH_LIMIT,
+    RunFailed,
+    mapped_km2,
+    run,
+    season_length,
+)
 
 FIXTURE = (Path(__file__).parent / "fixtures/gwis_burned_area/burned_area.csv").read_bytes()
 SERIES = "gwis_burned_area-country-series.parquet"
@@ -74,10 +83,15 @@ def zipped(data: bytes, name: str = CSV_NAME) -> bytes:
     return file.getvalue()
 
 
+def land(i: int) -> Polygon:
+    """The made-up shape of a country, large enough for what burned in Australia."""
+    return box(i * 10, 0, i * 10 + 5, 30)
+
+
 def boundaries(folder: Path, countries: dict[str, str]) -> None:
     path = write_boundaries(
         [
-            Country(code, None, name, None, box(i * 10, 0, i * 10 + 5, 5))
+            Country(code, None, name, None, land(i))
             for i, (code, name) in enumerate(countries.items())
         ],
         folder / "boundaries.geojson",
@@ -230,6 +244,7 @@ def test_adds_regions_months_and_land_cover(run_on: Callable, data_dir: Path) ->
         BURNED_AREA: "hectares",
         CROPLAND: "hectares",
         SEASON: "months",
+        SHARE: "% of land",
     }
     assert report == json.loads((data_dir / REPORT).read_text("utf-8"))
     assert (report["credit"], report["citation"]) == (CREDIT, CITATION)
@@ -387,6 +402,71 @@ def test_command(data_dir: Path, tmp_path: Path, capsys: pytest.CaptureFixture) 
     assert "Nothing was written" in capsys.readouterr().err
 
 
-def test_the_measurements_have_no_map() -> None:
+def test_only_the_share_has_a_map() -> None:
     known = load_measurements()
     assert [m.id for m in known.values() if not m.map] == [BURNED_AREA, CROPLAND, SEASON]
+    assert known[SHARE].map
+
+
+def test_the_share_is_of_the_country_the_map_draws(run_on: Callable, data_dir: Path) -> None:
+    run_on()
+    shapes = {code: land(i) for i, code in enumerate(COUNTRIES)}
+    # Cyprus and Syria with the parts added to them, Israel without the Golan: the areas of
+    # the same shapes that say whose the burned area is
+    for code in ("AUS", "CYP", "ISR", "SYR"):
+        km2 = area_km2(shapes[code])
+        area = values(data_dir, code, BURNED_AREA)
+        assert values(data_dir, code, SHARE) == {
+            year: pytest.approx(100 * (hectares / 100) / km2) for year, hectares in area.items()
+        }
+    assert values(data_dir, "MLT", SHARE) == {2023: 0.0, 2024: 0.0, 2025: 0.0}
+    # Neither watched nor in the file: no share, not 0
+    assert values(data_dir, "SJM", SHARE) == values(data_dir, "MDV", SHARE) == {}
+
+
+def test_land_the_product_does_not_map_is_not_counted(run_on: Callable, data_dir: Path) -> None:
+    # A point every 0.1°, so that the edges follow the parallels
+    south, north, whole = (
+        segmentize(box(-50, low, -20, high), 0.1)
+        for low, high in ((60, NORTH_LIMIT), (NORTH_LIMIT, 80), (60, 80))
+    )
+    # The part of a sphere between two parallels; the ellipsoid differs a little
+    zone = math.sin(math.radians(70)) - math.sin(math.radians(60))
+    assert mapped_km2(whole) == pytest.approx(6371.0072**2 * math.radians(30) * zone, rel=0.01)
+    assert mapped_km2(whole) == pytest.approx(area_km2(south), rel=1e-6)
+    assert mapped_km2(south) == area_km2(south)
+    assert mapped_km2(north) == pytest.approx(0, abs=1)
+
+    countries = [Country("AUS", None, "Australia", None, whole)]
+    path = write_boundaries(countries, data_dir / "boundaries.geojson")
+    checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+    (data_dir / "stations-report.json").write_text(
+        json.dumps({"outputs": {path.name: checksum}}), encoding="utf-8"
+    )
+    report = run_on()
+    hectares = values(data_dir, "AUS", BURNED_AREA)[2024]
+    assert values(data_dir, "AUS", SHARE)[2024] == pytest.approx(hectares / mapped_km2(whole))
+    assert report["partly_mapped"] == {
+        "north_limit": 70,
+        "countries": [
+            {
+                "code": "AUS",
+                "name": "Australia",
+                "mapped_km2": round(mapped_km2(whole)),
+                "land_km2": round(area_km2(whole)),
+            }
+        ],
+    }
+
+
+def test_more_burned_than_there_is_land_stops_the_run(run_on: Callable, data_dir: Path) -> None:
+    path = write_boundaries(
+        [Country("AUS", None, "Australia", None, box(0, 0, 0.01, 0.01))],
+        data_dir / "boundaries.geojson",
+    )
+    checksum = hashlib.sha256(path.read_bytes()).hexdigest()
+    (data_dir / "stations-report.json").write_text(
+        json.dumps({"outputs": {path.name: checksum}}), encoding="utf-8"
+    )
+    with pytest.raises(RunFailed, match="more burned than the mapped land of AUS"):
+        run_on()

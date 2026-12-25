@@ -148,6 +148,13 @@ const MEASUREMENTS = {
   },
   "fires.burned_area": fireSeries("Area burned by fires", "hectares"),
   "fires.burned_area.cropland": fireSeries("Cropland burned by fires", "hectares"),
+  // The one measurement of fires with a map.
+  "fires.burned_share": {
+    ...fireSeries("Share of land burned by fires", "% of land"),
+    decimals: 6,
+    trend_decimals: 7,
+    map: true,
+  },
   "fires.season_length": fireSeries(
     "Length of the fire season (months with 80 % of the burned area)",
     "months",
@@ -168,6 +175,8 @@ const EMISSIONS = {
 // Made-up fires: the area of a middling year. Iceland is watched and has none, so its 0 is a
 // value; Kenya, Niue and Antarctica have no data.
 const FIRES = { GRC: 20000, ISL: 0, TCD: 900000 };
+// Round figures near their land, in km²
+const LAND = { GRC: 130000, ISL: 100000, TCD: 1270000 };
 const FIRES_FROM = 2002;
 const FIRE_SEASON_FROM = 10000; // hectares
 
@@ -525,6 +534,10 @@ function fireEntries(code) {
     "fires.burned_area.cropland": series(
       "fires.burned_area.cropland",
       area.map((v) => round(v / 4, 0)),
+    ),
+    "fires.burned_share": series(
+      "fires.burned_share",
+      area.map((v) => round(v / LAND[code], 6)), // hectares per km² are percent
     ),
     // A country without a single season has no entry for it.
     ...(season.some((v) => v !== null) && {
@@ -950,6 +963,7 @@ export function sampleFiles() {
     "precipitation.total": {},
     "co2.emissions.fossil": {},
     "co2.emissions.fossil_per_person": {},
+    "fires.burned_share": {},
   };
 
   for (const [code, c] of Object.entries(COUNTRIES)) {
@@ -1111,7 +1125,7 @@ export function sampleFiles() {
       measurement: id,
       unit: m.unit,
       anomaly_unit: m.anomaly_unit,
-      first_year: FIRST,
+      first_year: FIRE_IDS.includes(id) ? FIRES_FROM : FIRST,
       last_year: LAST,
       countries: mapCountries,
     };

@@ -57,6 +57,19 @@ export interface FiresSection {
   parts: string | null;
 }
 
+/**
+ * What the map says beside a country's share of the land, by code: the parts, and for
+ * Greenland which land the share is of.
+ */
+export function shareNotes(l: Lang): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(PARTS).map(([code, key]) => [
+      code,
+      l.t(code === "GRL" ? "fires.mapGreenland" : key),
+    ]),
+  );
+}
+
 /** The sentence about the years with the most burned area. */
 export function worstSentence(l: Lang, place: Forms, years: readonly FireYear[]): string {
   const burned = years

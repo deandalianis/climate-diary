@@ -18,12 +18,26 @@ export function unitOf(l: Lang, value: number, unit: string, digits: number): st
   return l.unit(unit, Number(value.toFixed(digits)));
 }
 
+/** The unit of a share of a country's land. */
+export const SHARE_OF_LAND = "% of land";
+
+/**
+ * A value as a number without its unit. A share of the land is published to a millionth, so
+ * that a burned pixel of a large country is not 0; it is shown to two decimals, and as
+ * "< 0.01" where they would make it 0.
+ */
+export function formatAmount(l: Lang, value: number, unit: string, digits: number): string {
+  if (unit !== SHARE_OF_LAND) return formatNumber(l, value, digits);
+  if (value === 0) return formatNumber(l, 0, 0);
+  return value < 0.01 ? `< ${formatNumber(l, 0.01, 2)}` : formatNumber(l, value, 2);
+}
+
 /** Formats a measurement value for display. A missing value is shown as a dash; zero is a value. */
 export function formatValue(l: Lang, value: number | null, unit: string, digits = 1): string {
   if (value === null || !Number.isFinite(value)) {
     return "–";
   }
-  return l.amount(formatNumber(l, value, digits), unitOf(l, value, unit, digits));
+  return l.amount(formatAmount(l, value, unit, digits), unitOf(l, value, unit, digits));
 }
 
 /**

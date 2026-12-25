@@ -40,11 +40,11 @@ export default {
     "of the data set; the authors do not endorse this site.",
   emissionsTerms: "CC BY 4.0. Once the site's data holds them, the data page gives the edition.",
   firesUse:
-    "The area burned by fires in each country and year, and the length of the fire season. The " +
-    "country pages show them.",
+    "The area burned by fires in each country and year and the length of the fire season, on the " +
+    "country pages, and the share of the country's land that burned, on the map.",
   firesNote:
-    "Climate Diary adds up the regions and months of each country and works out the fire season; " +
-    "the Commission does not endorse this site.",
+    "Climate Diary adds up the regions and months of each country and works out the share of its " +
+    "land and the fire season; the Commission does not endorse this site.",
   firesProfiles: "GWIS country profiles",
   firesLicence: "GWIS data licence",
   glaciersUse:

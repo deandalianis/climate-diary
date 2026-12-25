@@ -92,6 +92,7 @@ the run, so a new source must add its unit.
 | million km² | 3 | sea ice extent |
 | million tonnes | 3 | CO2 emissions of a country |
 | hectares | 0 | area burned by fires |
+| % of land | 6 | share of the land burned by fires (so that one pixel of a large country is not 0) |
 | months | 0 | length of the fire season |
 | m w.e. | 3 | mass balance of glaciers, in metres of water equivalent |
 | tonnes per person | 3 | CO2 emissions per person |
@@ -443,9 +444,9 @@ them, the CO2 and sea ice series none.
 ### `map/<measurement>.json`
 
 One per measurement that has station-derived country series, or a source's own series of
-countries ([CO2 emissions](co2-emissions.md)), unless the pipeline's `measurements.json` says
-`"map": false` for it ([fires](fires.md)). `measurement`, `unit`,
-`anomaly_unit`, `data_version`, `first_year`, `last_year`, and `countries`: for every
+countries ([CO2 emissions](co2-emissions.md), the share of the land burned by [fires](fires.md)),
+unless the pipeline's `measurements.json` says `"map": false` for it (the other fire
+measurements). `measurement`, `unit`, `anomaly_unit`, `data_version`, `first_year`, `last_year`, and `countries`: for every
 country whose status is `shown` and whose shown series has anomalies, that series (as in
 its series file), a station series or ERA5 (or, where the measurement itself has no
 anomalies and `anomaly_unit` is `null`, any shown series, with its values): `source`, and `anomaly` and `value` arrays from
@@ -664,10 +665,14 @@ valid ([data downloads](data-downloads.md), "URLs").
 
 ## Decisions
 
+- 2026-12-25, CLIMATEDIARY-157: the share of each country's land that burned
+  (`fires.burned_share`, [fires](fires.md)) has a map file, with values and no anomalies.
+  `schema_version` stays 1.
 - 2026-12-24, CLIMATEDIARY-114: the [glaciers](glaciers.md) have two tables and a file per
   country of their own. They are optional, so `schema_version` stays 1.
 - 2026-12-24, CLIMATEDIARY-118: a source's own series of countries can go without a map file,
-  as the [fires](fires.md) do: a total of hectares mostly tells how large a country is.
+  as the areas and the season of the [fires](fires.md) do: a total of hectares mostly tells how large
+  a country is.
   `schema_version` stays 1.
 - 2026-12-24, CLIMATEDIARY-74 (made by the session; Dean can change it): every table with
   a `source` column is split into one file per source, named `<source>-<table>`, so each

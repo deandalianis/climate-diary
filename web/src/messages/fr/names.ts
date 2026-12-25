@@ -457,6 +457,7 @@ export default {
     "co2.emissions.fossil_per_person": ["émissions de CO2 fossile par habitant", "les"],
     "fires.burned_area": ["surface brûlée par les feux", "la"],
     "fires.burned_area.cropland": ["surface de terres cultivées brûlée par les feux", "la"],
+    "fires.burned_share": ["part des terres brûlée par les feux", "la"],
     "fires.season_length": [
       "durée de la saison des feux (mois comptant 80\u202f% de la surface brûlée)",
       "la",
@@ -477,6 +478,7 @@ export default {
     months: "mois",
     "million km²": "{n, plural, one {million de km²} other {millions de km²}}",
     "% of normal": "% de la normale",
+    "% of land": "% des terres",
   },
   reasons: {
     "threshold reached nearly every day": "seuil atteint presque tous les jours",

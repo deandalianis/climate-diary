@@ -369,7 +369,7 @@ def test_emissions_have_a_map_of_values_and_no_climate_fields(tmp_path: Path) ->
     assert file["commercial_use"] is True and file["restricted"] == []
 
 
-def test_fires_are_published_without_a_map(tmp_path: Path) -> None:
+def test_only_the_burned_share_of_the_fires_has_a_map(tmp_path: Path) -> None:
     stages = write_stage_outputs(tmp_path / "out")
     write_fires(stages)
     run(stages, tmp_path / "publish", now=lambda: MOMENT)
@@ -387,6 +387,32 @@ def test_fires_are_published_without_a_map(tmp_path: Path) -> None:
         assert (info["unit"], info["decimals"], info["kind"]) == (unit, 0, "series")
         assert info["map"] is False and info["anomaly_unit"] is None
         assert not (folder / f"map/{measurement}.json").exists()
+
+    share = "fires.burned_share"
+    assert measurements[share] == {
+        "name": "Share of land burned by fires",
+        "unit": "% of land",
+        "anomaly_unit": None,
+        "decimals": 6,
+        "anomaly_decimals": None,
+        "trend_decimals": 7,
+        "sources": ["gwis_burned_area"],
+        "kind": "series",
+        "map": True,
+    }
+    on_map = read(folder, f"map/{share}.json")
+    Draft202012Validator(SCHEMAS[schema_for(f"map/{share}.json")]).validate(on_map)
+    assert (on_map["first_year"], on_map["last_year"]) == (2002, 2025)
+    assert (on_map["unit"], on_map["anomaly_unit"]) == ("% of land", None)
+    # A single pixel in a country as large as Russia is not 0; nothing burned is 0, not null
+    assert on_map["countries"]["BIG"]["value"][:3] == [0.000823, 0.000001, 0.000823]
+    assert on_map["countries"]["NON"]["value"] == [0] * 24
+    assert set(on_map["countries"]) == {"BIG", "NON"}
+    entry = read(folder, "series/BIG.json")["measurements"][share]
+    assert entry["trends"] == entry["decades"] == entry["normals"] == []
+    assert entry["normal"] is None and set(entry["anomaly"]) == {None}
+    world = folder / "series/WLD.json"
+    assert not world.exists() or share not in world.read_text("utf-8")
 
     big = read(folder, "series/BIG.json")["measurements"]
     area, season = big["fires.burned_area"], big["fires.season_length"]

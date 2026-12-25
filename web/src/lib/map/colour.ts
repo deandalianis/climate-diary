@@ -4,6 +4,7 @@
 // they colour are only read from the map file. The country charts take their colours from
 // here too.
 import { isEmissions } from "../emissions";
+import { isFires } from "../fires";
 import scales from "./scales.json" with { type: "json" };
 
 /** The anomaly unit whose normal is 100 rather than 0. */
@@ -12,7 +13,7 @@ export const PERCENT_OF_NORMAL = "% of normal";
 /** What the map colours by: the difference from the 1991–2020 normal, or the value. */
 export type View = "anomaly" | "value";
 
-export type PaletteName = "warmer" | "colder" | "wetter" | "sequential" | "emissions";
+export type PaletteName = "warmer" | "colder" | "wetter" | "sequential" | "emissions" | "fires";
 
 /**
  * Colours from the low end to the high, evenly spaced over a scale: an odd number of them,
@@ -106,14 +107,21 @@ export const PALETTES: Readonly<Record<PaletteName, Palette>> = {
     light: ["#f7eec9", "#e3cb78", "#bf9b33", "#8a6a16", "#574005"],
     dark: ["#3a3620", "#6b6029", "#9f8c30", "#d1b544", "#ffe27a"],
   },
+  // The share of the land that burned: magenta, which nothing else on the map uses
+  // (docs/design/fires.md, "On the map").
+  fires: {
+    light: ["#f6e1f5", "#e0a9de", "#b964b8", "#85338a", "#4f1357"],
+    dark: ["#5b3465", "#803a8a", "#b04cb4", "#de7ad8", "#ffbdf5"],
+  },
 };
 
 /** The palettes of values rather than anomalies: five colours, the last one "most". */
-export type ValuePalette = "sequential" | "emissions";
+export type ValuePalette = "sequential" | "emissions" | "fires";
 
 /** The palette of a measurement's values. */
 export function valuePaletteFor(measurement: string): ValuePalette {
-  return isEmissions(measurement) ? "emissions" : "sequential";
+  if (isEmissions(measurement)) return "emissions";
+  return isFires(measurement) ? "fires" : "sequential";
 }
 
 /** The middle colour of a ramp: on the anomaly scale, the colour of a normal year. */
@@ -123,8 +131,8 @@ export function middleColour(ramp: Ramp): string {
 
 /**
  * The colour of a palette's "more" for a line or bar on a page of the theme: the end of the
- * value ramp, and one step in from the end of an anomaly ramp or of the emissions' gold,
- * whose last colour is too deep by day and too pale by night to stand for the series.
+ * value ramp, and one step in from the end of an anomaly ramp or of a ramp of its own, whose
+ * last colour is too deep by day and too pale by night to stand for the series.
  */
 export function seriesColour(palette: PaletteName, theme: keyof Palette): string {
   return PALETTES[palette][theme].at(palette === "sequential" ? -1 : -2)!;
@@ -203,11 +211,13 @@ export interface SeriesDomain {
 /**
  * The fixed domain of every mapped measurement that has no anomalies. The totals run over
  * four powers of ten: on an even scale the two or three largest countries would take all
- * the colour (docs/design/co2-emissions.md, "On the map").
+ * the colour (docs/design/co2-emissions.md, "On the map"). So does the share of the land that
+ * burned, a power of ten to each colour (docs/design/fires.md, "On the map").
  */
 export const SERIES_DOMAINS: Readonly<Record<string, SeriesDomain>> = {
   "co2.emissions.fossil": { value: [1, 10_000], log: true },
   "co2.emissions.fossil_per_person": { value: [0, 20] },
+  "fires.burned_share": { value: [0.01, 100], log: true },
 };
 
 /**

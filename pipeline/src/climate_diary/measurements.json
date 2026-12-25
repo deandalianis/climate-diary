@@ -53,6 +53,7 @@
     "unit": "hectares",
     "map": false
   },
+  "fires.burned_share": { "name": "Share of land burned by fires", "unit": "% of land" },
   "fires.season_length": {
     "name": "Length of the fire season (months with 80 % of the burned area)",
     "unit": "months",

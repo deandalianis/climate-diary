@@ -54,6 +54,16 @@ export default {
   partsSYR: "Syria includes the Golan here.",
   partsISR: "Israel is counted without the Golan here; the map draws it in Syria.",
   partsGRL: "The satellite product covers Greenland only up to 70° N.",
+  // Under the map's controls, with the share of the land that burned.
+  mapNote:
+    "Satellites have marked burned land since {first}. They miss many small fires, and take in " +
+    "fires of every kind, those on farmland too. 0 means that they marked nothing in the " +
+    "country that year. Land north of 70° N is not mapped, so it is not counted in the share. " +
+    "Data: <a>Global Wildfire Information System</a>, European Commission Joint Research Centre; " +
+    "Climate Diary works out the share. <a2>{licence}</a2>. <a3>Full credit</a3>.",
+  mapGreenland:
+    "The satellite product covers Greenland only up to 70° N, so this is the share of its land " +
+    "south of there.",
   credit:
     "Data: <a>Global Wildfire Information System</a>, European Commission Joint Research " +
     "Centre, from NASA's MODIS burned area product. Climate Diary adds up the regions and " +

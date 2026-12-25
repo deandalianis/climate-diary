@@ -100,8 +100,9 @@ The test files in `pipeline/tests/fixtures/gcb_fossil_co2/` are a few countries 
 Burned area per country is from the country profiles of the Global Wildfire Information
 System (GWIS) of the European Commission's Joint Research Centre, made from NASA's burned
 area product MCD64A1, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-Climate Diary adds up the regions and months of each country and works out the length of the
-fire season; the Commission does not endorse Climate Diary. Cite:
+Climate Diary adds up the regions and months of each country and works out the share of its
+land that burned and the length of the fire season; the Commission does not endorse Climate
+Diary. Cite:
 
 > European Commission, Joint Research Centre (2026). GWIS Country Profile: MODIS Global
 > Monthly Burned Area, 2002–2025 [Data set]. Global Wildfire Information System.

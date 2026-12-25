@@ -25,6 +25,20 @@ describe("pickerGroups", () => {
     expect(mapped.map((o) => o.id)).toEqual(["temperature.mean"]);
   });
 
+  it("offers the share of the land that burned under Fires, and the totals without a map", () => {
+    const fires = all.filter((m) => m.id.startsWith("fires."));
+    const maps = Object.entries(pipelineMeasurements).filter(([, m]) => !("map" in m && !m.map));
+    const [group, ...rest] = pickerGroups(en, fires, new Set(maps.map(([id]) => id)));
+    expect(rest).toEqual([]);
+    expect(group!.name).toBe("Fires");
+    expect(Object.fromEntries(group!.options.map((o) => [o.id, o.mapped]))).toEqual({
+      "fires.burned_area": false,
+      "fires.burned_area.cropland": false,
+      "fires.burned_share": true,
+      "fires.season_length": false,
+    });
+  });
+
   it("leaves out a group without a measurement", () => {
     const groups = pickerGroups(en, [{ id: "precipitation.total", name: "Rain" }], new Set());
     expect(groups.map((g) => g.name)).toEqual(["Precipitation"]);

@@ -121,6 +121,7 @@ describe("site helpers", () => {
       spans: {
         "co2.emissions.fossil": { first: 1950, last: 2025 },
         "co2.emissions.fossil_per_person": { first: 1950, last: 2025 },
+        "fires.burned_share": { first: 2002, last: 2025 },
         "precipitation.total": { first: 1950, last: 2025 },
         "temperature.mean": { first: 1950, last: 2025 },
       },

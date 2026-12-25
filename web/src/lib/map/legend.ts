@@ -1,6 +1,6 @@
 // What the legend says about a scale (docs/design/map-controls.md, "Legend"). The unit is
 // the measurement's own (review F8).
-import { formatNumber, formatSigned } from "../format";
+import { formatNumber, formatSigned, SHARE_OF_LAND } from "../format";
 import type { Lang } from "../i18n/lang";
 import { PALETTES, PERCENT_OF_NORMAL, type ColourScale, type PaletteName } from "./colour";
 import type { MeasurementInfo } from "./describe";
@@ -14,9 +14,9 @@ export interface Legend {
   reanalysis: string | null;
 }
 
-/** The decimals a scale's own numbers need: none for whole ones. */
+/** The decimals a scale's own numbers need, at most two: none for whole ones. */
 function digits(x: number): number {
-  return Number.isInteger(x) ? 0 : 1;
+  return [0, 1].find((n) => Number(x.toFixed(n)) === x) ?? 2;
 }
 
 export function legendFor(
@@ -39,8 +39,10 @@ export function legendFor(
       : l.t(scale.log ? "map.legendValueLog" : "map.legendValue", words);
   const label = (x: number): string =>
     anomaly !== null && !percent ? formatSigned(l, x, digits(x)) : formatNumber(l, x, digits(x));
-  // Values past an end take its colour. Nothing lies below a value of 0 that is a floor.
+  // Values past an end take its colour. Nothing lies below a value of 0 that is a floor, nor
+  // above all of the land.
   const floor = scale.field === "value" && scale.low === 0;
+  const ceiling = info.unit === SHARE_OF_LAND && scale.high === 100;
   return {
     title,
     reanalysis: !info.reanalysis
@@ -49,7 +51,7 @@ export function legendFor(
     ticks: [
       floor ? label(scale.low) : `≤ ${label(scale.low)}`,
       label(scale.centre),
-      `≥ ${label(scale.high)}`,
+      ceiling ? label(scale.high) : `≥ ${label(scale.high)}`,
     ],
   };
 }

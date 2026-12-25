@@ -126,3 +126,46 @@ describe("a country on ERA5", () => {
     expect(dots({})).toBe(0);
   });
 });
+
+// Nothing burned is a value, and is not the same as no data (docs/design/fires.md).
+describe("a country's share of the land that burned", () => {
+  const scale = scaleFor("fires.burned_share", null, "anomaly");
+  const info = {
+    name: "Share of land burned by fires",
+    unit: "% of land",
+    decimals: 6,
+    anomaly_unit: null,
+    anomaly_decimals: null,
+  };
+  const entry = {
+    source: "gwis_burned_area",
+    value: [0, null, 1, 56.4],
+    anomaly: [null, null, null, null],
+  };
+  const state = (year: number) => countryState(entry, scale.field, 2002, year);
+  const opacity = (year: number) =>
+    evaluate(VALUE_OPACITY, latest.paint_fill["fill-opacity"], state(year)) as number;
+  const said = (year: number) => describeValue(en, entry, undefined, 2002, year, info, scale.field);
+
+  it("is the lowest colour where it is 0, and the hatch where there is no data", () => {
+    expect(state(2002)).toEqual({ v: 0, era5: false });
+    expect(opacity(2002)).toBe(1);
+    const colour = evaluate(
+      fillColour(scale, true),
+      latest.paint_fill["fill-color"],
+      state(2002),
+    ) as { toString(): string };
+    const lowest = evaluate(PALETTES.fires.dark[0], latest.paint_fill["fill-color"], {}) as {
+      toString(): string;
+    };
+    expect(colour.toString()).toBe(lowest.toString());
+    expect(said(2002)).toBe("0 % of land");
+    expect(opacity(2003)).toBe(0);
+    expect(said(2003)).toBe("No data");
+  });
+
+  it("is the middle colour at 1 % of the land", () => {
+    expect(opacity(2004)).toBe(1);
+    expect(said(2005)).toBe("56.40 % of land");
+  });
+});

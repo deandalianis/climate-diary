@@ -817,8 +817,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="download the burned area per country from GWIS and work out the fire seasons",
         description="Download the monthly burned area of the Global Wildfire Information "
         "System (MODIS MCD64A1) if it changed, and write the yearly burned area, its cropland "
-        "part and the length of the fire season of the countries of the last `assign` run as a "
-        "country-series table with a run report, which lists the areas without a match.",
+        "part, its share of the land and the length of the fire season of the countries of the "
+        "last `assign` run as a country-series table with a run report, which lists the areas "
+        "without a match.",
     )
     gwis.add_argument(
         "--data-dir",

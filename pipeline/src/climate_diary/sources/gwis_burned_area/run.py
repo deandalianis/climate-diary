@@ -7,8 +7,17 @@ import hashlib
 from pathlib import Path
 
 import polars as pl
+import shapely
+from shapely.geometry.base import BaseGeometry
 
-from climate_diary.assign.boundaries import BOUNDARIES, BoundariesError, assigned_countries
+from climate_diary.assign.boundaries import (
+    BOUNDARIES,
+    BoundariesError,
+    area_km2,
+    assigned_countries,
+    polygons_only,
+    read_boundaries,
+)
 from climate_diary.country_series import SCHEMA, write_country_series
 from climate_diary.measurements import load_measurements
 from climate_diary.sources.download import cached_file, fetch_file
@@ -20,6 +29,7 @@ from climate_diary.sources.gwis_burned_area import (
     LAST_YEAR,
     LICENCE,
     SEASON,
+    SHARE,
     SOURCE,
     URL,
     ZIP_NAME,
@@ -45,6 +55,12 @@ AREA_COUNTRY = {
 REGION_COUNTRY = {"ISR.1_1": ("Golan", "SYR")}  # by region, with the name it must have
 # Wholly outside the tiles NASA makes the product for, so their 0 is no measurement
 NOT_MAPPED = {"SJM": "Svalbard and Jan Mayen"}
+
+# The product's tiles end at this parallel, so land north of it is not in a country's share
+NORTH_LIMIT = 70
+# The parallel is drawn with a point every 0.1°, since an area's straight lines are the shortest
+# way between two points, which far north lies well away from the parallel
+MAPPED = shapely.segmentize(shapely.box(-180, -90, 180, NORTH_LIMIT), 0.1)
 
 SEASON_PERCENT = 80
 SEASON_FROM_HA = 10_000  # a year that burned less has too few fires for a season
@@ -97,6 +113,24 @@ def season_length(months: list[float]) -> int | None:
         if 100 * held >= needed:
             return count
     raise AssertionError("all months hold the whole year")
+
+
+def mapped_km2(geometry: BaseGeometry) -> float:
+    """The area of a country's land that the product maps."""
+    if geometry.bounds[3] > NORTH_LIMIT:
+        geometry = polygons_only(shapely.intersection(geometry, MAPPED))
+    return area_km2(shapely.orient_polygons(geometry))
+
+
+def _with_share(values: pl.DataFrame, land: dict[str, float]) -> pl.DataFrame:
+    """The values with the burned area as a percentage of the country's mapped land."""
+    # Hectares per km² are percent
+    share = pl.col(BURNED_AREA) / pl.col("code").replace_strict(land, return_dtype=pl.Float64)
+    values = values.with_columns(share.alias(SHARE))
+    if not values[SHARE].is_between(0, 100).all():
+        bad = values.filter(~pl.col(SHARE).is_between(0, 100))["code"].unique().sort().to_list()
+        raise RunFailed(f"more burned than the mapped land of {', '.join(bad)}: check their areas")
+    return values
 
 
 def _values(rows: pl.DataFrame) -> pl.DataFrame:
@@ -179,7 +213,17 @@ def run(
     if values.is_empty():
         raise RunFailed("no country of the boundary file has a burned area")
 
-    units = {name: load_measurements()[name].unit for name in (BURNED_AREA, CROPLAND, SEASON)}
+    with_values = set(values["code"])
+    shapes = {
+        country.iso3: country.geometry
+        for country in read_boundaries(data_dir / BOUNDARIES)
+        if country.iso3 in with_values
+    }
+    land = {code: mapped_km2(geometry) for code, geometry in shapes.items()}
+    values = _with_share(values, land)
+
+    names = (BURNED_AREA, CROPLAND, SHARE, SEASON)
+    units = {name: load_measurements()[name].unit for name in names}
     table = pl.concat(
         [
             values.filter(pl.col(name).is_not_null()).select(
@@ -194,7 +238,6 @@ def run(
             for name, unit in units.items()
         ]
     ).select(SCHEMA.names())
-    with_values = set(values["code"])
     moved = rows.filter(known & (pl.col("code") != pl.col("gid_0")))
     report: dict[str, object] = {
         "source": SOURCE,
@@ -225,6 +268,19 @@ def run(
             rows.filter(~known).select("total", code="gid_0", name="country"), "code", "name"
         ),
         "not_mapped": [{"code": code, "name": name} for code, name in NOT_MAPPED.items()],
+        "partly_mapped": {
+            "north_limit": NORTH_LIMIT,
+            "countries": [
+                {
+                    "code": code,
+                    "name": countries[code],
+                    "mapped_km2": round(land[code]),
+                    "land_km2": round(area_km2(shapely.orient_polygons(shapes[code]))),
+                }
+                for code in sorted(shapes)
+                if shapes[code].bounds[3] > NORTH_LIMIT
+            ],
+        },
         "without_values": [
             {"code": code, "name": name}
             for code, name in sorted(countries.items())

@@ -177,14 +177,14 @@
       ]
     },
     {
-      "bytes": 6449,
+      "bytes": 6809,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "countries.json",
       "restricted": [],
-      "sha256": "9a281bbd1b8f1c5ed9d24ed9ce456b7f00e52e2e249552dccaf1f101f4946938",
+      "sha256": "3ca72d7c0d551a6b953e7461b9f61c5a4a651910a8e3100b2e205a2a5ce0e4ae",
       "sources": [
         "sample",
         "cckp_era5",
@@ -278,6 +278,20 @@
       ]
     },
     {
+      "bytes": 1178,
+      "commercial_use": true,
+      "licences": [
+        "mit"
+      ],
+      "path": "map/fires.burned_share.json",
+      "restricted": [],
+      "sha256": "cebacc68a2a75ba6ce677edf169c2cda19247f7e5417d66b09c02fa02fb5301d",
+      "sources": [
+        "sample",
+        "gwis_burned_area"
+      ]
+    },
+    {
       "bytes": 2017,
       "commercial_use": false,
       "licences": [
@@ -308,14 +322,14 @@
       ]
     },
     {
-      "bytes": 2121,
+      "bytes": 2336,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "measurements.json",
       "restricted": [],
-      "sha256": "e406f1f4fe9aa0ecbcc19df5327772910136bbb4c83fa131403d93ce715b8c18",
+      "sha256": "069752e375ad31f486a3f55ed9fbea0c3d7a4039f4c9fc9823452f706ddb01d7",
       "sources": [
         "sample"
       ]
@@ -392,14 +406,14 @@
       ]
     },
     {
-      "bytes": 26563,
+      "bytes": 27503,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/GRC.json",
       "restricted": [],
-      "sha256": "e6a3eca98e1b2e480e9f54a2c19e8377b83acf5b2be0ca28623c32c33da1ecf2",
+      "sha256": "7e825a19efaf47c6d8a1f8f7047d5fb2ddc0a765eca6975757f23f321d9151ad",
       "sources": [
         "sample",
         "cckp_era5",
@@ -408,7 +422,7 @@
       ]
     },
     {
-      "bytes": 24045,
+      "bytes": 24821,
       "commercial_use": false,
       "licences": [
         "mit",
@@ -418,7 +432,7 @@
       "restricted": [
         "sample"
       ],
-      "sha256": "62b4fa2b5ce3560f8563d0bf8c037f09e91442ab2cffa6ae9d47cdd72d2c42fe",
+      "sha256": "f94d7a57c591caa3a21110fb760cde55a7ffee75f8144229d75db13cbd5e6de6",
       "sources": [
         "sample",
         "gcb_fossil_co2",
@@ -453,14 +467,14 @@
       ]
     },
     {
-      "bytes": 12508,
+      "bytes": 13449,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/TCD.json",
       "restricted": [],
-      "sha256": "08451f71ee8ff81568c3622019fae8219e3b8c96d809d93c4c6880cfdcf1b17c",
+      "sha256": "3d0987f0c3a0365a9c32e675ad57d4c854cb1c02fe35a307505bded1d172d116",
       "sources": [
         "sample",
         "cckp_era5",
@@ -899,6 +913,15 @@
       "name": "Cropland burned by fires",
       "trend_decimals": 1,
       "unit": "hectares"
+    },
+    {
+      "anomaly_decimals": null,
+      "anomaly_unit": null,
+      "decimals": 6,
+      "id": "fires.burned_share",
+      "name": "Share of land burned by fires",
+      "trend_decimals": 7,
+      "unit": "% of land"
     },
     {
       "anomaly_decimals": null,

@@ -439,9 +439,10 @@ def write_emissions(out: Path) -> None:
 def write_fires(out: Path) -> None:
     """Fires as the gwis-burned-area command writes them: BIG burned enough for a season
     except in 2003, NON never burned."""
-    area, cropland, season = (
+    area, cropland, share, season = (
         "fires.burned_area",
         "fires.burned_area.cropland",
+        "fires.burned_share",
         "fires.season_length",
     )
     rows = []
@@ -451,6 +452,7 @@ def write_fires(out: Path) -> None:
             rows += [
                 ("gwis_burned_area", code, year, area, value, None, "hectares"),
                 ("gwis_burned_area", code, year, cropland, value / 2, None, "hectares"),
+                ("gwis_burned_area", code, year, share, value / 15_000_000, None, "% of land"),
             ]
         if year != 2003:
             rows.append(("gwis_burned_area", "BIG", year, season, 3.0, None, "months"))

@@ -5,7 +5,7 @@ import { openDataSet } from "../src/lib/data/load";
 import { countryCharts } from "../src/lib/charts/page";
 import { drawFires } from "../src/lib/charts/fires";
 import { countryPage } from "../src/lib/country";
-import { firesSection, worstSentence, type FireYear } from "../src/lib/fires/section";
+import { firesSection, shareNotes, worstSentence, type FireYear } from "../src/lib/fires/section";
 import { sampleFiles, writeOutputSet } from "./helpers/output-set";
 import { langOf } from "../src/lib/i18n/server";
 
@@ -95,6 +95,16 @@ describe("the Fires section", () => {
     });
     expect(firesSection(en, data, "SRB")!.parts).toBe("Serbia includes Kosovo here.");
     expect(firesSection(en, data, "GRC")!.parts).toBeNull();
+  });
+
+  it("says beside a share on the map which land it is of", () => {
+    const notes = shareNotes(en);
+    expect(Object.keys(notes).sort()).toEqual(["CYP", "GRL", "ISR", "SRB", "SYR"]);
+    expect(notes["SRB"]).toBe("Serbia includes Kosovo here.");
+    expect(notes["GRL"]).toBe(
+      "The satellite product covers Greenland only up to 70° N, so this is the share of its " +
+        "land south of there.",
+    );
   });
 
   it("says where a country has no data, and is absent for a region or the world", () => {

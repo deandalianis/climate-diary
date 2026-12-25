@@ -142,6 +142,46 @@ test("CO2 emissions hide the controls of what they do not have", async ({ page, 
   await expect(tooltipText(page)).toContainText("million tonnes");
 });
 
+test("the share of the land that burned is a map of values with its limits", async ({
+  page,
+  hasTouch,
+}) => {
+  await openMap(page, "/?view=value&stations=1&ref=1961-1990");
+  const form = page.locator("[data-map-controls]");
+  const note = page.locator("[data-about='fires.burned_share']");
+  await openControls(page);
+  await expect(note).toBeHidden();
+  await expect(form.locator("optgroup[label=Fires] option:enabled")).toHaveText(
+    "Share of land burned by fires",
+  );
+  await form.locator("[name=m]").selectOption("fires.burned_share");
+  for (const control of await form.locator("[data-against]").all())
+    await expect(control).toBeHidden();
+  await expect(page.locator("[data-legend-title]")).toHaveText(
+    "Share of land burned by fires (% of land, logarithmic scale)",
+  );
+  await expect(page.locator("[data-legend-tick]")).toHaveText(["≤ 0.01", "1", "100"]);
+  await expect(form.locator("[name=year]")).toHaveAttribute("min", "2002");
+  await expect(note).toBeVisible();
+  await expect(note).toContainText("since 2002");
+  await expect(note).toContainText("many small fires");
+  await expect(note).toContainText("farmland");
+  await expect(
+    note.getByRole("link", { name: "Global Wildfire Information System" }),
+  ).toBeVisible();
+
+  // In the sample Iceland is watched and nothing burned, and Kenya has no data.
+  await openMap(page, "/?m=fires.burned_share");
+  await expect.poll(() => offHatch(page, ICELAND)).toBeGreaterThan(HATCHED);
+  expect(await offHatch(page, KENYA)).toBeLessThan(HATCHED);
+  await pointAt(page, ICELAND, hasTouch);
+  await expect(tooltip(page).locator("[data-card-figure]")).toHaveText("0");
+  await expect(tooltipText(page)).toHaveText("% of land");
+  await pointAt(page, KENYA, hasTouch);
+  await expect(tooltip(page).locator("[data-card-figure]")).toBeHidden();
+  await expect(tooltipText(page)).toContainText("No data");
+});
+
 test("a shared address opens the same view", async ({ page, context, hasTouch }) => {
   await openMap(page);
   const form = page.locator("[data-map-controls]");

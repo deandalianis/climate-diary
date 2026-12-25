@@ -18,7 +18,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { Feature, FeatureCollection, Position } from "geojson";
 import type { MapState, Projection } from "../lib/map-state";
 import { HATCH_TILE, MAP_COLOURS, scaleFor, type ColourScale } from "../lib/map/colour";
-import { formatNumber, unitOf } from "../lib/format";
+import { formatAmount, unitOf } from "../lib/format";
 import { describeValue, formatAnomaly, type MeasurementInfo } from "../lib/map/describe";
 import {
   loadMeasurementFiles,
@@ -467,6 +467,12 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   const nameOf = (code: string) => places[code]?.name ?? code;
   const formsOf = (code: string) => places[code] ?? { name: code };
 
+  /** Words with the note on a country's value after them, where there is one. */
+  const withNote = (text: string, code: string): string => {
+    const note = info()?.notes?.[code];
+    return note ? `${text}. ${note}` : text;
+  };
+
   /** The tooltip's words: `Kenya, 2025: 21.3 °C, +0.8 °C against 1991–2020, 12 stations`. */
   const describe = (code: string): string => {
     const measurement = info();
@@ -482,7 +488,10 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       scale.field,
       periodOf(state),
     );
-    return l.t("map.placeYear", { place: nameOf(code), year: state.year, text });
+    const said = l.t("map.placeYear", { place: nameOf(code), year: state.year, text });
+    return valueIn(files.map.countries[code]?.[scale.field] ?? [], first, state.year) === null
+      ? said
+      : withNote(said, code);
   };
 
   const setState = (code: string, values: Record<string, unknown>) =>
@@ -519,13 +528,14 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
             measurement.anomaly_decimals ?? measurement.decimals,
           )
         : value !== null && measurement
-          ? formatNumber(l, value, measurement.decimals)
+          ? formatAmount(l, value, measurement.unit, measurement.decimals)
           : "";
     card.figure.hidden = card.figure.textContent === "";
-    // A value is all there is to say of a measurement without anomalies: only its unit is left.
+    // A value is all there is to say of a measurement without anomalies: only its unit is
+    // left, and what it takes in or leaves out.
     card.text.textContent =
       value !== null && measurement
-        ? unitOf(l, value, measurement.unit, measurement.decimals)
+        ? withNote(unitOf(l, value, measurement.unit, measurement.decimals), code)
         : describe(code);
     card.open.hidden = !hasPage(code);
     card.open.href = hasPage(code) ? pageOf(code) : "";

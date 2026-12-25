@@ -3,10 +3,12 @@
 // page"). A night globe fills the window, and the controls float over it: the panel, the
 // year, the legend, zoom and the timeline on a desktop, a bottom sheet below 1024 px.
 import Base from "../../layouts/Base.astro";
-import { mapCredits } from "../../lib/credits";
+import { FIRES_SOURCE, linkText, mapCredits } from "../../lib/credits";
 import { restrictedLicences } from "../../lib/data/licences";
 import { dataSet, isSample } from "../../lib/data/load";
 import { ERA5 } from "../../lib/era5";
+import { BURNED_SHARE } from "../../lib/fires";
+import { shareNotes } from "../../lib/fires/section";
 import { inEveryLanguage, pageLang } from "../../lib/i18n/server";
 import { websiteLd } from "../../lib/jsonld";
 import { mapStateOptions } from "../../lib/data/site";
@@ -52,6 +54,7 @@ const mapData = {
                 reanalysis: Object.values(data.map(id)?.countries ?? {}).some(
                   (c) => c.source === ERA5,
                 ),
+                ...(id === BURNED_SHARE && { notes: shareNotes(l) }),
               },
             ],
           ]
@@ -103,6 +106,9 @@ const legend = legends[options.defaultMeasurement]!;
 const defaultSpan = options.spans[options.defaultMeasurement]!;
 const defaultName = mapData.measurements[options.defaultMeasurement]?.name ?? "";
 const choices = rangeChoices(defaultSpan, defaultSpan.first, defaultSpan.last);
+// The years of the share of the land that burned, where the set has its map: its note says
+// what the record holds and misses (docs/design/fires.md, "On the map").
+const fires = options.spans[BURNED_SHARE];
 const sentence = yearSentence(l, counts[options.defaultMeasurement], defaultSpan.last);
 // The mapped measurements whose map file holds restricted values, with their licences
 // (docs/design/world-map.md, "Restricted values").
@@ -368,6 +374,22 @@ const credits = mapCredits(l, data.manifest.sources, sample);
       <p class="sentence" data-sentence hidden={sentence === null}>
         {sentence}
       </p>
+      {fires && (
+        <p
+          class="sentence about"
+          data-about={BURNED_SHARE}
+          hidden={options.defaultMeasurement !== BURNED_SHARE}
+          set:html={l.html(
+            "fires.mapNote",
+            { first: fires.first, licence: linkText(l, FIRES_SOURCE.licence) },
+            {
+              a: { href: FIRES_SOURCE.dataset.href },
+              a2: { href: FIRES_SOURCE.licence.href },
+              a3: { href: l.path(FIRES_SOURCE.about) },
+            },
+          )}
+        />
+      )}
     </div>
 
     <div class="timeline">
@@ -585,12 +607,13 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     const handle = one<HTMLButtonElement>("[data-sheet-handle]");
     const projectionButtons = document.querySelectorAll<HTMLButtonElement>("[data-projection]");
     const restrictedNotes = document.querySelectorAll<HTMLElement>("[data-restricted]");
+    const aboutNotes = document.querySelectorAll<HTMLElement>("[data-about]");
     const nameOf = (id: string): string => mapData.measurements[id]?.name ?? id;
     // The reference period (reference-period.md): the published 1991–2020, or another.
     const periodOf = (s: MapState): Period => s.reference ?? DEFAULT_PERIOD;
 
-    // The controls of what a measurement without anomalies does not have (CO2 emissions): the
-    // two views, the reference period and the stations. They hide with it, and the visitor's
+    // The controls of what a measurement without anomalies does not have (CO2
+    // emissions, the share of the land that burned): the two views, the reference period and the stations. They hide with it, and the visitor's
     // choices wait for the next measurement (co2-emissions.md, "On the map").
     const againstControls = form.querySelectorAll<HTMLElement>("[data-against]");
     const hasAnomaly = (s: MapState): boolean =>
@@ -637,6 +660,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
       legendBar?.style.setProperty("--ramp", rampGradient(scale.palette, "night"));
       for (const note of restrictedNotes)
         note.hidden = note.dataset["restricted"] !== state.measurement;
+      for (const note of aboutNotes) note.hidden = note.dataset["about"] !== state.measurement;
     };
 
     // The timeline: the marker over the slider's thumb, and a tick at each decade.
@@ -1963,6 +1987,10 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     line-height: 1.5;
   }
 
+  .about {
+    font-size: var(--type-small);
+  }
+
   .sentence[hidden] {
     display: none;
   }
@@ -2233,6 +2261,11 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     .big-year {
       top: calc(var(--header) + var(--step-2));
       left: var(--edge);
+    }
+
+    /* A long measurement's name wraps rather than run under the globe switch. */
+    .big-year .label {
+      max-width: calc(100vw - 2 * var(--edge) - 6.5rem);
     }
 
     .zoom {

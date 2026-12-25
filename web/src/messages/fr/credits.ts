@@ -43,11 +43,11 @@ export default {
     "CC BY 4.0. Dès que les données du site les contiennent, la page Données en indique " +
     "l’édition.",
   firesUse:
-    "Surface brûlée par les feux dans chaque pays et chaque année, et durée de la saison des " +
-    "feux. Les pages des pays les affichent.",
+    "Surface brûlée par les feux dans chaque pays et chaque année et durée de la saison des feux, " +
+    "sur les pages des pays, et part des terres du pays qui a brûlé, sur la carte.",
   firesNote:
-    "Climate Diary additionne les régions et les mois de chaque pays et détermine la saison des " +
-    "feux\u202f; la Commission ne cautionne pas ce site.",
+    "Climate Diary additionne les régions et les mois de chaque pays et calcule la part de ses terres " +
+    "qui a brûlé et la saison des feux\u202f; la Commission ne cautionne pas ce site.",
   firesProfiles: "Profils des pays du GWIS",
   firesLicence: "Licence des données du GWIS",
   glaciersUse:

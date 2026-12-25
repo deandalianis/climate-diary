@@ -48,7 +48,7 @@ The revamp: a static site fed by a reproducible data pipeline replaces the 2023 
   how much of it was cropland and how long the fire season lasted, from the Global Wildfire
   Information System (`climate-diary gwis-burned-area`). Once a data release holds them, each
   country page has a [Fires section](docs/design/fires.md#the-section) with a yearly chart,
-  the worst years and a table.
+  the worst years and a table, and the map shows the share of each country's land that burned.
 - [Weather in your lifetime](docs/design/lifetime.md): a page that compares hot days, frost
   days and rain in a reader's first ten years with the latest ten, by birth year and
   country, from the new `lifetime/<CODE>.json` files.

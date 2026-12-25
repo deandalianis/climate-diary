@@ -19,6 +19,8 @@ export interface MeasurementInfo {
   anomaly_decimals: number | null;
   /** Some country on its map shows ERA5. */
   reanalysis?: boolean;
+  /** What a country's value takes in or leaves out, by code, where that needs saying. */
+  notes?: Readonly<Record<string, string>>;
 }
 
 /** One country's arrays from a map file. */

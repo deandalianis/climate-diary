@@ -1,4 +1,5 @@
-"""Burned area per country and the length of its fire season, from GWIS (MODIS MCD64A1).
+"""Burned area per country, its share of the land and the length of the fire season, from
+GWIS (MODIS MCD64A1).
 
 See docs/design/fires.md.
 """
@@ -14,8 +15,8 @@ LAST_YEAR = 2025
 LICENCE = "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)"
 CREDIT = (
     "Burned area: Global Wildfire Information System (GWIS), European Commission Joint Research "
-    "Centre, from NASA's MODIS burned area product MCD64A1; summed per country and year, and the "
-    "length of the fire season worked out, by Climate Diary"
+    "Centre, from NASA's MODIS burned area product MCD64A1; summed per country and year, and its "
+    "share of the land and the length of the fire season worked out, by Climate Diary"
 )
 CITATION = (
     "European Commission, Joint Research Centre (2026). GWIS Country Profile: MODIS Global "
@@ -27,4 +28,5 @@ CITATION = (
 
 BURNED_AREA = "fires.burned_area"
 CROPLAND = "fires.burned_area.cropland"
+SHARE = "fires.burned_share"
 SEASON = "fires.season_length"

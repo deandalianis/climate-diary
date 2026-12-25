@@ -14,6 +14,9 @@ import {
   SERIES_DOMAINS,
 } from "../src/lib/map/colour";
 
+/** The palettes of values: five colours in one order. */
+const VALUE_RAMPS = new Set(["sequential", "emissions", "fires"]);
+
 describe("paletteFor", () => {
   it("follows what more of a measurement means", () => {
     expect(paletteFor("temperature.mean")).toBe("warmer");
@@ -53,10 +56,10 @@ describe("SCALE_DOMAINS", () => {
 });
 
 describe("SERIES_DOMAINS", () => {
-  it("has an entry for every emissions measurement of the pipeline, and for no other", () => {
+  it("has an entry for every mapped measurement without anomalies, and for no other", () => {
     expect(Object.keys(SERIES_DOMAINS).sort()).toEqual(
       Object.keys(measurements)
-        .filter((id) => id.startsWith("co2.emissions."))
+        .filter((id) => id.startsWith("co2.emissions.") || id === "fires.burned_share")
         .sort(),
     );
   });
@@ -78,6 +81,44 @@ describe("SERIES_DOMAINS", () => {
     const perPerson = scaleFor("co2.emissions.fossil_per_person", null, "value");
     expect(colourStops(perPerson, true).map(([at]) => at)).toEqual([0, 5, 10, 15, 20]);
     expect(scalePosition(perPerson, 7)).toBe(7);
+  });
+});
+
+describe("the share of the land that burned", () => {
+  const scale = scaleFor("fires.burned_share", null, "anomaly");
+
+  it("has a power of ten to each colour, up to all of the land", () => {
+    expect(scale).toEqual({
+      field: "value",
+      palette: "fires",
+      low: 0.01,
+      centre: 1,
+      high: 100,
+      log: true,
+    });
+    expect(colourStops(scale, true).map(([at]) => at)).toEqual([-2, -1, 0, 1, 2]);
+    expect(scalePosition(scale, 0)).toBe(-2);
+  });
+
+  it("cannot be mistaken for another scale", () => {
+    for (const theme of ["light", "dark"] as const) {
+      const own = PALETTES.fires[theme].map((c) => seen(c, SIGHT["full"]!));
+      for (const [name, palette] of Object.entries(PALETTES))
+        if (name !== "fires")
+          for (const other of palette[theme])
+            // The palest and the darkest colour of any ramp are near white or near black.
+            for (const colour of own.slice(1, -1))
+              expect(distance(colour, seen(other, SIGHT["full"]!)), name).toBeGreaterThan(30);
+    }
+  });
+
+  it("shows 0 in a colour that is not the hatch of no records", () => {
+    for (const [sight, matrix] of Object.entries(SIGHT))
+      for (const hatch of [MAP_COLOURS.dark.hatchBase, MAP_COLOURS.dark.hatchLine])
+        expect(
+          distance(seen(PALETTES.fires.dark[0]!, matrix), seen(hatch, matrix)),
+          sight,
+        ).toBeGreaterThan(15);
   });
 });
 
@@ -131,7 +172,7 @@ describe("PALETTES", () => {
   it("has 11 stops for an anomaly and 5 for a value, by day and by night", () => {
     for (const [name, palette] of Object.entries(PALETTES))
       for (const ramp of [palette.light, palette.dark]) {
-        expect(ramp, name).toHaveLength(name === "sequential" || name === "emissions" ? 5 : 11);
+        expect(ramp, name).toHaveLength(VALUE_RAMPS.has(name) ? 5 : 11);
         for (const colour of ramp) expect(colour, name).toMatch(/^#[0-9a-f]{6}$/);
         expect(new Set(ramp).size, name).toBe(ramp.length);
       }
@@ -234,7 +275,7 @@ describe("colour-blind safety", () => {
           expect(distance(middle, high)).toBeGreaterThan(20);
           expect(distance(low, high)).toBeGreaterThan(20);
           // A sequential ramp must also read as one order: its lightness only rises or falls.
-          if (name === "sequential" || name === "emissions") {
+          if (VALUE_RAMPS.has(name)) {
             const direction = Math.sign(high[0] - low[0]);
             for (let i = 1; i < ramp.length; i++)
               expect(direction * (ramp[i]![0] - ramp[i - 1]![0])).toBeGreaterThan(0);

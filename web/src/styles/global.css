@@ -310,7 +310,10 @@ th {
   letter-spacing: 0.06em;
 }
 
+/* Positioned, so that hidden words in its cells scroll with it; left to the page, they widen
+   it by the table's hidden part. */
 .table-wrap {
+  position: relative;
   overflow-x: auto;
 }
 

@@ -27,6 +27,8 @@ const SCANNED = [
 const EVERY = [
   ...SCANNED,
   "/countries/",
+  // Its stations have the hidden words that mark restricted values.
+  "/country/isl/#stations",
   "/country/wld/",
   "/country/ata/",
   "/country/niu/",
@@ -83,7 +85,8 @@ for (const path of EVERY) {
   test(`${path} does not scroll sideways, from 320 px up`, async ({ page, isMobile }) => {
     test.skip(isMobile, "sets its own widths");
     await page.setViewportSize({ width: WIDTHS[0]!, height: 800 });
-    await page.goto(path);
+    // With what a page fills in later, such as the list of stations.
+    await open(page, path);
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 800 });
       const content = await page.evaluate(() => document.documentElement.scrollWidth);

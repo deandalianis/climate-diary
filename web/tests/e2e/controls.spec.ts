@@ -97,3 +97,26 @@ test("the lifetime fields and button stand in line in every language", async ({
     expect(new Set(tops).size, `${path}: ${tops.join(", ")}`).toBe(1);
   }
 });
+
+test("the map's large year keeps its width from year to year", async ({ page }) => {
+  await page.goto("/");
+  await mapReady(page);
+  const widths = await page.locator("[data-big-year]").evaluate((figure) =>
+    ["2000", "2011"].map((year) => {
+      figure.textContent = year;
+      return figure.getBoundingClientRect().width;
+    }),
+  );
+  expect(widths[0]).toBeGreaterThan(0);
+  expect(widths[1]).toBeCloseTo(widths[0]!, 1);
+});
+
+test("the section bar fades its links and never its background", async ({ page, isMobile }) => {
+  test.skip(isMobile, "sets its own width");
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/country/grc/");
+  const list = page.locator("[data-section-list]");
+  await expect(list).toHaveAttribute("data-more", "after");
+  await expect(list).not.toHaveCSS("mask-image", "none");
+  await expect(page.locator("[data-section-bar]")).toHaveCSS("mask-image", "none");
+});

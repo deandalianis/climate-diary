@@ -4,77 +4,62 @@ html:not(.js) .lifetime {
   display: none;
 }
 
-.lifetime form {
+/* The fields under each other with the button last; from 64rem in one row, whose fields give
+   way so that the button stays beside them in every language. */
+.lifetime .row {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: flex-start;
   gap: var(--step-4) var(--step-5);
 }
 
-.lifetime .field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--step-1);
-  min-width: 0;
-  max-width: 100%;
-}
-
-.lifetime .field p {
-  margin: 0;
-}
-
-.lifetime label {
-  font-weight: 600;
-}
-
-.lifetime select,
-.lifetime input {
-  height: 2.75rem;
-  max-width: 100%;
-  padding: 0 var(--step-3);
-  border: 1px solid var(--control);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-}
-
-.lifetime select {
+.lifetime .form-field {
   width: 20rem;
 }
 
-.lifetime input {
+.lifetime .born input {
   width: 9rem;
 }
 
-/* The town field and its list, as Find a country in the header has them. */
-.lifetime .town {
-  position: relative;
-  width: 20rem;
+@media (max-width: 39.999rem) {
+  .lifetime .form-field {
+    width: 100%;
+  }
 }
 
-.lifetime .field[hidden],
+@media (min-width: 64rem) {
+  .lifetime .row {
+    flex-direction: row;
+  }
+
+  .lifetime .born {
+    width: 14rem;
+  }
+
+  /* Level with the fields, which stand under their labels. */
+  .lifetime .row .button {
+    margin-top: calc(1.6rem + var(--step-1));
+  }
+}
+
 .lifetime .note:empty {
   display: none;
 }
 
-.lifetime .note {
-  max-width: 20rem;
-}
-
-.lifetime .town input {
-  width: 100%;
+/* The town field's list, as Find a country in the header has it. */
+.lifetime .town {
+  position: relative;
 }
 
 .lifetime .popup {
   position: absolute;
   z-index: 10;
-  top: 4.75rem;
+  top: calc(1.6rem + var(--step-1) + var(--control-height) + var(--step-1));
   right: 0;
   left: 0;
   overflow: hidden;
-  border: 1px solid var(--control);
-  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
@@ -127,44 +112,12 @@ html:not(.js) .lifetime {
   font-size: var(--type-small);
 }
 
-.lifetime [aria-invalid="true"] {
-  border-color: var(--accent);
-}
-
 .lifetime .status {
   margin: 0;
 }
 
-.lifetime .error {
-  max-width: 20rem;
-  color: var(--accent);
-  font-weight: 600;
-  font-size: var(--type-small);
-}
-
-.lifetime button {
-  height: 2.75rem;
-  padding: 0 var(--step-5);
-  /* Kept transparent, so forced colours still draw an edge. */
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* In a row, level with the fields, which stand under their labels. */
-@media (min-width: 48rem) {
-  .lifetime button {
-    margin-top: 1.85rem;
-  }
-}
-
 .lifetime .private {
-  flex-basis: 100%;
-  margin: 0;
+  margin: var(--step-4) 0 0;
 }
 
 .lifetime .cards {

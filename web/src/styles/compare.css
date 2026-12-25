@@ -41,62 +41,30 @@ html:not(.js) :is(.compare, .filters) {
   gap: var(--step-4) var(--step-5);
 }
 
-.choices .field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--step-1);
-  min-width: 0;
-  max-width: 100%;
+.choices .form-field,
+.choices .row select {
+  width: 20rem;
+}
+
+/* A dropdown with its button beside it. */
+.choices .form-field:has(.row) {
+  width: auto;
+}
+
+@media (max-width: 39.999rem) {
+  .choices .form-field.form-field {
+    width: 100%;
+  }
+}
+
+.choices .check {
+  min-height: var(--control-height);
 }
 
 .choices .row {
   display: flex;
   gap: var(--step-2);
   min-width: 0;
-}
-
-.choices label {
-  font-weight: 600;
-}
-
-.choices select {
-  width: 20rem;
-  min-width: 0;
-  max-width: 100%;
-  height: 2.75rem;
-  padding: 0 var(--step-3);
-  border: 1px solid var(--control);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-}
-
-.choices button[type="submit"] {
-  height: 2.75rem;
-  padding: 0 var(--step-5);
-  /* Kept transparent, so forced colours still draw an edge. */
-  border: 1px solid transparent;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.choices .check {
-  display: flex;
-  align-items: center;
-  gap: var(--step-2);
-  min-height: 2.75rem;
-  font-weight: 400;
-}
-
-.choices .check input {
-  width: 1.25rem;
-  height: 1.25rem;
-  accent-color: var(--accent);
 }
 
 .filters {

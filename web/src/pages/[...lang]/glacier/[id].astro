@@ -5,6 +5,7 @@ import "../../../styles/content.css";
 import type { GetStaticPaths } from "astro";
 import GlacierChart from "../../../components/GlacierChart.astro";
 import Base from "../../../layouts/Base.astro";
+import PageBand from "../../../components/PageBand.astro";
 import { document } from "../../../lib/charts/render";
 import { dataSet } from "../../../lib/data/load";
 import { drawBalances, drawTotals, isOpen, totalPoints } from "../../../lib/glaciers/chart";
@@ -104,21 +105,22 @@ const reasons = stretches.filter(({ stretch }) => stretch.no_total !== null);
   structuredData={glacierLd(l, siteUrl(Astro.site), model)}
   words={{ namespaces: ["page"] }}
 >
-  <nav class="crumbs" aria-label={l.t("glacier.breadcrumb")}>
-    <a href={l.path(COUNTRIES_PATH)}>{l.t("glacier.countries")}</a>
-    <span aria-hidden="true">/</span>
-    {model.hasCountryPage ? (
-      <a href={l.path(countryPath(model.code))}>{country.name}</a>
-    ) : (
-      <span>{country.name}</span>
-    )}
-    <span aria-hidden="true">/</span>
-    <span aria-current="page">{name}</span>
-  </nav>
-  <h1>{name}</h1>
-  <p class="line">
-    {l.t("glacier.line", { place: country, span: spanText(measured), years: glacier.years })}
-  </p>
+  <PageBand slot="top" title={name}>
+    <nav slot="crumbs" class="crumbs" aria-label={l.t("glacier.breadcrumb")}>
+      <a href={l.path(COUNTRIES_PATH)}>{l.t("glacier.countries")}</a>
+      <span aria-hidden="true">/</span>
+      {model.hasCountryPage ? (
+        <a href={l.path(countryPath(model.code))}>{country.name}</a>
+      ) : (
+        <span>{country.name}</span>
+      )}
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{name}</span>
+    </nav>
+    <p class="lead">
+      {l.t("glacier.line", { place: country, span: spanText(measured), years: glacier.years })}
+    </p>
+  </PageBand>
 
   <dl class="facts card" aria-label={l.t("glacier.factsLabel")}>
     <div>
@@ -408,25 +410,16 @@ const reasons = stretches.filter(({ stretch }) => stretch.no_total !== null);
     display: flex;
     flex-wrap: wrap;
     gap: var(--step-2);
-    margin-top: var(--step-5);
-    color: var(--muted);
+    margin-bottom: var(--step-3);
+    color: var(--band-lead);
     font-size: var(--type-small);
-  }
-
-  h1 {
-    margin-top: var(--step-3);
-    overflow-wrap: anywhere;
-  }
-
-  .line {
-    color: var(--muted);
   }
 
   .facts {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
     gap: var(--step-3) var(--step-5);
-    margin: var(--step-5) 0;
+    margin: 0 0 var(--step-5);
   }
 
   .facts dt {

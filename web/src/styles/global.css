@@ -4,6 +4,7 @@
    which sets color-scheme on <html> through data-theme. `.night` applies the night set to
    one part of a page whatever the theme (the map scene). */
 @import "./fonts.css";
+@import "./controls.css";
 
 :root {
   color-scheme: light dark;
@@ -157,8 +158,6 @@ body {
   font-family: var(--font);
   font-size: var(--type-body);
   line-height: 1.6;
-  /* Every value the site shows lines up in columns: tabular figures throughout. */
-  font-variant-numeric: tabular-nums;
   /* A long address in prose breaks rather than widening a phone's page. */
   overflow-wrap: break-word;
 }
@@ -168,7 +167,7 @@ main {
   width: 100%;
   max-width: var(--shell);
   margin: 0 auto;
-  padding: 2rem 1.25rem 4rem;
+  padding: 2rem var(--edge) 4rem;
 }
 
 h1,
@@ -224,6 +223,8 @@ a {
   color: var(--muted);
 }
 
+/* Values line up in columns. Only values: Inter's tabular figures also widen the hyphens of
+   the words around them ("non - commercial"). */
 .num {
   font-variant-numeric: tabular-nums;
 }

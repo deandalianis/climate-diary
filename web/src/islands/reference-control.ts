@@ -36,6 +36,15 @@ export function initReferenceControl(
   const error = root.querySelector<HTMLElement>("[data-reference-error]")!;
   let current = initial;
 
+  /** Says what is wrong with the two years; "" clears it. */
+  const say = (words: string) => {
+    error.textContent = words;
+    for (const field of [from, to]) {
+      if (words) field.setAttribute("aria-invalid", "true");
+      else field.removeAttribute("aria-invalid");
+    }
+  };
+
   const show = (period: Period) => {
     current = period;
     const preset = presetOf(period);
@@ -43,7 +52,7 @@ export function initReferenceControl(
     custom.hidden = preset !== null;
     from.value = String(period.first);
     to.value = String(period.last);
-    error.textContent = "";
+    say("");
   };
 
   const choose = (period: Period) => {
@@ -53,7 +62,7 @@ export function initReferenceControl(
   };
 
   select.addEventListener("change", () => {
-    error.textContent = "";
+    say("");
     if (select.value === "custom") {
       custom.hidden = false;
       from.value = String(current.first);
@@ -69,7 +78,7 @@ export function initReferenceControl(
   const applyCustom = () => {
     const checked = checkPeriod(from.valueAsNumber, to.valueAsNumber, latest);
     if ("error" in checked) {
-      error.textContent = checked.error(pageLang());
+      say(checked.error(pageLang()));
       return;
     }
     const changed = !samePeriod(checked.period, current);

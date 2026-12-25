@@ -128,13 +128,13 @@ const credits = mapCredits(l, data.manifest.sources, sample);
       <p class="muted" role="status" tabindex="-1" data-map-status>
         {l.t("map.loading")}
       </p>
-      <button type="button" class="retry" data-map-retry hidden>
+      <button type="button" class="button" data-map-retry hidden>
         {l.t("map.retry")}
       </button>
     </div>
     <div class="map-error" tabindex="-1" data-map-error hidden>
       <p data-error-text></p>
-      <button type="button" class="retry" data-error-retry hidden>
+      <button type="button" class="button" data-error-retry hidden>
         {l.t("map.retry")}
       </button>
     </div>
@@ -147,7 +147,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     <p class="card-caption" data-card-caption></p>
     <p class="card-figure figure" data-card-figure></p>
     <p class="card-text" data-card-text></p>
-    <a class="card-open" href={l.path("/")} data-card-open>
+    <a class="button ink card-open" href={l.path("/")} data-card-open>
       {l.t("map.open")}
     </a>
   </div>
@@ -228,26 +228,33 @@ const credits = mapCredits(l, data.manifest.sources, sample);
 
   {restrictions.map(({ id, licences }) => (
     <div id={`terms-${id}`} class="terms" popover>
-      <p>
-        <strong>
-          {l.t("map.restrictedMap", { name: l.measurement(id, measurements[id]!.name) })}
-        </strong>
-      </p>
-      <ul>
-        {licences.map((licence) => (
-          <li>
-            <Licence licence={licence} />
-          </li>
-        ))}
-      </ul>
-      <p
-        set:html={l.html(
-          "map.restrictedFiles",
-          {},
-          { a: { href: l.path(`${DATA_PATH}#licences`) } },
-        )}
-      />
-      <button type="button" class="step" popovertarget={`terms-${id}`} popovertargetaction="hide">
+      <div class="terms-text">
+        <p>
+          <strong>
+            {l.t("map.restrictedMap", { name: l.measurement(id, measurements[id]!.name) })}
+          </strong>
+        </p>
+        <ul>
+          {licences.map((licence) => (
+            <li>
+              <Licence licence={licence} />
+            </li>
+          ))}
+        </ul>
+        <p
+          set:html={l.html(
+            "map.restrictedFiles",
+            {},
+            { a: { href: l.path(`${DATA_PATH}#licences`) } },
+          )}
+        />
+      </div>
+      <button
+        type="button"
+        class="button quiet"
+        popovertarget={`terms-${id}`}
+        popovertargetaction="hide"
+      >
         {l.t("map.close")}
       </button>
     </div>
@@ -315,7 +322,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
       <span class="visually-hidden">{l.t("map.measurementAndView")}</span>
     </button>
     <div class="panel" id="map-panel">
-      <label class="picker">
+      <label class="boxed">
         <span class="label">{l.t("map.measurement")}</span>
         <select name="m">
           {groups.map((group) => (
@@ -351,7 +358,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
       </div>
       {mapData.stations && (
         <div class="stations-switch" data-against>
-          <label>
+          <label class="check">
             <input type="checkbox" name="stations" />
             {l.t("map.stations")}
           </label>
@@ -406,13 +413,23 @@ const credits = mapCredits(l, data.manifest.sources, sample);
       </button>
       <div id="year-menu" class="year-menu" popover>
         <div class="steps">
-          <button type="button" name="back" class="step" aria-label={l.t("map.previousYear")}>
+          <button
+            type="button"
+            name="back"
+            class="button quiet step"
+            aria-label={l.t("map.previousYear")}
+          >
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="M3 3h2v10H3zM13 3v10L6 8z"></path>
             </svg>
             <span aria-hidden="true">{l.t("map.previous")}</span>
           </button>
-          <button type="button" name="forward" class="step" aria-label={l.t("map.nextYear")}>
+          <button
+            type="button"
+            name="forward"
+            class="button quiet step"
+            aria-label={l.t("map.nextYear")}
+          >
             <span aria-hidden="true">{l.t("map.next")}</span>
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="M11 3h2v10h-2zM3 3v10l7-5z"></path>
@@ -1335,7 +1352,8 @@ const credits = mapCredits(l, data.manifest.sources, sample);
   }
 
   :global(body.home .consent-button) {
-    padding: var(--step-2);
+    min-height: 2.5rem;
+    padding: var(--step-1) var(--step-2);
   }
 
   .scene {
@@ -1493,25 +1511,13 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     z-index: 3;
   }
 
-  .map-error[hidden],
-  .retry[hidden] {
+  .map-error[hidden] {
     display: none;
   }
 
   .state {
     font-size: 1.5rem;
     font-weight: 600;
-  }
-
-  .retry {
-    font: inherit;
-    font-weight: 600;
-    padding: var(--step-2) var(--step-5);
-    color: var(--accent-text);
-    background: var(--accent);
-    border: 1px solid var(--accent);
-    border-radius: var(--radius);
-    cursor: pointer;
   }
 
   /* Floating panels: glass, with a shadow, over the night scene. */
@@ -1610,8 +1616,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     margin: var(--step-2) 0 var(--step-1);
   }
 
-  .card-figure[hidden],
-  .card-open[hidden] {
+  .card-figure[hidden] {
     display: none;
   }
 
@@ -1622,16 +1627,10 @@ const credits = mapCredits(l, data.manifest.sources, sample);
   }
 
   .card-open {
-    display: block;
+    width: 100%;
     margin-top: var(--step-3);
-    padding: var(--step-2) var(--step-3);
-    border-radius: var(--radius);
-    background: var(--text);
-    color: var(--bg);
-    font-weight: 600;
+    padding-inline: var(--step-4);
     font-size: 0.875rem;
-    text-align: center;
-    text-decoration: none;
   }
 
   .card-open::after {
@@ -1804,8 +1803,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     box-sizing: border-box;
     width: min(28rem, calc(100vw - 2 * var(--edge)));
     max-height: calc(100dvh - 2 * var(--header));
-    overflow-y: auto;
-    padding: var(--step-4);
+    padding: 0;
     border: 1px solid var(--line);
     border-radius: var(--radius-panel);
     box-shadow: var(--shadow);
@@ -1815,6 +1813,23 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     line-height: 1.5;
   }
 
+  /* A long text scrolls above the button that closes it. */
+  .terms:popover-open {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .terms-text {
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--step-4) var(--step-4) 0;
+  }
+
+  .terms .button {
+    margin: var(--step-3) var(--step-4) var(--step-4);
+  }
+
   .terms p {
     margin: 0 0 var(--step-2);
   }
@@ -1822,10 +1837,6 @@ const credits = mapCredits(l, data.manifest.sources, sample);
   .terms ul {
     margin: 0 0 var(--step-3);
     padding-left: 1.25rem;
-  }
-
-  .terms .step {
-    padding: var(--step-1) var(--step-4);
   }
 
   .swatch.dots {
@@ -1877,21 +1888,6 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     background: linear-gradient(90deg, var(--station-none), var(--station-reported));
   }
 
-  .stations-switch label {
-    display: flex;
-    align-items: center;
-    gap: var(--step-2);
-    min-height: 1.5rem;
-    cursor: pointer;
-  }
-
-  .stations-switch input {
-    width: 1.125rem;
-    height: 1.125rem;
-    margin: 0;
-    accent-color: var(--accent);
-  }
-
   .stations-error {
     margin: 0;
     color: var(--muted);
@@ -1903,48 +1899,6 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     display: grid;
     gap: var(--step-3);
     padding: var(--step-4);
-  }
-
-  .picker {
-    display: grid;
-    gap: var(--step-1);
-    padding: var(--step-2) var(--step-3);
-    border: 1px solid var(--control);
-    border-radius: var(--radius);
-    background: var(--surface-2);
-  }
-
-  .picker .label {
-    color: var(--muted);
-  }
-
-  .picker select {
-    appearance: none;
-    width: 100%;
-    padding: 0 1.5rem 0 0;
-    border: 0;
-    background: transparent
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%237b8794' stroke-width='1.6'/%3E%3C/svg%3E")
-      right center / 1rem no-repeat;
-    color: var(--text);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .picker select:focus-visible {
-    outline: none;
-  }
-
-  .picker:has(select:focus-visible) {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
-  }
-
-  .picker option,
-  .picker optgroup {
-    background: var(--surface);
-    color: var(--text);
   }
 
   /* The view as a two-part switch: each half is a radio button covering its label. */
@@ -2034,8 +1988,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
   }
 
   .play,
-  .years-button,
-  .step {
+  .years-button {
     flex: none;
     display: inline-grid;
     place-items: center;
@@ -2071,8 +2024,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     display: block;
   }
 
-  .play[aria-disabled="true"],
-  .step[aria-disabled="true"] {
+  .play[aria-disabled="true"] {
     opacity: 0.4;
     cursor: default;
   }
@@ -2227,7 +2179,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     overflow: auto;
     margin: 0;
     padding: var(--step-4);
-    width: min(18rem, calc(100vw - 2 * var(--edge)));
+    width: min(18.75rem, calc(100vw - 2 * var(--edge)));
   }
 
   .year-menu:popover-open {
@@ -2242,11 +2194,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
   }
 
   .step {
-    display: flex;
-    justify-content: center;
-    gap: var(--step-2);
-    min-height: 2.5rem;
-    border-radius: var(--radius);
+    padding-inline: var(--step-2);
     font-size: 0.875rem;
   }
 
@@ -2265,13 +2213,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
   }
 
   .range select {
-    width: 6rem;
-    padding: var(--step-2);
-    border: 1px solid var(--control);
-    border-radius: var(--radius);
-    background: var(--surface-2);
-    color: var(--text);
-    font: inherit;
+    width: 6.5rem;
   }
 
   .handle {
@@ -2341,10 +2283,6 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     .card .card-figure {
       margin: var(--step-1) 0;
       font-size: var(--type-h2);
-    }
-
-    .card-open {
-      margin-top: var(--step-2);
     }
 
     .controls {

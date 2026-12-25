@@ -14,9 +14,25 @@ export function currentSection(tops: readonly number[], line: number): number {
   return current;
 }
 
+/** The sides of the bar that hide some of its links, for the fade: "before after". */
+export function hiddenSides(scrolled: number, shown: number, whole: number): string {
+  const sides: string[] = [];
+  // A pixel of play: a browser may stop a fraction short of the end.
+  if (scrolled > 1) sides.push("before");
+  if (scrolled + shown < whole - 1) sides.push("after");
+  return sides.join(" ");
+}
+
 export function initSectionBar(): void {
   const bar = document.querySelector<HTMLElement>("[data-section-bar]");
   if (!bar) return;
+  const fade = () => {
+    const sides = hiddenSides(bar.scrollLeft, bar.clientWidth, bar.scrollWidth);
+    if (sides) bar.dataset["more"] = sides;
+    else delete bar.dataset["more"];
+  };
+  bar.addEventListener("scroll", fade, { passive: true });
+  new ResizeObserver(fade).observe(bar);
   const links = [...bar.querySelectorAll<HTMLAnchorElement>("a[href^='#']")];
   const sections = links.map((a) => document.getElementById(a.hash.slice(1)));
   if (sections.some((s) => s === null)) return;
@@ -47,13 +63,14 @@ export function initSectionBar(): void {
     requestAnimationFrame(update);
   };
   // A link the bar cuts off is shown whole when the keyboard reaches it; browsers leave a
-  // link that is partly in view where it is.
+  // link that is partly in view where it is. It clears the fade too.
   bar.addEventListener("focusin", (event) => {
     const link = event.target as HTMLElement;
     const box = bar.getBoundingClientRect();
     const { left, right } = link.getBoundingClientRect();
-    if (left < box.left) bar.scrollBy({ left: left - box.left });
-    else if (right > box.right) bar.scrollBy({ left: right - box.right });
+    const clear = 32;
+    if (left < box.left + clear) bar.scrollBy({ left: left - box.left - clear });
+    else if (right > box.right - clear) bar.scrollBy({ left: right - box.right + clear });
   });
   addEventListener("scroll", queue, { passive: true });
   addEventListener("resize", queue);

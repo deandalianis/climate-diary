@@ -42,6 +42,28 @@ const { sections } = Astro.props;
     scrollbar-width: none;
   }
 
+  /* An edge fades while there is more behind it (islands/section-bar.ts). */
+  .section-bar[data-more] {
+    --fade: var(--step-6);
+    --from: 0px;
+    --to: 0px;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--from),
+      #000 calc(100% - var(--to)),
+      transparent
+    );
+  }
+
+  .section-bar[data-more~="before"] {
+    --from: var(--fade);
+  }
+
+  .section-bar[data-more~="after"] {
+    --to: var(--fade);
+  }
+
   ul {
     display: flex;
     gap: var(--step-1);

@@ -23,6 +23,7 @@ const { title } = Astro.props;
     decoding="async"
   />
   <div class="inner">
+    <slot name="crumbs" />
     <h1>{title}</h1>
     <slot />
   </div>
@@ -54,11 +55,12 @@ const { title } = Astro.props;
     position: relative;
     max-width: var(--shell);
     margin: 0 auto;
-    padding: var(--step-6) 1.25rem var(--step-7);
+    padding: var(--step-6) var(--edge) var(--step-7);
   }
 
   h1 {
     color: var(--text);
+    overflow-wrap: anywhere;
   }
 
   h1,
@@ -95,7 +97,7 @@ const { title } = Astro.props;
     }
 
     .inner {
-      padding: 4.5rem 1.25rem 5rem;
+      padding: 4.5rem var(--edge) 5rem;
     }
 
     h1,

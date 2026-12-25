@@ -18,7 +18,7 @@ const { latest, id } = Astro.props;
 ---
 
 <div class="reference" data-reference data-latest={latest}>
-  <label class="pick">
+  <label class="boxed">
     <span class="label">{l.t("reference.comparedWith")}</span>
     <select data-reference-select aria-describedby={`${id}-note`}>
       {PRESETS.map((period) => (
@@ -32,8 +32,8 @@ const { latest, id } = Astro.props;
     </select>
   </label>
   <div class="custom" data-reference-custom hidden>
-    <label>
-      <span class="label">{l.t("reference.from")}</span>
+    <label class="form-field">
+      <span class="name">{l.t("reference.from")}</span>
       <input
         id={`${id}-from`}
         class="num"
@@ -45,8 +45,8 @@ const { latest, id } = Astro.props;
         data-reference-from
       />
     </label>
-    <label>
-      <span class="label">{l.t("reference.to")}</span>
+    <label class="form-field">
+      <span class="name">{l.t("reference.to")}</span>
       <input
         id={`${id}-to`}
         class="num"
@@ -58,10 +58,10 @@ const { latest, id } = Astro.props;
         data-reference-to
       />
     </label>
-    <button type="button" data-reference-apply>
+    <button type="button" class="button quiet" data-reference-apply>
       {l.t("reference.apply")}
     </button>
-    <p class="error" role="alert" data-reference-error></p>
+    <p class="form-error" role="alert" data-reference-error></p>
   </div>
   <p class="note muted" id={`${id}-note`} data-reference-note>
     {l.t("reference.note")}
@@ -75,47 +75,6 @@ const { latest, id } = Astro.props;
     gap: var(--step-2);
   }
 
-  .pick {
-    display: grid;
-    gap: var(--step-1);
-    padding: var(--step-2) var(--step-3);
-    border: 1px solid var(--control);
-    border-radius: var(--radius);
-    background: var(--surface-2);
-  }
-
-  .label {
-    color: var(--muted);
-  }
-
-  .pick select {
-    appearance: none;
-    width: 100%;
-    padding: 0 1.5rem 0 0;
-    border: 0;
-    background: transparent
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%237b8794' stroke-width='1.6'/%3E%3C/svg%3E")
-      right center / 1rem no-repeat;
-    color: var(--text);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .pick select:focus-visible {
-    outline: none;
-  }
-
-  .pick:has(select:focus-visible) {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
-  }
-
-  .pick option {
-    background: var(--surface);
-    color: var(--text);
-  }
-
   .custom {
     display: grid;
     grid-template-columns: 1fr 1fr auto;
@@ -127,47 +86,8 @@ const { latest, id } = Astro.props;
     display: none;
   }
 
-  .custom label {
-    display: grid;
-    gap: var(--step-1);
-  }
-
-  .custom input,
-  .custom button {
-    min-height: 2.5rem;
-    padding: var(--step-1) var(--step-2);
-    border: 1px solid var(--control);
-    border-radius: var(--radius);
-    background: var(--surface-2);
-    color: var(--text);
-    font: inherit;
-  }
-
-  .custom input {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .custom button {
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .custom input:focus-visible,
-  .custom button:focus-visible {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
-  }
-
-  .error {
+  .form-error {
     grid-column: 1 / -1;
-    margin: 0;
-    color: var(--warm);
-    font-size: var(--type-small, 0.875rem);
-  }
-
-  .error:empty {
-    display: none;
   }
 
   .note:empty {

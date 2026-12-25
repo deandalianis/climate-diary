@@ -60,70 +60,74 @@ const title = l.t("lifetime.title");
     {/* The fields have no name, so nothing is sent even if the form is submitted before the
         script runs. */}
     <form class="card" data-form novalidate autocomplete="off">
-      <div class="field">
-        <label for="lifetime-country">{l.t("lifetime.country")}</label>
-        <select
-          id="lifetime-country"
-          data-country
-          aria-describedby="lifetime-country-note lifetime-country-error"
-        >
-          <option value="">{l.t("lifetime.chooseCountry")}</option>
-          {countries.map(({ code, name }) => (
-            <option value={code}>{name}</option>
-          ))}
-        </select>
-        <p id="lifetime-country-note" class="note muted small" data-country-note></p>
-        <p id="lifetime-country-error" class="error" role="alert" data-country-error></p>
-      </div>
-      {towns && (
-        <div class="field town" data-town-field hidden>
-          <label for="lifetime-town">{l.t("lifetime.town")}</label>
-          <input
-            id="lifetime-town"
-            type="text"
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded="false"
-            aria-controls="lifetime-towns"
-            autocapitalize="off"
-            autocorrect="off"
-            spellcheck="false"
-            data-town
-            aria-describedby="lifetime-town-hint lifetime-town-error"
-          />
-          <div class="popup" data-town-popup hidden>
-            <ul
-              id="lifetime-towns"
-              role="listbox"
-              aria-label={l.t("lifetime.townList")}
-              tabindex="-1"
-            />
-            <p aria-hidden="true" data-town-note />
-          </div>
-          <p class="visually-hidden" role="status" data-town-status />
-          <p id="lifetime-town-hint" class="muted small">
-            {l.t("lifetime.townHint")}
-          </p>
-          <p id="lifetime-town-error" class="error" role="alert" data-town-error />
+      <div class="row">
+        <div class="form-field">
+          <label for="lifetime-country">{l.t("lifetime.country")}</label>
+          <select
+            id="lifetime-country"
+            data-country
+            aria-describedby="lifetime-country-note lifetime-country-error"
+          >
+            <option value="">{l.t("lifetime.chooseCountry")}</option>
+            {countries.map(({ code, name }) => (
+              <option value={code}>{name}</option>
+            ))}
+          </select>
+          <p id="lifetime-country-note" class="note muted small" data-country-note></p>
+          <p id="lifetime-country-error" class="form-error" role="alert" data-country-error></p>
         </div>
-      )}
-      <div class="field">
-        <label for="lifetime-born">{l.t("lifetime.born")}</label>
-        <input
-          id="lifetime-born"
-          type="text"
-          inputmode="numeric"
-          maxlength="4"
-          size="6"
-          data-born
-          aria-describedby="lifetime-born-hint lifetime-born-error"
-        />
-        <p id="lifetime-born-hint" class="muted small">
-          {l.t("lifetime.bornHint", { ...years })}
-        </p>
-        <p id="lifetime-born-error" class="error" role="alert" data-born-error></p>
+        {towns && (
+          <div class="form-field town" data-town-field hidden>
+            <label for="lifetime-town">{l.t("lifetime.town")}</label>
+            <input
+              id="lifetime-town"
+              type="text"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded="false"
+              aria-controls="lifetime-towns"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
+              data-town
+              aria-describedby="lifetime-town-hint lifetime-town-error"
+            />
+            <div class="popup" data-town-popup hidden>
+              <ul
+                id="lifetime-towns"
+                role="listbox"
+                aria-label={l.t("lifetime.townList")}
+                tabindex="-1"
+              />
+              <p aria-hidden="true" data-town-note />
+            </div>
+            <p class="visually-hidden" role="status" data-town-status />
+            <p id="lifetime-town-hint" class="muted small">
+              {l.t("lifetime.townHint")}
+            </p>
+            <p id="lifetime-town-error" class="form-error" role="alert" data-town-error />
+          </div>
+        )}
+        <div class="form-field born">
+          <label for="lifetime-born">{l.t("lifetime.born")}</label>
+          <input
+            id="lifetime-born"
+            type="text"
+            inputmode="numeric"
+            maxlength="4"
+            size="6"
+            data-born
+            aria-describedby="lifetime-born-hint lifetime-born-error"
+          />
+          <p id="lifetime-born-hint" class="muted small">
+            {l.t("lifetime.bornHint", { ...years })}
+          </p>
+          <p id="lifetime-born-error" class="form-error" role="alert" data-born-error></p>
+        </div>
+        <button type="submit" class="button">
+          {l.t("lifetime.submit")}
+        </button>
       </div>
-      <button type="submit">{l.t("lifetime.submit")}</button>
       <p class="private muted small">{l.t(towns ? "lifetime.privateTown" : "lifetime.private")}</p>
       {towns && (
         <p

@@ -57,14 +57,14 @@ const first = measurements.find((m) => m.id === "temperature.mean") ?? measureme
       data-version={data.manifest.data_version}
       data-code={code}
     >
-      <button type="button" class="action" data-stations-open>
+      <button type="button" class="button quiet" data-stations-open>
         {l.t("stations.show")}
       </button>
       <p class="muted" role="status" data-stations-status></p>
       <div data-stations-body hidden>
-        <div class="choices">
-          <label>
-            <span class="label">{l.t("stations.measurement")}</span>
+        <div class="station-filters">
+          <label class="form-field">
+            <span class="name">{l.t("stations.measurement")}</span>
             <select data-stations-measurement>
               {measurements.map((m) => (
                 <option value={m.id} selected={m === first}>
@@ -73,12 +73,12 @@ const first = measurements.find((m) => m.id === "temperature.mean") ?? measureme
               ))}
             </select>
           </label>
-          <label>
-            <span class="label">{l.t("stations.year")}</span>
+          <label class="form-field">
+            <span class="name">{l.t("stations.year")}</span>
             <select class="num" data-stations-year></select>
           </label>
-          <label>
-            <span class="label">{l.t("stations.name")}</span>
+          <label class="form-field">
+            <span class="name">{l.t("stations.name")}</span>
             <input type="search" autocomplete="off" spellcheck="false" data-stations-filter />
           </label>
         </div>
@@ -103,7 +103,7 @@ const first = measurements.find((m) => m.id === "temperature.mean") ?? measureme
             set:html={l.html("stations.terms", {}, { a: { href: l.path("/about/#suppliers") } })}
           />
         </p>
-        <button type="button" class="action" data-stations-more hidden>
+        <button type="button" class="button quiet" data-stations-more hidden>
           {l.t("stations.more")}
         </button>
         <p
@@ -121,43 +121,10 @@ const first = measurements.find((m) => m.id === "temperature.mean") ?? measureme
 </script>
 
 <style>
-  .action {
-    padding: var(--step-2) var(--step-4);
-    border: 1px solid var(--control);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .action[hidden] {
-    display: none;
-  }
-
-  .choices {
+  .station-filters {
     display: grid;
     gap: var(--step-3);
     margin-bottom: var(--step-4);
-  }
-
-  .choices label {
-    display: grid;
-    gap: var(--step-1);
-    min-width: 0;
-  }
-
-  .choices :is(select, input) {
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 2.5rem;
-    padding: var(--step-2) var(--step-3);
-    border: 1px solid var(--control);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
   }
 
   tbody :global(th) {
@@ -178,7 +145,7 @@ const first = measurements.find((m) => m.id === "temperature.mean") ?? measureme
   }
 
   @media (min-width: 48rem) {
-    .choices {
+    .station-filters {
       grid-template-columns: 2fr 1fr 2fr;
     }
   }

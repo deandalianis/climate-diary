@@ -119,9 +119,12 @@ const file = (format: "svg" | "png") =>
             )}
           />
           {!stripes.commercialUse && (
-            <strong
-              set:html={l.html("stripes.notCommercial", {}, { a: { href: l.path("/data/") } })}
-            />
+            <>
+              {" "}
+              <strong
+                set:html={l.html("stripes.notCommercial", {}, { a: { href: l.path("/data/") } })}
+              />
+            </>
           )}
         </p>
       </div>
@@ -174,8 +177,13 @@ const file = (format: "svg" | "png") =>
     font-weight: 600;
   }
 
+  .about details {
+    margin-block: var(--step-3);
+  }
+
   summary {
     cursor: pointer;
+    font-size: 0.9375rem;
     font-weight: 600;
   }
 

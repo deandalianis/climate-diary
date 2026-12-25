@@ -77,7 +77,7 @@ for (const country of countries) {
     <p class="lead">{l.t("countries.lead")}</p>
   </PageBand>
 
-  <div class="search" role="search" aria-label={l.t("countries.title")}>
+  <div class="search form-field" role="search" aria-label={l.t("countries.title")}>
     <label for="country-search">{l.t("countries.search")}</label>
     <input id="country-search" type="search" autocomplete="off" spellcheck="false" />
     <p class="muted" data-search-result role="status"></p>
@@ -116,7 +116,11 @@ for (const country of countries) {
       </ul>
     </section>
   ))}
-  {regionGroups.length > 1 && <p class="muted small">{l.t("region.m49")}</p>}
+  {regionGroups.length > 1 && (
+    <p class="muted small" data-regions-note>
+      {l.t("region.m49")}
+    </p>
+  )}
 
   <h2 data-countries-heading>{l.t("countries.countries")}</h2>
   <nav aria-label={l.t("countries.letters")} class="letters">
@@ -156,6 +160,7 @@ for (const country of countries) {
   const letters = document.querySelector<HTMLElement>(".letters");
   const heading = document.querySelector<HTMLElement>("[data-countries-heading]");
   const regionsHeading = document.querySelector<HTMLElement>("[data-regions-heading]");
+  const regionsNote = document.querySelector<HTMLElement>("[data-regions-note]");
   const groups = [...document.querySelectorAll<HTMLElement>("[data-group]")];
 
   const filter = (): void => {
@@ -189,6 +194,7 @@ for (const country of countries) {
     if (letters) letters.hidden = searching;
     if (heading) heading.hidden = !countriesFound;
     if (regionsHeading) regionsHeading.hidden = !regionsFound;
+    if (regionsNote) regionsNote.hidden = !regionsFound;
     if (result) {
       result.textContent = searching ? matchCount(l, found) : "";
     }
@@ -218,24 +224,7 @@ for (const country of countries) {
     display: none;
   }
 
-  .search label {
-    display: block;
-    font-weight: 600;
-    margin-bottom: 0.35rem;
-  }
-
-  .search input {
-    font: inherit;
-    width: 100%;
-    color: var(--text);
-    background: var(--surface);
-    border: 1px solid var(--control);
-    border-radius: var(--radius);
-    padding: var(--step-3) var(--step-4);
-  }
-
   .search p {
-    margin: 0.35rem 0 0;
     min-height: 1.6em;
   }
 

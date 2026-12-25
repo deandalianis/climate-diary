@@ -98,8 +98,8 @@ const narrow = values && drawFires(l, values, "narrow");
                     <th scope="row">{row.year}</th>
                     {row.cells ? (
                       <>
-                        <td>{row.cells.area}</td>
-                        <td>{row.cells.cropland}</td>
+                        <td class="num">{row.cells.area}</td>
+                        <td class="num">{row.cells.cropland}</td>
                         {values.hasSeason && <td>{row.cells.season}</td>}
                       </>
                     ) : (

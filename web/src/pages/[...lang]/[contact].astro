@@ -31,21 +31,25 @@ const redirect = new URL(l.path(CONTACT_SENT_PATH), siteUrl(Astro.site)).href;
       {/* Hidden from people; a program that ticks every box is dropped as spam. */}
       <input type="checkbox" name="botcheck" class="trap" tabindex="-1" autocomplete="off" />
 
-      <label for="contact-email">{l.t("contact.email")}</label>
-      <input id="contact-email" type="email" name="email" autocomplete="email" required />
+      <div class="form-field">
+        <label for="contact-email">{l.t("contact.email")}</label>
+        <input id="contact-email" type="email" name="email" autocomplete="email" required />
+      </div>
 
-      <label for="contact-message">{l.t("contact.message")}</label>
-      <p id="contact-limit" class="muted small">
-        {l.t("contact.limit", { count: 5000 })}
-      </p>
-      <textarea
-        id="contact-message"
-        name="message"
-        rows="8"
-        maxlength="5000"
-        aria-describedby="contact-limit"
-        required
-      ></textarea>
+      <div class="form-field">
+        <label for="contact-message">{l.t("contact.message")}</label>
+        <p id="contact-limit" class="muted small">
+          {l.t("contact.limit", { count: 5000 })}
+        </p>
+        <textarea
+          id="contact-message"
+          name="message"
+          rows="8"
+          maxlength="5000"
+          aria-describedby="contact-limit"
+          required
+        ></textarea>
+      </div>
 
       <p
         class="muted"
@@ -55,7 +59,9 @@ const redirect = new URL(l.path(CONTACT_SENT_PATH), siteUrl(Astro.site)).href;
           { a: { href: l.path(`${PRIVACY_PATH}#contact-form`) } },
         )}
       />
-      <button type="submit">{l.t("contact.send")}</button>
+      <button type="submit" class="button">
+        {l.t("contact.send")}
+      </button>
     </form>
   </div>
 </Base>
@@ -65,46 +71,18 @@ const redirect = new URL(l.path(CONTACT_SENT_PATH), siteUrl(Astro.site)).href;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--step-2);
+    gap: var(--step-4);
+  }
+
+  .contact .form-field {
+    width: 100%;
+  }
+
+  .contact > p {
+    margin: 0;
   }
 
   .trap {
     display: none;
-  }
-
-  #contact-limit {
-    margin: 0;
-  }
-
-  label {
-    font-weight: 600;
-    margin-top: var(--step-3);
-  }
-
-  input[type="email"],
-  textarea {
-    width: 100%;
-    padding: var(--step-2) var(--step-3);
-    border: 1px solid var(--control);
-    border-radius: var(--radius);
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
-  }
-
-  textarea {
-    resize: vertical;
-  }
-
-  button {
-    padding: var(--step-2) var(--step-5);
-    /* Kept transparent, so forced colours still draw an edge. */
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: var(--accent);
-    color: var(--accent-text);
-    font: inherit;
-    font-weight: 600;
-    cursor: pointer;
   }
 </style>

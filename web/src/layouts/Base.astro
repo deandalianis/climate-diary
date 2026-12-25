@@ -111,7 +111,7 @@ const credits = mapCredits(l, manifest.sources, sample);
     <a class="skip" href="#main">
       {l.t("shell.skip")}
     </a>
-    <header class:list={["site-header", "night", { glass: !home }]}>
+    <header class="site-header night">
       <div class="bar">
         <a class="brand" href={l.path("/")}>
           <Fragment
@@ -280,7 +280,7 @@ const credits = mapCredits(l, manifest.sources, sample);
 
   .sample-banner {
     margin: 0;
-    padding: 0.5rem 1.25rem;
+    padding: 0.5rem var(--edge);
     text-align: center;
     font-weight: 600;
     font-size: var(--type-small);
@@ -310,7 +310,7 @@ const credits = mapCredits(l, manifest.sources, sample);
   .column {
     max-width: var(--shell);
     margin: 0 auto;
-    padding: 0 1.25rem;
+    padding: 0 var(--edge);
   }
 
   .bar {
@@ -319,7 +319,7 @@ const credits = mapCredits(l, manifest.sources, sample);
     padding: 0 var(--edge);
   }
 
-  /* The header (visual-design.md, "Header, footer and the other pages"): a glass bar that
+  /* The header (visual-design.md, "Header, footer and the other pages"): a bar that
      sticks to the top, 56 px on a phone and 64 px from 1024 px. Below 1024 px the pages
      and the theme button move into the menu. */
   .site-header {
@@ -327,8 +327,10 @@ const credits = mapCredits(l, manifest.sources, sample);
     top: 0;
     z-index: 5;
     border-bottom: 1px solid var(--line);
-    /* The header is night on every page, as on the map (visual-design.md, "One site"), and
-       stays in place while the page under it changes. */
+    /* The header is night on every page, as on the map (visual-design.md, "One site"), solid
+       so that a day page does not turn it grey, and stays in place while the page under it
+       changes. */
+    background: var(--surface);
     view-transition-name: site-header;
   }
 
@@ -551,6 +553,10 @@ const credits = mapCredits(l, manifest.sources, sample);
     list-style: none;
     margin: 0;
     padding: 0;
+  }
+
+  .footer-links :global(time) {
+    white-space: nowrap;
   }
 
   .credits {

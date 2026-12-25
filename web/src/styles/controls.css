@@ -1,0 +1,189 @@
+/* The site's form controls (docs/design/visual-design.md, "Controls"): every dropdown, text
+   field, checkbox and text button looks as this file says, on every page and in both themes.
+   Fields are styled by element, with no weight (`:where`), so a page gets them without asking
+   and sets only widths; buttons do many jobs, so a text button asks with a class. */
+:root {
+  --control-height: 2.75rem;
+  /* The dropdown's arrow, in a grey that is 3:1 or more on every surface of both themes, and
+     the room it takes: its distance from the edge, its width, and a gap to the words. */
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='%23768290' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --arrow-room: calc(var(--step-3) + 1rem + var(--step-2));
+}
+
+:where(
+  select,
+  textarea,
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"])
+) {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--control-height);
+  margin: 0;
+  padding: 0 var(--step-3);
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+:where(textarea) {
+  padding-block: var(--step-2);
+  resize: vertical;
+}
+
+:where(select) {
+  appearance: none;
+  padding-right: var(--arrow-room);
+  background-image: var(--arrow);
+  background-position: right var(--step-3) center;
+  background-size: 1rem;
+  background-repeat: no-repeat;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+/* The open list takes these from the select in some browsers only. */
+:where(option, optgroup) {
+  background-color: var(--surface);
+  color: var(--text);
+}
+
+:where(select, textarea, input):hover:where(:not([aria-invalid="true"], :disabled)) {
+  border-color: var(--muted);
+}
+
+:where(select, textarea, input)[aria-invalid="true"] {
+  border-color: var(--accent);
+}
+
+:where(input[type="checkbox"]) {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+/* A label over its field, with what explains the field or is wrong with it below. */
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--step-1);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.form-field[hidden] {
+  display: none;
+}
+
+.form-field > label,
+.form-field > .name {
+  font-weight: 600;
+}
+
+.form-field p {
+  margin: 0;
+}
+
+/* A checkbox and its words, which wrap beside it. */
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--step-2);
+  cursor: pointer;
+}
+
+.form-error {
+  margin: 0;
+  color: var(--accent);
+  font-size: var(--type-small);
+  font-weight: 600;
+}
+
+.form-error:empty {
+  display: none;
+}
+
+/* The map panel's dropdown: its name sits inside its edge, which saves the narrow panel a
+   line. The dropdown itself fills the box, so all of it opens the list. */
+.boxed {
+  position: relative;
+  display: block;
+}
+
+.boxed .label {
+  position: absolute;
+  top: var(--step-2);
+  left: calc(var(--step-3) + 1px);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.boxed select {
+  display: block;
+  padding-block: 1.75rem var(--step-2);
+  background-color: var(--surface-2);
+  font-weight: 600;
+}
+
+/* Text buttons are pills, apart from the fields' rounded rectangles. The plain one is the
+   page's main action, `.quiet` any other, and `.ink` one that must not take the accent: the
+   two equal answers of the consent banner, and the card on the map, whose warm countries
+   have the accent's colour. */
+.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--step-2);
+  min-height: var(--control-height);
+  padding: var(--step-1) var(--step-5);
+  /* Kept transparent, so forced colours still draw an edge. */
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: color-mix(in srgb, var(--accent) 86%, var(--text));
+}
+
+.button.quiet {
+  padding-inline: var(--step-4);
+  border-color: var(--control);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.button.quiet:hover {
+  background: var(--surface-2);
+}
+
+.button.ink {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.button.ink:hover {
+  background: color-mix(in srgb, var(--text) 86%, var(--bg));
+}
+
+.button[hidden] {
+  display: none;
+}
+
+.button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}

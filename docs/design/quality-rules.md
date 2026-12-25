@@ -508,11 +508,11 @@ CLIMATEDIARY-151 looked for causes outside the yearly totals for the three doubt
 and judged each by the rule above. Sources were read on 2026-12-25.
 
 **Sonnblick (AU000015410): listed, 1986 and 1996 to 2001.** GeoSphere Austria, the national
-weather service, publishes two gauges at the observatory: station 15410, read by the observers
-up to 2008, and station 15411, from 1986. Its Sonnblick series (station 213) is 15410 up to
-2007 and 15411 after
-([klima-v2-1d](https://data.hub.geosphere.at/dataset/klima-v2-1d), -1m and -1y, CC BY 4.0).
-On every day of 1986 to 2004 and of 2008 on which the two gauges differ, but one day of 2003,
+weather service, has station 15410 at the observatory, read by the observers up to 2008, and
+station 15411, from 1986. Its Sonnblick series (station 213) is 15410 up to 2007 and 15411
+after ([klima-v2-1d](https://data.hub.geosphere.at/dataset/klima-v2-1d), -1m and -1y, CC BY 4.0).
+It lists two more gauges there, with too few values in these years to judge by.
+On every day of 1986 to 2004 and of 2008 on which 15410 and 15411 differ, but one day of 2003,
 GHCN-Daily holds the value of 15411, not of the series: in parts of 1986 to 1993, and from
 September 1996. August 1996 and October to December 1999 hold 0.0 on every day, where the
 series has 147, 81, 108 and 140 mm.
@@ -532,9 +532,9 @@ what falls on the summit. What is proven is that these values are not the statio
 another gauge's that reads differently from it. HISTALP gives no precipitation for Sonnblick,
 and no publication about the difference was found.
 
-*The repaired value*, only for comparison, replaces every year that holds second-gauge days
-with the total of GeoSphere's series. The values of Austria, in % of normal, when that one year
-is repaired or left out:
+*Repaired values* are only for comparison: the total of GeoSphere's series put in place of
+GSOY's. The table repairs one year at a time, as the rule does. Austria, in % of normal, with
+that one year as it is, repaired or left out:
 
 | | 1986 | 1996 | 1997 | 1998 | 2000 | 2001 |
 |---|---|---|---|---|---|---|
@@ -542,21 +542,26 @@ is repaired or left out:
 | Repaired | 82 | 101 | 101 | 100 | 104 | 96 |
 | Left out | 80 | 102 | 96 | 95 | 94 | 88 |
 
-- **2000 is listed like Beer Sheva 1949.** Leaving it out misses the repaired value by about as
-  much as keeping it (10.4 against 10.3 points), and its error, 713 mm, is over a quarter of a
-  normal year. There rain is missing and here it is added, which is no reason to treat them
-  differently.
+- **2000 is listed like Beer Sheva 1949.** Its values are not the station's series. Leaving it
+  out misses the repaired value by about as much as keeping it (10.4 against 10.3 points), and
+  its error, 713 mm, is over a quarter of a normal year. In Beer Sheva rain is missing and here
+  it is added, which is no reason to treat them differently. This has a cost: with 2000 kept,
+  Austria's other years would be nearer to those with *every* year of second-gauge days
+  repaired (0.06 points off on average, against 0.86 with 2000 listed).
 - **The choice about 2000 does not decide Austria's trend.** With 2000 listed, the normal of
   1991–2020 is 1,072 mm and the trend since 1971 is 2.19 points per decade (0.44 to 3.94). With
-  2000 kept, they are 1,082 mm and 2.23 (0.43 to 4.03). Repaired, they are 1,083 mm and 2.19
-  (0.47 to 3.92). Keeping 2000 would bring the other years nearer to the repaired ones: they
-  miss them by 0.06 points on average, against 0.86 with 2000 listed.
-- **2002 is kept.** Its days are the second gauge's too, but its total is 1,989 mm against
-  1,884, 6 % more, which is as far as GSOY and GeoSphere differ in years without that gauge,
-  and it moves Austria by 1.5 points. Listing it would also leave 1994 to 2008 without a value,
-  long enough to split the station's record, and the trend since 1971 would then not be clear
-  (0.89, −0.84 to 2.62).
-- **1987, 1988, 1991 and 1993 are kept.** Each moves Austria by less than 5 points.
+  2000 kept, they are 1,082 mm and 2.23 (0.43 to 4.03). With every year repaired, they are
+  1,083 mm and 2.19 (0.47 to 3.92).
+- **2002 is kept, as an exception to the rule.** It is next to 2001, its days are the second
+  gauge's, and leaving it out would bring its own value nearer to the repaired one (with the
+  list applied 115.4 as it is, 113.9 left out, 112.7 with every year repaired). But it would
+  leave 1994 to 2008 without a value, long enough to split the station's record, and Austria's
+  other years would then be 3.2 points off the repaired ones on average, up to 4.4, instead of
+  0.86. Its total is 1,989 mm against 1,884, 6 % more, and repairing it moves Austria by less
+  than 2 points. (Listing it would also make the trend since 1971 not clear. That is not the
+  reason.)
+- **1987, 1988, 1991 and 1993 are kept.** Repairing any one of them moves Austria by less than
+  5 points, before the listing and after it.
 - **The trend was known.** CLIMATEDIARY-146 had found that leaving out these years makes
   Austria's trend clear. The years are listed for the evidence above, and the repaired series
   has a clear trend too.

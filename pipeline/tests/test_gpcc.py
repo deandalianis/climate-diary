@@ -61,7 +61,8 @@ def package(
         change(depth, gauges)
     start = np.datetime64(f"{first}-01", "M")
     hours = (
-        np.arange(start, start + months).astype("datetime64[h]") - start.astype("M8[h]")
+        np.arange(start, start + np.timedelta64(months, "M")).astype("datetime64[h]")
+        - start.astype("M8[h]")
     ).astype(np.float64)
     given = {"units": "mm/month", "time": f"hours since {first}-01-01 00:00:00", **attributes}
     grid = ("time", "lat", "lon")
@@ -259,7 +260,8 @@ def test_the_stage_and_its_trends(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     rates = pl.read_parquet(data / "gpcc-country-trends.parquet")
     window = rates.filter((pl.col("country") == "WLD") & (pl.col("period") == "since_1971"))
     assert window.select("first_year", "last_year", "years").row(0) == (1971, 2019, 49)
-    assert "ALB" not in set(rates["country"])
+    hidden = rates.filter(pl.col("country") == "ALB")
+    assert hidden["rate"].null_count() == hidden.height == 2
 
 
 def test_only_countries_with_a_shown_station_series_are_compared(

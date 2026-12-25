@@ -764,6 +764,7 @@ def test_measurements_give_the_decimals_of_every_number(published: Path) -> None
 
 def test_schema_reasons_are_the_aggregate_stage_reasons() -> None:
     from climate_diary.aggregate import series, world
+    from climate_diary.trends.gridded import TOO_FEW_GAUGES
 
     reasons = SCHEMAS["series"]["$defs"]["reason"]["enum"]
     expected = {
@@ -777,6 +778,7 @@ def test_schema_reasons_are_the_aggregate_stage_reasons() -> None:
         series.TOO_FEW_STATIONS,
         series.TOO_FEW_BOXES,
         world.TOO_LITTLE_LAND,
+        TOO_FEW_GAUGES,
     }
     assert set(reasons) == expected | {None}
 
@@ -1133,9 +1135,14 @@ def test_station_years_are_split_by_station_and_measurement(
     free = read_table(published, "station-years")
     kept = read_table(published, "station-years", restricted=True)
     assert free.schema == kept.schema
-    counts = kept.group_by("source", "station", "measurement").len().sort("source", "station")
+    counts = (
+        kept.group_by("source", "station", "measurement")
+        .len()
+        .sort("source", "station", "measurement")
+    )
     assert counts.rows() == [
         ("ghcnm", "S1", "temperature.mean", 21),
+        ("gsoy", "B1", "days.max_at_most_0c", 60),
         ("gsoy", "B1", "precipitation.total", 60),
         ("gsoy", "X1", "temperature.mean", 1),
     ]

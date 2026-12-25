@@ -1533,9 +1533,13 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     color: var(--text);
   }
 
-  .panel,
-  .timeline,
+  /* The menu opens over the legend, whose words would show through glass. */
   .year-menu {
+    background: var(--surface);
+  }
+
+  .panel,
+  .timeline {
     background: var(--glass);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
@@ -1543,16 +1547,14 @@ const credits = mapCredits(l, data.manifest.sources, sample);
 
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .panel,
-    .timeline,
-    .year-menu {
+    .timeline {
       background: var(--surface);
     }
   }
 
   @media (prefers-reduced-transparency: reduce) {
     .panel,
-    .timeline,
-    .year-menu {
+    .timeline {
       background: var(--surface);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;

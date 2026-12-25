@@ -46,10 +46,12 @@ const unbroken = (words: string) => words.replaceAll(" ", "\u00a0");
     grid-column: 1 / -1;
   }
 
-  /* A last tile with no other beside it takes the row. */
-  .tile-trend ~ .tile:last-child:nth-child(even),
-  .tile:first-child:not(.tile-trend) ~ .tile:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
+  /* In two columns, a last tile with no other beside it takes the row. */
+  @media (max-width: 63.999rem) {
+    .tile-trend ~ .tile:last-child:nth-child(even),
+    .tile:first-child:not(.tile-trend) ~ .tile:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
   }
 
   dt {
@@ -105,7 +107,7 @@ const unbroken = (words: string) => words.replaceAll(" ", "\u00a0");
       padding: var(--step-4) var(--step-5);
     }
 
-    .tiles .tile.tile {
+    .tile-trend {
       grid-column: auto;
     }
   }

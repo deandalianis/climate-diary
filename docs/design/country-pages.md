@@ -91,7 +91,7 @@ or ERA5 stands in, and the station years behind an ERA5 headline (below).
 A sticky glass bar under the header lists the page's sections in order (Warming stripes,
 Latest values, each chart group, Fires, Glaciers, Projections, Not shown, Weather stations, Sources, Nearby countries), each only where the
 page has it. They are plain links; a small script marks the one in view with
-`aria-current="location"` and scrolls the bar sideways on a phone to keep it in sight.
+`aria-current="location"` and scrolls the bar sideways to keep it in sight; a side with more sections fades out.
 Sections land under the bar (`scroll-padding-top`).
 
 ### The sections

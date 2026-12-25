@@ -182,6 +182,12 @@ html:not(.js) :is(.compare, .filters) {
   display: block;
 }
 
+/* The words of the last column: narrower they would wrap out of sight on a small screen and
+   leave tall, empty-looking rows. */
+.trends .about {
+  min-width: 22rem;
+}
+
 :is(.trends, .ranking, .against) tbody th {
   color: var(--text);
   font-size: inherit;
@@ -261,6 +267,7 @@ html:not(.js) :is(.compare, .filters) {
 }
 
 .ranking .records {
+  min-width: 18rem;
   color: var(--muted);
   font-size: var(--type-small);
 }

@@ -340,7 +340,6 @@
 
 .chart-readout {
   min-height: 1.6em;
-  font-variant-numeric: tabular-nums;
   margin: 0.5rem 0 0;
   font-size: 0.85rem;
 }

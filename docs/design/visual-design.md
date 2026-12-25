@@ -278,8 +278,9 @@ the home page applies to the map scene whatever the theme.
   Latin Extended and Greek (for CLIMATEDIARY-44), about 30 KB each. Only 400 is
   preloaded; `font-display: swap`, with a system fallback whose metrics are adjusted
   (`size-adjust`, `ascent-override`) so the swap does not move the layout. Numbers use
-  tabular figures (`font-variant-numeric: tabular-nums`) everywhere a value is shown;
-  the monospace number style goes.
+  tabular figures (`font-variant-numeric: tabular-nums`) where values stand under each
+  other or change in place (`.num`, tables of values); running text does not, as Inter's
+  tabular set also widens its hyphens and spaces the digits of dates apart.
 - Scale (desktop / phone):
 
 | Role | Size | Weight | Tracking |
@@ -296,12 +297,39 @@ the home page applies to the map scene whatever the theme.
 ## Spacing and shape
 
 - A 4 px step: 4, 8, 12, 16, 24, 32, 48, 64. Floating panels sit 24 px from the window's
-  edges on a desktop and 16 px on a phone.
-- Radii: 14 px panels and cards, 10 px controls, 6 px the timeline track, round chips
-  and the play button.
+  edges on a desktop and 16 px on a phone (`--edge`); the header, the bands, the page and
+  the footer keep the same distance, so the logo and the text line up.
+- Radii: 14 px panels and cards, 10 px fields and dropdowns, 6 px the timeline track;
+  text buttons, chips and the play button are round.
 - Content pages keep a 72 rem width; prose stays at 42 rem.
 - Shadows only on floating things: `0 10px 40px rgb(0 0 0 / 0.5)` at night, a soft
   warm shadow by day.
+
+## Controls
+
+CLIMATEDIARY-154. Every form control takes its look from `web/src/styles/controls.css`; a
+page sets widths and nothing else.
+
+- **Fields and dropdowns** are 44 px high (`--control-height`) with 12 px at the sides, a
+  1 px `--control` edge, `--muted` under the pointer and the accent when what they hold is
+  refused (`aria-invalid`), and the site's focus ring. They are styled by element, so a new
+  one has the look without a class.
+- **The dropdown's arrow** is the site's own, the same in every browser: 16 px wide, 12 px
+  from the edge, and the words end 8 px before it. The browser's own arrow sat against the
+  edge and could not be moved.
+- **Dropdowns stay native `<select>`s.** The open list is the browser's. A widget of our own
+  would match the page, but would have to do again what the select gives for nothing: typing
+  a name to jump to it, the phone's own picker, screen reader support, and a list that may
+  leave the window. No list on the site needs more than that.
+- **Names** are bold, above the field (`.form-field`). In the map's panel and the reference
+  period, which is the same control on other pages, the name sits inside the dropdown
+  (`.boxed`), as the panel is narrow and must fit short windows.
+- **Text buttons** are pills: the accent for the page's main action (`.button`), outlined for
+  any other (`.quiet`), and the text colour (`.ink`) where the accent would mislead: the
+  consent banner's two answers, which must look equal and neutral, and the map's country
+  card, as the accent is the colour of warm countries on the map.
+- **Kept different, on purpose:** the header's round buttons and find box are 40 px, to fit
+  its 56 px on a phone; the consent banner's buttons are 40 px on the map, which it covers.
 
 ## Motion
 
@@ -326,11 +354,11 @@ restyling the live About, Countries and Greece pages (desktop and phone, both th
 **C, a day sheet** rising over a night scene that stays behind every page. Dean chose A,
 with subtle page transitions.
 
-- **The header is night on every page**, as on the map: the same night glass bar in both
-  themes, so the one thing that stays on screen between pages never changes colour. Its
+- **The header is night on every page**, as on the map: the same solid night bar in both
+  themes (glass let a light page show through and turned it grey), so the one thing that stays on screen between pages never changes colour. Its
   phone menu and the Find a country list are night with it.
 - **The night band**: every content page (Countries, Methodology, Data, About, Privacy,
-  the page not found) opens with a band of the home's night scene: the still star field
+  a glacier with its breadcrumb, the page not found) opens with a band of the home's night scene: the still star field
   (`--stars`, shared with the home page) over space lit from the bottom right
   (`--space-band`), and the edge of a night globe at the right. It holds the page's title
   (the page title size, `--text` at night) and its lead (`--band-lead`, `#c3ccd6`, lighter
@@ -360,7 +388,7 @@ with subtle page transitions.
 ## Header, footer and the other pages
 
 - **Header** on every page but home: the same items as on the map, as a 64 px bar
-  (56 px on a phone) that sticks to the top with the night glass background (see "One
+  (56 px on a phone) that sticks to the top with the solid night background (see "One
   site"); the phone menu as on home. The theme button stays a round icon button.
 - **Find a country**: a combobox over the names in `countries.json` (accents and case
   ignored, as on the Countries page), which opens the country's page; on the home page
@@ -415,7 +443,7 @@ Same sections and order as [country pages](country-pages.md), with a new top:
    covered; the stations and source. A tile whose value the set does not have is left
    out. The ERA5 notes of [country pages](country-pages.md) follow under the tiles.
 4. **Section bar**: a sticky glass bar listing the sections (the chart groups, Latest
-   values, Not shown, Sources), marking the one in view.
+   values, Not shown, Sources), marking the one in view; where more of them lie to a side, that side fades out.
 5. **Charts in two columns** from 1024 px, one below. Each chart keeps its one-line
    finding under it; the longer explanation (how it is computed, baselines, sources)
    moves into a "How this is made" disclosure per chart, so the page is about half as
@@ -488,3 +516,8 @@ best run after these.
   page transitions: a night header on every page, a night band with the globe's edge at
   the top of every content page, and the country hero fading into the night. See "One
   site".
+- 2026-12-25, CLIMATEDIARY-154, own choices after Dean asked for the controls and pages to be
+  made consistent: one style for every field, dropdown and text button, native dropdowns
+  kept, a solid header, the night band on glacier pages, and tabular figures for values
+  only. The year menu on the map is solid, as it opens over the legend. Reasons under
+  "Controls", "One site" and "Type".

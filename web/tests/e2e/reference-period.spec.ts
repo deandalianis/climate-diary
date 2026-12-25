@@ -57,11 +57,16 @@ test("a custom period needs 20 years and survives a reload", async ({ page }) =>
     "Choose at least 20 years: 15 years are too short for a stable reference.",
   );
   expect(params(page.url())).toEqual({});
+  // Both years are marked as what is wrong, until they are right.
+  await expect(from).toHaveAttribute("aria-invalid", "true");
+  await expect(to).toHaveAttribute("aria-invalid", "true");
 
   await from.fill("1981");
   await to.fill("2010");
   await to.press("Enter");
   await expect(page.locator("[data-reference-error]")).toBeEmpty();
+  await expect(from).not.toHaveAttribute("aria-invalid");
+  await expect(to).not.toHaveAttribute("aria-invalid");
   await expect.poll(() => params(page.url())).toEqual({ ref: "1981-2010" });
   await expect(page.locator("[data-legend-title]")).toHaveText(
     "Difference from the 1981–2010 normal (°C)",

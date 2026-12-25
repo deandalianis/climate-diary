@@ -3,7 +3,7 @@ import { parseHTML } from "linkedom";
 import { describe, expect, it } from "vitest";
 import { hasLocator, LOCATOR_SIZE, locatorSvg, wholePixels } from "../src/lib/locator";
 import { locatorPath } from "../src/lib/paths";
-import { currentSection } from "../src/islands/section-bar";
+import { currentSection, hiddenSides } from "../src/islands/section-bar";
 
 const svg = (code: string) => {
   const text = locatorSvg(code);
@@ -68,5 +68,14 @@ describe("the section bar", () => {
     expect(currentSection([100, 600, 1200], 120)).toBe(0);
     expect(currentSection([-500, 110, 900], 120)).toBe(1);
     expect(currentSection([-900, -400, -10], 120)).toBe(2);
+  });
+
+  it("knows on which sides more sections lie", () => {
+    expect(hiddenSides(0, 300, 300)).toBe("");
+    expect(hiddenSides(0, 300, 900)).toBe("after");
+    expect(hiddenSides(200, 300, 900)).toBe("before after");
+    expect(hiddenSides(600, 300, 900)).toBe("before");
+    // Scrolled places are fractions of a pixel on some screens.
+    expect(hiddenSides(599.5, 300, 900)).toBe("before");
   });
 });

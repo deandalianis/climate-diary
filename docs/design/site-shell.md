@@ -119,7 +119,7 @@ in its tokens, font, header and footer.
   page (`home`) has no footer and does not scroll; its header floats over the map, always
   night, with a shade instead of the bar ([visual design](visual-design.md), "Home: the
   map is the page").
-- **Header.** A night glass bar, in both themes ([visual design](visual-design.md), "One
+- **Header.** A solid night bar, in both themes ([visual design](visual-design.md), "One
   site"), that sticks to the top, 64 px high from 1024 px and 56 px
   below. From 1024 px it holds the logo's mark and the site name, the navigation (Map,
   Countries, [Compare](compare.md) and [Lifetime](lifetime.md) each where the set has it, Methodology, Data,

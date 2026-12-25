@@ -27,8 +27,6 @@ const SCANNED = [
 const EVERY = [
   ...SCANNED,
   "/countries/",
-  // Its stations have the hidden words that mark restricted values.
-  "/country/isl/#stations",
   "/country/wld/",
   "/country/ata/",
   "/country/niu/",
@@ -94,6 +92,17 @@ for (const path of EVERY) {
     }
   });
 }
+
+test("the hidden words of a wide table do not widen the page", async ({ page, isMobile }) => {
+  test.skip(isMobile, "sets its own width");
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/country/isl/");
+  await page.locator("[data-stations-open]").click();
+  await page.locator("[data-stations-measurement]").selectOption("precipitation.total");
+  // They say that a value is restricted, in the column that starts out of sight.
+  await expect(page.locator("[data-stations-rows] .visually-hidden")).not.toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+});
 
 test("the header holds all its parts, either side of its breakpoints", async ({
   page,

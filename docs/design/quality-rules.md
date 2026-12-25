@@ -260,6 +260,10 @@ to 4.1 days (1942). Regions follow their countries (Southern Europe up to 3.9 po
 Western Europe 2.4 in 1942). No other country loses or gains a shown year, and no trend in any
 country, region or the world becomes clear or stops being clear.
 
+The figures for the regions' and the world's precipitation totals, here and in the table, were
+measured when those were means of countries with station records. Since CLIMATEDIARY-141 they
+are [GPCC's](gpcc-precipitation.md), and this rule does not change them.
+
 A country whose only station loses years loses those years, nothing fills them, and the
 rules of [the yearly series](country-yearly-series.md) and [the trends](country-trends.md)
 still decide what can be said: under 21 years of 1991–2020 there is no baseline and the
@@ -500,7 +504,9 @@ and no normal is lost. The change reaches the site with the first data release m
 No trend of any of the five measurements becomes clear or stops being clear. Israel's days with
 2.5 mm or more come close, over the whole record: −0.69 days per decade (−1.39 to 0.01).
 Belgium's other years before 1971 move by about 1 point, because Kapellebrug's normal was too
-low. In 1945 Western Europe rises by 1.0 point and the world by 0.02.
+low. The list changes no precipitation total of a region or of the world: since
+CLIMATEDIARY-141 theirs is [GPCC's](gpcc-precipitation.md), from 1951, with no station value
+in it. Their day counts and wettest day are still means of countries with station records.
 
 #### Sonnblick, Frontera Amatenango and Yigo
 

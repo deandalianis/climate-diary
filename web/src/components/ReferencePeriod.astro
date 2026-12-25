@@ -36,6 +36,7 @@ const { latest, id } = Astro.props;
       <span class="name">{l.t("reference.from")}</span>
       <input
         id={`${id}-from`}
+        aria-describedby={`${id}-error`}
         class="num"
         type="number"
         inputmode="numeric"
@@ -49,6 +50,7 @@ const { latest, id } = Astro.props;
       <span class="name">{l.t("reference.to")}</span>
       <input
         id={`${id}-to`}
+        aria-describedby={`${id}-error`}
         class="num"
         type="number"
         inputmode="numeric"
@@ -61,7 +63,7 @@ const { latest, id } = Astro.props;
     <button type="button" class="button quiet" data-reference-apply>
       {l.t("reference.apply")}
     </button>
-    <p class="form-error" role="alert" data-reference-error></p>
+    <p class="form-error" id={`${id}-error`} role="alert" data-reference-error></p>
   </div>
   <p class="note muted" id={`${id}-note`} data-reference-note>
     {l.t("reference.note")}

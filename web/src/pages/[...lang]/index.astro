@@ -145,7 +145,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
   <div class="card glass" data-map-tooltip hidden>
     <p class="card-name" data-card-name></p>
     <p class="card-caption" data-card-caption></p>
-    <p class="card-figure figure" data-card-figure></p>
+    <p class="card-figure figure num" data-card-figure></p>
     <p class="card-text" data-card-text></p>
     <a class="button ink card-open" href={l.path("/")} data-card-open>
       {l.t("map.open")}
@@ -156,7 +156,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     <span class="label" data-year-name>
       {defaultName}
     </span>
-    <span class="year-figure" data-big-year>
+    <span class="year-figure num" data-big-year>
       {defaultSpan.last}
     </span>
   </div>
@@ -2191,7 +2191,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
 
   .steps {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--step-2);
   }
 

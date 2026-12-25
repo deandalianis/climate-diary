@@ -44,6 +44,11 @@
   cursor: pointer;
 }
 
+/* Some browsers draw search fields in a shape of their own. */
+:where(input[type="search"]) {
+  appearance: textfield;
+}
+
 /* The open list takes these from the select in some browsers only. */
 :where(option, optgroup) {
   background-color: var(--surface);
@@ -155,7 +160,7 @@
   cursor: pointer;
 }
 
-.button:hover {
+.button:hover:not([aria-disabled="true"]) {
   background: color-mix(in srgb, var(--accent) 86%, var(--text));
 }
 
@@ -166,7 +171,7 @@
   color: var(--text);
 }
 
-.button.quiet:hover {
+.button.quiet:hover:not([aria-disabled="true"]) {
   background: var(--surface-2);
 }
 
@@ -175,7 +180,7 @@
   color: var(--bg);
 }
 
-.button.ink:hover {
+.button.ink:hover:not([aria-disabled="true"]) {
   background: color-mix(in srgb, var(--text) 86%, var(--bg));
 }
 

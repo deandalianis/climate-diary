@@ -14,7 +14,7 @@ const { sections } = Astro.props;
 
 {sections.length > 1 && (
   <nav class="section-bar glass" aria-label={l.t("country.onThisPage")} data-section-bar>
-    <ul>
+    <ul data-section-list>
       {sections.map((s) => (
         <li>
           <a href={`#${s.id}`}>{s.label}</a>
@@ -38,12 +38,12 @@ const { sections } = Astro.props;
     padding: var(--step-1);
     border: 1px solid var(--line);
     border-radius: var(--radius);
-    overflow-x: auto;
-    scrollbar-width: none;
   }
 
-  /* An edge fades while there is more behind it (islands/section-bar.ts). */
-  .section-bar[data-more] {
+  /* The links fade at a side while there are more behind it (islands/section-bar.ts). The
+     list scrolls and fades inside the bar, whose background must stay whole: the page
+     passes under it. */
+  ul[data-more] {
     --fade: var(--step-6);
     --from: 0px;
     --to: 0px;
@@ -56,11 +56,11 @@ const { sections } = Astro.props;
     );
   }
 
-  .section-bar[data-more~="before"] {
+  ul[data-more~="before"] {
     --from: var(--fade);
   }
 
-  .section-bar[data-more~="after"] {
+  ul[data-more~="after"] {
     --to: var(--fade);
   }
 
@@ -69,7 +69,10 @@ const { sections } = Astro.props;
     gap: var(--step-1);
     margin: 0;
     padding: 0;
+    overflow-x: auto;
+    border-radius: calc(var(--radius) - 4px);
     list-style: none;
+    scrollbar-width: none;
   }
 
   a {

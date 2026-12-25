@@ -25,14 +25,15 @@ export function hiddenSides(scrolled: number, shown: number, whole: number): str
 
 export function initSectionBar(): void {
   const bar = document.querySelector<HTMLElement>("[data-section-bar]");
-  if (!bar) return;
+  const list = bar?.querySelector<HTMLElement>("[data-section-list]");
+  if (!bar || !list) return;
   const fade = () => {
-    const sides = hiddenSides(bar.scrollLeft, bar.clientWidth, bar.scrollWidth);
-    if (sides) bar.dataset["more"] = sides;
-    else delete bar.dataset["more"];
+    const sides = hiddenSides(list.scrollLeft, list.clientWidth, list.scrollWidth);
+    if (sides) list.dataset["more"] = sides;
+    else delete list.dataset["more"];
   };
-  bar.addEventListener("scroll", fade, { passive: true });
-  new ResizeObserver(fade).observe(bar);
+  list.addEventListener("scroll", fade, { passive: true });
+  new ResizeObserver(fade).observe(list);
   const links = [...bar.querySelectorAll<HTMLAnchorElement>("a[href^='#']")];
   const sections = links.map((a) => document.getElementById(a.hash.slice(1)));
   if (sections.some((s) => s === null)) return;
@@ -53,8 +54,9 @@ export function initSectionBar(): void {
     const link = links[index];
     if (!link) return;
     link.setAttribute("aria-current", "location");
-    const left = link.offsetLeft - bar.clientWidth / 2 + link.offsetWidth / 2;
-    bar.scrollTo({ left: Math.max(0, left) });
+    const from = link.getBoundingClientRect().left - list.getBoundingClientRect().left;
+    const left = list.scrollLeft + from - list.clientWidth / 2 + link.offsetWidth / 2;
+    list.scrollTo({ left: Math.max(0, left) });
   };
 
   const queue = () => {
@@ -63,14 +65,14 @@ export function initSectionBar(): void {
     requestAnimationFrame(update);
   };
   // A link the bar cuts off is shown whole when the keyboard reaches it; browsers leave a
-  // link that is partly in view where it is. It clears the fade too.
+  // link that is partly in view where it is. It clears the fade too, 2rem wide.
   bar.addEventListener("focusin", (event) => {
     const link = event.target as HTMLElement;
-    const box = bar.getBoundingClientRect();
+    const box = list.getBoundingClientRect();
     const { left, right } = link.getBoundingClientRect();
-    const clear = 32;
-    if (left < box.left + clear) bar.scrollBy({ left: left - box.left - clear });
-    else if (right > box.right - clear) bar.scrollBy({ left: right - box.right + clear });
+    const clear = 2 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    if (left < box.left + clear) list.scrollBy({ left: left - box.left - clear });
+    else if (right > box.right - clear) list.scrollBy({ left: right - box.right + clear });
   });
   addEventListener("scroll", queue, { passive: true });
   addEventListener("resize", queue);

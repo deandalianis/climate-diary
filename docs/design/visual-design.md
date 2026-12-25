@@ -308,7 +308,7 @@ the home page applies to the map scene whatever the theme.
 ## Controls
 
 CLIMATEDIARY-154. Every form control takes its look from `web/src/styles/controls.css`; a
-page sets widths and nothing else.
+page sets widths, and tighter sides or smaller type where a button has little room.
 
 - **Fields and dropdowns** are 44 px high (`--control-height`) with 12 px at the sides, a
   1 px `--control` edge, `--muted` under the pointer and the accent when what they hold is
@@ -330,6 +330,10 @@ page sets widths and nothing else.
   card, as the accent is the colour of warm countries on the map.
 - **Kept different, on purpose:** the header's round buttons and find box are 40 px, to fit
   its 56 px on a phone; the consent banner's buttons are 40 px on the map, which it covers.
+  The map's tools are not form controls and keep to the space the globe leaves: the zoom
+  column's joined cells (40 px), the two halves of the view switch (36 px in a 44 px frame)
+  and the years button (36 px), which stays behind the round play button beside it, the
+  timeline's main one. The × of a place on Compare belongs to its chip.
 
 ## Motion
 

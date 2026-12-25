@@ -111,6 +111,8 @@ function setUp(l: Lang, plot: HTMLElement): void {
       d.cursor.setAttribute("x2", x);
       d.cursor.setAttribute("visibility", "visible");
     }
+    // Values keep their width from year to year; the sentence before them is plain text.
+    readout.classList.toggle("num", year !== null);
     readout.textContent =
       year === null ? prompt : (rows.get(year) ?? l.t("page.readoutNone", { year }));
   };

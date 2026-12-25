@@ -58,12 +58,14 @@ export default {
   noTrendWhy: "No trend: {reason}",
   noClearTrend: "no clear trend",
   land: "A mean of the countries with records, which had {share} of its land in {year}.",
+  gauged: "In {year}, {share} of its land was in grid cells with a rain gauge.",
   most: "{place} is {share} of its land.",
   missingCountry: "Not enough data for a series here.",
   missingRegion:
     "No series: in too few years do the countries with records cover half of the land.",
   missingWorld:
     "No series: in too few years do the countries with records cover a quarter of the land.",
+  missingGauges: "No series: in too many years too little of the land has rain gauges.",
   missingAbsent: "This data has no series of it here.",
   missingNotApplicable: "Not applicable here.",
   untested:
@@ -76,11 +78,17 @@ export default {
   // `names` starts the sentence: the measurements that are from ERA5 for every place.
   howEra5:
     "{names} {count, plural, one {is} other {are}} from the ERA5 reanalysis for every place, so " +
-    "all lines are made the same way. Every other measurement is from weather stations. A " +
+    "all lines are made the same way. {rain, select, yes {Except for precipitation, every} other {Every}} other measurement is " +
+    "from weather stations. A " +
     "country's own page may show its temperature from stations instead, with a different " +
     "trend{count, plural, one {.} other {. The two can differ clearly for the maximum and the " +
     "minimum. Small islands have no ERA5 maximum or minimum, since the model gives them the " +
     "air over the sea.}}",
+  howGpcc:
+    "Precipitation is from GPCC, a grid made from rain gauges, for every place, and ends in " +
+    "{last}. A country's own page shows its weather stations instead, with a trend that can " +
+    "differ. The intervals leave out changes of the gauges, and part of a rise in snowy regions " +
+    "can come from gauges catching rain better than snow.",
   howMeans:
     "For a region or the world, a measurement from stations is the mean of the countries with " +
     "records, weighted by their land. A region's year is shown only when those countries " +

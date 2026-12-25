@@ -28,6 +28,10 @@ export default {
     "reconstitution du temps passé par un modèle météorologique alimenté par des observations, " +
     "pour la température moyenne{more, select, yes {, les températures maximale et minimale et " +
     "les précipitations} other {}} de chaque pays. Ce n’est pas une mesure.",
+  sourceGpcc:
+    "<strong>GPCC</strong> (Centre mondial de climatologie des précipitations, au Deutscher " +
+    "Wetterdienst)\u00a0: précipitations mensuelles sur une grille établie à partir de " +
+    "pluviomètres, pour le monde, ses régions et la comparaison des pays avec eux.",
   sourceGlobal:
     "<strong>Dioxyde de carbone de l’atmosphère</strong>, du Global Monitoring Laboratory de la " +
     "NOAA, et <strong>étendue de la banquise</strong>, du National Snow and Ice Data Center. Ce " +
@@ -201,6 +205,18 @@ export default {
     "les pays, pondérée par la superficie de leurs terres, Antarctique compris. Il s’agit des " +
     "terres du monde, et non des terres et des océans\u202f; le réchauffement y est donc plus " +
     "rapide que dans les chiffres mondiaux cités dans l’actualité.",
+  worldRain:
+    "Les précipitations du monde et de ses régions sont celles du GPCC, {first}–{last}\u00a0: la " +
+    "moyenne sur toutes leurs terres, sans l’Antarctique pour le monde. Quand une maille n’a pas de " +
+    "pluviomètre, sa valeur est estimée à partir de pluviomètres plus éloignés. Une année n’est " +
+    "affichée que si au moins {share} des terres se trouvent dans des mailles ayant un pluviomètre " +
+    "pendant au moins {months} mois.",
+  worldRainCare:
+    "Les séries du GPCC s’arrêtent en {last}, car cette édition est fausse en Chine ensuite\u202f; " +
+    "leur normale repose donc sur les {years} années {from}–{last}. L’intervalle d’une tendance ne " +
+    "tient pas compte des changements de pluviomètres, et une partie d’une hausse dans les régions " +
+    "neigeuses peut venir de ce que les pluviomètres captent mieux la pluie que la neige. Plus de " +
+    "détails dans <a>la note sur le GPCC</a>.",
   worldOthers:
     "Pour toutes les autres mesures de la carte, la série du monde est la moyenne des pays que " +
     "la carte colore, pondérée par la superficie de leurs terres. Une année n’est affichée que " +

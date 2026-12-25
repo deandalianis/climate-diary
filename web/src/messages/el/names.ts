@@ -517,6 +517,7 @@ export default {
       "οι κανονικές τιμές των σταθμών δεν σταθεροποιήθηκαν στον υπολογισμό",
     "too few stations": "πολύ λίγοι σταθμοί",
     "too few boxes": "πολύ λίγα κελιά πλέγματος",
+    "too few rain gauges": "πολύ λίγα βροχόμετρα",
     "too little land covered": "καλύπτεται πολύ μικρό μέρος της ξηράς",
     "no shown year in the first decade": "δεν εμφανίζεται κανένα έτος στην πρώτη δεκαετία",
     "no shown year in the last decade": "δεν εμφανίζεται κανένα έτος στην τελευταία δεκαετία",

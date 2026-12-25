@@ -171,6 +171,7 @@ export const COUNTRY_CSV_COLUMNS: readonly ColumnDoc[] = (
     ["boxes", "integer", "grid boxes"],
     ["reason", "string", null],
     ["land_share", "number", "fraction"],
+    ["gauged_share", "number", "fraction"],
   ] as const
 ).map(([name, type, unit]) => ({ name, type, unit, description: CSV_TEXTS.columns[name] }));
 
@@ -230,6 +231,7 @@ export function countryCsv(series: Series): string | null {
           entry.boxes?.[i],
           entry.reason?.[i],
           entry.land_share?.[i],
+          entry.gauged_share?.[i],
         ]),
       );
     });
@@ -248,6 +250,7 @@ export function countryCsv(series: Series): string | null {
             null,
             null,
             entry.anomaly_unit,
+            null,
             null,
             null,
             null,

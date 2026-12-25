@@ -12,8 +12,9 @@ import { addComparisons } from "./sample-compare.mjs";
 export const SAMPLE_DIR = fileURLToPath(new URL("../sample-data/", import.meta.url));
 export const SAMPLE_SOURCE = "sample";
 export const SAMPLE_LICENCE = "mit";
-// Terms that forbid commercial use, standing in for ECA&D's: the sample's precipitation in
-// Iceland counts as restricted, so its series file and the precipitation map are marked.
+// Terms that forbid commercial use, standing in for ECA&D's: the sample's precipitation and
+// frost days in Iceland count as restricted, so its series file, the precipitation map and
+// the means of countries with Iceland's in them are marked.
 export const SAMPLE_RESTRICTED_LICENCE = "sample-noncommercial";
 const RESTRICTED_FILES = [
   "map/precipitation.total.json",
@@ -30,6 +31,8 @@ const RESTRICTED_FILES = [
 // A second made-up source under ERA5's ID, since the site treats that source in its own
 // way: a comparison line, and the headline of a country whose stations make no series.
 const SAMPLE_ERA5 = "cckp_era5";
+// And one under GPCC's, for the rain gauges' precipitation of the regions and comparisons.
+const SAMPLE_GPCC = "gpcc";
 // And one under the projections' ID, for the files of CMIP6 projections.
 const SAMPLE_CMIP6 = "cckp_cmip6";
 // And one for the CO2 emissions, so no station terms seem to cover them.
@@ -1080,6 +1083,7 @@ export function sampleFiles() {
     measurements: MEASUREMENTS,
     source: SAMPLE_SOURCE,
     era5: SAMPLE_ERA5,
+    gpcc: SAMPLE_GPCC,
     round,
     smoothed: smoothedLine,
   });
@@ -1171,6 +1175,18 @@ export function manifestOf(bytes, schemaVersion = 1) {
         files: [],
       },
       {
+        id: SAMPLE_GPCC,
+        name: "Sample rain gauges standing in for GPCC, made up for development and tests",
+        licence: "MIT, as the rest of the repository",
+        licences: [SAMPLE_LICENCE],
+        restricted_licences: [],
+        suppliers: [],
+        credit: "Sample data made up by a formula; these are not climate records",
+        citation: null,
+        date: null,
+        files: [],
+      },
+      {
         id: SAMPLE_CMIP6,
         name: "Sample projections standing in for CMIP6, made up for development and tests",
         licence: "MIT, as the rest of the repository",
@@ -1236,9 +1252,14 @@ export function manifestOf(bytes, schemaVersion = 1) {
         // A file with one of the other sources in it holds that source's values too.
         sources: [
           SAMPLE_SOURCE,
-          ...[SAMPLE_ERA5, SAMPLE_CMIP6, SAMPLE_EMISSIONS, SAMPLE_FIRES, SAMPLE_GLACIERS].filter(
-            (id) => b.toString("utf8").includes(`"source":"${id}"`),
-          ),
+          ...[
+            SAMPLE_ERA5,
+            SAMPLE_GPCC,
+            SAMPLE_CMIP6,
+            SAMPLE_EMISSIONS,
+            SAMPLE_FIRES,
+            SAMPLE_GLACIERS,
+          ].filter((id) => b.toString("utf8").includes(`"source":"${id}"`)),
         ],
         restricted: RESTRICTED_FILES.includes(path) ? [SAMPLE_SOURCE] : [],
         licences: RESTRICTED_FILES.includes(path)

@@ -63,3 +63,23 @@ export const spansText = (l: Lang, ranges: readonly YearRange[]): string =>
 /** How many years ranges have. */
 export const yearCount = (ranges: readonly YearRange[]): number =>
   ranges.reduce((sum, { first, last }) => sum + last - first + 1, 0);
+
+/** A share of an area's land, from 0 to 1, and its year. */
+export interface Share {
+  share: number;
+  year: number;
+}
+
+/** The share of the last year with an anomaly, of a series' yearly shares of its land. */
+export function lastShare(
+  series: { anomaly?: (number | null)[]; first_year?: number },
+  shares: readonly (number | null)[] | undefined,
+): Share | null {
+  const { anomaly = [], first_year: first } = series;
+  if (!shares || first === undefined) return null;
+  for (let i = anomaly.length - 1; i >= 0; i--) {
+    const share = shares[i];
+    if (anomaly[i] != null && share != null) return { share, year: yearAt(first, i) };
+  }
+  return null;
+}

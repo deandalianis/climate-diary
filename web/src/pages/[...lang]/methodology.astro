@@ -4,6 +4,7 @@
 // needs is typed here. No climate value is written here.
 import aggregate from "../../../../pipeline/src/climate_diary/aggregate/method.json";
 import era5 from "../../../../pipeline/src/climate_diary/sources/cckp_era5/variables.json";
+import gpcc from "../../../../pipeline/src/climate_diary/sources/gpcc/gpcc.json";
 import trends from "../../../../pipeline/src/climate_diary/trends/method.json";
 import Era5Comparison from "../../components/Era5Comparison.astro";
 import StripesKey from "../../components/StripesKey.astro";
@@ -12,6 +13,7 @@ import "../../styles/content.css";
 import { comingText, notYetPublished } from "../../lib/coming";
 import { comparisonTable } from "../../lib/comparison";
 import { dataSet } from "../../lib/data/load";
+import { GPCC } from "../../lib/gpcc";
 import type { MessageKey } from "../../lib/i18n/lang";
 import { inEveryLanguage, pageLang } from "../../lib/i18n/server";
 import { STRIPE_SPREAD } from "../../lib/map/colour";
@@ -35,6 +37,9 @@ const coming = notYetPublished(dataSet());
 const comingParagraph = comingText(l, coming);
 /** Whether the set has the ERA5 series beyond the mean temperature. */
 const more = coming.era5More ? "no" : "yes";
+/** Whether the set has the rain gauges' precipitation of the world and its regions. */
+const hasGpcc = dataSet().manifest.sources.some(({ id }) => id === GPCC);
+const normalFrom = aggregate.base_period.first;
 const READING = [
   ["methodology.readTemperature", "methodology.readTemperatureHow"],
   ["methodology.readExtremes", "methodology.readExtremesHow"],
@@ -59,6 +64,7 @@ const READING = [
       <li set:html={l.html("methodology.sourceMean")} />
       <li set:html={l.html("methodology.sourceOthers")} />
       <li set:html={l.html("methodology.sourceEra5", { more })} />
+      {hasGpcc && <li set:html={l.html("methodology.sourceGpcc")} />}
       <li set:html={l.html("methodology.sourceGlobal")} />
       <li set:html={l.html("methodology.sourceEmissions")} />
       <li set:html={l.html("methodology.sourceShapes")} />
@@ -181,6 +187,29 @@ const READING = [
     <h2 id="world">{l.t("methodology.worldTitle")}</h2>
     <ul>
       <li>{l.t("methodology.worldEra5", { more })}</li>
+      {hasGpcc && (
+        <>
+          <li>
+            {l.t("methodology.worldRain", {
+              first: gpcc.first_year,
+              last: gpcc.last_year,
+              share: percent(gpcc.min_gauged_share),
+              months: gpcc.gauged_months,
+            })}
+          </li>
+          <li
+            set:html={l.html(
+              "methodology.worldRainCare",
+              {
+                last: gpcc.last_year,
+                from: normalFrom,
+                years: gpcc.last_year - normalFrom + 1,
+              },
+              { a: doc("design/gpcc-precipitation.md") },
+            )}
+          />
+        </>
+      )}
       <li>{l.t("methodology.worldOthers", { share: percent(aggregate.world.min_land_share) })}</li>
     </ul>
     <p set:html={l.html("methodology.worldWhy", {}, { a: doc("design/world-series.md") })} />

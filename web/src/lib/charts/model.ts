@@ -5,6 +5,7 @@ import { ERA5 } from "../era5";
 import {
   bothTrends,
   era5Line,
+  gaugeNotes,
   landShareNote,
   seriesSourceLabel,
   sourceLabel,
@@ -420,6 +421,7 @@ export function chartModel(
   }
   const covered = landShareNote(l, entry, land ?? "world");
   if (covered) summary.push(covered);
+  summary.push(...gaugeNotes(l, entry, land ?? "world"));
   if (smooth) summary.push(l.t("charts.smoothLine"));
   for (const c of comparisons) {
     summary.push(l.t(c.era5 ? "charts.lineDashed" : "charts.lineDotted", { source: c.label }));

@@ -489,6 +489,7 @@ export default {
       "les normales des stations n’ont pas pu être établies de façon stable",
     "too few stations": "trop peu de stations",
     "too few boxes": "trop peu de mailles",
+    "too few rain gauges": "trop peu de pluviomètres",
     "too little land covered": "trop peu de terres couvertes",
     "no shown year in the first decade": "aucune année affichée dans la première décennie",
     "no shown year in the last decade": "aucune année affichée dans la dernière décennie",

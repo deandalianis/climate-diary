@@ -3,6 +3,7 @@
 // colour of each year, apart from the page so tests can check them. The colours are the
 // map's own: the same scale, the same night ramp and the same tone for ERA5 without a value.
 import { ERA5 } from "../era5";
+import { GPCC } from "../gpcc";
 import { MAP_COLOURS, colourStops, scalePosition, type ColourScale, type View } from "./colour";
 import type { MapEntry } from "./describe";
 import { countryState } from "./paint";
@@ -46,9 +47,10 @@ export function trackSeries(
           : { first_year: 0, anomaly: [], value: [] },
     };
   }
-  // The map shows no value of an ERA5 series (map files hold only its anomalies), so neither
-  // does the track.
-  const numbers = field === "value" && world?.source === ERA5 ? [] : (world?.[field] ?? []);
+  // The map shows no value of an ERA5 series (map files hold only its anomalies) and none of
+  // GPCC, so neither does the track.
+  const gridded = world?.source === ERA5 || world?.source === GPCC;
+  const numbers = field === "value" && gridded ? [] : (world?.[field] ?? []);
   if (world && numbers.some((v) => v !== null)) return { kind: "world", series: world };
   return null;
 }

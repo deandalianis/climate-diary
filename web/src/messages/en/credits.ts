@@ -25,6 +25,12 @@ export default {
   era5Terms:
     "CC BY 4.0. The data page gives the notice of the data version this site was built from.",
   era5Entry: "World Bank licence entry",
+  gpccUse:
+    "Precipitation of the world and its regions from rain gauges, and of the countries compared " +
+    "with them.",
+  gpccNote:
+    "The averages over areas and years are calculated by Climate Diary; they are not products of " +
+    "Deutscher Wetterdienst.",
   cmip6Use:
     "Projected mean temperature per country on the country pages, under emission scenarios.",
   cmip6Terms: "CC BY 4.0. The CMIP6 models also fall under the CMIP6 terms of use.",

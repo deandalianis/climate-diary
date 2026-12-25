@@ -2,7 +2,7 @@
   "data_version": "2000.01.01",
   "files": [
     {
-      "bytes": 3292,
+      "bytes": 5071,
       "commercial_use": false,
       "licences": [
         "mit",
@@ -12,14 +12,15 @@
       "restricted": [
         "sample"
       ],
-      "sha256": "63555a8f26ed22cf3db4bf324edb4382b5c5201c678567a6ab803c13219b92bf",
+      "sha256": "ba636784cf385211dae6ff82c978a6f0b458d16915da3495b048622d343d7df4",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gpcc"
       ]
     },
     {
-      "bytes": 3432,
+      "bytes": 5290,
       "commercial_use": false,
       "licences": [
         "mit",
@@ -29,10 +30,11 @@
       "restricted": [
         "sample"
       ],
-      "sha256": "20fca7387af8212f052beef7fabc16076ac73c5bb00000b051c9bd24a5a71ab9",
+      "sha256": "7bd15b9c1d22724385b20144ab4d8c41b7e2355882d709b9fb6fd724530c332b",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gpcc"
       ]
     },
     {
@@ -43,7 +45,7 @@
       ],
       "path": "compare/KEN.json",
       "restricted": [],
-      "sha256": "eda7d6055299eea103c5de9851acea070b8ea011932c4b044cc04e7c719de78e",
+      "sha256": "4b3b06d52f0bafd53481a2b5b94c835e769214c97216090d39c2366c77fb75fe",
       "sources": [
         "sample",
         "cckp_era5"
@@ -57,14 +59,14 @@
       ],
       "path": "compare/TCD.json",
       "restricted": [],
-      "sha256": "e7abaaa24105e37b078741d0428ac527791180750acd6d37169fbcd2ef94b632",
+      "sha256": "609332f159f7808813aa044947d2e69cca41866a960e0ce6efb3540b17e26e0a",
       "sources": [
         "sample",
         "cckp_era5"
       ]
     },
     {
-      "bytes": 3008,
+      "bytes": 4410,
       "commercial_use": false,
       "licences": [
         "mit",
@@ -74,70 +76,75 @@
       "restricted": [
         "sample"
       ],
-      "sha256": "42f14e0bc18d82633e5616463f16dcc126e4ce2e4e4bf894f83f92905d97198c",
+      "sha256": "5208ee96fb016cf22fad7383e7e3f4bd1ab2f011cfac712172de1b51c0d68f24",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gpcc"
       ]
     },
     {
-      "bytes": 1447,
+      "bytes": 2954,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "compare/XAF.json",
       "restricted": [],
-      "sha256": "db64c62fb21258585678014dcaa838b97d3875133095548d1b987309b2e47f6b",
+      "sha256": "2506d0c1b3f811e98ef2495cbad9c1d9f626585f566223dda4c3b97ea4ec017e",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gpcc"
       ]
     },
     {
-      "bytes": 1456,
+      "bytes": 2966,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "compare/XEF.json",
       "restricted": [],
-      "sha256": "7eec619fc7d1845c42869ae950ec479a7e7918eb0af62e9358218980f84b788e",
+      "sha256": "cdcb0be840de6aab85661f039664ad0d22f14b3a981fbb1af809484f0c4284b6",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gpcc"
       ]
     },
     {
-      "bytes": 1439,
+      "bytes": 2949,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "compare/XEU.json",
       "restricted": [],
-      "sha256": "c72cf8c18e2d19b09f6674bdc24d004ee57eec24af2b9976f39cee2232a8890c",
+      "sha256": "6bb8e445caaffc82584279902b62431e3011b2eaeb158de8b6529e57f93002cf",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gpcc"
       ]
     },
     {
-      "bytes": 1460,
+      "bytes": 1527,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "compare/XMF.json",
       "restricted": [],
-      "sha256": "2766ba646793e59aab77504d280d8d53565887b5706a56ea1df498b4be8f4f5b",
+      "sha256": "b793eeca08d59d8c1fea3350ed25ba0a86fa708c58e4d761becee9ea6a0d0096",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gpcc"
       ]
     },
     {
-      "bytes": 3019,
+      "bytes": 4433,
       "commercial_use": false,
       "licences": [
         "mit",
@@ -147,38 +154,41 @@
       "restricted": [
         "sample"
       ],
-      "sha256": "d80d137af072322a870336c4818d1360698aebf2471652b8e6f846e7a504b5a1",
+      "sha256": "ca1e1f43dd0a812b9ba98af5206bff8a111905d7bce75bbb2bfeee1084cd0a3b",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gpcc"
       ]
     },
     {
-      "bytes": 3035,
+      "bytes": 4412,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "compare/XUE.json",
       "restricted": [],
-      "sha256": "ed7b6cdd6b81cdc66ffd1e617c1b0e716ac92afa9e5ce432e01d7ffcd233f7d5",
+      "sha256": "1aaeee2933488bb0f59839b5607dc4c86cb184a762de1eb79fd5e9b96637cbb1",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gpcc"
       ]
     },
     {
-      "bytes": 5786,
+      "bytes": 6449,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "countries.json",
       "restricted": [],
-      "sha256": "e6b93bba56daba3fe98892ab5dede5e26deb918f7f50a48ff7baa91a62340ac0",
+      "sha256": "9a281bbd1b8f1c5ed9d24ed9ce456b7f00e52e2e249552dccaf1f101f4946938",
       "sources": [
         "sample",
         "cckp_era5",
+        "gpcc",
         "gcb_fossil_co2",
         "gwis_burned_area"
       ]
@@ -472,45 +482,48 @@
       ]
     },
     {
-      "bytes": 3074,
+      "bytes": 6539,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/XAF.json",
       "restricted": [],
-      "sha256": "c550bebc1ea65b33c1aebc93b22d866dc2bc5c9fb5ae496251499f5bb977cb1f",
+      "sha256": "87a9f97ca7ff718ab5a30fa5683d8b726324e08f24c701c21aeb12fb692532a9",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gpcc"
       ]
     },
     {
-      "bytes": 3083,
+      "bytes": 6615,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/XEF.json",
       "restricted": [],
-      "sha256": "ccf8a3c77a151cbd38a183271feb3671b32b332e64fe72df6ebab32699196532",
+      "sha256": "8c382c27c0c70288c712337848b6855faf75909405fd6f78de88256ecc8f2f93",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gpcc"
       ]
     },
     {
-      "bytes": 3066,
+      "bytes": 6524,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/XEU.json",
       "restricted": [],
-      "sha256": "88461efb83c66249c007b1e8867cd867b41cee3f0bd111fe6521410e3bd9c4c5",
+      "sha256": "f6562caeef36d1a8bd56607eb77398025ff577088314558bdba4064d41df9eca",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gpcc"
       ]
     },
     {
@@ -528,7 +541,7 @@
       ]
     },
     {
-      "bytes": 6809,
+      "bytes": 10178,
       "commercial_use": false,
       "licences": [
         "mit",
@@ -538,24 +551,26 @@
       "restricted": [
         "sample"
       ],
-      "sha256": "6e81402ddda939343667adc8afd240b47f168ea2b0032608a67857ccbd5fa375",
+      "sha256": "8d8c4790d7360bc9d51cdecd9f999a6944e7573f02f4ff5aa5d2f29301affc95",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gpcc"
       ]
     },
     {
-      "bytes": 7078,
+      "bytes": 10410,
       "commercial_use": true,
       "licences": [
         "mit"
       ],
       "path": "series/XUE.json",
       "restricted": [],
-      "sha256": "1437e3b8f76396755881d5282f75fc427c5b941506480bca61853e8dfe661155",
+      "sha256": "da805066b81f266372844539abc47c2929b8c0bdda0a8e9f2515c6413f2ed9ca",
       "sources": [
         "sample",
-        "cckp_era5"
+        "cckp_era5",
+        "gpcc"
       ]
     },
     {
@@ -929,6 +944,20 @@
         "mit"
       ],
       "name": "Sample reanalysis standing in for ERA5, made up for development and tests",
+      "restricted_licences": [],
+      "suppliers": []
+    },
+    {
+      "citation": null,
+      "credit": "Sample data made up by a formula; these are not climate records",
+      "date": null,
+      "files": [],
+      "id": "gpcc",
+      "licence": "MIT, as the rest of the repository",
+      "licences": [
+        "mit"
+      ],
+      "name": "Sample rain gauges standing in for GPCC, made up for development and tests",
       "restricted_licences": [],
       "suppliers": []
     },

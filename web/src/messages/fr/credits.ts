@@ -25,6 +25,12 @@ export default {
     "CC BY 4.0. La page Données donne la mention correspondant à la version des données à partir " +
     "de laquelle ce site a été construit.",
   era5Entry: "Fiche de la licence à la Banque mondiale",
+  gpccUse:
+    "Précipitations du monde et de ses régions d’après les pluviomètres, et des pays qui leur sont " +
+    "comparés.",
+  gpccNote:
+    "Les moyennes par territoire et par année sont calculées par Climate Diary\u202f; ce ne sont " +
+    "pas des produits du Deutscher Wetterdienst.",
   cmip6Use:
     "Température moyenne projetée par pays, sur les pages des pays, selon des scénarios " +
     "d’émissions.",

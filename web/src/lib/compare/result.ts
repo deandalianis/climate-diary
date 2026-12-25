@@ -3,8 +3,9 @@
 import { formatNumber, formatSigned } from "../format";
 import { escapeHtml, type Lang, type MessageKey } from "../i18n/lang";
 import type { SourceLabels } from "../country";
+import { GPCC } from "../gpcc";
 import { countryPath, DATA_PATH } from "../paths";
-import { valueIn, yearAt } from "../years";
+import { lastShare, valueIn } from "../years";
 import { drawChart, type Drawing, type Line } from "./chart";
 import { given, interval, percent, rateOf } from "./numbers";
 import type { ComparedMeasurement, PlaceData, PlaceSeries } from "./page";
@@ -27,20 +28,10 @@ const MISSING: Record<PlaceData["kind"], MessageKey> = {
 };
 
 function missing({ kind, measurements }: PlaceData, id: string): MessageKey {
-  const status = measurements[id]?.status;
+  const { status, source } = measurements[id] ?? {};
   if (status === undefined) return "compare.missingAbsent";
-  return status === "not_applicable" ? "compare.missingNotApplicable" : MISSING[kind];
-}
-
-/** The land behind a mean of countries in its last year with a value. */
-function land(series: PlaceSeries): { share: number; year: number } | null {
-  const { land_share: shares, anomaly = [], first_year: first } = series;
-  if (!shares || first === undefined) return null;
-  for (let i = anomaly.length - 1; i >= 0; i--) {
-    const share = shares[i];
-    if (anomaly[i] != null && share != null) return { share, year: yearAt(first, i) };
-  }
-  return null;
+  if (status === "not_applicable") return "compare.missingNotApplicable";
+  return source === GPCC ? "compare.missingGauges" : MISSING[kind];
 }
 
 const swatch = (slot: number) => `<span class="swatch slot-${slot}" aria-hidden="true"></span>`;
@@ -73,10 +64,12 @@ function trendRow(
       `</td><td class="num">${interval(l, numbers.low, numbers.high, digits)}</td>` +
       `<td class="num">${trend!.first_year}–${trend!.last_year}</td>`
     : `<td colspan="3">${escapeHtml(none)}</td>`;
-  const covered = land(series);
+  const covered = lastShare(series, series.land_share);
+  const gauged = lastShare(series, series.gauged_share);
   const about = [
     sources[series.source] ?? series.source,
     covered && l.t("compare.land", { share: percent(l, covered.share), year: covered.year }),
+    gauged && l.t("compare.gauged", { share: percent(l, gauged.share), year: gauged.year }),
     data.most &&
       l.t("compare.most", {
         place: l.place(data.most.code, data.most.name),

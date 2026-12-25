@@ -26,6 +26,9 @@ export default {
       land_share:
         "The world's mean of the countries with records only: the share of the world's land " +
         "those countries cover (docs/design/world-series.md); empty otherwise.",
+      gauged_share:
+        "GPCC's series only: the share of the land in grid cells with a rain gauge in at least six " +
+        "months of the year (docs/design/gpcc-precipitation.md); empty otherwise.",
     },
   },
 } as const satisfies TableTexts;

@@ -13,6 +13,7 @@ export default {
   columnAgainst: "Comparaison avec {place:the}",
   ofStations: "{place}, stations météorologiques",
   ofEra5: "{name}, ERA5",
+  ofGpcc: "{name}, GPCC",
   since: "Tendances depuis 1971",
   difference: "{difference} ({low} à {high})",
   detail: "{rate} contre {other} {unit} par décennie, {first}–{last}",
@@ -23,6 +24,8 @@ export default {
     "n’était que celle {place:of}",
   others: "Autres mesures, d’après les stations météorologiques",
   othersMixed: "Autres mesures, d’après les stations météorologiques sauf mention d’ERA5",
+  othersMarked:
+    "Autres mesures, d’après les stations météorologiques sauf mention contraire",
   stationTrend:
     "D’après ses stations météorologiques\u00a0: {rate} {unit} par décennie, {first}–{last}",
   noteTested:
@@ -42,6 +45,14 @@ export default {
   noteNoSeries:
     "Une région n’a pas de série pour une mesure quand ses pays disposant de relevés couvrent " +
     "moins de la moitié de ses terres pendant trop d’années.",
+  noteGauges:
+    "Le GPCC est une grille établie à partir de pluviomètres, qui s’arrête en {last}. Les " +
+    "intervalles ne tiennent pas compte des changements de pluviomètres, et une partie d’une hausse " +
+    "dans les régions neigeuses peut venir de ce que les pluviomètres captent mieux la pluie que la " +
+    "neige.",
+  noteNoGauges:
+    "Une région n’a pas de série du GPCC quand trop peu de ses terres ont des pluviomètres pendant " +
+    "trop d’années.",
   ranking:
     "{place}\u00a0: rang {rank} sur {total} selon le réchauffement d’ERA5 depuis 1971\u202f; le " +
     "rang réel peut se situer n’importe où entre {best} et {worst}.",

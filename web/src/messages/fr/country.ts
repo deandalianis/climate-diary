@@ -6,6 +6,15 @@ export default {
     "la superficie de leurs terres\u202f; en {year}, ils couvraient {share}\u202f% des terres " +
     "{of, select, world {du monde} other {de la région}}.",
 
+  gaugedShare:
+    "Moyenne sur {of, select, world {toutes les terres sauf l’Antarctique} other {toutes les terres " +
+    "de la région}}, d’après les pluviomètres. En {year}, {share}\u202f% des terres se trouvaient " +
+    "dans des mailles ayant un pluviomètre\u202f; le reste est estimé à partir de pluviomètres plus " +
+    "éloignés.",
+  gaugedTrend:
+    "L’intervalle de confiance à 95\u202f% d’une tendance ne tient pas compte des changements de " +
+    "pluviomètres, et une partie d’une hausse dans les régions neigeuses peut venir de ce que les " +
+    "pluviomètres captent mieux la pluie que la neige.",
   trendRate:
     "{rate} {unit} par décennie {when, select, since {depuis {first}} other {de {first} à " +
     "{last}}}",

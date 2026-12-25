@@ -11,10 +11,11 @@ import type { Countries, Manifest, Measurements, Series } from "./data/schema";
 import { isEmissions } from "./emissions";
 import { ERA5 } from "./era5";
 import { isFires } from "./fires";
+import { GPCC } from "./gpcc";
 import { isTemperature } from "./charts/groups";
 import { DEFAULT_PERIOD, periodLabel, type Period } from "./reference";
 import { countrySlug } from "./paths";
-import { valueIn, yearAt } from "./years";
+import { lastShare, valueIn, yearAt, type Share } from "./years";
 
 export type SeriesEntry = Series["measurements"][string];
 type Measurement = Measurements[string];
@@ -24,6 +25,7 @@ export const SOURCE_LABELS: Readonly<Record<string, MessageKey>> = {
   gsoy: "sources.gsoy",
   ghcnm: "sources.ghcnm",
   [ERA5]: "sources.era5",
+  [GPCC]: "sources.gpcc",
   gcb_fossil_co2: "sources.gcb",
   gwis_burned_area: "sources.gwis",
   wgms_fog: "sources.wgms",
@@ -71,20 +73,27 @@ export const areaOf = (code: string, kind: "country" | "region"): LandOf | null 
  * land its countries cover in its last shown year; `null` for any other series.
  */
 export function landShareNote(l: Lang, entry: SeriesEntry, of: LandOf = "world"): string | null {
-  const shares = entry.land_share;
-  if (!shares) return null;
-  for (let i = entry.anomaly.length - 1; i >= 0; i--) {
-    const share = shares[i];
-    if (entry.anomaly[i] != null && share != null) {
-      return l.t("country.landShare", {
-        year: yearAt(entry.first_year, i),
-        share: formatNumber(l, share * 100, 0),
-        of,
-      });
-    }
-  }
-  return null;
+  const covered = lastShare(entry, entry.land_share);
+  return covered && l.t("country.landShare", { ...shareText(l, covered), of });
 }
+
+/**
+ * What the rain gauges' series of the world or a region stands on, and what the interval of
+ * its trends leaves out (docs/design/gpcc-precipitation.md); none for any other series.
+ */
+export function gaugeNotes(l: Lang, entry: SeriesEntry, of: LandOf = "world"): string[] {
+  const gauged = lastShare(entry, entry.gauged_share);
+  if (!gauged) return [];
+  return [
+    l.t("country.gaugedShare", { ...shareText(l, gauged), of }),
+    l.t("country.gaugedTrend"),
+  ];
+}
+
+const shareText = (l: Lang, { share, year }: Share) => ({
+  year,
+  share: formatNumber(l, share * 100, 0),
+});
 
 type Trend = SeriesEntry["trends"][number];
 

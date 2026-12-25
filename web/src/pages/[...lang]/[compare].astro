@@ -16,6 +16,7 @@ import {
 import { sourceLabels, WORLD } from "../../lib/country";
 import { dataSet } from "../../lib/data/load";
 import { ERA5 } from "../../lib/era5";
+import { GPCC } from "../../lib/gpcc";
 import { inEveryLanguage, pageLang } from "../../lib/i18n/server";
 import { COUNTRIES_PATH, RANKING_PATH } from "../../lib/paths";
 
@@ -33,13 +34,19 @@ const world = data.compare(WORLD)?.measurements ?? {};
 const fromEra5 = measurements.filter(({ id }) => world[id]?.source === ERA5);
 // The names start the sentence.
 const names = l.list(fromEra5.map(({ id, name }) => l.measurement(id, name)["the"]!));
+/** The last year of the rain gauges' precipitation, where the set has it. */
+const gaugesTo = measurements
+  .map(({ id }) => world[id])
+  .find((entry) => entry?.source === GPCC)?.trend?.last_year;
 const about = [
   fromEra5.length === 0
     ? l.t("compare.howStations")
     : l.t("compare.howEra5", {
         names: names.charAt(0).toUpperCase() + names.slice(1),
         count: fromEra5.length,
+        rain: gaugesTo == null ? "no" : "yes",
       }),
+  ...(gaugesTo == null ? [] : [l.t("compare.howGpcc", { last: gaugesTo })]),
   l.t("compare.howMeans"),
   l.t("compare.howNormal"),
   l.t("compare.howRegions"),

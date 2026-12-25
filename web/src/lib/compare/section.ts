@@ -7,6 +7,7 @@ import type { DataSet } from "../data/load";
 import { DEFAULT_MEASUREMENT } from "../data/site";
 import { ERA5 } from "../era5";
 import { unitOf } from "../format";
+import { GPCC } from "../gpcc";
 import type { Forms, Lang } from "../i18n/lang";
 import { comparePath } from "./address";
 import { given, interval, percent, rate, rateOf, type Given } from "./numbers";
@@ -32,7 +33,8 @@ export interface TrendRow {
 
 export interface MeasurementRow {
   name: string;
-  /** The trend of the country's stations, where the row compares ERA5 instead. */
+  source: string;
+  /** The trend of the country's stations, where the row compares ERA5 or GPCC instead. */
   stations: string | null;
   restricted: boolean;
   /** One for each place compared with, in the order of `others`. */
@@ -52,6 +54,12 @@ export interface ComparedSection {
   ranking: string | null;
   chart: string;
 }
+
+/** The sources that a row names, since they are not the country's weather stations. */
+const MARKED: Readonly<Record<string, "compared.ofEra5" | "compared.ofGpcc">> = {
+  [ERA5]: "compared.ofEra5",
+  [GPCC]: "compared.ofGpcc",
+};
 
 function trendCells(
   l: Lang,
@@ -133,6 +141,7 @@ export function comparedSection(l: Lang, data: DataSet, code: string): ComparedS
   let temperature: ComparedSection["temperature"] = null;
   const rows: MeasurementRow[] = [];
   let share: number | null = null;
+  let gaugesTo: number | null = null; // the last year of GPCC, where a row is from it
   const restricted = restrictedIn(data, code);
   for (const { id, entry, measurement, name } of entries) {
     const digits = measurement.trend_decimals ?? measurement.decimals;
@@ -140,13 +149,16 @@ export function comparedSection(l: Lang, data: DataSet, code: string): ComparedS
     const compared = others.map((other) => ({ other, c: against(entry.comparisons, other) }));
     const headline = data.series(code)?.measurements[id];
     const stations =
-      entry.source === ERA5 && headline?.status === "shown" && headline.source !== ERA5
+      MARKED[entry.source] && headline?.status === "shown" && headline.source !== entry.source
         ? headline.trends.find((t) => t.period === "since_1971")
         : undefined;
     if (id !== DEFAULT_MEASUREMENT || entry.source !== ERA5) {
       const own = given(stations);
+      const mark = MARKED[entry.source];
+      if (entry.source === GPCC) gaugesTo = entry.trend?.last_year ?? null;
       rows.push({
-        name: entry.source === ERA5 ? l.t("compared.ofEra5", { name }) : name,
+        name: mark ? l.t(mark, { name }) : name,
+        source: entry.source,
         stations: own
           ? l.t("compared.stationTrend", {
               rate: rate(l, own.rate, digits),
@@ -210,6 +222,7 @@ export function comparedSection(l: Lang, data: DataSet, code: string): ComparedS
   const most = region && mostOfRegion(data, region.code);
   const area = region && l.place(region.code, region.region.name);
   const noSeries = l.t(verdict("", { result: "no_series" }).short);
+  const without = rows.filter((row) => row.cells.some((cell) => cell.short === noSeries));
   const notes = [
     l.t("compared.noteTested"),
     area && share !== null
@@ -224,9 +237,9 @@ export function comparedSection(l: Lang, data: DataSet, code: string): ComparedS
           }),
         ]
       : []),
-    ...(rows.some((row) => row.cells.some((cell) => cell.short === noSeries))
-      ? [l.t("compared.noteNoSeries")]
-      : []),
+    ...(without.some((row) => row.source !== GPCC) ? [l.t("compared.noteNoSeries")] : []),
+    ...(without.some((row) => row.source === GPCC) ? [l.t("compared.noteNoGauges")] : []),
+    ...(gaugesTo === null ? [] : [l.t("compared.noteGauges", { last: gaugesTo })]),
   ];
   const ranking = hasRanking(data) ? data.ranking()! : null;
   const ranked = ranking?.rows.find((row) => row.code === code);
@@ -236,9 +249,11 @@ export function comparedSection(l: Lang, data: DataSet, code: string): ComparedS
     others: others.map((other) => other.forms),
     temperature,
     othersTitle: l.t(
-      entries.some(({ id, entry }) => id !== DEFAULT_MEASUREMENT && entry.source === ERA5)
-        ? "compared.othersMixed"
-        : "compared.others",
+      rows.some((row) => row.source === GPCC)
+        ? "compared.othersMarked"
+        : rows.some((row) => row.source === ERA5)
+          ? "compared.othersMixed"
+          : "compared.others",
     ),
     measurements: rows,
     notes,

@@ -28,6 +28,10 @@ export default {
       land_share:
         "Seulement pour la moyenne mondiale des pays ayant des relevés\u00a0: part des terres " +
         "émergées que couvrent ces pays (docs/design/world-series.md)\u202f; sinon vide.",
+      gauged_share:
+        "Seulement pour les séries du GPCC\u00a0: part des terres dans des mailles ayant un " +
+        "pluviomètre pendant au moins six mois de l’année (docs/design/gpcc-precipitation.md)" +
+        "\u202f; sinon vide.",
     },
   },
   "country-series": {
@@ -39,7 +43,7 @@ export default {
       source:
         "Identifiant de la source\u00a0: une source de stations (gsoy, ghcnm) pour une série " +
         "calculée à partir de stations, sinon la source de la série elle-même (noaa_gml, " +
-        "nsidc_sea_ice, cckp_era5, gcb_fossil_co2, gwis_burned_area).",
+        "nsidc_sea_ice, cckp_era5, gpcc, gcb_fossil_co2, gwis_burned_area).",
       country:
         "Code ISO 3166-1 alpha-3, ou WLD (monde), XAR (Arctique), XAN (Antarctique), ou code " +
         "d’une région du monde dans regions.json (XEU Europe, XUE Europe méridionale). Les " +
@@ -88,15 +92,16 @@ export default {
       coverage:
         "boxes divisé par boxes_ever, 0 s’il n’y en a aucune (séries de stations " +
         "seulement)\u202f; pour WLD et les régions du monde, part des terres de la région située " +
-        "dans les pays dont la moyenne est faite.",
+        "dans les pays dont la moyenne est faite\u202f; pour le GPCC, part des terres dans des mailles " +
+        "ayant un pluviomètre pendant au moins six mois de l’année.",
       station_land_share:
         "Part de toutes les terres du pays située dans des mailles ayant une station cette " +
         "année-là, en comptant aussi les mailles qui n’en ont jamais eu (séries de stations des " +
         "pays seulement).",
       shown: "Indique si le site affiche la valeur de cette année.",
       reason:
-        "Pourquoi une année d’une série de stations n’est pas affichée (trop peu de stations, " +
-        "trop peu de mailles, pas de normale 1991–2020, entre autres\u202f; voir la page " +
+        "Pourquoi une année d’une série de stations ou du GPCC n’est pas affichée (trop peu de stations, " +
+        "trop peu de mailles, trop peu de pluviomètres, pas de normale 1991–2020, entre autres\u202f; voir la page " +
         "Méthodologie)\u202f; vide si elle l’est.",
     },
   },
@@ -105,7 +110,7 @@ export default {
     rows:
       "Une par source, pays ou région, mesure et période\u00a0: chaque décennie (du type " +
       "1991–2000) et les normales sur 30 ans 1961–1990 et 1991–2020, données ou non. Les séries " +
-      "de stations et celles d’ERA5 sont dans des tables séparées.",
+      "de stations et celles d’ERA5 et du GPCC sont dans des tables séparées.",
     columns: {
       source: "Identifiant de la source de la série.",
       country:
@@ -135,7 +140,7 @@ export default {
     title: "Tendances",
     rows:
       "Une par source, pays ou région, mesure et fenêtre\u00a0: since_1971 et record. Les séries " +
-      "de stations et celles d’ERA5 sont dans des tables séparées.",
+      "de stations et celles d’ERA5 et du GPCC sont dans des tables séparées.",
     columns: {
       source: "Identifiant de la source de la série.",
       country:
@@ -144,7 +149,7 @@ export default {
       measurement: "Identifiant de la mesure.",
       period:
         "since_1971\u00a0: de 1971 à la dernière année que la principale source de stations de " +
-        "la mesure affiche dans un pays quelconque (ERA5 s’arrête à la même année), pour que " +
+        "la mesure affiche dans un pays quelconque (ERA5 s’arrête à la même année, le GPCC en 2019), pour que " +
         "tous les pays soient comparés sur la même période\u202f; record\u00a0: de la première à " +
         "la dernière année affichée de la série.",
       first_year: "Première année de la fenêtre\u202f; vide si rien n’est affiché.",
@@ -180,7 +185,7 @@ export default {
     rows:
       "Une par source, pays ou région, mesure et année affichée ayant une anomalie\u00a0: la " +
       "courbe lissée que la page d’un pays trace à travers les anomalies annuelles (LOWESS sur " +
-      "20 ans). Les séries de stations et celles d’ERA5 sont dans des tables séparées.",
+      "20 ans). Les séries de stations et celles d’ERA5 et du GPCC sont dans des tables séparées.",
     columns: {
       source: "Identifiant de la source de la série.",
       country:

@@ -14,6 +14,7 @@ export default {
   ofStations: "{place}, weather stations",
   // `name` is a place or a measurement.
   ofEra5: "{name}, ERA5",
+  ofGpcc: "{name}, GPCC",
   since: "Trends since 1971",
   difference: "{difference} ({low} to {high})",
   detail: "{rate} against {other} {unit} per decade, {first}–{last}",
@@ -23,6 +24,7 @@ export default {
     "alone",
   others: "Other measurements, from weather stations",
   othersMixed: "Other measurements, from weather stations unless marked ERA5",
+  othersMarked: "Other measurements, from weather stations unless marked otherwise",
   stationTrend: "Its weather stations: {rate} {unit} per decade, {first}–{last}",
   noteTested:
     "A difference is called clear when the 95 % interval of the trend of the yearly " +
@@ -40,6 +42,12 @@ export default {
   noteNoSeries:
     "A region has no series of a measurement where its countries with records cover less " +
     "than half of its land in too many years.",
+  noteGauges:
+    "GPCC is a grid made from rain gauges and ends in {last}. The intervals leave out changes of " +
+    "the gauges, and part of a rise in snowy regions can come from gauges catching rain better " +
+    "than snow.",
+  noteNoGauges:
+    "A region has no GPCC series where too little of its land has rain gauges in too many years.",
   ranking:
     "{place} is at place {rank} of {total} by ERA5 warming since 1971; its place could be " +
     "anywhere from {best} to {worst}.",

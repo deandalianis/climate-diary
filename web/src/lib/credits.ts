@@ -105,6 +105,25 @@ export const SOURCE_CREDITS: readonly SourceCredit[] = [
     ],
   },
   {
+    id: "gpcc",
+    name: "GPCC Precipitation Analysis Monthly, Version 2025, 1.0° (rain gauges)",
+    use: "credits.gpccUse",
+    credit:
+      "Based on data from Deutscher Wetterdienst (DWD), Global Precipitation Climatology Centre (GPCC), averaged over areas and years by Climate Diary.",
+    note: "credits.gpccNote",
+    terms: { quote: "CC BY 4.0." },
+    citation:
+      "Rustemeier, E., Finger, P., Schirmeister, Z. & Ziese, M. (2025). GPCC Precipitation Analysis Monthly Version 2025 at 1.0°: Monthly Land-Surface Precipitation Analysis for every Month from Rain-Gauges built on GTS-based and Historical Data.",
+    links: [
+      CC_BY_4,
+      {
+        label: "doi:10.5676/DWD_GPCC/MONTHLY_V2025_100",
+        href: "https://doi.org/10.5676/DWD_GPCC/MONTHLY_V2025_100",
+      },
+      { label: "GPCC", href: "https://gpcc.dwd.de" },
+    ],
+  },
+  {
     id: "cckp_cmip6",
     name: "CMIP6 temperature projections, through the World Bank Climate Change Knowledge Portal",
     use: "credits.cmip6Use",
@@ -256,7 +275,7 @@ export const EMISSIONS_SOURCE = { dataset: EMISSIONS_DATASET, licence: CC_BY_4 }
 /**
  * The short names of the sources in the home map's credits line, in the order shown.
  * Every licence lets the line point to the Data page for the full notices: ERA5, the
- * World Bank portal, the Global Carbon Project and GWIS are CC BY 4.0, whose section 3(a)(2) allows
+ * World Bank portal, GPCC, the Global Carbon Project and GWIS are CC BY 4.0, whose section 3(a)(2) allows
  * a link to them;
  * WGMS asks for its citation, which the Data page gives;
  * NOAA and NSIDC data are public domain with a credit asked; Natural Earth asks for none.
@@ -269,6 +288,7 @@ const SHORT_NAMES: readonly (readonly [
   ["gsoy", "NOAA NCEI"],
   ["ghcnm", "NOAA NCEI"],
   ["cckp_era5", { key: "credits.shortEra5" }],
+  ["gpcc", "GPCC (Deutscher Wetterdienst)"],
   ["gcb_fossil_co2", "Global Carbon Project"],
   ["gwis_burned_area", { key: "credits.shortGwis" }],
   ["wgms_fog", "WGMS"],

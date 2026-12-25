@@ -59,6 +59,8 @@ export default {
   noTrendWhy: "Pas de tendance\u00a0: {reason}",
   noClearTrend: "pas de tendance nette",
   land: "Moyenne des pays disposant de relevés, qui couvraient {share} des terres en {year}.",
+  gauged:
+    "En {year}, {share} de ses terres se trouvaient dans des mailles ayant un pluviomètre.",
   most:
     "{place:The} {place:agree, select, p {représentent} other {représente}} {share} des terres " +
     "de la région.",
@@ -69,6 +71,8 @@ export default {
   missingWorld:
     "Pas de série\u00a0: les années où les pays disposant de relevés couvrent un quart des " +
     "terres sont trop peu nombreuses.",
+  missingGauges:
+    "Pas de série\u00a0: pendant trop d’années, trop peu des terres ont des pluviomètres.",
   missingAbsent: "Ces données ne contiennent pas de série pour cette mesure ici.",
   missingNotApplicable: "Sans objet ici.",
   untested:
@@ -81,11 +85,18 @@ export default {
   howEra5:
     "{names}\u00a0: {count, plural, one {cette mesure provient} other {ces mesures proviennent}} " +
     "de la réanalyse ERA5 pour tous les lieux, afin que toutes les courbes soient établies de la " +
-    "même façon. Toutes les autres mesures proviennent de stations météorologiques. La page d’un " +
+    "même façon. {rain, select, yes {Sauf les précipitations, toutes} other {Toutes}} les autres " +
+    "mesures proviennent de stations météorologiques. La page d’un " +
     "pays peut afficher sa température d’après les stations, avec une tendance différente{count, " +
     "plural, one {.} other {. Les deux peuvent différer nettement pour les maximales et les " +
     "minimales. Les petites îles n’ont ni maximale ni minimale d’ERA5, car le modèle leur " +
     "attribue l’air qui est au-dessus de la mer.}}",
+  howGpcc:
+    "Les précipitations proviennent du GPCC, une grille établie à partir de pluviomètres, pour tous " +
+    "les lieux, et s’arrêtent en {last}. La page d’un pays montre plutôt ses stations " +
+    "météorologiques, avec une tendance qui peut différer. Les intervalles ne tiennent pas compte " +
+    "des changements de pluviomètres, et une partie d’une hausse dans les régions neigeuses peut " +
+    "venir de ce que les pluviomètres captent mieux la pluie que la neige.",
   howMeans:
     "Pour une région ou pour le monde, une mesure issue des stations est la moyenne des pays " +
     "disposant de relevés, pondérée par la superficie de leurs terres. Une année n’est affichée " +

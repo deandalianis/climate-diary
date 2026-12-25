@@ -28,6 +28,10 @@ export default {
     "past weather made by a weather model fed with observations, for mean temperature{more, " +
     "select, yes {, maximum and minimum temperature and precipitation} other {}} in every " +
     "country. It is not a measurement.",
+  sourceGpcc:
+    "<strong>GPCC</strong> (Global Precipitation Climatology Centre, at Deutscher Wetterdienst): " +
+    "monthly precipitation on a grid made from rain gauges, for the world, its regions and the " +
+    "comparisons of countries with them.",
   sourceGlobal:
     "<strong>Atmospheric carbon dioxide</strong> from the NOAA Global Monitoring Laboratory and " +
     "<strong>sea ice extent</strong> from the National Snow and Ice Data Center. These are " +
@@ -183,6 +187,16 @@ export default {
     "temperature is}} ERA5's: the mean of every country weighted by its land area, Antarctica " +
     "included. It is the world's land, not land and ocean, so it warms faster than the global " +
     "figures in the news.",
+  worldRain:
+    "The precipitation of the world and its regions is GPCC's, {first}–{last}: the mean over all " +
+    "their land, the world's without Antarctica. Where a grid cell has no gauge, the value is " +
+    "estimated from gauges farther away. A year is shown only when at least {share} of the land " +
+    "is in cells with a gauge in at least {months} months.",
+  worldRainCare:
+    "GPCC's series end in {last}, since this edition is wrong in China after that, so their " +
+    "normal rests on the {years} years {from}–{last}. The interval of a trend leaves out changes " +
+    "of the gauges, and part of a rise in snowy regions can come from gauges catching rain better " +
+    "than snow. More is in <a>the GPCC note</a>.",
   worldOthers:
     "For every other measurement on the map, the world's series is the mean of the countries the " +
     "map colours, weighted by their land area. A year is shown only when those countries cover " +

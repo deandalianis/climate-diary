@@ -7,6 +7,7 @@ const NORMAL = [1991, 2020];
 const SINCE = 1971;
 const TEMPERATURE = "temperature.mean";
 const RAIN = "precipitation.total";
+const FROST = "days.min_at_most_0c";
 
 /** The regions of the sample's countries; each stands for more countries than the set has. */
 const REGIONS = {
@@ -33,8 +34,27 @@ const WARMING = {
   WLD: 0.3,
 };
 
-/** The areas with a mean of the rain of their countries, and the land those cover. */
-const RAIN_AREAS = { XNE: 0.62, XUE: 0.55, WLD: 0.31 };
+/** The areas with a mean of the frost days of their countries, and the land those cover. */
+const FROST_AREAS = { XNE: 0.62, XUE: 0.55, WLD: 0.31 };
+
+/**
+ * The share of each place's land with a rain gauge, for the made-up series under GPCC's ID
+ * (docs/design/gpcc-precipitation.md). Middle Africa has too few gauges for a series, and so
+ * has Eastern Africa before 1955. Countries have one only beside a shown station series.
+ */
+const GAUGED = {
+  GRC: 0.98,
+  ISL: 0.91,
+  XAF: 0.41,
+  XEF: 0.38,
+  XEU: 0.93,
+  XMF: 0.12,
+  XNE: 0.95,
+  XUE: 0.97,
+  WLD: 0.64,
+};
+const GAUGES = { first: 1951, last: 2019, minimum: 0.25 };
+const EARLY = { until: 1954, places: ["XEF"], share: 0.2 };
 
 const mean = (values) => values.reduce((sum, v) => sum + v, 0) / values.length;
 
@@ -45,7 +65,7 @@ const mean = (values) => values.reduce((sum, v) => sum + v, 0) / values.length;
  * @param {any} tools what sample-set.mjs makes its series with
  */
 export function addComparisons(files, countries, tools) {
-  const { version, first: firstYear, years, measurements, source, era5, round, smoothed } = tools;
+  const { version, first: firstYear, years, measurements, source, era5, gpcc, round, smoothed } = tools;
 
   /** The least-squares trend of values by year, over the window since 1971. */
   function trendOf(values, digits) {
@@ -68,7 +88,7 @@ export function addComparisons(files, countries, tools) {
     };
   }
 
-  function entryOf(id, from, anomaly, landShare) {
+  function entryOf(id, from, anomaly, shares = {}) {
     const m = measurements[id];
     const { values, lines } = smoothed(anomaly, m);
     const trend = trendOf(anomaly, m.trend_decimals);
@@ -80,7 +100,7 @@ export function addComparisons(files, countries, tools) {
       anomaly,
       anomaly_smooth: values,
       smooth_line: lines,
-      ...(landShare && { land_share: landShare }),
+      ...shares,
       trend: {
         first_year: trend.first,
         last_year: trend.last,
@@ -103,31 +123,68 @@ export function addComparisons(files, countries, tools) {
     return raw.map((v) => round(v - normal, measurements[TEMPERATURE].anomaly_decimals));
   }
 
-  // Every place's like-for-like series: ERA5 for temperature, stations for rain.
+  /** The rain gauges' percentages of the normal in the years GPCC is used for. */
+  function gaugedRain(code) {
+    const share = years.map((year) =>
+      year < GAUGES.first || year > GAUGES.last
+        ? null
+        : year <= EARLY.until && EARLY.places.includes(code)
+          ? EARLY.share
+          : GAUGED[code],
+    );
+    const raw = years.map((year) => 100 + 12 * wave(year, code.charCodeAt(2) / 7));
+    const own = raw.filter((_, i) => inNormal(years[i]) && share[i] !== null);
+    const anomaly = raw.map((v, i) =>
+      share[i] === null || share[i] < GAUGES.minimum ? null : round((v / mean(own)) * 100, 1),
+    );
+    return { anomaly, shares: { gauged_share: share } };
+  }
+
+  /** An entry with only the years GPCC is used for, as the pipeline writes them. */
+  const inGaugedYears = (entry) =>
+    Object.fromEntries(
+      Object.entries(entry).map(([key, value]) => [
+        key,
+        key === "first_year"
+          ? GAUGES.first
+          : Array.isArray(value) && value.length === years.length
+            ? value.filter((_, i) => years[i] >= GAUGES.first && years[i] <= GAUGES.last)
+            : value,
+      ]),
+    );
+
+  // Every place's like-for-like series: ERA5 for temperature, rain gauges for rain, stations
+  // for frost days.
   /** @type {Record<string, Record<string, any>>} */
   const places = {};
   for (const code of Object.keys(WARMING)) {
     places[code] = { [TEMPERATURE]: entryOf(TEMPERATURE, era5, warming(code)) };
-    const own = files[`series/${code}.json`]?.measurements[RAIN];
-    if (code in RAIN_AREAS) {
+    const own = files[`series/${code}.json`]?.measurements[FROST];
+    if (code in FROST_AREAS) {
       // Southern Europe has Greece's records only, so there is nothing to compare Greece with.
-      const base = files[`series/${code === "XUE" ? "GRC" : "ISL"}.json`].measurements[RAIN];
+      const base = files[`series/${code === "XUE" ? "GRC" : "ISL"}.json`].measurements[FROST];
       const anomaly = base.anomaly.map((v, i) =>
-        v === null || code === "XUE" ? v : round(v * 0.9 + 10 + 2 * Math.sin(i), 1),
+        v === null || code === "XUE" ? v : round(v * 0.9 + Math.sin(i), 1),
       );
-      const share = anomaly.map((v) => (v === null ? null : RAIN_AREAS[code]));
-      places[code][RAIN] = entryOf(RAIN, source, anomaly, share);
+      const share = anomaly.map((v) => (v === null ? null : FROST_AREAS[code]));
+      places[code][FROST] = entryOf(FROST, source, anomaly, { land_share: share });
     } else if (own?.status === "shown") {
-      places[code][RAIN] = entryOf(RAIN, source, own.anomaly);
+      places[code][FROST] = entryOf(FROST, source, own.anomaly);
     } else {
-      places[code][RAIN] = { source, status: "not_enough_data" };
+      places[code][FROST] = { source, status: "not_enough_data" };
+    }
+    if (GAUGED[code] >= GAUGES.minimum) {
+      const { anomaly, shares } = gaugedRain(code);
+      places[code][RAIN] = entryOf(RAIN, gpcc, anomaly, shares);
+    } else if (code in GAUGED) {
+      places[code][RAIN] = { source: gpcc, status: "not_enough_data" };
     }
   }
 
   function against(id, code, other) {
     const [own, others] = [places[code][id], places[other][id]];
     if (others.status !== "shown") return { with: other, result: "no_series" };
-    if (id === RAIN && other === "XUE") return { with: other, result: "alone" };
+    if (id === FROST && other === "XUE") return { with: other, result: "alone" };
     const both = (values, i) =>
       own.anomaly[i] === null || others.anomaly[i] === null ? null : values[i];
     const digits = measurements[id].trend_decimals;
@@ -165,6 +222,9 @@ export function addComparisons(files, countries, tools) {
     };
   }
 
+  const trimmed = (entry) =>
+    entry.source === gpcc && entry.status === "shown" ? inGaugedYears(entry) : entry;
+
   for (const [code, entries] of Object.entries(places)) {
     const country = countries[code]?.kind === "country";
     const region = Object.keys(REGIONS).find(
@@ -179,12 +239,14 @@ export function addComparisons(files, countries, tools) {
       measurements: Object.fromEntries(
         Object.entries(entries).map(([id, entry]) => [
           id,
-          country && entry.status === "shown"
-            ? {
-                ...entry,
-                comparisons: [region, WORLD].map((other) => against(id, code, other)),
-              }
-            : entry,
+          trimmed(
+            country && entry.status === "shown"
+              ? {
+                  ...entry,
+                  comparisons: [region, WORLD].map((other) => against(id, code, other)),
+                }
+              : entry,
+          ),
         ]),
       ),
     };
@@ -198,16 +260,22 @@ export function addComparisons(files, countries, tools) {
         .filter(([, entry]) => entry.status === "shown")
         .map(([id, { trend, ...entry }]) => [
           id,
-          {
+          trimmed({
             ...entry,
             unit: measurements[id].unit,
-            normal: null,
-            value: empty,
+            // The rain gauges give the area's own depth: 800 mm in a normal year
+            normal: id === RAIN ? 800 : null,
+            value: id === RAIN ? entry.anomaly.map((v) => v && round(v * 8, 1)) : empty,
             anomaly_low: empty,
             anomaly_high: empty,
-            // ERA5's own series, or a mean of the countries' station series.
-            ...(id === TEMPERATURE
-              ? { uncertainty: empty }
+            // ERA5's or GPCC's own series, or a mean of the countries' station series.
+            ...(id !== FROST
+              ? {
+                  uncertainty: empty,
+                  ...(id === RAIN && {
+                    reason: entry.anomaly.map((v) => (v === null ? "too few rain gauges" : null)),
+                  }),
+                }
               : {
                   stations: entry.anomaly.map((v) => (v === null ? 0 : 12)),
                   boxes: entry.anomaly.map((v) => (v === null ? 0 : 5)),
@@ -226,7 +294,7 @@ export function addComparisons(files, countries, tools) {
                 ),
               },
             ],
-          },
+          }),
         ]),
     );
     files[`series/${code}.json`] = {
@@ -248,7 +316,7 @@ export function addComparisons(files, countries, tools) {
             const none = { source: from, status, shown_years: 0 };
             return [id, { ...none, first_year: null, last_year: null }];
           }
-          const shown = years.filter((_, i) => entry.anomaly[i] !== null);
+          const shown = entry.anomaly.flatMap((v, i) => (v === null ? [] : [entry.first_year + i]));
           return [
             id,
             {

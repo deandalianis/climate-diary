@@ -40,6 +40,7 @@ function open(files = sampleFiles()) {
 
 const TEMPERATURE = "temperature.mean";
 const RAIN = "precipitation.total";
+const FROST = "days.min_at_most_0c";
 
 describe("the address", () => {
   const options: Options = {
@@ -213,7 +214,7 @@ describe("the compare page's result", () => {
   });
 
   it("names the land behind a mean of countries, and a place without a series", () => {
-    const document = show(RAIN, ["XNE", "KEN", "ISL"]);
+    const document = show(FROST, ["XNE", "KEN", "ISL"]);
     const rows = [...document.querySelectorAll("table.trends tbody tr")].map(words);
     expect(rows[0]).toMatch(
       /A mean of the countries with records, which had 62 % of its land in \d+/,
@@ -222,6 +223,18 @@ describe("the compare page's result", () => {
     expect(rows[1]).toBe("2 KenyaNot enough data for a series here.");
     expect(document.querySelector(".slot-1.x-years")).toBeNull();
     expect(document.querySelector(".slot-2.x-years")).not.toBeNull();
+  });
+
+  it("says how much of the land has rain gauges, and which region has too few", () => {
+    const document = show(RAIN, ["XNE", "XMF", "ISL"]);
+    const rows = [...document.querySelectorAll("table.trends tbody tr")].map(words);
+    expect(rows[0]).toContain("In 2019, 95 % of its land was in grid cells with a rain gauge.");
+    expect(rows[0]).toContain("1971–2019");
+    expect(rows[0]).not.toContain("Not for commercial use");
+    expect(rows[1]).toBe(
+      "2 Middle AfricaNo series: in too many years too little of the land has rain gauges.",
+    );
+    expect(rows[2]).toContain("In 2019, 91 %");
   });
 
   it("says so when no chosen place has a series", () => {
@@ -260,16 +273,17 @@ describe("what the page offers", () => {
     const { defaultMeasurement, defaultPlaces, measurements } = compareOptions(en, open());
     expect(defaultMeasurement).toBe(TEMPERATURE);
     expect(defaultPlaces).toEqual(["XAF", "XEU"]);
-    expect(measurements).toEqual([TEMPERATURE, RAIN]);
+    expect(measurements).toEqual([TEMPERATURE, RAIN, FROST]);
   });
 
   it("sends a place's series without its comparisons, with its source", () => {
     const { measurements } = placeData(open(), "ISL");
     expect(measurements[TEMPERATURE]).not.toHaveProperty("comparisons");
     expect(measurements[TEMPERATURE]!.source).toBe("cckp_era5");
-    expect(measurements[RAIN]!.restricted).toBe(true);
+    expect(measurements[FROST]!.restricted).toBe(true);
+    expect(measurements[RAIN]!.restricted).toBe(false); // GPCC's
     // Its file is marked for the world's series beside it, which is not sent.
-    expect(placeData(open(), "GRC").measurements[RAIN]!.restricted).toBe(false);
+    expect(placeData(open(), "GRC").measurements[FROST]!.restricted).toBe(false);
     expect(placeData(open(), "XMF").most).toEqual({ code: "TCD", name: "Chad", share: 0.6 });
   });
 });
@@ -298,7 +312,12 @@ describe("the section of a country page", () => {
 
   it("marks another measurement compared by ERA5 and gives the stations' trend beside it", () => {
     const files = sampleFiles();
-    expect(comparedSection(en, open(files), "GRC")!.othersTitle).toContain("from weather stations");
+    for (const code of ["GRC", "XUE", "WLD"]) {
+      delete files[`compare/${code}.json`].measurements[RAIN];
+    }
+    expect(comparedSection(en, open(files), "GRC")!.othersTitle).toBe(
+      "Other measurements, from weather stations",
+    );
     const MAXIMUM = "temperature.max";
     files["measurements.json"][MAXIMUM] = {
       ...files["measurements.json"][TEMPERATURE],
@@ -314,15 +333,36 @@ describe("the section of a country page", () => {
     expect(section.othersTitle).toContain("unless marked ERA5");
     const row = section.measurements.find(({ name }) => name === "Maximum temperature, ERA5")!;
     expect(row.stations).toMatch(/^Its weather stations: [+−]\d\.\d+ °C per decade, \d{4}–\d{4}$/);
-    expect(section.measurements.find(({ name }) => name === "Total precipitation")!.stations).toBe(
-      null,
-    );
+    expect(section.measurements.find(({ source }) => source === "sample")!.stations).toBe(null);
+  });
+
+  it("marks precipitation compared by GPCC and says what its trends leave out", () => {
+    const files = sampleFiles();
+    const { trends } = files["series/ISL.json"].measurements[RAIN];
+    Object.assign(trends[0], { rate: 1.5, rate_low: 0.5, rate_high: 2.5, reason: null });
+    const section = comparedSection(en, open(files), "ISL")!;
+    expect(section.othersTitle).toContain("unless marked otherwise");
+    const row = section.measurements.find(({ name }) => name === "Total precipitation, GPCC")!;
+    expect(row.stations).toMatch(/^Its weather stations: \+1\.50? .* per decade, 1971–2025$/);
+    expect(row.cells[1]!.details[0]).toMatch(/1971–2019$/);
+    const notes = section.notes.join(" ");
+    expect(notes).toContain("GPCC is a grid made from rain gauges and ends in 2019.");
+    expect(notes).not.toContain("A region has no GPCC series");
+
+    files["compare/XNE.json"].measurements[RAIN] = { source: "gpcc", status: "not_enough_data" };
+    for (const c of files["compare/ISL.json"].measurements[RAIN].comparisons) {
+      if (c.with === "XNE") c.result = "no_series";
+    }
+    const without = comparedSection(en, open(files), "ISL")!.notes.join(" ");
+    expect(without).toContain("A region has no GPCC series where too little of its land");
+    expect(without).not.toContain("countries with records cover less");
   });
 
   it("does not compare a country with a region that is that country alone", () => {
-    const [rain] = comparedSection(en, open(), "GRC")!.measurements;
-    expect(rain!.cells[0]).toEqual({ short: "Nothing to compare", details: [] });
-    expect(rain!.cells[1]!.details).toHaveLength(2);
+    const { measurements } = comparedSection(en, open(), "GRC")!;
+    const frost = measurements.find(({ source }) => source === "sample")!;
+    expect(frost.cells[0]).toEqual({ short: "Nothing to compare", details: [] });
+    expect(frost.cells[1]!.details).toHaveLength(2);
   });
 
   it("says which country a region's mean mostly is, to the others", () => {

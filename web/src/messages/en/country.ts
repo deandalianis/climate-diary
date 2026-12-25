@@ -5,6 +5,14 @@ export default {
     "The mean of the countries whose weather station series are shown, weighted by their land " +
     "area; in {year} they covered {share} % of the {of, select, world {world} other {region}}'s " +
     "land.",
+  // `share` of the land of `of`, in percent.
+  gaugedShare:
+    "The mean over {of, select, world {all land but Antarctica} other {all the region's land}}, " +
+    "from rain gauges. In {year}, {share} % of the land was in grid cells with a gauge; the rest " +
+    "is estimated from gauges farther away.",
+  gaugedTrend:
+    "The 95 % interval of a trend leaves out changes of the gauges, and part of a rise in snowy " +
+    "regions can come from gauges catching rain better than snow.",
 
   // The trend. `when` is "since" or, for the whole record, "record".
   trendRate:

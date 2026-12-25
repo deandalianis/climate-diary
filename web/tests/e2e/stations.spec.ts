@@ -177,6 +177,22 @@ test("a country page lists its stations when asked", async ({ page }) => {
   await expect(rows).toHaveCount(1);
 });
 
+test("a country without enough data for a series still lists its stations", async ({ page }) => {
+  await page.goto("/country/ken/");
+  const missing = page.locator("#not-shown li", { hasText: "Total precipitation" });
+  await expect(missing).toContainText("Not enough data");
+
+  const section = page.locator("#stations");
+  await section.getByRole("button", { name: "Show the stations" }).click();
+  await section.getByLabel("Measurement").selectOption("precipitation.total");
+  await expect(section.locator("[data-stations-column]")).toHaveText("Total precipitation, 2025");
+  await expect(section.locator("tbody tr")).toHaveCount(14);
+  const first = section.locator("tbody tr").filter({
+    has: page.getByRole("rowheader", { name: "KENYA SAMPLE 1", exact: true }),
+  });
+  await expect(first).toContainText("1950–2025 (76 years)");
+});
+
 test("a list that fails to load can be tried again", async ({ page, context }) => {
   test.info().annotations.push({ type: "note", description: "the browser reports the failure" });
   let broken = true;

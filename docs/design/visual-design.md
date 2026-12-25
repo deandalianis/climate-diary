@@ -329,7 +329,8 @@ page sets widths, and tighter sides or smaller type where a button has little ro
   consent banner's two answers, which must look equal and neutral, and the map's country
   card, as the accent is the colour of warm countries on the map.
 - **Kept different, on purpose:** the header's round buttons and find box are 40 px, to fit
-  its 56 px on a phone; the consent banner's buttons are 40 px on the map, which it covers.
+  its 56 px on a phone; the arrows of a country page's section bar are 40 px wide with the
+  bar's own corners, to lie over its links; the consent banner's buttons are 40 px on the map, which it covers.
   The map's tools are not form controls and keep to the space the globe leaves: the zoom
   column's joined cells (40 px), the two halves of the view switch (36 px in a 46 px frame)
   and the years button (36 px), which stays behind the round play button beside it, the

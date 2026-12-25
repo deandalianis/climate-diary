@@ -102,6 +102,8 @@ export default {
   showOnMapShort: "Voir <span>{place:the}</span> sur la carte →",
 
   onThisPage: "Sur cette page",
+  barLeft: "Faire défiler les rubriques vers la gauche",
+  barRight: "Faire défiler les rubriques vers la droite",
   barLatest: "Dernières valeurs",
   barProjections: "Projections",
   barNearby: "Pays voisins",

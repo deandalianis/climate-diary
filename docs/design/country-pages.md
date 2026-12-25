@@ -91,7 +91,13 @@ or ERA5 stands in, and the station years behind an ERA5 headline (below).
 A sticky glass bar under the header lists the page's sections in order (Warming stripes,
 Latest values, each chart group, Fires, Glaciers, Projections, Not shown, Weather stations, Sources, Nearby countries), each only where the
 page has it. They are plain links; a small script marks the one in view with
-`aria-current="location"` and scrolls the bar sideways to keep it in sight; a side with more sections fades out.
+`aria-current="location"` and scrolls the bar sideways to keep it in sight.
+
+Where the links do not fit (CLIMATEDIARY-156), a side with more sections fades out under an
+arrow button that scrolls the bar by about what it shows; an arrow is there only while its
+side hides links. The arrows lie over the list, so showing one moves no link. They are not
+tab stops: the keyboard reaches every link, and the bar scrolls to it. Swipe and trackpad
+scroll the bar as before, and without scripts it has a thin scrollbar instead of arrows.
 Sections land under the bar (`scroll-padding-top`).
 
 ### The sections
@@ -219,7 +225,7 @@ and the other pages do not; the tests check both. The sample set gains made-up t
 the ERA5 cases: a comparison line whose trend differs from the station series' and a
 country whose headline is ERA5, with its station years. Since CLIMATEDIARY-91 the unit
 tests also cover the fact tiles, each chart's finding, the locator globe (size, the
-country in the middle, the ring, whole pixels) and which section the bar marks; the build
+country in the middle, the ring, whole pixels) and which section the bar marks and how far its arrows scroll; the build
 test checks the top, the tiles, the section bar's links, the disclosures and the locator
 files.
 

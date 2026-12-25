@@ -1,6 +1,6 @@
 // The section bar of a country page (docs/design/country-pages.md, "The top"): marks the
-// link of the section in view with aria-current, and keeps that link in sight when the
-// bar scrolls sideways on a phone. The links themselves work without this.
+// link of the section in view with aria-current, keeps that link in sight when the bar
+// scrolls sideways, and works the arrows that scroll it. The links work without this.
 
 /**
  * The section in view: the last one whose top has passed `line`, the bar's lower edge
@@ -14,7 +14,7 @@ export function currentSection(tops: readonly number[], line: number): number {
   return current;
 }
 
-/** The sides of the bar that hide some of its links, for the fade: "before after". */
+/** The sides of the bar that hide some of its links, for the fade and arrows: "before after". */
 export function hiddenSides(scrolled: number, shown: number, whole: number): string {
   const sides: string[] = [];
   // A pixel of play: a browser may stop a fraction short of the end.
@@ -23,15 +23,39 @@ export function hiddenSides(scrolled: number, shown: number, whole: number): str
   return sides.join(" ");
 }
 
+/**
+ * How far an arrow scrolls: what is shown less the room `covered` at both sides, so that no
+ * link is jumped over, and at least half of what is shown on a very narrow bar.
+ */
+export function arrowStep(shown: number, covered: number): number {
+  return Math.max(shown - 2 * covered, shown / 2);
+}
+
 export function initSectionBar(): void {
   const bar = document.querySelector<HTMLElement>("[data-section-bar]");
   const list = bar?.querySelector<HTMLElement>("[data-section-list]");
   if (!bar || !list) return;
+  const arrows = [...bar.querySelectorAll<HTMLButtonElement>("[data-section-arrow]")];
+  // The room an arrow and the fade beside it take at a side of the list: 4rem.
+  const covered = () => 4 * parseFloat(getComputedStyle(document.documentElement).fontSize);
   const fade = () => {
     const sides = hiddenSides(list.scrollLeft, list.clientWidth, list.scrollWidth);
     if (sides) list.dataset["more"] = sides;
     else delete list.dataset["more"];
+    for (const arrow of arrows) {
+      arrow.hidden = !sides.split(" ").includes(arrow.dataset["sectionArrow"]!);
+    }
   };
+  for (const arrow of arrows) {
+    const way = arrow.dataset["sectionArrow"] === "before" ? -1 : 1;
+    arrow.addEventListener("click", () => {
+      const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      list.scrollBy({
+        left: way * arrowStep(list.clientWidth, covered()),
+        behavior: still ? "auto" : "smooth",
+      });
+    });
+  }
   list.addEventListener("scroll", fade, { passive: true });
   new ResizeObserver(fade).observe(list);
   const links = [...bar.querySelectorAll<HTMLAnchorElement>("a[href^='#']")];
@@ -65,14 +89,21 @@ export function initSectionBar(): void {
     requestAnimationFrame(update);
   };
   // A link the bar cuts off is shown whole when the keyboard reaches it; browsers leave a
-  // link that is partly in view where it is. It clears the fade too, 2rem wide.
-  bar.addEventListener("focusin", (event) => {
+  // link that is partly in view where it is. It clears the arrow and the fade too. Only the
+  // keyboard: a pointer focuses what it presses, and moving the bar then would move a link
+  // from under it, or add to an arrow's own step.
+  list.addEventListener("focusin", (event) => {
     const link = event.target as HTMLElement;
+    if (!link.matches(":focus-visible")) return;
     const box = list.getBoundingClientRect();
     const { left, right } = link.getBoundingClientRect();
-    const clear = 2 * parseFloat(getComputedStyle(document.documentElement).fontSize);
-    if (left < box.left + clear) list.scrollBy({ left: left - box.left - clear });
-    else if (right > box.right - clear) list.scrollBy({ left: right - box.right + clear });
+    const clear = covered();
+    const fromStart = left - box.left - clear;
+    // A link too wide for the room between the arrows keeps its start in view.
+    if (fromStart < 0) list.scrollBy({ left: fromStart });
+    else if (right > box.right - clear) {
+      list.scrollBy({ left: Math.min(right - box.right + clear, fromStart) });
+    }
   });
   addEventListener("scroll", queue, { passive: true });
   addEventListener("resize", queue);

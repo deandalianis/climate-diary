@@ -1,7 +1,7 @@
 ---
 // The section bar of a country page (docs/design/country-pages.md, "The top"): a sticky
-// list of the page's sections that marks the one in view. Without scripts it is a plain
-// list of links.
+// list of the page's sections that marks the one in view, with an arrow at each side
+// while the bar hides links there. Without scripts it is a plain list of links that scrolls.
 import { pageLang } from "../lib/i18n/server";
 
 interface Props {
@@ -10,6 +10,12 @@ interface Props {
 
 const l = pageLang(Astro);
 const { sections } = Astro.props;
+// Chevrons to each side, for the two arrows. They are left out of the tab order: the
+// keyboard reaches every link, and the bar scrolls to the one it is on.
+const arrows = [
+  { side: "before", label: l.t("country.barLeft"), path: "M10 4L6 8l4 4" },
+  { side: "after", label: l.t("country.barRight"), path: "M6 4l4 4-4 4" },
+];
 ---
 
 {sections.length > 1 && (
@@ -21,6 +27,20 @@ const { sections } = Astro.props;
         </li>
       ))}
     </ul>
+    {arrows.map((arrow) => (
+      <button
+        type="button"
+        class="arrow"
+        data-section-arrow={arrow.side}
+        aria-label={arrow.label}
+        tabindex="-1"
+        hidden
+      >
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+          <path d={arrow.path} />
+        </svg>
+      </button>
+    ))}
   </nav>
 )}
 
@@ -40,28 +60,30 @@ const { sections } = Astro.props;
     border-radius: var(--radius);
   }
 
-  /* The links fade at a side while there are more behind it (islands/section-bar.ts). The
-     list scrolls and fades inside the bar, whose background must stay whole: the page
-     passes under it. */
+  /* The links fade out under an arrow while there are more behind it (islands/section-bar.ts).
+     The list scrolls and fades inside the bar, whose background must stay whole: the page
+     passes under it. The arrows lie over the list, so showing one moves no link. */
   ul[data-more] {
-    --fade: var(--step-6);
+    --fade: var(--step-5);
     --from: 0px;
     --to: 0px;
     mask-image: linear-gradient(
       to right,
-      transparent,
+      transparent var(--under-before, 0px),
       #000 var(--from),
       #000 calc(100% - var(--to)),
-      transparent
+      transparent calc(100% - var(--under-after, 0px))
     );
   }
 
   ul[data-more~="before"] {
-    --from: var(--fade);
+    --under-before: var(--arrow-width);
+    --from: calc(var(--arrow-width) + var(--fade));
   }
 
   ul[data-more~="after"] {
-    --to: var(--fade);
+    --under-after: var(--arrow-width);
+    --to: calc(var(--arrow-width) + var(--fade));
   }
 
   ul {
@@ -73,6 +95,56 @@ const { sections } = Astro.props;
     border-radius: calc(var(--radius) - 4px);
     list-style: none;
     scrollbar-width: none;
+  }
+
+  /* With no script there are no arrows, so the scrollbar shows where the rest is. */
+  @media (scripting: none) {
+    ul {
+      scrollbar-width: thin;
+    }
+  }
+
+  .section-bar {
+    --arrow-width: 2.5rem;
+  }
+
+  .arrow {
+    position: absolute;
+    top: var(--step-1);
+    bottom: var(--step-1);
+    width: var(--arrow-width);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--radius) - 4px);
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .arrow[hidden] {
+    display: none;
+  }
+
+  .arrow[data-section-arrow="before"] {
+    left: var(--step-1);
+  }
+
+  .arrow[data-section-arrow="after"] {
+    right: var(--step-1);
+  }
+
+  .arrow:hover {
+    background: var(--surface-2);
+  }
+
+  .arrow path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 
   a {

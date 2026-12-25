@@ -87,6 +87,8 @@ export default {
 
   // The section bar and the headings.
   onThisPage: "On this page",
+  barLeft: "Scroll the sections left",
+  barRight: "Scroll the sections right",
   barLatest: "Latest values",
   barProjections: "Projections",
   barNearby: "Nearby countries",

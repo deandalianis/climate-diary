@@ -94,6 +94,8 @@ export default {
   showOnMapShort: "Δείτε <span>{place:acc}</span> στον χάρτη →",
 
   onThisPage: "Σε αυτή τη σελίδα",
+  barLeft: "Κύλιση των ενοτήτων προς τα αριστερά",
+  barRight: "Κύλιση των ενοτήτων προς τα δεξιά",
   barLatest: "Τελευταίες τιμές",
   barProjections: "Προβολές",
   barNearby: "Γειτονικές χώρες",

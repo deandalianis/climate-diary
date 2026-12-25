@@ -65,7 +65,17 @@ const mean = (values) => values.reduce((sum, v) => sum + v, 0) / values.length;
  * @param {any} tools what sample-set.mjs makes its series with
  */
 export function addComparisons(files, countries, tools) {
-  const { version, first: firstYear, years, measurements, source, era5, gpcc, round, smoothed } = tools;
+  const {
+    version,
+    first: firstYear,
+    years,
+    measurements,
+    source,
+    era5,
+    gpcc,
+    round,
+    smoothed,
+  } = tools;
 
   /** The least-squares trend of values by year, over the window since 1971. */
   function trendOf(values, digits) {

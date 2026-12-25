@@ -84,10 +84,7 @@ export function landShareNote(l: Lang, entry: SeriesEntry, of: LandOf = "world")
 export function gaugeNotes(l: Lang, entry: SeriesEntry, of: LandOf = "world"): string[] {
   const gauged = lastShare(entry, entry.gauged_share);
   if (!gauged) return [];
-  return [
-    l.t("country.gaugedShare", { ...shareText(l, gauged), of }),
-    l.t("country.gaugedTrend"),
-  ];
+  return [l.t("country.gaugedShare", { ...shareText(l, gauged), of }), l.t("country.gaugedTrend")];
 }
 
 const shareText = (l: Lang, { share, year }: Share) => ({

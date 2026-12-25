@@ -40,7 +40,9 @@ test("from a country page to its chart, then another place and measurement", asy
   await measurement(page).selectOption(RAIN);
   await expect(title(page)).toContainText("Total precipitation: Greece");
   expect(await search(page)).toBe(`?m=${RAIN}&places=grc,xue,wld,isl`);
-  await expect(trends(page).nth(1)).toContainText("of its land was in grid cells with a rain gauge");
+  await expect(trends(page).nth(1)).toContainText(
+    "of its land was in grid cells with a rain gauge",
+  );
   await measurement(page).selectOption(FROST);
   await expect(trends(page).nth(3)).toContainText("Not for commercial use");
   await measurement(page).selectOption(RAIN);

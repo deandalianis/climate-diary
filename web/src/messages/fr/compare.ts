@@ -59,8 +59,7 @@ export default {
   noTrendWhy: "Pas de tendance\u00a0: {reason}",
   noClearTrend: "pas de tendance nette",
   land: "Moyenne des pays disposant de relevés, qui couvraient {share} des terres en {year}.",
-  gauged:
-    "En {year}, {share} de ses terres se trouvaient dans des mailles ayant un pluviomètre.",
+  gauged: "En {year}, {share} de ses terres se trouvaient dans des mailles ayant un pluviomètre.",
   most:
     "{place:The} {place:agree, select, p {représentent} other {représente}} {share} des terres " +
     "de la région.",

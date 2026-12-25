@@ -365,6 +365,7 @@ export type Reason =
   | "no 1991–2020 baseline"
   | "too few stations"
   | "too few boxes"
+  | "too few rain gauges"
   | "too little land covered"
   | null;
 
@@ -443,13 +444,17 @@ export interface Series {
        */
       boxes?: (number | null)[];
       /**
-       * Station-derived only: why the year is not shown
+       * Station-derived series, and those with a gauged_share: why the year is not shown
        */
       reason?: Reason[];
       /**
        * The station-derived series of the world and its regions only: the share of that area's land in the countries its mean is made of, each year (docs/design/world-series.md, compare.md)
        */
       land_share?: (number | null)[];
+      /**
+       * GPCC's series only: the share of the area's land in grid cells with a rain gauge in at least six months, each year; the rest is estimated (docs/design/gpcc-precipitation.md)
+       */
+      gauged_share?: (number | null)[];
       /**
        * Station-derived only, where another source stands in for the measurement's primary station source
        */
@@ -475,6 +480,7 @@ export interface Series {
           | "no 1991–2020 baseline"
           | "too few stations"
           | "too few boxes"
+          | "too few rain gauges"
           | "too little land covered"
           | null;
       };
@@ -1101,6 +1107,10 @@ export interface ComparedSeries {
    * A mean of countries only: the share of the area's land in the countries behind each year
    */
   land_share?: (number | null)[];
+  /**
+   * GPCC's series only: the share of the place's land in grid cells with a rain gauge in at least six months, each year
+   */
+  gauged_share?: (number | null)[];
   /**
    * The trend since 1971, given or not
    */

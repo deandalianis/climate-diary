@@ -35,9 +35,8 @@ const fromEra5 = measurements.filter(({ id }) => world[id]?.source === ERA5);
 // The names start the sentence.
 const names = l.list(fromEra5.map(({ id, name }) => l.measurement(id, name)["the"]!));
 /** The last year of the rain gauges' precipitation, where the set has it. */
-const gaugesTo = measurements
-  .map(({ id }) => world[id])
-  .find((entry) => entry?.source === GPCC)?.trend?.last_year;
+const gaugesTo = measurements.map(({ id }) => world[id]).find((entry) => entry?.source === GPCC)
+  ?.trend?.last_year;
 const about = [
   fromEra5.length === 0
     ? l.t("compare.howStations")

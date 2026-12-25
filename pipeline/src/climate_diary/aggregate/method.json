@@ -14,7 +14,12 @@
   "bootstrap": { "resamples": 200, "seed": 20261203, "interval": 0.95 },
   "world": {
     "min_land_share": 0.25,
-    "from_gridded": ["temperature.mean", "temperature.max", "temperature.min", "precipitation.total"]
+    "from_gridded": [
+      "temperature.mean",
+      "temperature.max",
+      "temperature.min",
+      "precipitation.total"
+    ]
   },
   "region": { "min_land_share": 0.5 },
   "measurements": {

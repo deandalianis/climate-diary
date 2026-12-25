@@ -24,8 +24,7 @@ export default {
     "n’était que celle {place:of}",
   others: "Autres mesures, d’après les stations météorologiques",
   othersMixed: "Autres mesures, d’après les stations météorologiques sauf mention d’ERA5",
-  othersMarked:
-    "Autres mesures, d’après les stations météorologiques sauf mention contraire",
+  othersMarked: "Autres mesures, d’après les stations météorologiques sauf mention contraire",
   stationTrend:
     "D’après ses stations météorologiques\u00a0: {rate} {unit} par décennie, {first}–{last}",
   noteTested:

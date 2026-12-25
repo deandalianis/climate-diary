@@ -14,6 +14,7 @@ import setIndexSchema from "../schema/set-index.schema.json";
 import { isSetFile } from "../src/lib/set-files";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { mapCredits } from "../src/lib/credits";
+import { BURNED_SHARE } from "../src/lib/fires";
 import { SAMPLE_DIR, sampleFiles, setBytes, writeSet } from "../scripts/sample-set.mjs";
 import elMessages from "../src/messages/el";
 import elNames from "../src/messages/el/names";
@@ -108,22 +109,41 @@ function withoutGpcc(files: ReturnType<typeof sampleFiles>): ReturnType<typeof s
   return files;
 }
 
+/** A set as releases were before the share of the land that burned had a map. */
+function withoutBurnedShare(files: Record<string, unknown>): Record<string, unknown> {
+  type Entries = Record<string, unknown>;
+  delete files[`map/${BURNED_SHARE}.json`];
+  delete (files["measurements.json"] as Entries)[BURNED_SHARE];
+  const countries = Object.values(files["countries.json"] as Record<string, unknown>);
+  const series = Object.keys(files).filter((path) => path.startsWith("series/"));
+  for (const entry of [...countries, ...series.map((path) => files[path])]) {
+    delete (entry as { measurements: Entries }).measurements[BURNED_SHARE];
+  }
+  return files;
+}
+
 /**
  * The sample set under another source ID, so the site takes it for a released set
- * (only the source `sample` marks the sample), and without the rain gauges' series.
+ * (only the source `sample` marks the sample), and without the rain gauges' series and the
+ * share of the land that burned.
  */
 async function writeReleasedSet(dir: string): Promise<void> {
   const rename = (bytes: Buffer) =>
     Buffer.from(bytes.toString("utf8").replaceAll('"sample"', '"gsoy"'), "utf8");
-  const set = { ...withoutGpcc(sampleFiles()), "comparison-era5.json": sampleComparison() };
+  const set = {
+    ...withoutBurnedShare(withoutGpcc(sampleFiles())),
+    "comparison-era5.json": sampleComparison(),
+  };
   const files = Object.fromEntries(
     Object.entries(setBytes(set)).map(([path, bytes]) => [path, rename(bytes)]),
   );
   const manifest = JSON.parse(files["manifest.json"]!.toString("utf8")) as {
     sources: { id: string; credit: string }[];
+    measurements: { id: string }[];
     files: { path: string; bytes: number; sha256: string }[];
   };
   manifest.sources = manifest.sources.filter(({ id }) => id !== "gpcc");
+  manifest.measurements = manifest.measurements.filter(({ id }) => id !== BURNED_SHARE);
   for (const source of manifest.sources) source.credit = "A source of the released set";
   for (const file of manifest.files) {
     const bytes = files[file.path]!;
@@ -812,6 +832,15 @@ describe("a build from a released set", () => {
     }
     expect(html("data", releasedOut)).toContain('href="/data/latest/country-series.csv"');
     expect(existsSync(join(out, "_redirects"))).toBe(false);
+  });
+
+  it("has a map without the share of the land that burned, when the set has none", () => {
+    for (const lang of ["", "fr", "el"]) {
+      const home = html(lang, releasedOut);
+      expect(home).not.toContain(BURNED_SHARE);
+      expect(home).not.toContain("data-about=");
+      expect(html(lang)).toContain(`data-about="${BURNED_SHARE}"`);
+    }
   });
 
   it("is told apart from the sample, which may not be deployed", () => {

@@ -199,8 +199,8 @@ export default {
     "of the gauges, and part of a rise in snowy regions can come from gauges catching rain better " +
     "than snow. More is in <a>the GPCC note</a>.",
   worldOthers:
-    "For every other measurement on the map, the world's series is the mean of the countries the " +
-    "map colours, weighted by their land area. A year is shown only when those countries cover " +
+    "For every other climate measurement on the map, the world's series is the mean of the " +
+    "countries the map colours, weighted by their land area. A year is shown only when those countries cover " +
     "at least {share} of the world's land, and the World page says how much they cover. Weather " +
     "stations with long records are densest in North America, Europe and Australia, so these " +
     'series lean on them; they are called "countries with records".',

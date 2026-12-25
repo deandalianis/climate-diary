@@ -250,3 +250,29 @@ def test_a_far_spelling_is_not_a_match(site, store):
     countries["ARM"] = {"name": "Armenia", "kind": "country", "stations": 0, "measurements": {}}
     site.replace("countries.json", countries)
     assert run(store, tools.find_place, "narnia")["matches"] == []
+
+
+def test_the_share_of_land_burned_says_which_land_it_is_of(site, store):
+    area, share = "fires.burned_area", tools.BURNED_SHARE
+    infos = site.read("measurements.json")
+    infos[share] = {**infos[area], "name": "Share of land burned by fires", "unit": "% of land"}
+    site.replace("measurements.json", infos)
+    greece = site.read("series/GRC.json")
+    greece["measurements"][share] = greece["measurements"][area]
+    site.replace("series/GRC.json", greece)
+
+    notes = run(store, tools.get_yearly_series, "GRC", share)["notes"]
+    assert tools.MAPPED_LAND in notes and tools.SMALL_FIRES in notes
+    notes = run(store, tools.get_yearly_series, "GRC", area)["notes"]
+    assert tools.MAPPED_LAND not in notes and tools.SMALL_FIRES in notes
+    assert tools.SMALL_FIRES not in run(store, tools.get_yearly_series, "GRC")["notes"]
+
+
+def test_the_fires_of_a_country_name_its_parts(site, store):
+    path = "countries.json"
+    countries = site.read(path)
+    site.replace(path, {**countries, "SRB": {**countries["GRC"], "name": "Serbia"}})
+    site.replace("series/SRB.json", site.read("series/GRC.json"))
+    notes = run(store, tools.get_yearly_series, "SRB", "fires.burned_area")["notes"]
+    assert tools.FIRE_PARTS["SRB"] in notes
+    assert tools.FIRE_PARTS["SRB"] not in run(store, tools.get_yearly_series, "SRB")["notes"]

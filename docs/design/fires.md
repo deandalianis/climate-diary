@@ -62,7 +62,9 @@ every country year with little fire. Only the share of the land has a map.
   [boundary file](../research/boundaries.md#the-agreed-rule), measured on the WGS84 ellipsoid (`area_km2` in
   `assign/boundaries.py`). It is the shape the map draws and the one that says which country a burned
   area belongs to ("Matching the site's countries"), so for Serbia, Cyprus, Syria and Israel
-  both sides of the division cover the same land. The shapes take in lakes and rivers.
+  both sides of the division cover the same land. The one exception is small: land that burns in
+  East Jerusalem or Latrun counts in Israel's area but not in its land, for the reason given there.
+  The shapes take in lakes and rivers.
 - **Only the land that the product maps.** Its tiles end at 70° N ("Zero, too little and no data"),
   and land nobody looked at cannot be called unburned. So land north of there is left out of the
   division, by one rule for every country:
@@ -77,8 +79,9 @@ every country year with little fire. Only the share of the land has a map.
   | Finland | 99.97 % |
 
   Of its whole land, Greenland's share would come out three times too low. The other way to treat it, no
-  value, would hide the fires of 2017 and 2019 that its page shows. Its card on the map says which
-  land the share is of. Outside these six, the tiles miss only islands of New Zealand and Fiji
+  value, would say that nobody looked, where its page shows the fires of 2017 and 2019. Both years are
+  under 0.01 %, so the map gives them the colour of 0, and the card says "< 0.01" and which land the
+  share is of. Outside these six, the tiles miss only islands of New Zealand and Fiji
   (under 0.3 % of their land), which stay in the division. The report lists the six under
   `partly_mapped`, with both areas.
 - **6 decimals.** One pixel is 0.0000014 % of Russia, the largest country, and 0.000013 % of
@@ -150,7 +153,8 @@ Compared with the site's country shapes:
 - **Greenland** is mapped only up to 70° N, a third of its area (32 %). Most of the rest is ice, and the
   mapped part holds the south and west, where its fires of 2017 and 2019 were. It keeps its
   values. So do Canada, Russia, Norway and the United States, of which only land north of 70° N is
-  missing (0.5 to 10 % of the area). Its share of the land is of the mapped part only.
+  missing (0.5 to 10 % of the area). Finland misses 0.03 %. The share of the land is of the
+  mapped part only.
 
 35 more countries, such as Malta, Singapore and the United Arab Emirates, lie in the tiles and
 have 0 in every year. It is published as what it is: nothing was marked as burned there.
@@ -379,7 +383,7 @@ regions and months and worked out the share of the land and the season.
 
 ## Decisions
 
-- 2026-12-25, CLIMATEDIARY-157 (method chosen by the session; Dean can change it): one map, of the share
+- 2026-12-25, CLIMATEDIARY-157: one map, of the share
   of the land; the share of the land south of 70° N for every country, Greenland included; a
   logarithmic magenta scale.
 - 2026-12-24, CLIMATEDIARY-118, taken under Dean's delegation of that day and open to change: the

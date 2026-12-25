@@ -60,6 +60,23 @@ TRENDS_DIFFER = (
     "The weather stations and the ERA5 reanalysis differ on the trend since 1971: the gap is "
     "larger than their two 95 % margins of error added together."
 )
+FIRES = "fires."
+BURNED_SHARE = "fires.burned_share"
+MAPPED_LAND = (
+    "The share is of the country's land south of 70° N, all that the satellite product maps. That "
+    "leaves out two thirds of Greenland and up to a tenth of Canada, Russia, Norway and the "
+    "United States."
+)
+SMALL_FIRES = (
+    "Satellites miss many small fires, and the areas take in fires of every kind, burning on "
+    "farmland included."
+)
+FIRE_PARTS = {
+    "SRB": "Serbia includes Kosovo here.",
+    "CYP": "Cyprus includes Northern Cyprus and the British bases of Akrotiri and Dhekelia here.",
+    "SYR": "Syria includes the Golan here.",
+    "ISR": "Israel is counted without the Golan here.",
+}
 NO_TREND_PUBLISHED = "No trend is published for this series."
 EMPTY_CELL = "An empty value means that place has no shown value that year."
 NO_VALUES = (
@@ -435,6 +452,12 @@ def get_yearly_series(
         notes.append(GAUGES)
     if series["anomaly_unit"] == RATIO_UNIT:
         notes.append(RATIO)
+    if measurement.startswith(FIRES) and series["status"] == "shown":
+        notes.append(SMALL_FIRES)
+        if measurement == BURNED_SHARE:
+            notes.append(MAPPED_LAND)
+        if found["code"] in FIRE_PARTS:
+            notes.append(FIRE_PARTS[found["code"]])
     if series["status"] != "shown":
         notes.append(_status_note(series, measurement))
     elif not rows:

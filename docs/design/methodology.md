@@ -377,13 +377,14 @@ on the scenario and on each model's sensitivity, which the scenario values answe
 
 ## The world
 
-The `WLD` entry gives the world's series of each mapped measurement
+The `WLD` entry gives the world's series of each mapped climate measurement, so not of the
+[CO2 emissions](co2-emissions.md) or the [fires](fires.md)
 ([world series](world-series.md), Dean's choice in CLIMATEDIARY-87):
 
 - **Mean, maximum and minimum temperature** from ERA5: every country's ERA5 mean weighted by its land area, which
   is every land cell weighted by its area inside a country, Antarctica included. It is the
   world's land, not land and ocean, and gets decades and trends like any ERA5 series.
-- **Every other mapped measurement**: the mean of the shown anomalies of the countries the map
+- **Every other mapped climate measurement**: the mean of the shown anomalies of the countries the map
   colours, weighted by land area, re-based on its own 1991–2020 mean like a country's. A year
   is shown only when those countries cover at least 25 % of the world's land; the share is
   published with it, and the site calls it "countries with records". On GSOY data they cover at

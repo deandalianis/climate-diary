@@ -219,7 +219,7 @@ export default {
     "neigeuses peut venir de ce que les pluviomètres captent mieux la pluie que la neige. Plus de " +
     "détails dans <a>la note sur le GPCC</a>.",
   worldOthers:
-    "Pour toutes les autres mesures de la carte, la série du monde est la moyenne des pays que " +
+    "Pour toutes les autres mesures climatiques de la carte, la série du monde est la moyenne des pays que " +
     "la carte colore, pondérée par la superficie de leurs terres. Une année n’est affichée que " +
     "si ces pays couvrent au moins {share} des terres du monde, et la page Monde dit combien ils " +
     "en couvrent. Les stations météorologiques aux longues séries sont les plus denses en " +

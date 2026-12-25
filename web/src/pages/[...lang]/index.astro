@@ -612,9 +612,9 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     // The reference period (reference-period.md): the published 1991–2020, or another.
     const periodOf = (s: MapState): Period => s.reference ?? DEFAULT_PERIOD;
 
-    // The controls of what a measurement without anomalies does not have (CO2
-    // emissions, the share of the land that burned): the two views, the reference period and the stations. They hide with it, and the visitor's
-    // choices wait for the next measurement (co2-emissions.md, "On the map").
+    // The controls of what a measurement without anomalies does not have (CO2 emissions, the
+    // share of the land that burned): the two views, the reference period and the stations.
+    // They hide with it, and the visitor's choices wait for the next measurement (co2-emissions.md, "On the map").
     const againstControls = form.querySelectorAll<HTMLElement>("[data-against]");
     const hasAnomaly = (s: MapState): boolean =>
       mapData.measurements[s.measurement]?.anomaly_unit !== null;

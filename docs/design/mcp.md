@@ -85,6 +85,8 @@ Every tool also reads the index. The shapes of these files are in
   column with no value in any row is left out. Then `highest` and `lowest` of the years asked for,
   by anomaly (by value where there is none), with every year that ties, and `years_without_a_value`
   as runs of years with their reason. The smoothed line and the station counts are left out.
+  The [fires](fires.md) come with notes: what satellites miss, which land the share is of, and the parts
+  of Serbia, Cyprus, Syria and Israel.
 - **Example** (data version 2026.12.23, the common part left out):
 
 ```json

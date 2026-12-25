@@ -17,7 +17,7 @@ const unbroken = (words: string) => words.replaceAll(" ", "\u00a0");
     {tiles.map((tile) => (
       <div class:list={["tile", `tile-${tile.id}`]}>
         <dt class="label">{tile.label}</dt>
-        <dd class:list={["figure", tile.tone && `tone-${tile.tone}`]}>
+        <dd class:list={["figure num", tile.tone && `tone-${tile.tone}`]}>
           {tile.figure}
           {tile.unit && <span class="unit"> {unbroken(tile.unit)}</span>}
         </dd>

@@ -85,8 +85,8 @@ export default {
     "minimum. Small islands have no ERA5 maximum or minimum, since the model gives them the " +
     "air over the sea.}}",
   howGpcc:
-    "Precipitation is from GPCC, a grid made from rain gauges, for every place, and ends in " +
-    "{last}. A country's own page shows its weather stations instead, with a trend that can " +
+    "Precipitation is from GPCC, a grid made from rain gauges, for every place compared, " +
+    "and ends in {last}. A country has it only where its weather stations make a series. A country's own page shows its weather stations instead, with a trend that can " +
     "differ. The intervals leave out changes of the gauges, and part of a rise in snowy regions " +
     "can come from gauges catching rain better than snow.",
   howMeans:

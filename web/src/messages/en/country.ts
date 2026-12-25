@@ -9,7 +9,7 @@ export default {
   gaugedShare:
     "The mean over {of, select, world {all land but Antarctica} other {all the region's land}}, " +
     "from rain gauges. In {year}, {share} % of the land was in grid cells with a gauge; the rest " +
-    "is estimated from gauges farther away.",
+    "is estimated from gauges farther away or, where none is near, set to the long-term average.",
   gaugedTrend:
     "The 95 % interval of a trend leaves out changes of the gauges, and part of a rise in snowy " +
     "regions can come from gauges catching rain better than snow.",

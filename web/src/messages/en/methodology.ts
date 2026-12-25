@@ -190,7 +190,8 @@ export default {
   worldRain:
     "The precipitation of the world and its regions is GPCC's, {first}–{last}: the mean over all " +
     "their land, the world's without Antarctica. Where a grid cell has no gauge, the value is " +
-    "estimated from gauges farther away. A year is shown only when at least {share} of the land " +
+    "estimated from gauges farther away or, with none within about 5°, set to the long-term " +
+    "average, which hides any change there. A year is shown only when at least {share} of the land " +
     "is in cells with a gauge in at least {months} months.",
   worldRainCare:
     "GPCC's series end in {last}, since this edition is wrong in China after that, so their " +

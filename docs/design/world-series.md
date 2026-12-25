@@ -64,7 +64,7 @@ it have the mean of the countries, as below, and the site labels each as what it
 
 - Computed in the aggregate stage (`climate-diary aggregate`), after the country series, for
   each measurement the aggregate stage combines except those a gridded source gives
-  (`world.from_gridded` in `aggregate/method.json`: mean, maximum and minimum temperature).
+  (`world.from_gridded` in `aggregate/method.json`: mean, maximum and minimum temperature, and precipitation).
 - **Which countries:** those the map colours for the measurement: at least 30 shown years, and
   not a threshold the country never reaches or reaches nearly every day, nor a [frost-free season](frost-free-season.md) that most years cut off ("not applicable"). Each takes part in its shown
   years only.
@@ -72,7 +72,7 @@ it have the mean of the countries, as below, and the site labels each as what it
   world's land a year stands on is the sum of those areas over the land of every country in
   the boundary file, Antarctica included.
 - **Mean:** of the country anomalies, weighted by area; then re-based on its own 1991–2020
-  mean as a country's series is: minus it, or for a ratio (precipitation, wettest day) divided
+  mean as a country's series is: minus it, or for a ratio (wettest day) divided
   by it, so percent of normal stays about 100. A series with fewer than 21 covered years in
   1991–2020 has no anomalies (`no 1991–2020 baseline`), as for a country.
 - **When a year is shown:** when its countries cover at least **25 %** of the world's land
@@ -88,7 +88,7 @@ it have the mean of the countries, as below, and the site labels each as what it
   measurement is ([published outputs](published-outputs.md), "Restricted values"), so on GSOY
   data, where most of Europe's series are restricted, so are these.
 
-On the run of 3 December 2026 the 14 measurements get world series from 1936–1940 to 2022,
+On the run of 3 December 2026, before precipitation moved to GPCC, the 14 measurements get world series from 1936–1940 to 2022,
 except precipitation and its day counts, which end in 2018 (their countries cover 20.9 % in
 2019–2022). In 2023–2025 the countries of every measurement cover 14–22 % of the world's land,
 so those years are gaps.

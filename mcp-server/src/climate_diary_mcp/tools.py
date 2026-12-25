@@ -41,9 +41,10 @@ NOT_COMMERCIAL = (
 )
 GAUGES = (
     "This is from GPCC's grid of rain gauges, averaged over the place's land, not from the "
-    "weather station series of its countries, so it can differ from them. The world leaves out "
-    "Antarctica. The series ends before the station series do, and the margin of a trend "
-    "leaves out that the number of gauges changed."
+    "weather station series of a country's page, so it can differ from them. The world leaves out "
+    "Antarctica. The series ends before the station series do. The margin of a trend leaves out "
+    "changes of the gauges, and part of a rise in snowy regions can come from gauges catching "
+    "rain better than snow."
 )
 REANALYSIS = (
     "This is the ERA5 reanalysis, a model reconstruction of the weather from observations, not "

@@ -11,7 +11,7 @@ are those of mean temperature; only what differs is here.
 |---|---|---|---|---|
 | Daily maximum temperature, yearly mean (`temperature.max`) | Comparison line | **ERA5 is shown**, labelled | **ERA5** | Yes |
 | Daily minimum temperature, yearly mean (`temperature.min`) | Comparison line | **ERA5 is shown**, labelled | **ERA5** | Yes |
-| Precipitation total (`precipitation.total`) | Comparison line, with a note | Nothing: still "not enough data" | The mean of the countries with records, as before | **None** |
+| Precipitation total (`precipitation.total`) | Comparison line, with a note | Nothing: still "not enough data" | Not ERA5: [GPCC rain gauges](gpcc-precipitation.md) | **None** |
 
 So maximum and minimum temperature follow the rules of mean temperature, with one exception:
 [small islands](#small-islands) have none, because ERA5 gives them the air over the sea. ERA5

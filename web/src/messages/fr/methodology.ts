@@ -208,7 +208,8 @@ export default {
   worldRain:
     "Les précipitations du monde et de ses régions sont celles du GPCC, {first}–{last}\u00a0: la " +
     "moyenne sur toutes leurs terres, sans l’Antarctique pour le monde. Quand une maille n’a pas de " +
-    "pluviomètre, sa valeur est estimée à partir de pluviomètres plus éloignés. Une année n’est " +
+    "pluviomètre, sa valeur est estimée à partir de pluviomètres plus éloignés ou, sans aucun à moins " +
+    "d’environ 5°, fixée à la moyenne de long terme, ce qui y masque tout changement. Une année n’est " +
     "affichée que si au moins {share} des terres se trouvent dans des mailles ayant un pluviomètre " +
     "pendant au moins {months} mois.",
   worldRainCare:

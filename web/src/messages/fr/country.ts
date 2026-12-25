@@ -10,7 +10,7 @@ export default {
     "Moyenne sur {of, select, world {toutes les terres sauf l’Antarctique} other {toutes les terres " +
     "de la région}}, d’après les pluviomètres. En {year}, {share}\u202f% des terres se trouvaient " +
     "dans des mailles ayant un pluviomètre\u202f; le reste est estimé à partir de pluviomètres plus " +
-    "éloignés.",
+    "éloignés ou, quand aucun n’est proche, fixé à la moyenne de long terme.",
   gaugedTrend:
     "L’intervalle de confiance à 95\u202f% d’une tendance ne tient pas compte des changements de " +
     "pluviomètres, et une partie d’une hausse dans les régions neigeuses peut venir de ce que les " +

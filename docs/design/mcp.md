@@ -81,7 +81,7 @@ Every tool also reads the index. The shapes of these files are in
   left out).
 - **Answer:** `unit`, `anomaly_unit`, `reference_period`, `normal` (the place's own mean over that
   period), `columns` and `rows`, one row per year with a value: `year`, `value`, `anomaly`,
-  `anomaly_low`, `anomaly_high`, and `uncertainty` or `land_share` where the series has them. A
+  `anomaly_low`, `anomaly_high`, and `uncertainty`, `land_share` or `gauged_share` where the series has them. A
   column with no value in any row is left out. Then `highest` and `lowest` of the years asked for,
   by anomaly (by value where there is none), with every year that ties, and `years_without_a_value`
   as runs of years with their reason. The smoothed line and the station counts are left out.

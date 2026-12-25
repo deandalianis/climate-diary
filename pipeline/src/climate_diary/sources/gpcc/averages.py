@@ -97,7 +97,13 @@ class Averager:
     def get(self, name: str) -> tuple[pl.DataFrame, dict[str, object]]:
         """The averages of the package `name`, and the version of it for the run report."""
         url = f"{self.definition.folder}{name}"
-        served = None if self.offline else served_file(url)
+        try:
+            served = None if self.offline else served_file(url)
+        except DownloadError as error:
+            if (found := self._cached(name, None)) is None:
+                raise
+            self.log(f"{error}; going on with the cached averages of {name}")
+            return found
         if found := self._cached(name, served):
             return found
         if served is None:
@@ -161,6 +167,7 @@ class Averager:
         return {
             "method": METHOD,
             "boundaries": self.boundaries_sha,
+            "regions": {code: sorted(r.countries) for code, r in load_regions().items()},
             "definition": [*years, d.gauged_months, d.min_valued_share, *d.without_data],
         }
 

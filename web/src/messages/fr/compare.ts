@@ -71,7 +71,7 @@ export default {
     "Pas de série\u00a0: les années où les pays disposant de relevés couvrent un quart des " +
     "terres sont trop peu nombreuses.",
   missingGauges:
-    "Pas de série\u00a0: pendant trop d’années, trop peu des terres ont des pluviomètres.",
+    "Pas de série\u00a0: pendant trop d’années, une trop petite part des terres a des pluviomètres.",
   missingAbsent: "Ces données ne contiennent pas de série pour cette mesure ici.",
   missingNotApplicable: "Sans objet ici.",
   untested:
@@ -92,7 +92,8 @@ export default {
     "attribue l’air qui est au-dessus de la mer.}}",
   howGpcc:
     "Les précipitations proviennent du GPCC, une grille établie à partir de pluviomètres, pour tous " +
-    "les lieux, et s’arrêtent en {last}. La page d’un pays montre plutôt ses stations " +
+    "les lieux comparés, et s’arrêtent en {last}. Un pays n’en a que si ses stations " +
+    "météorologiques donnent une série. La page d’un pays montre plutôt ses stations " +
     "météorologiques, avec une tendance qui peut différer. Les intervalles ne tiennent pas compte " +
     "des changements de pluviomètres, et une partie d’une hausse dans les régions neigeuses peut " +
     "venir de ce que les pluviomètres captent mieux la pluie que la neige.",

@@ -127,7 +127,9 @@ GPCC says that this product is not adjusted for gauges that moved or changed; on
 and HOMPRA products are made for trends. What was tested:
 
 - **World, 1971–2019: +0.17 % per decade (−0.37 to 0.71), no clear change.**
-- **The changing network is not the problem.** It makes 0.02 % per decade in the test above. The cells gauged in
+- **The changing network is not the problem.** In the test above it makes 0.02 % per decade in the world and
+  at most 0.18 in a region shown (Western Asia): under a tenth of
+  the half width of every region's interval, and at most 0.14 of a country's (the Marshall Islands). The cells gauged in
   every year (24.5 % of the land) differ from all by −0.03 (−0.33 to 0.26), though that also compares
   different land.
 - The previous edition (2022) gives almost the same world (0.06 points apart in a typical year,
@@ -155,6 +157,10 @@ What remains are changes of the gauges themselves, which these tests cannot see 
 
   The land behind the two is not the same and our precipitation is not homogenised either, so
   neither is proven right.
+- **Some trends are only just clear**, so one more change of gauges could undo them: Asia +0.84
+  (0.04 to 1.64), the Caribbean +2.09 (0.05 to 4.13), Northern Europe +1.41 (0.10 to 2.71, and see the two tables
+  above). Guatemala, clearly wetter than its region and the world, rests on 41 years: from 2009 only 2013–2015
+  have enough gauges.
 - In Oceania and Western Asia the always gauged cells differ clearly from all, so their trends
   are the least sure of those shown.
 

@@ -3,9 +3,11 @@
 import gzip
 import hashlib
 import json
+import threading
 from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import replace
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import numpy as np
@@ -18,7 +20,7 @@ from climate_diary.aggregate.method import load_method as load_aggregate_method
 from climate_diary.assign.boundaries import Country, write_boundaries
 from climate_diary.measurements import load_measurements
 from climate_diary.sources.cckp_era5.grids import GridError
-from climate_diary.sources.download import CachedFile, DownloadError, ServedFile
+from climate_diary.sources.download import CachedFile, DownloadError, ServedFile, served_file
 from climate_diary.sources.gpcc import averages, load_definition
 from climate_diary.sources.gpcc.grids import read_years
 from climate_diary.sources.gpcc.run import RunFailed, run
@@ -292,6 +294,19 @@ def test_averages_are_kept_until_the_package_or_the_boundaries_change(
     assert fetched() == 0 and fetched(offline=True) == 0
     assert (data / "gpcc-country-series.parquet").read_bytes() == first
     assert not list((cache / "gpcc").glob("**/*.nc*"))  # no package is kept
+
+    def down(url: str) -> ServedFile:
+        raise DownloadError(f"{url}: HTTP 503")
+
+    with monkeypatch.context() as outage:
+        outage.setattr(averages, "served_file", down)
+        assert fetched() == 0  # the publisher does not answer: the last averages stay
+        with pytest.raises(DownloadError, match="503"):
+            run(data_dir=data, cache_dir=tmp_path / "empty")
+    with monkeypatch.context() as moved:
+        moved.setattr(averages, "load_regions", lambda: {})
+        assert fetched() == 14  # the averages hold the regions' too
+    assert fetched() == 14
     broken = next((cache / "gpcc").glob("*1961_1965*.parquet"))
     broken.write_bytes(b"cut")
     assert fetched() == 1
@@ -306,6 +321,39 @@ def test_averages_are_kept_until_the_package_or_the_boundaries_change(
     with pytest.raises(DownloadError, match="without --offline"):
         fetched(offline=True)
     assert fetched() == 14
+
+
+class Headers(BaseHTTPRequestHandler):
+    """A server that answers HEAD requests only."""
+
+    def do_HEAD(self) -> None:
+        self.send_response(404 if self.path == "/gone" else 200)
+        if self.path == "/file":
+            self.send_header("Content-Length", "1234")
+            self.send_header("ETag", '"abc"')
+        self.end_headers()
+
+    def log_message(self, *args: object) -> None:
+        pass
+
+
+def test_the_served_version_is_read_without_the_file() -> None:
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Headers)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    url = f"http://127.0.0.1:{server.server_port}"
+    try:
+        served = served_file(f"{url}/file", allowed_schemes=("http",))
+        assert served == ServedFile(1234, "abc", None)
+        assert served.same_as({"size": 1234, "etag": '"abc"', "last_modified": None})
+        assert not served.same_as({"size": 1234, "etag": '"abd"', "last_modified": None})
+        for path, message in (("gone", "HTTP 404"), ("endless", "no Content-Length")):
+            with pytest.raises(DownloadError, match=message):
+                served_file(f"{url}/{path}", allowed_schemes=("http",))
+        with pytest.raises(DownloadError):
+            served_file(f"{url}/file")  # https only
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def test_the_definition_fits_the_measurement_and_the_world_s_rule() -> None:

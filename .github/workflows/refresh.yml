@@ -15,6 +15,10 @@ on:
         description: Run the pipeline even if no source changed
         type: boolean
         default: false
+      projections:
+        description: Add the CMIP6 projections when the live release has none (with force)
+        type: boolean
+        default: false
       version:
         description: Data version for a rerun without new source data, such as 2026.12.03.1
         type: string
@@ -156,12 +160,14 @@ jobs:
           uv run --locked climate-diary gwis-burned-area
           uv run --locked climate-diary wgms-fog --previous ../web/.data/release/manifest.json
 
-      # Only when the live release has them: the refresh keeps what is live. Both reuse the
-      # cache; the warming levels read only new or changed grids.
+      # When the live release has them (the refresh keeps what is live), or when a run by hand
+      # adds them. Both reuse the cache; the warming levels read only new or changed grids.
       - name: Run the CMIP6 projections
         if: steps.sources.outputs.changed == 'true'
+        env:
+          ADD: ${{ inputs.projections || false }}
         run: |
-          if jq -e 'any(.sources[]; .id == "cckp_cmip6")' ../web/.data/release/manifest.json > /dev/null; then
+          if [ "$ADD" = true ] || jq -e 'any(.sources[]; .id == "cckp_cmip6")' ../web/.data/release/manifest.json > /dev/null; then
             uv run --locked climate-diary cckp-cmip6
             uv run --locked climate-diary cckp-cmip6-levels
           else

@@ -17,7 +17,7 @@ flowchart TD
   cache[("Actions cache<br/>pipeline/data/cache")] --> src
   src["Download the sources<br/>gsoy, ghcnm, noaa-gml, nsidc-sea-ice"] --> changed{"check-sources:<br/>a file changed?"}
   changed -->|no| stop["End: nothing published"]
-  changed -->|yes| run["The rest of the pipeline<br/>quality … compare-era5, gpcc,<br/>gcb-fossil-co2, gwis-burned-area, wgms-fog,<br/>projections if live"]
+  changed -->|yes| run["The rest of the pipeline<br/>quality … compare-era5, gpcc,<br/>gcb-fossil-co2, gwis-burned-area, wgms-fog,<br/>projections if live or asked"]
   run --> publish["publish"] --> drop{"check-drop:<br/>a drop over 5 %?"}
   drop -->|yes| fail["Fail: nothing published"]
   drop -->|no| build{"Build the site from the set<br/>and check it"}
@@ -49,9 +49,10 @@ flowchart TD
    the newest source file; when a release already has it (a source changed again on the
    same day, or a forced run without *version*), the set is published again with the next
    free rerun number, `2026.12.07.1`.
-5. **Projections.** `cckp-cmip6` and `cckp-cmip6-levels` run only when the live release has
-   the source `cckp_cmip6`: the refresh keeps what is live and adds nothing new. Both run
-   online. The scenario values are four API calls; the warming levels list the bucket and
+5. **Projections.** `cckp-cmip6` and `cckp-cmip6-levels` run when the live release has the
+   source `cckp_cmip6`: a scheduled run keeps what is live and adds nothing new. **Run
+   workflow** with *projections* (and *force*, when no source changed) adds them to a release
+   that has none (CLIMATEDIARY-155). Both run online. The scenario values are four API calls; the warming levels list the bucket and
    reuse every cached summary whose grid has the same size and `ETag`, so only a new or
    changed grid is downloaded ([warming levels](warming-levels.md), "One file at a time").
    With an empty cache that is all of them, about 57 GB, which is why the job may take

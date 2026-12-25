@@ -37,6 +37,8 @@ uv run climate-diary trends --source ghcnm
 uv run climate-diary cckp-era5  # ERA5 temperature and precipitation averaged over each country
 uv run climate-diary trends --source cckp_era5  # ERA5 anomalies, decades, trends
 uv run climate-diary compare-era5  # compare the station and ERA5 series
+uv run climate-diary gpcc       # GPCC precipitation of the world, regions and compared countries
+uv run climate-diary trends --source gpcc
 uv run climate-diary gcb-fossil-co2  # fossil CO2 emissions per country
 uv run climate-diary gwis-burned-area  # burned area and fire season per country
 uv run climate-diary wgms-fog  # yearly mass balance of the measured glaciers
@@ -80,6 +82,7 @@ written them into the same folder. After new station or ERA5 tables, run `cckp-c
 | `aggregate`                 | [country yearly series](../docs/design/country-yearly-series.md)                                                    |
 | `trends`                    | [decadal values and trends](../docs/design/country-trends.md)                                                       |
 | `cckp-era5`, `compare-era5` | [gridded temperature](../docs/design/gridded-temperature.md), [more from ERA5](../docs/design/era5-measurements.md) |
+| `gpcc`                      | [GPCC precipitation](../docs/design/gpcc-precipitation.md)                                                          |
 | `gcb-fossil-co2`            | [CO2 emissions](../docs/design/co2-emissions.md)                                                                    |
 | `gwis-burned-area`          | [fires](../docs/design/fires.md)                                                                                    |
 | `wgms-fog`                  | [glaciers](../docs/design/glaciers.md)                                                                              |

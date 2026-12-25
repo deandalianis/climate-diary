@@ -33,11 +33,11 @@ def anomalies(slope: float, first: int = 1961, last: int = END, wobble: float = 
     }
 
 
-def line(values: Mapping[int, float], status: str = site.SHOWN) -> Line:
+def line(values: Mapping[int, float], status: str = site.SHOWN, source: str = "gsoy") -> Line:
     years = sorted(values)
     rows = pl.DataFrame(
         {"year": years, "anomaly": [values[y] for y in years], "shown": [True] * len(years)}
-    )
+    ).with_columns(source=pl.lit(source))
     return Line(rows, status, {"last_year": END})
 
 
@@ -110,9 +110,18 @@ def test_what_a_country_is_compared_with() -> None:
     assert AREAS.of("CCC") == [WORLD]  # in no region, as Antarctica
 
 
+def test_gpccs_world_is_all_land_but_antarctica() -> None:
+    """Also the land of countries that have no line of their own to compare."""
+    places = {c: line(anomalies(0.2), source="gpcc") for c in ("AAA", WORLD)}
+    areas = Areas({**AREAS.land_km2, "ATA": 5000.0}, AREAS.regions)
+    found = comparison("AAA", WORLD, places, areas, 3)
+    assert (found["share"], found["years_alone"]) == (0.3, 0)
+
+
 def test_the_source_of_every_comparison() -> None:
     assert compare.source_of("temperature.mean") == "cckp_era5"
-    assert compare.source_of("precipitation.total") == "gsoy"
+    assert compare.source_of("precipitation.total") == "gpcc"
+    assert compare.source_of("days.min_at_most_0c") == "gsoy"
 
 
 # Places
@@ -229,10 +238,10 @@ def test_regions_are_listed_with_their_countries(read: Callable[[str], dict]) ->
 
 def test_a_regions_series_says_how_much_land_is_behind_it(read: Callable[[str], dict]) -> None:
     share = read("regions.json")["regions"]["XNN"]["countries"]["BIG"]
-    rain = read("series/XNN.json")["measurements"]["precipitation.total"]
-    assert rain["status"] == "shown"
-    assert rain["land_share"][0] == pytest.approx(share, abs=0.001)
-    assert "land_share" not in read("series/BIG.json")["measurements"]["precipitation.total"]
+    ice = read("series/XNN.json")["measurements"]["days.max_at_most_0c"]
+    assert ice["status"] == "shown"
+    assert ice["land_share"][0] == pytest.approx(share, abs=0.001)
+    assert "land_share" not in read("series/BIG.json")["measurements"]["days.max_at_most_0c"]
 
 
 def test_a_country_beside_its_region_and_the_world(read: Callable[[str], dict]) -> None:
@@ -243,8 +252,8 @@ def test_a_country_beside_its_region_and_the_world(read: Callable[[str], dict]) 
     assert beside["XNN"] == {"with": "XNN", "result": "no_series"}  # the fixture has no such rows
     assert beside["WLD"]["result"] == "unclear"  # both rise by 0.03 a year
     assert beside["WLD"]["difference"] == 0
-    rain = {c["with"]: c for c in measurements["precipitation.total"]["comparisons"]}
-    assert rain["XNN"]["result"] == rain["WLD"]["result"] == "alone"  # only BIG has rain
+    ice = {c["with"]: c for c in measurements["days.max_at_most_0c"]["comparisons"]}
+    assert ice["XNN"]["result"] == ice["WLD"]["result"] == "alone"  # only BIG has it
 
 
 def test_a_comparison_carries_the_terms_of_every_series_in_it(read: Callable[[str], dict]) -> None:
@@ -279,7 +288,7 @@ def test_a_comparison_without_values_brings_no_terms() -> None:
     def found(result: str) -> set[str]:
         against = {"with": "XNN", "result": result}
         entry = {"source": "gsoy", "comparisons": [against]}
-        document = {"code": "NON", "measurements": {"precipitation.total": entry}}
+        document = {"code": "NON", "measurements": {"days.max_at_most_0c": entry}}
         return compare.restricted_sources(document, lambda _s, code, _m: code == "XNN")
 
     assert found("unclear") == {"gsoy"}

@@ -151,7 +151,7 @@
             "items": {
               "$ref": "#/$defs/reason"
             },
-            "description": "Station-derived only: why the year is not shown"
+            "description": "Station-derived series, and those with a gauged_share: why the year is not shown"
           },
           "land_share": {
             "type": "array",
@@ -161,6 +161,15 @@
               "maximum": 1
             },
             "description": "The station-derived series of the world and its regions only: the share of that area's land in the countries its mean is made of, each year (docs/design/world-series.md, compare.md)"
+          },
+          "gauged_share": {
+            "type": "array",
+            "items": {
+              "type": ["number", "null"],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "description": "GPCC's series only: the share of the area's land in grid cells with a rain gauge in at least six months, each year; the rest is estimated (docs/design/gpcc-precipitation.md)"
           },
           "primary_missing": {
             "type": "object",
@@ -347,6 +356,9 @@
                   "required": ["uncertainty"]
                 },
                 {
+                  "required": ["gauged_share"]
+                },
+                {
                   "required": ["station_series"]
                 }
               ]
@@ -355,6 +367,10 @@
           {
             "description": "A source's own series",
             "required": ["uncertainty"],
+            "dependentRequired": {
+              "reason": ["gauged_share"],
+              "gauged_share": ["reason"]
+            },
             "not": {
               "anyOf": [
                 {
@@ -362,9 +378,6 @@
                 },
                 {
                   "required": ["boxes"]
-                },
-                {
-                  "required": ["reason"]
                 },
                 {
                   "required": ["land_share"]
@@ -394,6 +407,7 @@
         "no 1991–2020 baseline",
         "too few stations",
         "too few boxes",
+        "too few rain gauges",
         "too little land covered",
         null
       ],

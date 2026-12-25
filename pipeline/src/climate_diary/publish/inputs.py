@@ -26,6 +26,7 @@ from climate_diary.sources.cckp_era5.compare import OUTPUT as COMPARISON
 from climate_diary.sources.cckp_era5.compare import PUBLISHED as COMPARED
 from climate_diary.sources.geonames import SNAPSHOT_REPORT
 from climate_diary.sources.geonames import SOURCE as GEONAMES
+from climate_diary.sources.gpcc import SOURCE as GPCC
 from climate_diary.sources.wgms_fog import BALANCE as GLACIER_BALANCE
 from climate_diary.sources.wgms_fog import GLACIERS
 from climate_diary.sources.wgms_fog import REPORT as GLACIER_REPORT
@@ -300,6 +301,24 @@ def _gridded_source(inputs: Inputs, source: str) -> None:
     inputs.gridded[source] = files
 
 
+def _same_stations(inputs: Inputs) -> None:
+    """GPCC's series checked to be of the countries of these boundaries whose stations make a
+    series in this run."""
+    command = "climate-diary gpcc"
+    used = [inputs.files["boundaries"], *(files["yearly"] for files in inputs.stations.values())]
+    try:
+        read = dict(inputs.reports[GPCC]["inputs"])
+    except (KeyError, TypeError, ValueError) as error:
+        raise PublishError(
+            f"the {GPCC} run report has an unexpected layout; run `{command}`"
+        ) from error
+    stale = [path.name for path in used if path.name in read and read[path.name] != sha256(path)]
+    if stale or len(read) < 2:
+        raise PublishError(
+            f"the {GPCC} series was not computed from this {(stale or ['run'])[0]}; run `{command}`"
+        )
+
+
 def _comparison(inputs: Inputs) -> None:
     """Which station series' trends since 1971 differ from ERA5's, from the comparison
     `compare-era5` wrote, checked to compare these inputs."""
@@ -485,6 +504,8 @@ def find_inputs(data_dir: Path) -> Inputs:
     for source in GRIDDED_SOURCES:
         if source in inputs.series:
             _gridded_source(inputs, source)
+    if GPCC in inputs.series:
+        _same_stations(inputs)
     if ERA5 in inputs.series:
         _comparison(inputs)
     _projections(inputs)

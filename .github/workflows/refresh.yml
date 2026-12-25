@@ -150,6 +150,8 @@ jobs:
           uv run --locked climate-diary cckp-era5
           uv run --locked climate-diary trends --source cckp_era5
           uv run --locked climate-diary compare-era5
+          uv run --locked climate-diary gpcc
+          uv run --locked climate-diary trends --source gpcc
           uv run --locked climate-diary gcb-fossil-co2
           uv run --locked climate-diary gwis-burned-area
           uv run --locked climate-diary wgms-fog --previous ../web/.data/release/manifest.json

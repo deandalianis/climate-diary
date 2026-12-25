@@ -44,7 +44,7 @@ def write_inputs(out: Path, *, observations_sha: str = "abc") -> None:
         rows.append(observation("NOWHERE", year, "temperature.mean", 5.0))  # no country
         for i, station in enumerate(("B1", "B2", "B3")):
             rows.append(observation(station, year, "temperature.mean", 10.0 + i))
-            rows.append(observation(station, year, "precipitation.total", 500.0 * (i + 1)))
+            rows.append(observation(station, year, "precipitation.wettest_day", 500.0 * (i + 1)))
     rows.append(observation("S1", 2021, "temperature.mean", 99.0, quality="out_of_bounds"))
     quality = pl.DataFrame(rows)
     quality.write_parquet(out / "gsoy-quality.parquet")
@@ -87,10 +87,10 @@ def test_run_writes_the_table_and_report(data: Path) -> None:
     assert table.select("country", "measurement").unique().sort(
         "country", "measurement"
     ).rows() == [
-        ("BIG", "precipitation.total"),
+        ("BIG", "precipitation.wettest_day"),
         ("BIG", "temperature.mean"),
         ("SML", "temperature.mean"),
-        ("WLD", "precipitation.total"),  # mean temperature's world series is ERA5's
+        ("WLD", "precipitation.wettest_day"),  # mean temperature's world series is ERA5's
     ]
     small = table.filter(pl.col("country") == "SML")
     assert small["year"].to_list() == list(YEARS)  # 2021 was out of bounds
@@ -101,7 +101,7 @@ def test_run_writes_the_table_and_report(data: Path) -> None:
     assert (peak["unit"], peak["anomaly_unit"], peak["source"]) == ("°C", "°C", "gsoy")
 
     rain = table.filter(
-        (pl.col("measurement") == "precipitation.total") & (pl.col("country") == "BIG")
+        (pl.col("measurement") == "precipitation.wettest_day") & (pl.col("country") == "BIG")
     )
     assert rain["anomaly_unit"].unique().to_list() == ["% of normal"]
     assert rain["anomaly"].to_list() == pytest.approx([100.0] * 30)
@@ -118,7 +118,7 @@ def test_run_writes_the_table_and_report(data: Path) -> None:
     world = table.filter(pl.col("country") == "WLD")
     assert world["anomaly"].to_list() == pytest.approx([100.0] * 30)  # percent of normal
     assert world["shown"].all()
-    assert report["measurements"]["precipitation.total"]["world_shown_years"] == 30
+    assert report["measurements"]["precipitation.wettest_day"]["world_shown_years"] == 30
     assert report["rows"] == table.height == 120
     assert report["countries"] == 2
     assert report["measurements"]["temperature.mean"]["countries"] == 2
@@ -162,7 +162,7 @@ def test_command(data: Path, capsys: pytest.CaptureFixture[str]) -> None:
     printed = capsys.readouterr().out
     assert "120 rows of 2 countries, the world and its regions, 120 shown" in printed
     assert "temperature.mean: 2 countries, 60 of 60 years shown" in printed
-    assert "precipitation.total: 1 countries, 30 of 30 years shown" in printed
+    assert "precipitation.wettest_day: 1 countries, 30 of 30 years shown" in printed
     assert "the world: 30 years shown" in printed
     assert "the world: from a gridded source" in printed  # mean temperature
 

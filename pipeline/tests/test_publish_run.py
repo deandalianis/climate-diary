@@ -103,6 +103,7 @@ def test_folder_has_the_layout_of_the_contract(published: Path) -> None:
         "countries.json",
         "lifetime/BIG.json",
         "manifest.json",
+        "map/days.max_at_most_0c.json",
         "map/days.min_at_most_-17.8c.json",
         "map/degree_days.heating.json",
         "map/precipitation.total.json",
@@ -113,11 +114,13 @@ def test_folder_has_the_layout_of_the_contract(published: Path) -> None:
         "series/NON.json",
         "series/SML.json",
         "series/WLD.json",
+        "station-counts/days.max_at_most_0c.json",
         "station-counts/days.min_at_most_-17.8c.json",
         "station-counts/degree_days.heating.json",
         "station-counts/precipitation.total.json",
         "station-counts/temperature.mean.json",
         "stations/BIG.json",
+        "stations/BIG/days.max_at_most_0c/1961.json",
         "stations/BIG/days.min_at_most_-17.8c/1961.json",
         "stations/BIG/degree_days.heating/1995.json",
         "stations/BIG/precipitation.total/1961.json",
@@ -272,26 +275,26 @@ def test_series_holds_yearly_values_decades_and_trends(published: Path) -> None:
 def test_the_world_has_era5_mean_temperature_and_a_mean_of_country_series(
     published: Path,
 ) -> None:
-    """docs/design/world-series.md: mean temperature from ERA5; precipitation as the mean
-    of the countries with records, with the share of the land they cover."""
+    """docs/design/world-series.md: mean temperature from ERA5; days without a thaw
+    as the mean of the countries with records, with the share of the land they cover."""
     world = read(published, "series/WLD.json")["measurements"]
     temperature = world["temperature.mean"]
     assert temperature["source"] == "cckp_era5" and temperature["status"] == "shown"
     assert temperature["trends"] and temperature["decades"]
     assert "stations" not in temperature and "land_share" not in temperature
-    rain = world["precipitation.total"]
-    assert rain["source"] == "gsoy" and rain["status"] == "shown"
-    assert rain["anomaly_unit"] == "% of normal"
-    assert set(rain["value"]) == {None} and rain["normal"] is None  # no absolute world value
-    shown = [a for a in rain["anomaly"] if a is not None]
+    ice = world["days.max_at_most_0c"]
+    assert ice["source"] == "gsoy" and ice["status"] == "shown"
+    assert set(ice["value"]) == {None} and ice["normal"] is None  # no absolute world value
+    shown = [a for a in ice["anomaly"] if a is not None]
     assert len(shown) >= 30
-    assert len(rain["land_share"]) == len(rain["anomaly"])
-    assert all(0 < share <= 1 for share in rain["land_share"] if share is not None)
-    assert rain["stations"] and rain["reason"]
+    assert len(ice["land_share"]) == len(ice["anomaly"])
+    assert all(0 < share <= 1 for share in ice["land_share"] if share is not None)
+    assert ice["stations"] and ice["reason"]
+    assert "precipitation.total" not in world  # only GPCC gives it, which this set lacks
     for path in published.glob("map/*.json"):
         assert "WLD" not in json.loads(path.read_text("utf-8"))["countries"], path.name
     countries = read(published, "countries.json")
-    assert countries["WLD"]["measurements"]["precipitation.total"]["status"] == "shown"
+    assert countries["WLD"]["measurements"]["days.max_at_most_0c"]["status"] == "shown"
 
 
 def test_values_are_rounded_by_unit(published: Path) -> None:
@@ -953,7 +956,7 @@ def test_each_file_names_the_sources_it_is_made_from(published: Path) -> None:
     sources = {path: entry["sources"] for path, entry in _files(published).items()}
     stations = ["ghcnm", "gsoy", "naturalearth"]
     everything = ["cckp_era5", "ghcnm", "gsoy", "naturalearth", "noaa_gml"]
-    # CO2, ERA5's mean temperature and the world's precipitation, a mean of GSOY's countries
+    # CO2, ERA5's mean temperature and a mean of GSOY's countries
     assert sources["series/WLD.json"] == ["cckp_era5", "gsoy", "naturalearth", "noaa_gml"]
     assert sources["series/NON.json"] == ["cckp_era5", "naturalearth"]
     assert sources["series/BIG.json"] == ["cckp_era5", *stations]  # ERA5 runs beside
@@ -981,7 +984,7 @@ def test_each_file_names_the_sources_it_is_made_from(published: Path) -> None:
 
 def test_files_holding_station_values_are_not_free_for_commercial_use(published: Path) -> None:
     files = _files(published)
-    # The world's precipitation is a mean of country series, BIG's restricted one among them
+    # The world's days without a thaw are a mean of country series, BIG's restricted one too
     assert files["series/WLD.json"]["commercial_use"] is False
     assert "noaa-gml" in files["series/WLD.json"]["licences"]
     assert files["series/NON.json"]["commercial_use"] is True
@@ -1053,10 +1056,12 @@ def test_restricted_values_are_only_in_files_marked_restricted(published: Path) 
         "compare/WLD.json": ["gsoy"],
         "countries.json": ["gsoy"],
         "lifetime/BIG.json": ["gsoy"],  # its precipitation
+        "map/days.max_at_most_0c.json": ["gsoy"],
         "map/precipitation.total.json": ["gsoy"],
         "series/BIG.json": ["gsoy"],
         "series/SML.json": ["ghcnm"],  # why GSOY stands in: GHCN-Monthly's shown years
-        "series/WLD.json": ["gsoy"],  # the world's precipitation, BIG's among its countries
+        "series/WLD.json": ["gsoy"],  # a mean of countries, BIG among them
+        "stations/BIG/days.max_at_most_0c/1961.json": ["gsoy"],
         "stations/BIG/precipitation.total/1961.json": ["gsoy"],
         "tables/ghcnm-country-decadal-restricted.csv": ["ghcnm"],
         "tables/ghcnm-country-decadal-restricted.parquet": ["ghcnm"],
@@ -1101,17 +1106,24 @@ def test_a_series_with_one_restricted_value_is_restricted_as_a_whole(published: 
     kept = read_table(published, "country-series", restricted=True)
     assert kept.select(key).unique().sort(key).rows() == [
         ("ghcnm", "SML", "temperature.mean"),
+        ("gsoy", "BIG", "days.max_at_most_0c"),
         ("gsoy", "BIG", "precipitation.total"),
-        ("gsoy", "WLD", "precipitation.total"),  # a mean with BIG's in it
+        ("gsoy", "WLD", "days.max_at_most_0c"),  # a mean with BIG's in it
     ]
-    big = kept.filter(pl.col("country") == "BIG")
+    big = kept.filter(
+        (pl.col("country") == "BIG") & (pl.col("measurement") == "precipitation.total")
+    )
     assert big["year"].to_list() == list(range(1961, 2021))  # every year, not only 1990
     free = read_table(published, "country-series")
     big = free.filter((pl.col("country") == "BIG") & (pl.col("source") == "gsoy"))
     assert "temperature.mean" in set(big["measurement"])  # BIG's other series stay free
     assert "precipitation.total" not in set(big["measurement"])
     trends = read_table(published, "country-trends", restricted=True)
-    assert set(trends["measurement"]) == {"precipitation.total", "temperature.mean"}
+    assert set(trends["measurement"]) == {
+        "days.max_at_most_0c",
+        "precipitation.total",
+        "temperature.mean",
+    }
 
 
 def test_station_years_are_split_by_station_and_measurement(

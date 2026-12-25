@@ -66,8 +66,8 @@ def area_means(
                     area,
                     year,
                     float((rain * land).sum() / with_value) if complete else None,
-                    float(land[gauged].sum() / total),
-                    float(share),
+                    min(float(land[gauged].sum() / total), 1.0),  # sums differ by rounding
+                    min(float(share), 1.0),
                 )
             )
     return pl.DataFrame(parts, schema=SCHEMA, orient="row")

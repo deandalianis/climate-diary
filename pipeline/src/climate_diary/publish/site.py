@@ -26,6 +26,7 @@ from climate_diary.publish.inputs import PublishError
 from climate_diary.publish.tables import load_precision
 from climate_diary.sources.cckp_era5 import SOURCE as ERA5
 from climate_diary.sources.cckp_era5.variables import stands_in
+from climate_diary.sources.gpcc import SOURCE as GPCC
 from climate_diary.trends.gridded import GRIDDED_SOURCES
 
 SCHEMA_VERSION = 1
@@ -117,6 +118,13 @@ def _only_beside(source: str, measurement: str) -> bool:
     return source == ERA5 and not stands_in(measurement)
 
 
+def _own_series(series: pl.DataFrame) -> pl.DataFrame:
+    """The rows of the sources' own series that a page or map may show. GPCC's of countries
+    are only for the comparisons with their region and the world (compare.md)."""
+    compared_only = (pl.col("source") == GPCC) & ~pl.col("country").is_in(list(region_names()))
+    return series.filter(pl.col("stations").is_null() & ~compared_only)
+
+
 def site_series(series: pl.DataFrame) -> pl.DataFrame:
     """The one series the site shows per code and measurement (methodology, "Which series
     the site shows"): of the station-derived ones the headline source's; that one where its
@@ -127,7 +135,7 @@ def site_series(series: pl.DataFrame) -> pl.DataFrame:
     headlines = {
         key: _headline(key[1], by_source) for key, by_source in _station_series(series).items()
     }
-    own = series.filter(pl.col("stations").is_null())
+    own = _own_series(series)
     alone = own.select(*keys, "source").unique()
     beside = [
         (source, measurement)
@@ -254,7 +262,7 @@ def _own_lines(series: pl.DataFrame) -> dict[tuple[str, str], pl.DataFrame]:
     """The rows of a source's own series with anomalies (ERA5), per code and measurement:
     what can run beside a station series as a comparison line. One that is only such a line
     has none for the world and its regions, where the station series is of other land."""
-    own = series.filter(pl.col("stations").is_null() & pl.col("anomaly").is_not_null())
+    own = _own_series(series).filter(pl.col("anomaly").is_not_null())
     areas = region_names()
     return {
         (code, measurement): rows
@@ -519,6 +527,12 @@ def series_documents(
                     entry["comparison"] = lines
         else:
             entry["uncertainty"] = _column(shown, years, "uncertainty", m.decimals)
+            if rows["source"][0] == GPCC:  # a year is shown only with enough gauged land
+                entry["gauged_share"] = [
+                    round(by_year[y]["coverage"], LAND_SHARE_DECIMALS) if y in by_year else None
+                    for y in years
+                ]
+                entry["reason"] = _counts(by_year, years, "reason")
             if (code, measurement) in station_series:
                 entry["station_series"] = _station_facts(
                     measurement, station_series[code, measurement]

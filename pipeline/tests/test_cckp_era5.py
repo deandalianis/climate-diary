@@ -35,6 +35,7 @@ from climate_diary.sources.cckp_era5.variables import (
 )
 from climate_diary.sources.cckp_era5.weights import CellGrid, cell_weights
 from climate_diary.sources.download import CachedFile, DownloadError
+from climate_diary.trends.gridded import world_source
 from climate_diary.trends.method import load_method
 from climate_diary.trends.run import run as trends_run
 
@@ -452,7 +453,9 @@ def test_no_maximum_or_minimum_where_they_are_sea_air(tmp_path: Path, data_dir: 
 def test_era5_stands_in_where_it_gives_the_world() -> None:
     """The roles of variables.json and the world's rule in method.json say the same."""
     standing = {m for m, variable in load_variables().items() if variable.role == STANDS_IN}
-    assert standing == set(load_aggregate_method().world_from_gridded)
+    assert standing == {
+        m for m in load_aggregate_method().world_from_gridded if world_source(m) == "cckp_era5"
+    }
     kinds, known = load_aggregate_method().measurements, load_measurements()
     for measurement, variable in load_variables().items():
         assert variable.unit == known[measurement].unit

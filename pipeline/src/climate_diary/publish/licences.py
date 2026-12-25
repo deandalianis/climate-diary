@@ -11,9 +11,9 @@ from importlib.resources import files
 
 from climate_diary.publish.inputs import PublishError
 from climate_diary.publish.restricted import listed_suppliers
+from climate_diary.trends.gridded import GRIDDED_SOURCES
 
 BOUNDARIES = "naturalearth"  # country shapes and names
-GRIDDED = "cckp_era5"  # averaged over the country shapes
 RESTRICTED_TABLE = "-restricted.parquet"  # the tables that hold restricted rows
 TABLE_FORMATS = (".parquet", ".csv")  # a table and its CSV version (data-downloads.md)
 
@@ -163,7 +163,11 @@ def series_file_sources(document: Mapping[str, object]) -> set[str]:
         for part in ("primary_missing", "station_series"):
             if part in entry:
                 sources.add(entry[part]["source"])
-    if document["kind"] == "country" or GRIDDED in sources or any("stations" in e for e in entries):
+    if (
+        document["kind"] == "country"
+        or sources & set(GRIDDED_SOURCES)
+        or any("stations" in e for e in entries)
+    ):
         sources.add(BOUNDARIES)
     return sources
 

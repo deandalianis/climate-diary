@@ -95,6 +95,15 @@
           },
           "description": "A mean of countries only: the share of the area's land in the countries behind each year"
         },
+        "gauged_share": {
+          "type": "array",
+          "items": {
+            "type": ["number", "null"],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "description": "GPCC's series only: the share of the place's land in grid cells with a rain gauge in at least six months, each year"
+        },
         "trend": {
           "type": "object",
           "additionalProperties": false,

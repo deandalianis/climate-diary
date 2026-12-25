@@ -137,7 +137,7 @@ def test_a_ratio_is_averaged_as_a_percent_of_normal() -> None:
     def rain(country: str, percent: float, years=YEARS) -> list[dict]:
         return [
             {**row, "unit": "mm", "anomaly_unit": "% of normal"}
-            for row in rows(country, "precipitation.total", percent, years=years)
+            for row in rows(country, "precipitation.wettest_day", percent, years=years)
         ]
 
     out = world(

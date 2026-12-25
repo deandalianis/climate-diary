@@ -11,8 +11,8 @@ from importlib.resources import files
 
 SOURCE = "gpcc"
 LICENCE = (
-    "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/; open spatial data of Deutscher Wetterdienst, "
-    "https://www.dwd.de/EN/service/legal_notice/legal_notice.html)"
+    "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/; open spatial data of "
+    "Deutscher Wetterdienst, https://www.dwd.de/EN/service/legal_notice/legal_notice.html)"
 )
 CREDIT = (
     "Based on data from Deutscher Wetterdienst (DWD), Global Precipitation Climatology Centre "

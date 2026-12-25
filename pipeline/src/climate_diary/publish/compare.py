@@ -9,12 +9,13 @@ from statistics import median
 import polars as pl
 
 from climate_diary import regions as m49
-from climate_diary.aggregate.method import load_method as load_aggregate_method
 from climate_diary.country_series import WORLD
 from climate_diary.headline import station_order
 from climate_diary.publish import licences, site
 from climate_diary.publish.restricted import Keys
-from climate_diary.sources.cckp_era5 import SOURCE as ERA5
+from climate_diary.sources.gpcc import SOURCE as GPCC
+from climate_diary.sources.gpcc import load_definition as load_gpcc
+from climate_diary.trends.gridded import world_source
 from climate_diary.trends.method import load_method
 from climate_diary.trends.series import PER_DECADE, SINCE, window_trend
 from climate_diary.trends.stats import ols_trend
@@ -34,9 +35,7 @@ def since() -> str:
 
 def source_of(measurement: str) -> str:
     """The one source all comparisons of a measurement use."""
-    if measurement in load_aggregate_method().world_from_gridded:
-        return ERA5
-    return station_order(measurement)[0]
+    return world_source(measurement) or station_order(measurement)[0]
 
 
 def compared(info: Mapping[str, site.MeasurementInfo]) -> list[str]:
@@ -196,11 +195,16 @@ def comparison(
     here = {year: row["anomaly"] for year, row in line.shown.items()}
     there = {year: row["anomaly"] for year, row in area.shown.items()}
     members = {code: set(places[code].shown) for code in areas.members(other) if code in places}
+    # GPCC's area is all its land, also where a country has no series of its own to compare
+    whole = []
+    if area.rows["source"][0] == GPCC:
+        left_out = load_gpcc().without_data
+        whole = [c for c in areas.members(other) if c in areas.land_km2 and c not in left_out]
     shares, alone = [], 0
     for year in sorted(here.keys() & there.keys()):
         if not first <= year <= last:
             continue
-        behind = [code for code, years in members.items() if year in years]
+        behind = whole or [code for code, years in members.items() if year in years]
         if behind == [country]:
             alone += 1
             del there[year]  # the difference is zero by construction
@@ -272,6 +276,10 @@ def _series(
     }
     if area and line.shown[years[0]]["stations"] is not None:  # a mean of countries
         entry["land_share"] = [
+            line.shown[y]["coverage"] if y in line.shown else None for y in years
+        ]
+    if line.rows["source"][0] == GPCC:
+        entry["gauged_share"] = [
             line.shown[y]["coverage"] if y in line.shown else None for y in years
         ]
     if line.trend is not None:

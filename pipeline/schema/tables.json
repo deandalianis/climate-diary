@@ -13,7 +13,7 @@
           "name": "source",
           "type": "string",
           "unit": null,
-          "description": "Source ID: a station source (gsoy, ghcnm) for a series averaged from stations, else the source of the series itself (noaa_gml, nsidc_sea_ice, cckp_era5, gcb_fossil_co2, gwis_burned_area)."
+          "description": "Source ID: a station source (gsoy, ghcnm) for a series averaged from stations, else the source of the series itself (noaa_gml, nsidc_sea_ice, cckp_era5, gpcc, gcb_fossil_co2, gwis_burned_area)."
         },
         {
           "name": "country",
@@ -103,7 +103,7 @@
           "name": "coverage",
           "type": "number",
           "unit": "fraction",
-          "description": "boxes divided by boxes_ever, 0 when there are none (station series only); for WLD and the world regions, the share of the area's land in the countries its mean is made of."
+          "description": "boxes divided by boxes_ever, 0 when there are none (station series only); for WLD and the world regions, the share of the area's land in the countries its mean is made of; for GPCC, the share of the land in grid cells with a rain gauge in at least six months of the year."
         },
         {
           "name": "station_land_share",
@@ -121,7 +121,7 @@
           "name": "reason",
           "type": "string",
           "unit": null,
-          "description": "Why a year of a station series is not shown (too few stations, too few boxes, no 1991–2020 baseline and others; see the Methodology page); empty where shown."
+          "description": "Why a year of a station series or of GPCC is not shown (too few stations, too few boxes, too few rain gauges, no 1991–2020 baseline and others; see the Methodology page); empty where shown."
         }
       ]
     },
@@ -130,7 +130,7 @@
       "title": "Decades and normals",
       "stem": "country-decadal",
       "formats": ["parquet", "csv"],
-      "rows": "One per source, country or region, measurement and period: each decade (1991–2000 style) and the 30-year normals 1961–1990 and 1991–2020, given or not. The station series and ERA5's are in tables of their own.",
+      "rows": "One per source, country or region, measurement and period: each decade (1991–2000 style) and the 30-year normals 1961–1990 and 1991–2020, given or not. The station series, ERA5's and GPCC's are in tables of their own.",
       "key": ["country", "measurement", "source", "kind", "first_year"],
       "columns": [
         {
@@ -224,7 +224,7 @@
       "title": "Trends",
       "stem": "country-trends",
       "formats": ["parquet", "csv"],
-      "rows": "One per source, country or region, measurement and window: since_1971 and record. The station series and ERA5's are in tables of their own.",
+      "rows": "One per source, country or region, measurement and window: since_1971 and record. The station series, ERA5's and GPCC's are in tables of their own.",
       "key": ["country", "measurement", "source", "period"],
       "columns": [
         {
@@ -249,7 +249,7 @@
           "name": "period",
           "type": "string",
           "unit": null,
-          "description": "since_1971: from 1971 to the last year the measurement's primary station source shows in any country (ERA5 ends in the same year), so all countries compare like with like; record: the series' first to last shown year."
+          "description": "since_1971: from 1971 to the last year the measurement's primary station source shows in any country (ERA5 ends in the same year, GPCC in 2019), so all countries compare like with like; record: the series' first to last shown year."
         },
         {
           "name": "first_year",
@@ -342,7 +342,7 @@
       "title": "Smoothed lines",
       "stem": "country-smoothed",
       "formats": ["parquet", "csv"],
-      "rows": "One per source, country or region, measurement and shown year with an anomaly: the smoothed line a country page draws through the yearly anomalies (LOWESS over 20 years). The station series and ERA5's are in tables of their own.",
+      "rows": "One per source, country or region, measurement and shown year with an anomaly: the smoothed line a country page draws through the yearly anomalies (LOWESS over 20 years). The station series, ERA5's and GPCC's are in tables of their own.",
       "key": ["country", "measurement", "source", "year"],
       "columns": [
         {

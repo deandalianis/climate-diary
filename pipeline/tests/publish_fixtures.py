@@ -34,8 +34,9 @@ FLAGS = {"measurement_flag": pl.String}  # else a column of nulls has no type
 GHCNM_LAST_MODIFIED = "Thu, 27 Nov 2026 01:16:35 GMT"
 GHCNM_SML_YEARS = range(2000, 2021)  # too short for a page series: GSOY stands in
 GML_LAST_MODIFIED = "Mon, 01 Jun 2026 10:00:00 GMT"
-# BIG mixes restricted and other values: one ECA&D precipitation total at B1, the rest
-# from US networks. SML's GHCN-Monthly series has one synoptic month at S1 (not in the US).
+# BIG mixes restricted and other values: one year of ECA&D at B1, in precipitation and in
+# days with a maximum of 0 °C or less, the rest from US networks.
+# SML's GHCN-Monthly series has one synoptic month at S1 (not in the US).
 RESTRICTED_GSOY = ("B1", 1990)
 RESTRICTED_GHCNM = ("S1", 2005)
 
@@ -100,12 +101,14 @@ def write_stage_outputs(
     restricted_big: bool = False,
     emissions: bool = False,
     more_era5: bool = False,
+    gpcc: bool = False,
 ) -> Path:
     """gsoy, ghcnm, quality, assign, aggregate, trends and other source outputs with their
     reports; the ERA5 trends and the comparison by the real stages. `since_given` gives the
     station series a trend since 1971 too, `restricted_big` makes BIG's GHCN-Monthly
     series restricted; `emissions` adds CO2 emissions of BIG and NON; `more_era5` adds maximum
-    temperature to BIG's stations and to ERA5, and precipitation to ERA5."""
+    temperature to BIG's stations and to ERA5, and precipitation to ERA5; `gpcc` adds the rain
+    gauges' precipitation of BIG and the world."""
     out.mkdir(parents=True, exist_ok=True)
     rows, monthly = [], []
     for year in YEARS:
@@ -145,6 +148,17 @@ def write_stage_outputs(
                 )
             )
             rows.append(_observation(station, year, "days.min_at_most_-17.8c", 0.0, "days"))
+            # The world's series of it is a mean of country series
+            rows.append(
+                _observation(
+                    station,
+                    year,
+                    "days.max_at_most_0c",
+                    30.0 + year % 7,
+                    "days",
+                    flag="E" if (station, year) == RESTRICTED_GSOY else "0",
+                )
+            )
             if more_era5:
                 rows.append(_observation(station, year, "temperature.max", 15.0 + i + warm, "°C"))
             if year >= 1995:  # too short a record for a page series
@@ -340,7 +354,46 @@ def write_stage_outputs(
         },
     )
     write_era5_stages(out)
+    if gpcc:
+        write_gpcc(out)
     return out
+
+
+def write_gpcc(out: Path, areas: tuple[str, ...] = ()) -> None:
+    """The rain gauges' precipitation as the gpcc command writes it, for the world, BIG and
+    `areas`; too little of the world has a gauge before 1955. Its trends by the real stage."""
+    rows = [
+        ("gpcc", code, year, "precipitation.total", 800.0 + year % 5 + base, None, "mm")
+        + (0.2 if code == WORLD and year < 1955 else 0.654321,)
+        for base, code in enumerate(("BIG", *areas, WORLD))
+        for year in range(1951, 2020)
+    ]
+    write_country_series(
+        out,
+        "gpcc",
+        pl.DataFrame(rows, schema={**SERIES_SCHEMA, "coverage": pl.Float64}, orient="row"),
+        {
+            "source": "gpcc",
+            "status": "complete",
+            "licence": "CC BY 4.0",
+            "credit": "Deutscher Wetterdienst (DWD), GPCC",
+            "citation": "Rustemeier et al. (2025), doi:10.5676/DWD_GPCC/MONTHLY_V2025_100",
+            "files": [
+                {
+                    "url": "https://example.org/gpcc_1951_2020.nc.gz",
+                    "etag": '"9"',
+                    "last_modified": "Mon, 01 Sep 2025 00:00:00 GMT",
+                    "size": 9,
+                    "sha256": "9" * 64,
+                }
+            ],
+            "inputs": {
+                name: sha256(out / name)
+                for name in ("boundaries.geojson", "gsoy-country-yearly.parquet")
+            },
+        },
+    )
+    trends_run(out, source="gpcc")
 
 
 def write_emissions(out: Path) -> None:

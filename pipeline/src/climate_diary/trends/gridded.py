@@ -68,8 +68,8 @@ def anomalies(series: pl.DataFrame) -> pl.DataFrame:
     """The country-series rows with each series' 1991–2020 mean (`normal`) and the
     anomalies against it. Every year is shown if the series has the baseline, and none
     otherwise; in a series with the share of land in gauged cells (`coverage`, GPCC's) only
-    the years with enough of it, which alone make the baseline. An anomaly is the difference from the
-    mean or, for a ratio measurement (precipitation), the percentage of it, which a mean of
+    the years with enough of it, which alone make the baseline. An anomaly is the difference
+    from the mean or, for a ratio measurement (precipitation), the percentage of it, which a mean of
     zero does not give."""
     schema = YEARLY_SCHEMA
     if "coverage" in series.columns:

@@ -392,6 +392,32 @@ def _cckp_cmip6_levels(args: argparse.Namespace) -> int:
     return 0
 
 
+def _gpcc(args: argparse.Namespace) -> int:
+    from climate_diary.sources.download import DownloadError
+    from climate_diary.sources.gpcc.run import RunFailed, run
+
+    try:
+        report = run(
+            data_dir=args.data_dir,
+            cache_dir=args.cache_dir,
+            offline=args.offline,
+            log=lambda text: print(text, flush=True),
+        )
+    except DownloadError as error:
+        print(f"FAILED: download: {error}", file=sys.stderr)
+        return EXIT_FAILED
+    except (RunFailed, OSError) as error:
+        print(f"FAILED: {error}. Nothing was written.", file=sys.stderr)
+        return EXIT_FAILED
+    years = report["years"]
+    print(
+        f"GPCC: the world, its regions and {report['countries']} countries, {years['first']} to "
+        f"{years['last']}, {report['rows']} rows in {report['seconds']} s. "
+        f"Written to {args.data_dir}."
+    )
+    return 0
+
+
 def _compare_era5(args: argparse.Namespace) -> int:
     from climate_diary.sources.cckp_era5.compare import CompareError, run
 
@@ -905,6 +931,34 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     era5.set_defaults(handler=_cckp_era5)
 
+    gpcc = commands.add_parser(
+        "gpcc",
+        help="average GPCC's rain-gauge precipitation over the world and its regions",
+        description="Download the monthly 1-degree rain-gauge analysis of the Global "
+        "Precipitation Climatology Centre (14 files of 15 to 19 MB, each deleted once read; only "
+        "the averages are kept in the cache) and average its yearly precipitation over the "
+        "world, its regions and the countries whose stations make a precipitation series. Run "
+        "`assign` and `aggregate` first.",
+    )
+    gpcc.add_argument(
+        "--data-dir",
+        type=Path,
+        default=Path("data/out"),
+        help="folder with the assign and aggregate outputs, written to as well (default: data/out)",
+    )
+    gpcc.add_argument(
+        "--cache-dir",
+        type=Path,
+        default=Path("data/cache"),
+        help="folder for the cached averages (default: data/cache)",
+    )
+    gpcc.add_argument(
+        "--offline",
+        action="store_true",
+        help="use the cached averages without asking the server",
+    )
+    gpcc.set_defaults(handler=_gpcc)
+
     cmip6 = commands.add_parser(
         "cckp-cmip6",
         help="fetch CMIP6 temperature projections per country, re-based to 1991-2020",
@@ -1061,7 +1115,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     trend.add_argument(
         "--source",
         default="gsoy",
-        help="source whose country series to read: a station source or cckp_era5 (default: gsoy)",
+        help="source whose country series to read: a station source, cckp_era5 or gpcc "
+        "(default: gsoy)",
     )
     trend.set_defaults(handler=_trends)
 

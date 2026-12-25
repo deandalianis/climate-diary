@@ -86,9 +86,10 @@ describe("a country's dataset", () => {
     expect(description.length).toBeGreaterThan(50);
     expect(description.length).toBeLessThan(5000);
     const names = (object["isBasedOn"] as { name: string }[]).map((s) => s.name);
-    // The series file's sources: not the projections or glaciers, which are in files of
-    // their own.
-    const used = sample.manifest.sources.filter((s) => !["cckp_cmip6", "wgms_fog"].includes(s.id));
+    // The series file's sources: not the projections, glaciers or the rain gauges a country is
+    // compared by, which are in files of their own.
+    const elsewhere = ["cckp_cmip6", "wgms_fog", "gpcc"];
+    const used = sample.manifest.sources.filter((s) => !elsewhere.includes(s.id));
     expect(names).toEqual(used.map((s) => s.name));
     expect(object["variableMeasured"]).toContainEqual({
       "@type": "PropertyValue",

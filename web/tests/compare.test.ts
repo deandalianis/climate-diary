@@ -273,7 +273,7 @@ describe("what the page offers", () => {
     const { defaultMeasurement, defaultPlaces, measurements } = compareOptions(en, open());
     expect(defaultMeasurement).toBe(TEMPERATURE);
     expect(defaultPlaces).toEqual(["XAF", "XEU"]);
-    expect(measurements).toEqual([TEMPERATURE, RAIN, FROST]);
+    expect(measurements).toEqual([TEMPERATURE, FROST, RAIN]);
   });
 
   it("sends a place's series without its comparisons, with its source", () => {

@@ -58,7 +58,7 @@ const NAMES = new RegExp(
     "Climate Diary",
     "Astro|Google|GeoNames|GitHub|Web3Forms|showyourstripes\\.info",
     "Global Wildfire Information System",
-    "CC BY 4\\.0|\\(MIT\\)|ERA5|\\(UTC\\)|ID|JSON|Parquet|mm|km|ppm",
+    "CC BY 4\\.0|\\(MIT\\)|ERA5|GPCC|\\(UTC\\)|ID|JSON|Parquet|mm|km|ppm",
     // Codes, file names (broken where a line may end), data versions and the sample's names.
     "[A-Z]{3}|sample|gsoy|[a-z-]+\\.(?:schema\\.)?(?:json|csv)?|(?:country|site|data)-|csv|json|parquet|zip",
     "data-[\\d.]+|Sample .*|made up for development and tests:?|.*\\(sample\\)",
@@ -92,21 +92,38 @@ function text(path: string): string {
     .replace(/\s+/g, " ");
 }
 
+/** The set without the rain gauges' series, as the data versions before them were. */
+function withoutGpcc(files: ReturnType<typeof sampleFiles>): ReturnType<typeof sampleFiles> {
+  type Entries = Record<string, { source?: string }>;
+  const drop = (entries: Entries | undefined) => {
+    for (const [id, entry] of Object.entries(entries ?? {})) {
+      if (entry.source === "gpcc") delete entries![id];
+    }
+  };
+  for (const [path, file] of Object.entries(files)) {
+    if (/^(series|compare)\//.test(path)) drop(file.measurements as Entries);
+  }
+  const countries = files["countries.json"] as Record<string, { measurements: Entries }>;
+  for (const { measurements } of Object.values(countries)) drop(measurements);
+  return files;
+}
+
 /**
  * The sample set under another source ID, so the site takes it for a released set
- * (only the source `sample` marks the sample).
+ * (only the source `sample` marks the sample), and without the rain gauges' series.
  */
 async function writeReleasedSet(dir: string): Promise<void> {
   const rename = (bytes: Buffer) =>
     Buffer.from(bytes.toString("utf8").replaceAll('"sample"', '"gsoy"'), "utf8");
-  const set = { ...sampleFiles(), "comparison-era5.json": sampleComparison() };
+  const set = { ...withoutGpcc(sampleFiles()), "comparison-era5.json": sampleComparison() };
   const files = Object.fromEntries(
     Object.entries(setBytes(set)).map(([path, bytes]) => [path, rename(bytes)]),
   );
   const manifest = JSON.parse(files["manifest.json"]!.toString("utf8")) as {
-    sources: { credit: string }[];
+    sources: { id: string; credit: string }[];
     files: { path: string; bytes: number; sha256: string }[];
   };
+  manifest.sources = manifest.sources.filter(({ id }) => id !== "gpcc");
   for (const source of manifest.sources) source.credit = "A source of the released set";
   for (const file of manifest.files) {
     const bytes = files[file.path]!;
@@ -180,6 +197,22 @@ describe("the built site", () => {
     // The sample holds projections and the smoothed line, so nothing is still to come.
     expect(text("methodology")).not.toContain("Not on the site yet");
     expect(text("methodology")).not.toContain("temperature projections");
+  });
+
+  it("names the rain gauges and what they stand on, only where the set has them", () => {
+    // docs/design/gpcc-precipitation.md
+    const region = text("country/xne");
+    expect(region).toContain("GPCC rain gauges");
+    expect(region).toContain("In 2019, 95 % of the land was in grid cells with a gauge");
+    expect(region).toContain("The 95 % interval of a trend leaves out changes of the gauges");
+    const method = text("methodology");
+    expect(method).toContain("GPCC's series end in 2019, since this edition is wrong in China");
+    expect(method).toContain("is GPCC's, 1951–2019");
+    expect(text("compare")).toContain("2019");
+
+    for (const path of ["methodology", "compare", "data", "country/xne", "country/grc"]) {
+      expect(html(path, releasedOut), path).not.toContain("GPCC");
+    }
   });
 
   it("has a page for every country and region of the set, and no other", () => {

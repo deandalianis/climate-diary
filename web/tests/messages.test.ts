@@ -32,6 +32,7 @@ const SAME: Record<(typeof TRANSLATED)[number], string[]> = {
     "charts.columnStations",
     "compare.groupContinents",
     "compared.ofEra5",
+    "compared.ofGpcc",
     "contact.title",
     "contact.message",
     "country.tileEra5",
@@ -66,6 +67,7 @@ const SAME: Record<(typeof TRANSLATED)[number], string[]> = {
   ],
   el: [
     "compared.ofEra5",
+    "compared.ofGpcc",
     "country.tileEra5",
     "data.publishedAt",
     "data.sizeKB",

@@ -395,6 +395,21 @@ describe("chartModel", () => {
     expect(model("precipitation.total", precipitation).summary.join(" ")).not.toMatch(/land/);
   });
 
+  it("says how much land has a rain gauge, and what a trend's interval leaves out", () => {
+    const gauged: SeriesEntry = {
+      ...precipitation,
+      source: "gpcc",
+      gauged_share: precipitation.anomaly.map((a) => (a === null ? 0.1 : 0.64)),
+    };
+    delete gauged.comparison;
+    const m = model("precipitation.total", gauged);
+    expect(m.source).toMatch(/^GPCC rain gauges/);
+    const summary = m.summary.join(" ");
+    expect(summary).toContain("all land but Antarctica");
+    expect(summary).toContain("64 % of the land was in grid cells with a gauge");
+    expect(summary).toContain("leaves out changes of the gauges");
+  });
+
   it("gives no chart for a series without a shown year", () => {
     // The comparison line still has values: a chart needs a shown year of its own series.
     const empty: SeriesEntry = {

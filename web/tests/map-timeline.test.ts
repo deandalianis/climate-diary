@@ -80,9 +80,10 @@ describe("the series of the track", () => {
     expect(trackSeries(null, map, null, "anomaly")).toBeNull();
   });
 
-  it("is the plain track in the value view for the world's ERA5 series, as the map shows none", () => {
+  it("is the plain track in the value view for the world's ERA5 or GPCC series, as the map shows none", () => {
     const era5 = { ...world, value: [14.1, 14.3, 14.5] };
     expect(trackSeries(null, map, era5, "value")).toBeNull();
+    expect(trackSeries(null, map, { ...era5, source: "gpcc" }, "value")).toBeNull();
     expect(trackSeries(null, map, { ...era5, source: "gsoy" }, "value")?.kind).toBe("world");
   });
 });

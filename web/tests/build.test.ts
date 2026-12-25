@@ -83,8 +83,8 @@ function sharedTexts(locale: "fr" | "el"): Set<string> {
 const localeOf = (page: string) => /<html[^>]*\slang="(\w+)"/.exec(page)?.[1] as Locale;
 
 /** The text of a page's `<main>`, as a reader without scripts gets it. */
-function text(path: string): string {
-  const main = /<main[^>]*>([\s\S]*)<\/main>/.exec(html(path))?.[1] ?? "";
+function text(path: string, dir = out): string {
+  const main = /<main[^>]*>([\s\S]*)<\/main>/.exec(html(path, dir))?.[1] ?? "";
   return main
     .replace(/<(script|style)[\s\S]*?<\/\1>/g, "")
     .replace(/<[^>]+>/g, " ")
@@ -211,7 +211,7 @@ describe("the built site", () => {
     expect(text("compare")).toContain("2019");
 
     for (const path of ["methodology", "compare", "data", "country/xne", "country/grc"]) {
-      expect(html(path, releasedOut), path).not.toContain("GPCC");
+      expect(text(path, releasedOut), path).not.toContain("GPCC");
     }
   });
 

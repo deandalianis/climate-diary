@@ -1,0 +1,163 @@
+name: Publish MCP server
+
+# Started by hand on a tag mcp-v<version>, never by a push (docs/design/mcp-publishing.md).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-mcp
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Check, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mcp-server
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.12"
+          working-directory: mcp-server
+
+      - name: Check the tag
+        run: |
+          version="$(uv version --short)"
+          if [ "$GITHUB_REF" != "refs/tags/mcp-v$version" ]; then
+            echo "::error::Start the run on the tag mcp-v$version, not on $GITHUB_REF."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::The tagged commit is not on main."
+            exit 1
+          fi
+
+      - run: uv run --locked ruff check
+      - run: uv run --locked ruff format --check
+      - run: uv run --locked pytest
+      - run: uv build
+      - run: uv run --locked python bundle.py
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mcp-server
+          path: mcp-server/dist
+          if-no-files-found: error
+
+  pypi:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.12"
+          enable-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-server
+          path: dist
+
+      # A file that is there already and is the same is skipped, so the run can be repeated.
+      - run: >-
+          uv publish --check-url https://pypi.org/simple/climate-diary-mcp/
+          dist/*.whl dist/*.tar.gz
+
+  release:
+    name: Attach the one-file install to a GitHub release
+    needs: [build, pypi]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-server
+          path: dist
+
+      # Not the latest release: that stays the newest data release.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" dist/*.mcpb --repo "$GITHUB_REPOSITORY" \
+              --verify-tag --latest=false \
+              --title "MCP server ${GITHUB_REF_NAME#mcp-v}" \
+              --notes "The local MCP server. Claude Desktop: download the .mcpb file and open it. Other apps: see mcp-server/README.md."
+          fi
+
+  registry:
+    name: List in the MCP Registry
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.42
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: mcp-server/server.json
+          sparse-checkout-cone-mode: false
+
+      # The file the release serves is the one the entry names by its hash.
+      - name: Add the one-file install to the entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#mcp-v}"
+          file="climate-diary-mcp-$version.mcpb"
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern "$file"
+          jq --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$file" \
+            --arg sha "$(sha256sum "$file" | cut -d' ' -f1)" \
+            '.packages += [{registryType: "mcpb", identifier: $url, fileSha256: $sha, transport: {type: "stdio"}}]' \
+            mcp-server/server.json > server.json
+
+      - name: Wait for PyPI to serve the version
+        run: |
+          url="https://pypi.org/pypi/climate-diary-mcp/${GITHUB_REF_NAME#mcp-v}/json"
+          for _ in $(seq 40); do
+            curl --fail --silent --output /dev/null "$url" && exit 0
+            sleep 15
+          done
+          echo "::error::PyPI does not serve $url yet. Start the run again later."
+          exit 1
+
+      - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base="https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION"
+          curl --fail --location --silent --show-error --output "$archive" "$base/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish --skip-existing

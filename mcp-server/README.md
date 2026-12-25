@@ -1,5 +1,7 @@
 # climate-diary-mcp
 
+<!-- mcp-name: io.github.deandalianis/climate-diary -->
+
 A local [MCP](https://modelcontextprotocol.io/) server for the climate data of
 [Climate Diary](https://climatediary.org): yearly records per country, world region and the
 world, from NOAA, ERA5 and others. Your own AI assistant calls its tools and answers from

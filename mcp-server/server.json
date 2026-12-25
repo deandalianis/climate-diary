@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.deandalianis/climate-diary",
+  "title": "Climate Diary",
+  "description": "Yearly climate records and trends by country, from Climate Diary's published data.",
+  "version": "0.1.0",
+  "websiteUrl": "https://climatediary.org",
+  "repository": {
+    "url": "https://github.com/deandalianis/climate-diary",
+    "source": "github",
+    "subfolder": "mcp-server"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "climate-diary-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}

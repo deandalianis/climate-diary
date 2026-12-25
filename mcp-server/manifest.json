@@ -1,0 +1,34 @@
+{
+  "manifest_version": "0.4",
+  "name": "climate-diary",
+  "display_name": "Climate Diary",
+  "version": "0.1.0",
+  "description": "Yearly climate records and trends by country, from Climate Diary's published data.",
+  "long_description": "Ask about past climate, trends, comparisons and climate-model projections of countries. The server runs on your computer and downloads only the published data files from climatediary.org. Many records may not be used commercially; each answer says so.",
+  "author": { "name": "Dean Dalianis" },
+  "homepage": "https://climatediary.org",
+  "repository": { "type": "git", "url": "https://github.com/deandalianis/climate-diary" },
+  "license": "MIT",
+  "server": {
+    "type": "uv",
+    "entry_point": "src/climate_diary_mcp/__main__.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": ["run", "--directory", "${__dirname}", "--frozen", "--no-dev", "climate-diary-mcp"]
+    }
+  },
+  "tools": [
+    {"name": "find_place", "description": "Find the code of a country or region by name."},
+    {"name": "list_measurements", "description": "Which measurements there are (temperature, precipitation, CO2 and more), for all or for one place."},
+    {"name": "get_yearly_series", "description": "The value of a measurement for one place, year by year, with the highest and lowest year."},
+    {"name": "get_trends", "description": "How fast a measurement has changed in one place: published trends, decades and 30-year normals."},
+    {"name": "compare_places", "description": "Compare 2 to 5 places: trends since 1971, published tests of the difference and, on request, yearly anomalies. The only way to compare places."},
+    {"name": "rank_countries", "description": "Countries by how fast their mean temperature has risen since 1971, with how sure each place is."},
+    {"name": "get_projections", "description": "What climate models show for a country's mean temperature this century under emission paths. Not forecasts."},
+    {"name": "get_sources", "description": "Where the data is from and on what terms it may be used: all sources, one source, or the source of one place's series."}
+  ],
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "python": ">=3.11" }
+  }
+}

@@ -35,7 +35,7 @@ html:not(.js) .lifetime {
   /* Keeps its width: its name must stay on one line, or the field drops below the others. */
   .lifetime .born {
     flex: none;
-    width: 14rem;
+    width: 14.5rem;
   }
 
   /* Level with the fields, which stand under their labels. */

@@ -121,6 +121,12 @@ const first = measurements.find((m) => m.id === "temperature.mean") ?? measureme
 </script>
 
 <style>
+  /* On a phone this column starts out of sight, where a wrapped name would only leave a
+     tall, empty heading. */
+  th[data-stations-column] {
+    min-width: 12rem;
+  }
+
   .station-filters {
     display: grid;
     gap: var(--step-3);

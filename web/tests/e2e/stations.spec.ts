@@ -193,6 +193,19 @@ test("a country without enough data for a series still lists its stations", asyn
   await expect(first).toContainText("1950–2025 (76 years)");
 });
 
+test("a country with no station series still lists its stations", async ({ page }) => {
+  await page.goto("/country/tcd/");
+  const section = page.locator("#stations");
+  await expect(section).toContainText("4 weather stations in Chad");
+  await section.getByRole("button", { name: "Show the stations" }).click();
+  await section.getByLabel("Measurement").selectOption("precipitation.total");
+  await expect(section.locator("tbody tr")).toHaveCount(4);
+  const first = section.locator("tbody tr").filter({
+    has: page.getByRole("rowheader", { name: "CHAD SAMPLE 1", exact: true }),
+  });
+  await expect(first).toContainText("1950–2025 (76 years)");
+});
+
 test("a list that fails to load can be tried again", async ({ page, context }) => {
   test.info().annotations.push({ type: "note", description: "the browser reports the failure" });
   let broken = true;

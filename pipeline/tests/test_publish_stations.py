@@ -46,6 +46,15 @@ def test_a_country_without_stations_has_no_file(published: Path) -> None:
     assert not (published / "stations/NON.json").exists()
 
 
+def test_a_series_without_enough_data_keeps_its_stations(published: Path) -> None:
+    measurement = "degree_days.heating"
+    series = read(published, "countries.json")["BIG"]["measurements"][measurement]
+    assert series["status"] == "not_enough_data"
+    big = read(published, "stations/BIG.json")
+    bit = 1 << [m["id"] for m in big["measurements"]].index(measurement)
+    assert any(measured & bit for measured in big["stations"]["measured"])
+
+
 def test_values_are_those_of_the_series_source(published: Path) -> None:
     sources = {
         code: {

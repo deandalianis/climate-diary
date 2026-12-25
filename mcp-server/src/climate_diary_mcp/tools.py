@@ -365,7 +365,15 @@ def _runs(missing: list[tuple[int, str]]) -> list[dict]:
     return runs
 
 
-YEAR_COLUMNS = ("value", "anomaly", "anomaly_low", "anomaly_high", "uncertainty", "land_share", "gauged_share")
+YEAR_COLUMNS = (
+    "value",
+    "anomaly",
+    "anomaly_low",
+    "anomaly_high",
+    "uncertainty",
+    "land_share",
+    "gauged_share",
+)
 
 
 def get_yearly_series(

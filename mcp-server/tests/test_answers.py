@@ -170,12 +170,23 @@ def test_numbers_are_as_published(store):
     assert '[1,1,2,"GRC"' in ranking.content[0].text
 
 
-def test_rain_gauges_are_named_with_the_land_they_stand_on(store):
+def test_rain_gauges_are_named_with_the_land_they_stand_on(site, store):
     rain = "precipitation.total"
+    index = site.index
+    index["sources"].append({**index["sources"][1], "id": "gpcc"})
+    site.index = index
+    for path in ("series/XNE.json", "compare/GRC.json", "compare/WLD.json"):
+        content = site.read(path)
+        series = content["measurements"][rain]
+        shares = [None if v is None else 0.95 for v in series["anomaly"]]
+        series.pop("land_share", None)
+        series.update(source="gpcc", gauged_share=shares)
+        site.replace(path, content)
+
     answer = run(store, tools.get_yearly_series, "Northern Europe", rain)
     assert [s["id"] for s in answer["sources"]] == ["gpcc"]
-    assert "gauged_share" in answer["columns"] and tools.GAUGES in answer["notes"]
-    assert answer["rows"][-1][0] == 2019
+    assert answer["rows"][-1][answer["columns"].index("gauged_share")] == 0.95
+    assert tools.GAUGES in answer["notes"]
     assert tools.GAUGES in run(store, tools.get_trends, "Northern Europe", rain)["notes"]
     assert tools.GAUGES in run(store, tools.compare_places, ["GRC", "WLD"], rain)["notes"]
     assert tools.GAUGES not in run(store, tools.get_trends, "GRC", rain)["notes"]

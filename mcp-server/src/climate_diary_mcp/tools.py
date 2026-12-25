@@ -16,6 +16,7 @@ SITE_PAGE = "https://climatediary.org/country/{}/"
 RELEASE = "https://github.com/deandalianis/climate-diary/releases/tag/data-{}"
 DEFAULT_MEASUREMENT = "temperature.mean"
 ERA5 = "cckp_era5"
+GPCC = "gpcc"
 CMIP6 = "cckp_cmip6"
 NOT_NAMED = "naturalearth"  # public domain boundaries, named by get_sources only
 RATIO_UNIT = "% of normal"
@@ -37,6 +38,12 @@ ALL_SCENARIOS = {
 NOT_COMMERCIAL = (
     "Not for commercial use: some records behind these numbers may be used for non-commercial "
     "purposes only. Say so when you pass the numbers on."
+)
+GAUGES = (
+    "This is from GPCC's grid of rain gauges, averaged over the place's land, not from the "
+    "weather station series of its countries, so it can differ from them. The world leaves out "
+    "Antarctica. The series ends before the station series do, and the margin of a trend "
+    "leaves out that the number of gauges changed."
 )
 REANALYSIS = (
     "This is the ERA5 reanalysis, a model reconstruction of the weather from observations, not "
@@ -358,7 +365,7 @@ def _runs(missing: list[tuple[int, str]]) -> list[dict]:
     return runs
 
 
-YEAR_COLUMNS = ("value", "anomaly", "anomaly_low", "anomaly_high", "uncertainty", "land_share")
+YEAR_COLUMNS = ("value", "anomaly", "anomaly_low", "anomaly_high", "uncertainty", "land_share", "gauged_share")
 
 
 def get_yearly_series(
@@ -391,6 +398,8 @@ def get_yearly_series(
     notes = []
     if series["source"] == ERA5:
         notes.append(REANALYSIS)
+    if series["source"] == GPCC:
+        notes.append(GAUGES)
     if series["anomaly_unit"] == RATIO_UNIT:
         notes.append(RATIO)
     if series["status"] != "shown":
@@ -437,6 +446,8 @@ def get_trends(files: Files, place: str, measurement: str = DEFAULT_MEASUREMENT)
     notes = []
     if series["source"] == ERA5:
         notes.append(REANALYSIS)
+    if series["source"] == GPCC:
+        notes.append(GAUGES)
     if series["anomaly_unit"] == RATIO_UNIT:
         notes.append(RATIO)
     if series["status"] != "shown":
@@ -550,6 +561,8 @@ def compare_places(
     sources = {s["source"] for s in series_of.values()}
     if ERA5 in sources:
         notes.append(ONLY_ERA5 if measurement == DEFAULT_MEASUREMENT else REANALYSIS)
+    if GPCC in sources:
+        notes.append(GAUGES)
     if info["anomaly_unit"] == RATIO_UNIT:
         notes.append(RATIO)
     for place in found:

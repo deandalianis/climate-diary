@@ -170,6 +170,17 @@ def test_numbers_are_as_published(store):
     assert '[1,1,2,"GRC"' in ranking.content[0].text
 
 
+def test_rain_gauges_are_named_with_the_land_they_stand_on(store):
+    rain = "precipitation.total"
+    answer = run(store, tools.get_yearly_series, "Northern Europe", rain)
+    assert [s["id"] for s in answer["sources"]] == ["gpcc"]
+    assert "gauged_share" in answer["columns"] and tools.GAUGES in answer["notes"]
+    assert answer["rows"][-1][0] == 2019
+    assert tools.GAUGES in run(store, tools.get_trends, "Northern Europe", rain)["notes"]
+    assert tools.GAUGES in run(store, tools.compare_places, ["GRC", "WLD"], rain)["notes"]
+    assert tools.GAUGES not in run(store, tools.get_trends, "GRC", rain)["notes"]
+
+
 def test_a_series_that_is_not_compared_says_so(store):
     with pytest.raises(ToolFailure, match="No comparison of 'Fossil CO2 emissions'.*get_trends"):
         run(store, tools.compare_places, ["GRC", "ISL"], "co2.emissions.fossil")

@@ -9,9 +9,27 @@ the published files. It runs on your computer and needs no account or key.
 
 Design: [docs/design/mcp.md](https://github.com/deandalianis/climate-diary/blob/main/docs/design/mcp.md).
 
+## Install
+
+Releases are on PyPI and on [GitHub](https://github.com/deandalianis/climate-diary/releases)
+(tags `mcp-v*`). If there is none there yet, [run it from a clone](#run-it-from-a-clone).
+
+**Claude Desktop:** download the `.mcpb` file of a release and open it.
+
+**Claude Code**, with [uv](https://docs.astral.sh/uv/) installed:
+
+```sh
+claude mcp add --scope user climate-diary -- uvx climate-diary-mcp
+```
+
+**Other apps** that run local MCP servers: give them the command `uvx climate-diary-mcp`.
+
+Then ask, for example: "How fast is Greece warming?" or "Which countries warmed most since
+1971?"
+
 ## Run it from a clone
 
-It is not on PyPI yet. You need [uv](https://docs.astral.sh/uv/), which installs a fitting
+You need [uv](https://docs.astral.sh/uv/), which installs a fitting
 Python (3.11 or later) itself.
 
 ```sh
@@ -52,9 +70,6 @@ claude mcp add climate-diary -- uv run --directory /path/to/climate-diary/mcp-se
 
 On Windows write the folder with `/` or `\\`. If the app cannot find `uv`, give its full
 path as `command`.
-
-Then ask, for example: "How fast is Greece warming?" or "Which countries warmed most since
-1971?"
 
 ## Tools
 

@@ -41,9 +41,9 @@ them equal. PyPI never takes the same version twice, so a fix is a new version.
 
 ## Publishing a new version
 
-1. Raise the version in the three files, run `uv lock` in `mcp-server/`, and merge. For the
-   first version, also rewrite the install section of `mcp-server/README.md` and of the root
-   README: it becomes the package's page on PyPI.
+1. Raise the version in the three files, run `uv lock` in `mcp-server/`, and merge.
+   `mcp-server/README.md` becomes the package's page on PyPI and cannot be changed for that
+   version. After the first version, also drop "not on PyPI yet" from the root README.
 2. Tag the merged commit and push the tag:
 
    ```sh
@@ -69,10 +69,14 @@ left as it is.
 - A PyPI account, and on it a *pending publisher* (Account, Publishing) for the project
   `climate-diary-mcp`: owner `deandalianis`, repository `climate-diary`, workflow
   `publish-mcp.yml`, environment `pypi`. It does not reserve the name; the first run takes it.
-- In the repository's settings, an environment `pypi`. Adding a required reviewer to it makes
-  every publication wait for a click.
+- In the repository's settings, an environment `pypi`, created before the first run (GitHub
+  would otherwise create it open). Limit its deployment tags to `mcp-v*`, so that no branch
+  can publish. A required reviewer makes every publication wait for a click.
 
 ## Not tried yet
 
+- The bundle opened in Claude Desktop. Its command was tried from an unpacked copy on Windows.
+- The Claude Code command from PyPI. With the built wheel in its place, Claude Code 2.1.358 took
+  the command, but no connection was made from it.
 - The bundle on macOS.
 - The bundle on a computer without uv or Python.

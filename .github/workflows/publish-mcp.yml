@@ -29,6 +29,7 @@ jobs:
         with:
           version: "0.13.12"
           working-directory: mcp-server
+          enable-cache: false
 
       - name: Check the tag
         run: |
@@ -75,7 +76,7 @@ jobs:
 
       # A file that is there already and is the same is skipped, so the run can be repeated.
       - run: >-
-          uv publish --check-url https://pypi.org/simple/climate-diary-mcp/
+          uv publish --check-url https://pypi.org/simple/
           dist/*.whl dist/*.tar.gz
 
   release:
@@ -96,11 +97,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+          notes="The local MCP server. Claude Desktop: download the .mcpb file and open it. Other apps: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/mcp-server/README.md"
+          # A release left without its file by a failed run gets it here.
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.mcpb --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false
+          else
             gh release create "$GITHUB_REF_NAME" dist/*.mcpb --repo "$GITHUB_REPOSITORY" \
               --verify-tag --latest=false \
-              --title "MCP server ${GITHUB_REF_NAME#mcp-v}" \
-              --notes "The local MCP server. Claude Desktop: download the .mcpb file and open it. Other apps: see mcp-server/README.md."
+              --title "MCP server ${GITHUB_REF_NAME#mcp-v}" --notes "$notes"
           fi
 
   registry:

@@ -97,8 +97,8 @@ FROST_FREE_NOT_APPLICABLE = (
     "season lasts nearly the whole year."
 )
 TOO_FEW_GAUGES = (
-    "Not enough data: the series from GPCC's rain gauges is not shown here, as too few years have "
-    "gauges on enough of the land."
+    "Not enough data: the series from GPCC's rain gauges is not shown here, as too few of the "
+    "years 1991–2020 have gauges on enough of the land."
 )
 
 
@@ -431,7 +431,7 @@ def get_yearly_series(
     notes = []
     if series["source"] == ERA5:
         notes.append(REANALYSIS)
-    if series["source"] == GPCC:
+    if series["source"] == GPCC and series["status"] == "shown":
         notes.append(GAUGES)
     if series["anomaly_unit"] == RATIO_UNIT:
         notes.append(RATIO)
@@ -479,7 +479,7 @@ def get_trends(files: Files, place: str, measurement: str = DEFAULT_MEASUREMENT)
     notes = []
     if series["source"] == ERA5:
         notes.append(REANALYSIS)
-    if series["source"] == GPCC:
+    if series["source"] == GPCC and series["status"] == "shown":
         notes.append(GAUGES)
     if series["anomaly_unit"] == RATIO_UNIT:
         notes.append(RATIO)
@@ -600,7 +600,7 @@ def compare_places(
     sources = {s["source"] for s in series_of.values()}
     if ERA5 in sources:
         notes.append(ONLY_ERA5 if measurement == DEFAULT_MEASUREMENT else REANALYSIS)
-    if GPCC in sources:
+    if any(s["source"] == GPCC and s["status"] == "shown" for s in series_of.values()):
         notes.append(GAUGES)
     if info["anomaly_unit"] == RATIO_UNIT:
         notes.append(RATIO)

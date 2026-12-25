@@ -225,6 +225,7 @@ def test_a_gauge_series_that_is_not_shown_says_why(site, store):
 
     notes = run(store, tools.compare_places, ["GRC", "ISL"], rain)["notes"]
     assert f"Greece: {tools.TOO_FEW_GAUGES}" in notes
+    assert tools.GAUGES not in notes
 
 
 def test_a_frost_free_season_that_does_not_apply_says_why():

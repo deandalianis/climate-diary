@@ -24,7 +24,9 @@ The map's WebGL is drawn in software (SwiftShader), the same everywhere. Skia Gr
 Chromium's newer drawing of pages and 2D canvases, is off (`--disable-skia-graphite`): on the
 software GPU its wait for finished work stalled the graphics process for 30 s with no processor
 time used, mostly at the first map after many pages without one. The page's thread waited with
-it, the map's worker could not start and the map stayed "Loading" (CLIMATEDIARY-153).
+it, the map's worker could not start and the map stayed "Loading" (CLIMATEDIARY-153). Seen on
+Windows: in the tests' order up to that map, five runs of five had a load of 20 s or more, and
+with the switch six runs had none over 9 s.
 
 The journeys: the home page's coloured map; changing the measurement and the year and the
 address following; a shared address opening the same view; from the map to a country page

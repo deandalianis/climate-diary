@@ -51,9 +51,10 @@ export default {
   dropped:
     "Les valeurs qui ne peuvent pas être justes sont écartées, par exemple une année sans aucune " +
     "pluie dans une station habituellement arrosée, ou une année dont les quantités de pluie ont " +
-    "été enregistrées plusieurs fois trop faibles. Quelques années dont les valeurs " +
-    "quotidiennes prouvent l’erreur sont aussi écartées, par exemple parce que des mois sans " +
-    "données ont été saisis comme secs. Certaines valeurs de précipitations tirées " +
+    "été enregistrées plusieurs fois trop faibles. Les précipitations de " +
+    "quelques années dont un contrôle des valeurs quotidiennes a montré qu’elles étaient " +
+    "fausses sont aussi écartées, par exemple parce que des mois sans données avaient été " +
+    "saisis comme secs. Certaines valeurs de précipitations tirées " +
     "de messages météorologiques le sont aussi, car GSOY recommande lui-même la prudence à leur " +
     "sujet. Les <a>règles de qualité</a> énumèrent toutes les limites.",
 

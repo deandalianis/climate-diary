@@ -455,7 +455,7 @@ def test_a_dry_year_is_not_judged_by_the_neighbours() -> None:
     # own: no rule looks at other stations, so all are kept (docs/design/quality-rules.md).
     shared = [row(60, station=name, year=1958) for name in ("A", "B", "C")]
     alone = [row(60, station="D", year=1959), *(row(800, station=n, year=1959) for n in "ABC")]
-    normal = [row(800, station=name, year=year) for name in "ABCD" for year in range(1960, 1975)]
+    normal = [row(800, station=name, year=year) for name in "ABCDE" for year in range(1960, 1975)]
     rows = [*shared, *alone, row(60, station="E", year=1958), *normal]
     assert set(statuses(*rows)) == {"used"}
 

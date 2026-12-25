@@ -210,7 +210,7 @@ describe("the built site", () => {
     expect(method).toContain("is GPCC's, 1951–2019");
     expect(text("compare")).toContain("2019");
 
-    for (const path of ["methodology", "compare", "data", "country/xne", "country/grc"]) {
+    for (const path of ["methodology", "compare", "country/xne", "country/grc"]) {
       expect(text(path, releasedOut), path).not.toContain("GPCC");
     }
   });

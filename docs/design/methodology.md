@@ -551,6 +551,9 @@ pipeline first runs on real GSOY data.
 - 2026-12-25, CLIMATEDIARY-141: precipitation of the world, of regions with enough rain gauges and
   of every comparison is from GPCC, 1951–2019, never joined to a station series
   ([GPCC precipitation](gpcc-precipitation.md)).
+- 2026-12-25, CLIMATEDIARY-151: Sonnblick's precipitation of 1986 and 1996–2001 is dropped, as it
+  holds another gauge's values
+  ([quality rules](quality-rules.md#sonnblick-frontera-amatenango-and-yigo)).
 
 Later changes are added here with their date and work item.
 

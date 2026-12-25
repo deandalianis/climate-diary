@@ -272,8 +272,10 @@ CLIMATEDIARY-146. Two kinds of wrong totals pass the rules above, because the st
 yearly values look possible: very low totals with few rain days, and stations whose totals are
 far too high for many of their years. Comparing each station with its neighbours finds both.
 
-**Decision: no neighbour rule. The years of seven stations whose daily values prove the error
-are listed instead**, in `rules.json` under `known_errors`, each with its years and its reason.
+**Decision: no neighbour rule. The years of stations whose daily values prove the error are
+listed instead**, in `rules.json` under `known_errors`, each with its years and its reason:
+seven stations from this search, and [Sonnblick](#sonnblick-frontera-amatenango-and-yigo)
+from CLIMATEDIARY-151.
 Their precipitation total, wettest day and three day counts of those years get `known_error`.
 This happens before the two rules above, so the wrong years do not count in the station's
 median.
@@ -368,7 +370,9 @@ The three doubtful periods matter. Without Sonnblick's 1997 to 2001, Austria fal
 goes from 2.19 points per decade (−0.14 to 4.52), not clear, to 2.11 (0.38 to 3.84), clear;
 leaving out 1997 alone also makes it clear. Without Frontera Amatenango's 1997 to 1999 seven
 Guatemalan years move by 5 points or more, and without Yigo's 1991 to 1998 eight in Guam. They
-stay in, because the values are not proven wrong, and a cause has to be looked for first.
+stayed in here, because the values were not proven wrong, and a cause had to be looked for
+first. [CLIMATEDIARY-151 did](#sonnblick-frontera-amatenango-and-yigo): Sonnblick's years are
+now listed, and the other two are kept.
 
 **The stations that are too high.** Karkaralinsk (KZ000036335) has 27 totals of 1,069 to 2,927
 mm up to 1964 and 166 to 424 mm from 1966. Atasu (KZ000035582), 929 to 2,225 mm up to 1961 and
@@ -385,7 +389,8 @@ the station values and the downloads.
 
 - the error itself moves a shown country total by 5 points or more, from the value as it is to
   the repaired one, and leaving the year out comes closer to the repaired value than keeping
-  it, or misses it by about as much where a quarter or more of a normal year is missing; or
+  it, or misses it by about as much where a quarter or more of a normal year is missing or
+  added; or
 - the error takes a quarter or more of the station's totals, so that its own median cannot be
   used.
 
@@ -406,8 +411,9 @@ not meet this.
 | Tel Aviv (IS000002011) | 1970 | 1 | The same, October to December |
 | Karkaralinsk (KZ000036335) | to 1965 | 27 | Tenths of a millimetre read as millimetres |
 | Atasu (KZ000035582) | to 1965 | 13 | The same |
+| Sonnblick (AU000015410) | 1986, 1996–2001 | 6 | Another gauge's values, not the station's series |
 
-That is 49 station-years. October 1970 in Tel Aviv, and October 1945, March and April 1946 in
+That is 55 station-years. October 1970 in Tel Aviv, and October 1945, March and April 1946 in
 Salzburg, do not meet the test on their own, because a neighbour had less than 20 mm; they
 belong to a run of zeros that does.
 
@@ -446,9 +452,8 @@ dry when both are wet (0.5 mm in November 1983).
 
 - *List every station-year the careful rule finds*: 471 entries nobody can check, for no
   visible change.
-- *List Sonnblick, Frontera Amatenango 1997 and Yigo too*: only their neighbours and their
-  other years speak against them. Too little is better dropped than too much. CLIMATEDIARY-151
-  looks for their causes.
+- *List Frontera Amatenango 1997 and Yigo too*: only their neighbours and their other years
+  speak against them. Too little is better dropped than too much.
 - *Repair the years by leaving out only the false months*: GSOY gives yearly values only, and
   the project does not repair values.
 - *Divide the Kazakh values by ten*: the project does not repair values, and the 0.2 mm on dry
@@ -456,14 +461,14 @@ dry when both are wet (0.5 mm in November 1983).
 - *Leave everything in*: Belgium would keep a false drought, 76 % of normal in 1958 where its
   other two stations give 106 %.
 
-CLIMATEDIARY-143 rejected a list for its 150 stations. Here it is seven, each of them proven,
-in closed periods of which the last ended in 1970.
+CLIMATEDIARY-143 rejected a list for its 150 stations. Here it is eight, each of them proven,
+in closed periods of which the last ended in 2001.
 
 **What it misses**
 
 - The other wrong totals counted above. They stay in the station values, the station map and
-  the downloads. Apart from the doubtful periods, no proven error left in is known to be worth
-  5 points or more in a shown country total. Several small ones in the same year can add up.
+  the downloads. No proven error left in is known to be worth 5 points or more in a shown
+  country total. Several small ones in the same year can add up.
 - False months at stations with fewer than two others within 150 km, such as Sarajevo in April
   and May 1941, when it is Bosnia and Herzegovina's only station; and false months of which one
   neighbour had less than 20 mm.
@@ -497,6 +502,101 @@ No trend of any of the five measurements becomes clear or stops being clear. Isr
 Belgium's other years before 1971 move by about 1 point, because Kapellebrug's normal was too
 low. In 1945 Western Europe rises by 1.0 point and the world by 0.02.
 
+#### Sonnblick, Frontera Amatenango and Yigo
+
+CLIMATEDIARY-151 looked for causes outside the yearly totals for the three doubtful periods,
+and judged each by the rule above. Sources were read on 2026-12-25.
+
+**Sonnblick (AU000015410): listed, 1986 and 1996 to 2001.** GeoSphere Austria, the national
+weather service, publishes two gauges at the observatory: station 15410, read by the observers
+up to 2008, and station 15411, from 1986. Its Sonnblick series (station 213) is 15410 up to
+2007 and 15411 after
+([klima-v2-1d](https://data.hub.geosphere.at/dataset/klima-v2-1d), -1m and -1y, CC BY 4.0).
+On every day of 1986 to 2004 and of 2008 on which the two gauges differ, but one day of 2003,
+GHCN-Daily holds the value of 15411, not of the series: in parts of 1986 to 1993, and from
+September 1996. August 1996 and October to December 1999 hold 0.0 on every day, where the
+series has 147, 81, 108 and 140 mm.
+
+| Year | GSOY, mm | GeoSphere's series, mm | Judged |
+|---|---|---|---|
+| 1986 | 1,832 | 1,466 | Listed |
+| 1996 | 1,854 | 1,663 | Listed, as the false year next to 1997 |
+| 1997 | 3,460 | 1,928 | Listed |
+| 1998 | 2,630 | 1,888 | Listed |
+| 1999 | none | 1,848 | In the entry, so that no part of the year is used later |
+| 2000 | 2,973 | 2,260 | Listed |
+| 2001 | 2,852 | 1,993 | Listed |
+
+Why 15411 read so much higher up to 2001 is not known, nor which of the two comes nearer to
+what falls on the summit. What is proven is that these values are not the station's series, but
+another gauge's that reads differently from it. HISTALP gives no precipitation for Sonnblick,
+and no publication about the difference was found.
+
+*The repaired value*, only for comparison, replaces every year that holds second-gauge days
+with the total of GeoSphere's series. The values of Austria, in % of normal, when that one year
+is repaired or left out:
+
+| | 1986 | 1996 | 1997 | 1998 | 2000 | 2001 |
+|---|---|---|---|---|---|---|
+| As it is | 87 | 104 | 124 | 111 | 114 | 108 |
+| Repaired | 82 | 101 | 101 | 100 | 104 | 96 |
+| Left out | 80 | 102 | 96 | 95 | 94 | 88 |
+
+- **2000 is listed like Beer Sheva 1949.** Leaving it out misses the repaired value by about as
+  much as keeping it (10.4 against 10.3 points), and its error, 713 mm, is over a quarter of a
+  normal year. There rain is missing and here it is added, which is no reason to treat them
+  differently.
+- **The choice about 2000 does not decide Austria's trend.** With 2000 listed, the normal of
+  1991–2020 is 1,072 mm and the trend since 1971 is 2.19 points per decade (0.44 to 3.94). With
+  2000 kept, they are 1,082 mm and 2.23 (0.43 to 4.03). Repaired, they are 1,083 mm and 2.19
+  (0.47 to 3.92). Keeping 2000 would bring the other years nearer to the repaired ones: they
+  miss them by 0.06 points on average, against 0.86 with 2000 listed.
+- **2002 is kept.** Its days are the second gauge's too, but its total is 1,989 mm against
+  1,884, 6 % more, which is as far as GSOY and GeoSphere differ in years without that gauge,
+  and it moves Austria by 1.5 points. Listing it would also leave 1994 to 2008 without a value,
+  long enough to split the station's record, and the trend since 1971 would then not be clear
+  (0.89, −0.84 to 2.62).
+- **1987, 1988, 1991 and 1993 are kept.** Each moves Austria by less than 5 points.
+- **The trend was known.** CLIMATEDIARY-146 had found that leaving out these years makes
+  Austria's trend clear. The years are listed for the evidence above, and the repaired series
+  has a clear trend too.
+
+**What it changes for Austria**, from release `data-2026.12.24.1`, with the rest of the list in
+both columns:
+
+| | Before | After |
+|---|---|---|
+| 1986, 1996, 1997, 1998 | 87, 104, 124, 111 | 82, 104, 98, 97 |
+| 2000, 2001, 2002 | 114, 108, 112 | 95, 89, 115 |
+| 1945, 1946 | 86, 79 | 89, 82 |
+| Normal 1991–2020 | 1,113 mm | 1,072 mm |
+| Decades 1901–1910, 1991–2000, 2011–2020 | 98, 103, 98 | 101, 99, 101 |
+| Trend since 1971, points per decade | 2.20 (−0.14 to 4.53) | 2.19 (0.44 to 3.94) |
+| Trend of the whole record | 0.33 (−0.28 to 0.94) | 0.10 (−0.45 to 0.64) |
+
+The precipitation trend since 1971 becomes clear. So do the trend of days with 25.4 mm or more
+since 1971 (0.52, −0.06 to 1.09, becomes 0.48, 0.21 to 0.75) and that of days with 0.25 mm or
+more over the whole record (−0.61, −1.31 to 0.10, becomes −0.82, −1.43 to −0.21). No shown year
+is lost. Other years move by up to 4.3 points, because the station's normal is lower.
+
+**Frontera Amatenango (MXN00007067): 1997 to 1999 are kept.** Mexico's weather service has the
+same values in its own
+[daily file for station 7067](https://smn.conagua.gob.mx/tools/RESOURCES/Normales_Climatologicas/Diarios/chis/dia07067.txt),
+and uses these years in the station's 1991–2020 normals. GHCN-Daily takes the station from it,
+so this is no second witness. In 1997 to 1999 the number of rain days is ordinary (101, 71 and
+120), and the middle one brought 25 to 28 mm, against about 5 to 18 mm in the other years from
+1980 to 2010. No cause was found, and nothing proves the amounts wrong. 1999 has no yearly
+total, and the false July of 1998 is judged above.
+
+**Yigo (GQC00914950): 1991 to 1998 are kept.** GHCN-Daily puts no quality flag on the values of
+1991 to 1993, and NOAA's station history (HOMR) says nothing about its gauge before 2011. In
+1991 to 1993, 54 to 59 % of its rain days brought 0.02 inch or less, against 13 to 25 % in 1986
+to 1990, and 1993 has 319 mm where five other stations on Guam have 1,644 to 1,991 mm. A
+leaking or misread gauge would look like this, but nothing records one. A
+[rainfall study of Guam](https://weri-cdn.uog.edu/wp-content/PDFs/TRs/WERI%20TR%20102%20-%20Lander%20&%20Guard%202003.pdf)
+(Lander and Guard 2003) lists the station and reconstructed values it judged too low, but says
+nothing about these years there. Nothing proves them wrong.
+
 ### The current year
 
 The current year is the latest year in the source's observation table, so the result does
@@ -515,5 +615,6 @@ times five measurements, and 10 wettest days of synoptic zero years), nothing el
 1,090 values (218 station-years times five measurements).
 
 `known_error` came with CLIMATEDIARY-146: on release `data-2026.12.24.1` it drops 245 values (49
-station-years times five measurements), and the other rules drop what they did. The stage's peak
+station-years times five measurements), and the other rules drop what they did. With
+Sonnblick (CLIMATEDIARY-151) it is 275 values (55 station-years). The stage's peak
 memory is the same, about 10.3 GB on the whole table.

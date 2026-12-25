@@ -438,6 +438,8 @@ def test_every_listed_error() -> None:
         ("gsoy", "IS000002011", 1970, 1970),
         ("gsoy", KARKARALINSK, 1901, 1965),
         ("gsoy", "KZ000035582", 1939, 1965),
+        ("gsoy", "AU000015410", 1986, 1986),
+        ("gsoy", "AU000015410", 1996, 2001),
     }
     assert all(e.reason for e in known.entries)
     for e in known.entries:

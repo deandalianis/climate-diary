@@ -94,6 +94,20 @@
         "first_year": 1939,
         "last_year": 1965,
         "reason": "Atasu: tenths of a millimetre read as millimetres"
+      },
+      {
+        "source": "gsoy",
+        "station": "AU000015410",
+        "first_year": 1986,
+        "last_year": 1986,
+        "reason": "Sonnblick: daily values of GeoSphere Austria's second gauge there (station 15411), not of the station's series"
+      },
+      {
+        "source": "gsoy",
+        "station": "AU000015410",
+        "first_year": 1996,
+        "last_year": 2001,
+        "reason": "Sonnblick: daily values of GeoSphere Austria's second gauge there (station 15411), not of the station's series"
       }
     ]
   },

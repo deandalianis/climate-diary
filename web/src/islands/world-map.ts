@@ -562,9 +562,11 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     // The card is fixed to the window, which the map fills.
     side = tooltipSide(point.x, container.clientWidth, pinned ? side : undefined);
     const room = options.cardRoom();
+    // Rounded up: `offsetHeight` may round down, and the card then reaches past its room.
+    const size = card.box.getBoundingClientRect();
     const { x, y } = tooltipPosition(
       point,
-      { width: card.box.offsetWidth, height: card.box.offsetHeight },
+      { width: Math.ceil(size.width), height: Math.ceil(size.height) },
       { width: container.clientWidth, height: room.bottom, top: room.top },
       side,
     );

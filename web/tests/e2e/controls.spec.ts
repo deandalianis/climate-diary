@@ -1,6 +1,6 @@
 // The shared form controls (docs/design/visual-design.md, "Controls"): every dropdown and
 // field on the site has the one look, in both themes.
-import { expect, mapReady, test } from "./site";
+import { expect, mapReady, openControls, openYearMenu, test } from "./site";
 
 const PAGES = [
   "/",
@@ -16,10 +16,15 @@ const PAGES = [
 for (const path of PAGES) {
   test(`the fields on ${path} share one style`, async ({ page }) => {
     await page.goto(path);
-    if (path === "/") await mapReady(page);
+    if (path === "/") {
+      await mapReady(page);
+      await openControls(page);
+      await openYearMenu(page);
+    }
     const fields = await page.evaluate(() =>
       // The header's search box has its edge and height on the box around it.
-      [...document.querySelectorAll("main select, main textarea, main input")]
+      [...document.querySelectorAll("select, textarea, input")]
+        .filter((field) => !field.closest("[data-finder]"))
         .filter((field) => !field.matches("[type=hidden], [type=checkbox], [type=range]"))
         .filter((field) => (field as HTMLElement).offsetHeight > 0)
         .map((field) => {

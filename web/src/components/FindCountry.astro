@@ -396,4 +396,17 @@ const handle = {
       display: none;
     }
   }
+
+  /* Narrower still the words would be cut off, so they get the glass's place. */
+  @media (min-width: 64rem) and (max-width: 65.999rem) {
+    .find svg,
+    .field svg {
+      display: none;
+    }
+
+    .find,
+    .finder .field {
+      padding-inline: var(--step-3) var(--step-1);
+    }
+  }
 </style>

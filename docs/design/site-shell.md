@@ -124,7 +124,7 @@ in its tokens, font, header and footer.
   below. From 1024 px it holds the logo's mark and the site name, the navigation (Map,
   Countries, [Compare](compare.md) and [Lifetime](lifetime.md) each where the set has it, Methodology, Data,
   About; the current page in the text colour, the others muted), [Find a country](#find-a-country), the [language switch](translations.md#the-switch) and the theme button; below 1152 px the links stand closer and
-  the find box is narrower, without its key, so that all of it fits; in French and Greek,
+  the find box is narrower, without its key, and below 1056 px without its glass, so that all of it fits; in French and Greek,
   whose names are longer, the links stand closer still. Below 1024 px it holds
   the mark and name, a search button and a menu button; the menu is a solid sheet under
   the bar (so its links read clearly over any page) with the same pages, the languages and the

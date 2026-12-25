@@ -104,7 +104,16 @@ def _read(
         if info is None:
             if offline:
                 raise DownloadError(f"the cache does not hold {file.name}")
-            info = fetch_file(url, cache_dir, name, max_bytes=MAX_FILE_BYTES)
+            # Zenodo sends some answers without a length; the MD5 below shows a cut-off file.
+            # Not conditional: the cached copy is already known not to be this file.
+            info = fetch_file(
+                url,
+                cache_dir,
+                name,
+                max_bytes=MAX_FILE_BYTES,
+                allow_chunked=True,
+                conditional=False,
+            )
         data = info.path.read_bytes()
         # Zenodo sends no Last-Modified: the time the edition's record was made
         version = {

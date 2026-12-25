@@ -53,8 +53,9 @@ flowchart LR
 - **Only when changed.** Zenodo sends no `ETag` or `Last-Modified` with these files, so the
   conditional download of the other sources does not work. The record gives each file's MD5
   instead: a cached copy with that MD5 is used as it is, and a download with another MD5 is
-  refused. The report gives the time the record was made as the files' `last_modified`,
-  which dates them in the manifest.
+  refused. Zenodo sends some answers in chunks, without a length (one of three tries on
+  2026-12-25), so the MD5 is also what shows that a file is complete. The report gives the
+  time the record was made as the files' `last_modified`, which dates them in the manifest.
 - **Parsing.** A run fails, and writes nothing, when a header differs, a line has another
   number of fields, a year is out of order or appears twice, a number is negative or is no
   number, or the two files are of different editions. An empty total is a year without data

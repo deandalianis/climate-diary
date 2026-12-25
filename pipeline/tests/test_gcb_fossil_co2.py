@@ -276,8 +276,9 @@ def zenodo(files: Path, monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
     def fetch(url: str, cache_dir: Path, name: str, **options: object) -> CachedFile:
         asked.append(url)
+        assert options["allow_chunked"] is True  # Zenodo sends some answers without a length
+        assert options["conditional"] is False
         if url == RECORD_URL:
-            assert options["conditional"] is False
             data = (files / "record.json").read_bytes()
         else:
             data = (files / url.rsplit("/", 1)[1].removesuffix("?download=1")).read_bytes()
@@ -328,6 +329,25 @@ def test_downloads_only_a_file_the_record_says_changed(
     zenodo.clear()
     run(data_dir=data_dir, cache_dir=cache, offline=True)
     assert zenodo == []
+
+
+def test_a_bad_download_is_refused_and_replaced_by_the_next_run(
+    files: Path, data_dir: Path, tmp_path: Path, zenodo: list[str]
+) -> None:
+    cache = tmp_path / "cache"
+    run(data_dir=data_dir, cache_dir=cache)
+    before = {path.name: path.read_bytes() for path in data_dir.iterdir()}
+    (cache / "gcb_fossil_co2-emissions.csv").unlink()
+    (files / EMISSIONS).write_bytes(fixture(EMISSIONS)[:-100])
+    with pytest.raises(RunFailed, match="MD5"):
+        run(data_dir=data_dir, cache_dir=cache)
+    assert {path.name: path.read_bytes() for path in data_dir.iterdir()} == before
+
+    zenodo.clear()
+    (files / EMISSIONS).write_bytes(fixture(EMISSIONS))
+    report = run(data_dir=data_dir, cache_dir=cache)
+    assert len(zenodo) == 2  # the record and the emissions, not the good population file
+    assert [f["changed"] for f in report["files"]] == [True, False]
 
 
 def test_offline_needs_the_files_of_the_cached_record(

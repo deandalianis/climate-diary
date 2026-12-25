@@ -479,7 +479,7 @@ in closed periods of which the last ended in 2001.
   new error, and values corrected at the source would still be dropped until the entry is
   removed.
 
-**What it changes on the site.** Measured as above, for the listed station-years. No shown year
+**What it changes on the site.** Measured as above, for the seven stations' station-years. No shown year
 and no normal is lost. The change reaches the site with the first data release made after it;
 `data-2026.12.24.1` still holds these years.
 

@@ -193,7 +193,9 @@ def test_rain_gauges_are_named_with_the_land_they_stand_on(site, store):
 
 
 def test_a_series_that_is_not_compared_says_so(store):
-    with pytest.raises(ToolFailure, match="No comparison of 'Fossil CO2 emissions'.*get_trends"):
+    with pytest.raises(
+        ToolFailure, match="No comparison of 'Fossil CO2 emissions'.*get_yearly_series"
+    ):
         run(store, tools.compare_places, ["GRC", "ISL"], "co2.emissions.fossil")
 
 
@@ -209,6 +211,27 @@ def test_a_country_without_a_gauge_series_is_told_why(site, store):
 
     with pytest.raises(ToolFailure, match="GPCC's rain gauges.*own weather station series"):
         run(store, tools.compare_places, ["GRC", "ISL"], rain)
+
+
+def test_a_gauge_series_that_is_not_shown_says_why(site, store):
+    rain = "precipitation.total"
+    index = site.index
+    index["sources"].append({**index["sources"][1], "id": "gpcc"})
+    site.index = index
+    path = "compare/GRC.json"
+    content = site.read(path)
+    content["measurements"][rain] = {"source": "gpcc", "status": "not_enough_data"}
+    site.replace(path, content)
+
+    notes = run(store, tools.compare_places, ["GRC", "ISL"], rain)["notes"]
+    assert f"Greece: {tools.TOO_FEW_GAUGES}" in notes
+
+
+def test_a_frost_free_season_that_does_not_apply_says_why():
+    note = tools._status_note(
+        {"status": "not_applicable", "source": "gsoy"}, "days.frost_free_season"
+    )
+    assert note == tools.FROST_FREE_NOT_APPLICABLE
 
 
 def test_compared_years_the_wrong_way_round(store):

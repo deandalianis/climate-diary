@@ -16,6 +16,7 @@ SITE_PAGE = "https://climatediary.org/country/{}/"
 RELEASE = "https://github.com/deandalianis/climate-diary/releases/tag/data-{}"
 DEFAULT_MEASUREMENT = "temperature.mean"
 PRECIPITATION = "precipitation.total"
+FROST_FREE = "days.frost_free_season"
 ERA5 = "cckp_era5"
 GPCC = "gpcc"
 CMIP6 = "cckp_cmip6"
@@ -74,8 +75,8 @@ NOT_TESTED = (
     "not settle which place changed faster."
 )
 GAUGED_COUNTRIES = (
-    " Precipitation is compared from GPCC's rain gauges, and a country is in that comparison only "
-    "where its own weather station series is shown and enough of its land has a gauge."
+    " Precipitation is compared from GPCC's rain gauges, and a country has such a series only "
+    "where its own weather station series is shown."
 )
 ALONE = "The country is all of the data of that region, so there is nothing to compare."
 NOT_FORECASTS = (
@@ -88,10 +89,17 @@ UPPER_END = (
 STATUS_WORDS = {
     "not_enough_data": "Not enough data: fewer than 30 years can be shown, so there is no series.",
     "not_applicable": (
-        "Not applicable here: a threshold is never reached or is reached nearly every day, or, for "
-        "the frost-free season, most years have no freeze before or after summer."
+        "Not applicable here: the threshold is never reached, or is reached nearly every day."
     ),
 }
+FROST_FREE_NOT_APPLICABLE = (
+    "Not applicable here: most years have no freeze before or after summer, or the frost-free "
+    "season lasts nearly the whole year."
+)
+TOO_FEW_GAUGES = (
+    "Not enough data: the series from GPCC's rain gauges is not shown here, as too few years have "
+    "gauges on enough of the land."
+)
 
 
 class ToolFailure(NoData):
@@ -188,6 +196,16 @@ def _measurement(files: Files, measurement: str) -> dict:
             f"{', '.join(sorted(measurements))}."
         )
     return measurements[measurement]
+
+
+def _status_note(series: dict, measurement: str) -> str:
+    """Why a series is not shown."""
+    status = series["status"]
+    if status == "not_applicable" and measurement == FROST_FREE:
+        return FROST_FREE_NOT_APPLICABLE
+    if status == "not_enough_data" and series["source"] == GPCC:
+        return TOO_FEW_GAUGES
+    return STATUS_WORDS[status]
 
 
 def _no_series(files: Files, place: dict, measurement: dict) -> ToolFailure:
@@ -418,7 +436,7 @@ def get_yearly_series(
     if series["anomaly_unit"] == RATIO_UNIT:
         notes.append(RATIO)
     if series["status"] != "shown":
-        notes.append(STATUS_WORDS[series["status"]])
+        notes.append(_status_note(series, measurement))
     elif not rows:
         shown = [start + i for i, value in enumerate(series["value"]) if value is not None]
         notes.append(
@@ -466,7 +484,7 @@ def get_trends(files: Files, place: str, measurement: str = DEFAULT_MEASUREMENT)
     if series["anomaly_unit"] == RATIO_UNIT:
         notes.append(RATIO)
     if series["status"] != "shown":
-        notes.append(STATUS_WORDS[series["status"]])
+        notes.append(_status_note(series, measurement))
     elif not series["trends"]:
         notes.append(NO_TREND_PUBLISHED)
 
@@ -530,7 +548,7 @@ def compare_places(
                 raise ToolFailure(
                     f"No comparison of {info['name']!r} is published for {place['name']} "
                     f"({code}).{GAUGED_COUNTRIES if gauged else ''} "
-                    "get_yearly_series and get_trends give each place's own series."
+                    "get_yearly_series says what each place's own series holds."
                 )
             raise _no_series(files, place, info)
         series_of[code] = series
@@ -589,7 +607,7 @@ def compare_places(
     for place in found:
         status = series_of[place["code"]]["status"]
         if status != "shown":
-            notes.append(f"{place['name']}: {STATUS_WORDS[status]}")
+            notes.append(f"{place['name']}: {_status_note(series_of[place['code']], measurement)}")
 
     years = {}
     if include_years:

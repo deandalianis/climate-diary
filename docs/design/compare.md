@@ -18,6 +18,7 @@ So each measurement has **one source for every comparison**:
 | Measurement | Source of every comparison | Why |
 |---|---|---|
 | Mean, maximum and minimum temperature | ERA5, for the country too | The same method, area and years for all 249 countries (maximum and minimum: [all but small islands](era5-measurements.md#small-islands)), every region and the world |
+| Precipitation | GPCC rain gauges, for the country too, where it has a shown station series | One grid and method for countries, regions and the world, 1951–2019 ([GPCC precipitation](gpcc-precipitation.md)) |
 | Every other mapped climate measurement | The station series (GSOY) of countries; for regions and the world, the mean of the countries with records | The only source there is |
 
 It follows the world's rule (`world.from_gridded` in `aggregate/method.json`). ERA5's
@@ -58,6 +59,8 @@ As the world's, over the region's countries:
   country (`climate-diary cckp-era5`). Complete for every year from 1950, so its coverage is
   100 %. A year in which one country lacks a value has none. Micronesia and Polynesia have no maximum
   or minimum ([small islands](era5-measurements.md#small-islands)).
+- **Precipitation:** GPCC's land cells, weighted the same way, in the years when cells with a
+  rain gauge hold at least 25 % of the region's land ([GPCC precipitation](gpcc-precipitation.md)).
 - **Every other measurement:** the shown anomalies of the countries the map colours, weighted by
   land area, re-based on the region's own 1991–2020 mean (`climate-diary aggregate`). The share
   of the region's land they cover is kept with each year.
@@ -75,7 +78,7 @@ meet the same one. Below half, the mean says more about who has records than abo
 The world keeps Dean's 25 % (CLIMATEDIARY-87). At 50 % it would have no year at all for these
 measurements (the most is 43.5 %).
 
-On data version 2026.12.23, for the years 1971–2025:
+On data version 2026.12.23, for the years 1971–2025 (precipitation before it moved to GPCC):
 
 | | Regions with a year at 50 % or more |
 |---|---|

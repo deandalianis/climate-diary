@@ -203,9 +203,9 @@ cuts short still has its terms:
   not be checked against the site, or from an older version ([below](#without-a-network)).
 - **Credits.** `sources` has the credit of every source whose values are in the answer. It is short,
   so an assistant can repeat it.
-- **Notes** are fixed sentences, chosen by the data: why a series is not shown, that ERA5 is a
-  reanalysis and not stations, that the two trends differ. They are the words of the site's pages
-  where the site has them.
+- **Notes** are fixed sentences, chosen by the data: why a series is not shown, that GPCC is
+  a grid of rain gauges, that ERA5 is a reanalysis and not stations, that the two trends differ.
+  They are the words of the site's pages where the site has them.
 
 ### Whose terms apply
 

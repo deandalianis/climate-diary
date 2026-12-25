@@ -207,7 +207,8 @@ These country series are on no chart but the compare page's, and never on the ma
   GPCC has nothing), the regions and the countries above, with the weights of the
   [ERA5 stage](gridded-temperature.md). Writes `gpcc-country-series.parquet`, with the gauged share as
   `coverage`, and its report. A cell without data counts neither as land nor as rain; a year in which over
-  1 % of a place's land has none has no value.
+  a tenth of a place's land has none has no value. Only small islands miss some (Polynesia's land 10 %,
+  in the same cells every year; the world's 0.01 %).
 - `climate-diary trends --source gpcc`: anomalies, decades, trends to 2019, smoothed lines.
 - `world.from_gridded` in `aggregate/method.json` names `precipitation.total`, so the aggregate
   stage no longer makes its means.

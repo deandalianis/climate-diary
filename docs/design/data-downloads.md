@@ -74,8 +74,9 @@ measurement, line and year:
 | `anomaly`, `anomaly_low`, `anomaly_high`, `anomaly_unit` | Anomaly against 1991–2020 and its 95 % band, in `anomaly_unit` |
 | `uncertainty` | The source's own uncertainty (NOAA GML), else empty |
 | `stations`, `boxes` | Stations and grid boxes behind the value (station-derived series) |
-| `reason` | Why a year of a station-derived series is not shown |
+| `reason` | Why a year of a station-derived or GPCC series is not shown |
 | `land_share` | Means of the countries with records only (`WLD` and the regions): the share of the area's land they cover ([world series](world-series.md), [compare](compare.md)) |
+| `gauged_share` | GPCC series only: the share of the area's land in grid cells with a rain gauge ([GPCC precipitation](gpcc-precipitation.md)) |
 
 Only measurements whose series is shown are in it; the tables have the others. The file
 is the series file's: its licences and `restricted` are those of `series/<CODE>.json` in

@@ -548,6 +548,9 @@ pipeline first runs on real GSOY data.
 - 2026-12-25, CLIMATEDIARY-146: no rule compares a station with its neighbours; the precipitation
   of seven stations' proven wrong years is dropped by a list
   ([quality rules](quality-rules.md#totals-that-only-the-neighbours-show-to-be-wrong)).
+- 2026-12-25, CLIMATEDIARY-141: precipitation of the world, of regions with enough rain gauges and
+  of every comparison is from GPCC, 1951–2019, never joined to a station series
+  ([GPCC precipitation](gpcc-precipitation.md)).
 
 Later changes are added here with their date and work item.
 

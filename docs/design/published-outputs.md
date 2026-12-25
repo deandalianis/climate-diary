@@ -22,6 +22,7 @@ flowchart LR
   inv["stations.parquet<br/>boundaries.geojson"] --> pub
   other["&lt;source&gt;-country-series.parquet<br/>(NOAA GML, NSIDC, ERA5, Global Carbon Budget, GWIS)"] --> pub
   era5["cckp_era5-country-yearly.parquet,<br/>-decadal, -trends and -smoothed,<br/>cckp_era5-comparison.json"] --> pub
+  gpcc["gpcc-country-yearly.parquet,<br/>-decadal, -trends and -smoothed<br/>(if made)"] --> pub
   proj["cckp_cmip6-country-projections.parquet<br/>and -warming-levels.parquet<br/>(if made)"] --> pub
   glac["wgms_fog-glaciers.parquet<br/>and -glacier-balance.parquet<br/>(if made)"] --> pub
   pub["climate-diary publish<br/>check, round, shape"] --> set["data/publish/&lt;version&gt;/<br/>manifest, JSON, Parquet"]
@@ -42,6 +43,9 @@ tables are against theirs), and the report must name this series table and the s
 trends table its window since 1971 ends with. `cckp_era5-comparison.json` has no report of
 its own: the SHA-256 of its `inputs` must be those of the series, yearly and trends tables
 this run reads.
+
+A GPCC country series ([GPCC precipitation](gpcc-precipitation.md)) needs `trends --source gpcc`
+in the same way. A run without one publishes no precipitation for the world and the regions.
 
 The CMIP6 projections are there only when they were made ("Projections" below): without
 them the set is published as before, and with them they are checked like every other input.
@@ -138,7 +142,7 @@ for every file (CLIMATEDIARY-49).
 | `metno` (NLOD and CC BY 4.0; `=`), `dwd` (CC BY 4.0; `?`), `jma` (Public Data License 1.0; `;`), `ukmo` (Open Government Licence; `<`), `meteoswiss` (CC BY 4.0; `d`), `smhi` (CC BY 4.0 SE; `5`), `scar-reader` (Open Government Licence v3.0; `*`), `amrc` (CC BY 4.0; `#` `$`), `nsidc-central-asia` (citation required; `@`) | `ghcnm` | yes |
 | `noaa-gml` (public domain) | `noaa_gml` | yes |
 | `nsidc` (citation required) | `nsidc_sea_ice` | yes |
-| `cc-by-4.0` | `cckp_era5`, `cckp_cmip6`, `gcb_fossil_co2`, `gwis_burned_area`, `geonames` | yes |
+| `cc-by-4.0` | `cckp_era5`, `cckp_cmip6`, `gpcc`, `gcb_fossil_co2`, `gwis_burned_area`, `geonames` | yes |
 | `wgms` (citation required) | `wgms_fog` | yes |
 | `natural-earth` (public domain) | `naturalearth` | yes |
 
@@ -240,7 +244,7 @@ The sources of a file:
 
 | File | Made from |
 |---|---|
-| `series/<CODE>.json` | The source of every series in it, of its comparison lines, of `primary_missing` and of `station_series`; `naturalearth` for a country, and for a region with station-derived or ERA5 series |
+| `series/<CODE>.json` | The source of every series in it, of its comparison lines, of `primary_missing` and of `station_series`; `naturalearth` for a country, and for a region with station-derived, ERA5 or GPCC series |
 | `map/<measurement>.json` | The source of every country on it (for an empty map, of the measurement's station series), and `naturalearth` |
 | `countries.json` | The sources of the series the site shows, the station sources (station counts), `cckp_era5` where a country has `trends_differ`, and `naturalearth` |
 | `comparison-era5.json` | The station source of each row, `cckp_era5` and `naturalearth` |
@@ -254,6 +258,7 @@ The sources of a file:
 | `tables/<station source>-stations.parquet`, `-country-series`, `-country-decadal`, `-country-trends`, `-country-smoothed` and the `-restricted` of the last four | That station source and `naturalearth` |
 | `tables/<station source>-station-years.parquet` and `-restricted` | That station source |
 | `tables/cckp_era5-country-series`, `-country-decadal`, `-country-trends`, `-country-smoothed` | `cckp_era5` and `naturalearth` |
+| `tables/gpcc-country-series`, `-country-decadal`, `-country-trends`, `-country-smoothed` | `gpcc` and `naturalearth` |
 | `tables/<other source>-country-series` | The source, and `naturalearth` where it has rows of countries (`gcb_fossil_co2` and `gwis_burned_area`, not the world's and polar `noaa_gml` and `nsidc_sea_ice`) |
 | `projections/<CODE>.json` | `cckp_cmip6`, the source that gave the country's offset, and `naturalearth` |
 | `tables/cckp_cmip6-country-projections.parquet`, `cckp_cmip6-warming-levels.parquet` and their `-restricted` | `cckp_cmip6`, every source that gave an offset in the table, and `naturalearth` |
@@ -326,7 +331,7 @@ still says which set it belongs to.
 
 Sources are the station sources `gsoy` (NOAA NCEI GSOY) and `ghcnm` (NOAA NCEI
 GHCN-Monthly), both required, every source with a `<source>-country-series.parquet`
-(now `noaa_gml`, `nsidc_sea_ice`, `cckp_era5`, `gcb_fossil_co2` and `gwis_burned_area`) and `naturalearth` (the boundaries the
+(now `noaa_gml`, `nsidc_sea_ice`, `cckp_era5`, `gpcc`, `gcb_fossil_co2` and `gwis_burned_area`) and `naturalearth` (the boundaries the
 station assignment used); `geonames` (the town list of the
 repository); `cckp_cmip6` where there are projections and `wgms_fog` where there are glaciers. Licence, credit and citation come from `publish/sources.json`,
 or from the source's run report where that file has none; they are those of `NOTICE.md`.
@@ -401,11 +406,12 @@ Each entry:
 | `first_year` | Year of the first array entry |
 | `value` | Country value in `unit`; `null` where the year is not shown |
 | `anomaly`, `anomaly_low`, `anomaly_high` | Anomaly against 1991–2020 and its 95 % band, in `anomaly_unit`; `null` where not shown or not available |
-| `anomaly_smooth`, `smooth_line` | Station-derived and ERA5 series: the [smoothed line](country-trends.md#the-smoothed-line) the trends stage wrote for the entry's own `source`, in `anomaly_unit` and rounded as anomalies are, and the number of the line each year belongs to; a chart joins the points of one number only. Both `null` where the year is not shown or is in no line (a stretch too short for one), and throughout for a series whose status is not `shown`. The CO2 and sea ice series do not have the two fields, and comparison lines carry none |
+| `anomaly_smooth`, `smooth_line` | Station-derived, ERA5 and GPCC series: the [smoothed line](country-trends.md#the-smoothed-line) the trends stage wrote for the entry's own `source`, in `anomaly_unit` and rounded as anomalies are, and the number of the line each year belongs to; a chart joins the points of one number only. Both `null` where the year is not shown or is in no line (a stretch too short for one), and throughout for a series whose status is not `shown`. The CO2 and sea ice series do not have the two fields, and comparison lines carry none |
 | `uncertainty` | Source series only: the source's own uncertainty (NOAA GML), or `null` |
 | `stations`, `boxes` | Station-derived only: stations and grid boxes behind each year, also where not shown (the bar under the chart) |
-| `reason` | Station-derived only: why a year is not shown, one of the reasons in [country yearly series](country-yearly-series.md), or for `WLD` and the regions `too little land covered` ([world series](world-series.md), [compare](compare.md)) (the schema lists them, and a test keeps the list equal to the aggregate stage's), `null` where shown |
+| `reason` | Station-derived and GPCC series only: why a year is not shown, one of the reasons in [country yearly series](country-yearly-series.md), or for `WLD` and the regions `too little land covered` ([world series](world-series.md), [compare](compare.md)) (the schema lists them, and a test keeps the list equal to the aggregate stage's), `null` where shown |
 | `land_share` | Station-derived series of `WLD` and the regions only: the share of the area's land (0 to 1, three decimals) in the countries its mean is made of, each year. Its `value`, `normal` and band are `null`: a mean of country anomalies has no absolute value |
+| `gauged_share` | GPCC series only: the share of the area's land (0 to 1, three decimals) in grid cells with a rain gauge in at least six months of the year ([GPCC precipitation](gpcc-precipitation.md)). A year not shown for it has the reason `too few rain gauges` |
 | `primary_missing` | Only where the series is not of the measurement's primary station source: `{source, shown_years, reason}` of that source. `reason` is why it has no series (one of the reasons above), `null` where it only has fewer than 30 shown years. The site shows this series under its own name and says why |
 | `comparison` | Only beside a shown station series: `[{source, first_year, anomaly}]`, the other station sources whose own series has at least 30 shown years, then ERA5 where it has the code (its precipitation beside countries only), as anomaly lines, each against its own 1991–2020 mean. The ERA5 line has more, below |
 | `decades` | `[{first_year, last_year, years, value, anomaly, change}]`: the decades (1991–2000 style) with at least 7 shown years; `change` is the anomaly minus the decade before's |

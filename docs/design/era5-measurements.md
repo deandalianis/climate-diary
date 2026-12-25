@@ -238,7 +238,7 @@ because the mean temperature grid leaves it too.
 | ERA5 precipitation in every role | No | Its trend is clearly different from the gauges' in 23 of 57 well gauged countries. |
 | ERA5 precipitation outside the tropics only | No | Yearly agreement is good there, but the trend is no better: 14 of 36 are clearly lower than the gauges'. |
 | Leaving ERA5 precipitation out | No | Its yearly line is a fair second opinion beside gauges, and the item asks for it. |
-| GPCC for precipitation where stations fall short | Not here | Gauge based and CC BY 4.0, so a better candidate for the world, but a new source of its own, and thin where our stations are thin. |
+| GPCC for precipitation where stations fall short | Not here | Gauge based and CC BY 4.0, so a better candidate for the world, but a new source of its own, and thin where our stations are thin. Since used for the world and most regions ([GPCC precipitation](gpcc-precipitation.md)). |
 | More ERA5 indices (`txx`, `tnn`, `rx1day`, `fd` and others in the bucket) | Not here | A cell's extreme is not a station's, and hot-day limits differ from GSOY's. Each needs a check like the above. |
 
 ## Sources

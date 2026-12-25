@@ -28,6 +28,8 @@ Measured on the run of 3 December 2026 (GSOY archive of 28 November, ERA5 1950�
 ```mermaid
 flowchart TD
   M{"Measurement"} -- "mean, maximum, minimum<br/>temperature" --> E["ERA5: every country's ERA5 mean<br/>weighted by its land area<br/>(every land cell, Antarctica included)"]
+  M -- "precipitation" --> P["GPCC rain gauges over all land<br/>but Antarctica, 1951–2019"]
+  P --> PW["WLD, source gpcc:<br/>values, anomalies, trends,<br/>the gauged share each year"]
   M -- "every other mapped one" --> S["Shown country anomalies of the map<br/>weighted by land area"]
   E --> EW["WLD, source cckp_era5:<br/>values, anomalies, decades, trends"]
   S --> C{"Countries cover at least<br/>25 % of the world's land?"}
@@ -51,6 +53,12 @@ flowchart TD
 - It is land only. The +1.5 °C of the Paris Agreement and most "global temperature" figures in
   the news are of land and ocean together, which warms more slowly; the site says "the world's
   land".
+
+### Precipitation: GPCC rain gauges
+
+Since CLIMATEDIARY-141 the world's precipitation is GPCC's analysis of rain gauges over all land
+but Antarctica, 1951–2019 ([GPCC precipitation](gpcc-precipitation.md)). Data versions made before
+it have the mean of the countries, as below, and the site labels each as what it is.
 
 ### The other mapped measurements: a mean of the countries with records
 
@@ -106,8 +114,8 @@ where ERA5 gives the same measurement, ERA5 replaces it (below).
 
 CLIMATEDIARY-94 moved maximum and minimum temperature to ERA5 and tested precipitation too. ERA5's
 total over all land shifts against rain gauges and shows a drying they do not, so
-precipitation keeps the mean of the countries with records
-([more from ERA5](era5-measurements.md#precipitation)).
+it is not used ([more from ERA5](era5-measurements.md#precipitation)). Rain gauges are used
+instead ([GPCC precipitation](gpcc-precipitation.md)).
 
 ## Tests
 

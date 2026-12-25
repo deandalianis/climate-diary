@@ -158,6 +158,16 @@ not endorse Climate Diary. Cite:
 > Hersbach, H. et al. (2020). The ERA5 global reanalysis. *Q. J. R. Meteorol. Soc.*
 > 146, 1999–2049. [doi:10.1002/qj.3803](https://doi.org/10.1002/qj.3803)
 
+Precipitation of the world, its regions and the compared countries is based on data from
+Deutscher Wetterdienst (DWD), Global Precipitation Climatology Centre (GPCC)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Averages over areas and years are
+calculated by Climate Diary; DWD does not endorse it. Cite:
+
+> Rustemeier, E., Finger, P., Schirmeister, Z. & Ziese, M. (2025). GPCC Precipitation Analysis
+> Monthly Version 2025 at 1.0°: Monthly Land-Surface Precipitation Analysis for every Month from
+> Rain-Gauges built on GTS-based and Historical Data.
+> [doi:10.5676/DWD_GPCC/MONTHLY_V2025_100](https://doi.org/10.5676/DWD_GPCC/MONTHLY_V2025_100)
+
 Temperature projections are from the
 [World Bank Climate Change Knowledge Portal](https://climateknowledgeportal.worldbank.org)
 (CC BY 4.0), from NASA NEX-GDDP-CMIP6 and the CMIP6 models; Climate Diary re-bases them to

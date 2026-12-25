@@ -17,7 +17,7 @@ flowchart TD
   cache[("Actions cache<br/>pipeline/data/cache")] --> src
   src["Download the sources<br/>gsoy, ghcnm, noaa-gml, nsidc-sea-ice"] --> changed{"check-sources:<br/>a file changed?"}
   changed -->|no| stop["End: nothing published"]
-  changed -->|yes| run["The rest of the pipeline<br/>quality … compare-era5,<br/>gcb-fossil-co2, gwis-burned-area, wgms-fog,<br/>projections if live"]
+  changed -->|yes| run["The rest of the pipeline<br/>quality … compare-era5, gpcc,<br/>gcb-fossil-co2, gwis-burned-area, wgms-fog,<br/>projections if live"]
   run --> publish["publish"] --> drop{"check-drop:<br/>a drop over 5 %?"}
   drop -->|yes| fail["Fail: nothing published"]
   drop -->|no| build{"Build the site from the set<br/>and check it"}

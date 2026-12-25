@@ -1,7 +1,7 @@
 """Read the country yearly series, compute decadal values, trends and the smoothed line,
 and write them.
 
-A station source's yearly series come from the aggregate stage. A gridded source (ERA5)
+A station source's yearly series come from the aggregate stage. A gridded source (ERA5, GPCC)
 has only the country-series table, so its yearly table is made and written here first.
 """
 
@@ -19,9 +19,10 @@ import polars as pl
 from climate_diary.aggregate.method import load_method as load_aggregate_method
 from climate_diary.aggregate.run import RATIO_UNIT
 from climate_diary.headline import station_order
-from climate_diary.sources.cckp_era5.variables import stands_in
+from climate_diary.sources.gpcc import SOURCE as GPCC
+from climate_diary.sources.gpcc import load_definition as load_gpcc
 from climate_diary.sources.gsoy import SOURCE
-from climate_diary.trends.gridded import GRIDDED_SOURCES, anomalies, baseline
+from climate_diary.trends.gridded import GRIDDED_SOURCES, anomalies, baseline, has_trends
 from climate_diary.trends.method import Method, TrendsError, load_method
 from climate_diary.trends.series import DECADE_SCHEMA, RECORD, SINCE, TREND_SCHEMA, decades, trends
 from climate_diary.trends.smooth import SMOOTH_SCHEMA, smoothed
@@ -104,7 +105,8 @@ def gridded_input(
 ) -> tuple[dict[str, str], pl.DataFrame, dict[str, int], dict[str, str]]:
     """The SHA-256 of the inputs, a gridded source's yearly table, made from its
     country-series table, and per measurement the end of the `since` window and the station
-    source it comes from: the primary one, whose trends the headline station series have.
+    source it comes from: the primary one, whose trends the headline station series have
+    (none for GPCC, whose window ends with its own last year).
     A measurement that ERA5 only runs beside the stations (precipitation) has no such end: its
     long-term change is not to be read (docs/design/era5-measurements.md)."""
     series = SERIES.format(source=source)
@@ -115,7 +117,12 @@ def gridded_input(
     yearly = anomalies(pl.read_parquet(data_dir / series))
     end_years: dict[str, int] = {}
     end_from: dict[str, str] = {}
-    for measurement in filter(stands_in, yearly["measurement"].unique().sort()):
+    if source == GPCC:
+        # Its own last year: it stops before the stations do (gpcc-precipitation.md)
+        return inputs, yearly, {load_gpcc().measurement: load_gpcc().last_year}, end_from
+    for measurement in yearly["measurement"].unique().sort():
+        if not has_trends(source, measurement):
+            continue
         station = station_order(measurement)[0]
         table, report_name = TRENDS.format(source=station), REPORT.format(source=station)
         inputs[table], report = _checked(data_dir, table, report_name, f"trends --source {station}")

@@ -31,11 +31,15 @@ SCHEMA = pl.Schema(
         "unit": pl.String,
     }
 )
+# A gridded source that rests on instruments also gives the share of each area's land they
+# stand in that year; the others have no such column
+COVERAGE = {"coverage": pl.Float64}
 KEY = ("source", "country", "year", "measurement")
 
 
 def _check(source: str, table: pl.DataFrame) -> None:
-    if table.schema != SCHEMA:
+    coverage = table["coverage"] if "coverage" in table.columns else None
+    if table.schema != pl.Schema({**SCHEMA, **(COVERAGE if coverage is not None else {})}):
         raise ValueError(f"{source}: the country series needs the columns {SCHEMA.names()}")
     if table.is_empty():
         raise ValueError(f"{source}: the country series has no rows")
@@ -46,6 +50,8 @@ def _check(source: str, table: pl.DataFrame) -> None:
         table["value"].is_finite().all() and table["uncertainty"].drop_nulls().is_finite().all()
     ):
         raise ValueError(f"{source}: a value or uncertainty is not a finite number")
+    if coverage is not None and not coverage.is_between(0, 1).fill_null(False).all():
+        raise ValueError(f"{source}: a coverage is not a share of 0 to 1")
     if table["source"].unique().to_list() != [source]:
         raise ValueError(f"{source}: the source column holds another name")
     if (table["uncertainty"].drop_nulls() < 0).any():

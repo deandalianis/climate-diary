@@ -38,10 +38,11 @@ on its 1° grid. It replaces the Full Data Monthly and Monitoring products. It i
 gauge anomalies and adds them to a gauge climatology, 1891 to about two months ago.
 
 - **Variable `precip_infill`**, which GPCC recommends: where no gauge is within about 5°, the
-  cell is set to its normal. It pulls ungauged land towards 100 %, so it hides change there and
-  does not invent any.
-- **Not corrected for undercatch.** Gauges miss some rain and more snow in wind. GPCC gives a
-  separate estimate; adding it would change the depth in mm, and percent of normal little.
+  cell is set to GPCC's climatology (mainly 1951–2000, within 0.5 % of our normal there). That hides
+  change on such land and does not invent any. It is a growing part of the land: 4.5 % in 1971,
+  33 % in 2019. The world's trend is the same with and without it (0.17 and 0.18 % per decade).
+- **Not corrected for undercatch.** Gauges miss some rain, and more snow, in wind. A single year changes
+  by at most 2.4 points with GPCC's own correction factors, but [trends in snowy regions](#trends) change more.
 - **From 1951.** GPCC says that infilling matters much more before then.
 - **Size:** 14 packages of 15 to 19 MB (gzip, classic NetCDF), read one at a time and deleted. Only the
   yearly averages are cached. Packages up to 2020 change only with a new edition.
@@ -61,12 +62,13 @@ always to quote the citation. So the credit is:
 > Based on data from Deutscher Wetterdienst (DWD), Global Precipitation Climatology Centre
 > (GPCC), averaged over areas and years.
 
-with the citation: Rustemeier, E., Finger, P., Schirmeister, Z., Ziese, M. (2025): GPCC
+with the licence, its link and the link of the data (the DOI) beside it, and the citation: Rustemeier, E., Finger, P., Schirmeister, Z., Ziese, M. (2025): GPCC
 Precipitation Analysis Monthly Version 2025 at 1.0°: Monthly Land-Surface Precipitation Analysis
-for every Month from Rain-Gauges built on GTS-based and Historical Data.
+for every Month from Rain-Gauges built on GTS-based and Historical Data. DOI: 10.5676/DWD_GPCC/MONTHLY_V2025_100.
 
 GSOY precipitation of many countries is restricted to non-commercial use. The world's and the
-regions' no longer is, since no GSOY value is in them.
+regions' no longer is, since no GSOY value is in them. Files that also hold a restricted station
+series, such as a country's page, stay restricted.
 
 ## The evidence
 
@@ -88,18 +90,19 @@ with the true one.
 | | Error (standard deviation) with the gauges of 2011–20 |
 |---|---|
 | World | 0.32 % of normal; its yearly values vary by 1.9 % |
-| World, trend made by the change of network alone | 0.02 % per decade |
+| World, trend made by the change of network alone, in the climate of 1961–90 | 0.02 % per decade |
 | Regions, share of their yearly variation | Europe 0.07, Asia 0.10, Northern America 0.17, South America 0.27, Middle Africa 0.37, Melanesia 0.42 |
 
 By the share of a region's land in gauged cells, the median error is 0.26 to 0.33 of the yearly
 variation below 25 %, 0.12 to 0.16 from 25 to 40 %, and 0.06 to 0.09 above. **Hence the 25 %.** It is
 also the share the world's station means need (`world.min_land_share`); a region of station means needs half, but there it is
 the land of whole countries and not of single cells. The test is somewhat kind to the source: the
-"true" cells are interpolated themselves, and it cannot see faulty gauges.
+"true" cells are interpolated themselves, and it cannot see faulty gauges. The 25 % is a sensible cut
+and no guarantee: of the regions shown, Micronesia still has 0.30, South America 0.27 and the Caribbean 0.23.
 
 **Result:** the world is shown for 1951–2019. Of the 27 regions 21 are. Not shown are Africa, Northern, Western, Eastern
 and Middle Africa, and Melanesia: they fall below 25 % too early to have 21 years in 1991–2020
-(Northern Africa never reaches it). Station means gave 12 regions, five of them ending in 2012.
+(Northern Africa never reaches it). Station means gave 12 regions, three of them ending in 2012 and two in 2018.
 
 ### Why it ends in 2019
 
@@ -113,21 +116,52 @@ No other country has a fault that moves the world by more than about 0.6 % again
 2020, or filling it from elsewhere, would mix sources or areas within one series. The recent years
 also rest on the fewest gauges, and late data arrives only with the next edition. So the whole
 series ends in 2019, one year later than the station mean did. The next edition should be checked for China first.
+China's gauges in the data already halved in 2017, but 2017–2019 look clean: the gap to ERA5 is that of the years before.
+
+So the normal of every GPCC series rests on the 29 years 1991–2019, and the last decade on nine.
+The site says so. Leaving 2020 in or out of the normal does not change the trends.
 
 ### Trends
 
-GPCC says that this product is not adjusted for gauges that moved or changed (only its VASClimO
-and HOMPRA products are). For a large area three checks speak for giving the usual trend with its interval:
+GPCC says that this product is not adjusted for gauges that moved or changed; only its VASClimO
+and HOMPRA products are made for trends. What was tested:
 
-- **World, 1971–2019: +0.17 % per decade (−0.37 to 0.71), no clear change.** The cells gauged in every
-  year (24 % of the land) differ from all by −0.05 (−0.34 to 0.24).
+- **World, 1971–2019: +0.17 % per decade (−0.37 to 0.71), no clear change.**
+- **The changing network is not the problem.** It makes 0.02 % per decade in the test above. The cells gauged in
+  every year (24.5 % of the land) differ from all by −0.03 (−0.33 to 0.26), though that also compares
+  different land.
 - The previous edition (2022) gives almost the same world (0.06 points apart in a typical year,
-  1971–2010), and regions within 0.4 points; their trends differ by at most 0.22 % per decade.
-- The change of network alone makes 0.02 % per decade (above).
+  1971–2010), and regions within 0.4 points; trends differ by at most 0.22 % per decade.
 
-In regions the always gauged cells differ clearly from all in Oceania, Northern Africa and Western
-Asia, so those trends are the least sure. The site says that the interval does not include changes
-of the gauges themselves.
+What remains are changes of the gauges themselves, which these tests cannot see because they share the gauges:
+
+- **Snow turning to rain.** Gauges catch rain better, so a warming snowy region seems to get wetter.
+  With GPCC's own correction factors (from 1982 on), in % per decade 1982–2019:
+
+  | | As measured | Corrected | Difference |
+  |---|---|---|---|
+  | Europe | 1.84 | 1.40 | −0.44 (−0.81 to −0.07) |
+  | Northern Europe | 0.27 | −0.47 | −0.74 (−0.96 to −0.52) |
+  | Eastern Europe | 2.24 | 1.73 | −0.51 (−1.02 to −0.00) |
+  | World | 0.65 | 0.77 | +0.12 (0.02 to 0.21) |
+
+- **Our own stations disagree in some regions**, 1971 to 2019 at most, in % per decade:
+
+  | | Station mean | GPCC | Difference |
+  |---|---|---|---|
+  | Northern Europe | 2.49 | 1.40 | −1.09 (−1.56 to −0.63) |
+  | Northern America | 1.00 | 0.03 | −0.97 (−1.50 to −0.44) |
+  | Australia and New Zealand | −3.46 | −1.65 | +1.81 (0.12 to 3.50) |
+
+  The land behind the two is not the same and our precipitation is not homogenised either, so
+  neither is proven right.
+- In Oceania and Western Asia the always gauged cells differ clearly from all, so their trends
+  are the least sure of those shown.
+
+The trends are given with their usual interval, because the network effect is small and the world's
+answer, no clear change, holds in every check. **The site says beside every GPCC series that the interval
+leaves out changes of the gauges, and that part of a rise in snowy regions can come from gauges catching
+rain better than snow.**
 
 The trend window is "since 1971" **to 2019** for every GPCC series, not to the last year of the
 stations.
@@ -138,18 +172,18 @@ stations.
 
 - The yearly values agree well: median correlation 0.93, typical difference 5.4 % of normal.
 - The trends agree less: GPCC is clearly lower in 12 countries, mostly in northern and western
-  Europe (Norway 1.6 against 3.2 % per decade), and clearly higher in 4.
+  Europe (Norway 1.5 against 2.8 % per decade, both to 2019), and clearly higher in 4.
 - The station mean of the world has a correlation of only 0.56 with GPCC and varies almost twice as
   much, as a mean of under half the land would.
 
 ### Countries without a station series
 
-199 countries and territories have none. GPCC has a number for each, and this is why it is not
-shown:
+199 countries and territories have none, 137 of them over 5,000 km². GPCC has a number for each, and this is why it is not
+shown. For the 137:
 
 - The median share of their land in gauged cells falls from 70 % (1961–90) to 39 % (2011–20) and
   34 % (2025); 11 to 15 have practically no gauge.
-- Under 10 % gauged, the error is 0.6 of the yearly variation, and at 10 to 25 % it is 0.3. Only 41 of the 199 stay above 50 % in every five years
+- Under 10 % gauged, the error is 0.6 of the yearly variation, and at 10 to 25 % it is 0.3. Only 41 stay above 50 % in every five years
   of 1971–2025.
 - China shows that a large country can be 30 to 50 % wrong for four years. There we had other
   sources to notice it. In a country without station records nobody would.
@@ -161,7 +195,7 @@ shown:
 
 [Compare](compare.md) needs one source on both sides, so precipitation comparisons move from the
 station means to GPCC: the country's GPCC series against that of its region and of the world, with the
-trend of the country's own stations beside it, as ERA5's temperatures have. A country has a GPCC
+trend of the country's own stations and its years beside it, as ERA5's temperatures have. A country has a GPCC
 series only if it has a shown station series and its own cells pass the 25 % rule. That is 44 of
 the 49; Canada, Russia, Puerto Rico, the Northern Mariana Islands and Svalbard fail.
 
@@ -181,7 +215,8 @@ These country series are on no chart but the compare page's, and never on the ma
   with values in mm, `gauged_share` for every shown year, and the reasons of the years not shown. All additions, so
   `schema_version` stays 1, and the site still builds from a set without them.
 - **On the site:** the source is named "GPCC rain gauges" wherever a series of it stands, with the
-  share of land near gauges and the note that it ends in 2019 and why.
+  share of land near gauges, that it leaves out Antarctica (the world), and a note on the Methodology
+  page: why it ends in 2019, the normal of 29 years, the infilled land and what the interval leaves out.
 
 ## Options considered
 
@@ -192,7 +227,8 @@ These country series are on no chart but the compare page's, and never on the ma
 | Drop China from 2020, or fill it from ERA5 | No | Two areas or two sources in one series |
 | The 2022 edition | No | It has the China fault in 2020 too, and is replaced |
 | GPCC's Monitoring product | No | 7,000 to 9,600 gauges; its trend 1991–2020 is 1.3 % per decade higher |
-| Only cells gauged in every year | No | 24 % of the land, hardly any in Africa; used as a check |
+| GPCC's undercatch factors applied | No | They exist from 1982 only and are estimates; the effect on trends is stated instead |
+| Only cells gauged in every year | No | 24.5 % of the land, hardly any in Africa; used as a check |
 | A region's year needs half its land gauged | No | Would hide most of Asia and the Americas in recent years, where the test finds small errors |
 | GPCC for all countries | No | See above |
 | The finer grids (0.5°, 0.25°) | No | More cells without a gauge, 4 to 16 times the size, same areas |

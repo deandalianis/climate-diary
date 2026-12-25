@@ -1,0 +1,13 @@
+{
+  "measurement": "precipitation.total",
+  "unit": "mm",
+  "first_year": 1951,
+  "last_year": 2019,
+  "gauged_months": 6,
+  "min_gauged_share": 0.25,
+  "min_valued_share": 0.99,
+  "without_data": ["ATA"],
+  "folder": "https://opendata.dwd.de/climate_environment/GPCC/GPCC_Precipitation_Analysis_Monthly/Version_2025/100_degree/",
+  "file": "gpcc_precipitation_analysis_monthly_{first}_{last}_v2025_100.nc.gz",
+  "file_years": 5
+}

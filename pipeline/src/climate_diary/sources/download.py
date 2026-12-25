@@ -15,7 +15,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
@@ -180,6 +180,42 @@ def fetch_file(
         raise DownloadError(f"{url}: HTTP {error.code} {error.reason}") from None
     except (urllib.error.URLError, OSError, http.client.HTTPException) as error:
         raise DownloadError(f"{url}: {error}") from None
+
+
+@dataclass(frozen=True)
+class ServedFile:
+    """What a publisher says of a file without sending it."""
+
+    size: int
+    etag: str | None  # without quotes
+    last_modified: str | None
+
+    def same_as(self, version: Mapping[str, object]) -> bool:
+        """Whether the file of an earlier download (`CachedFile.metadata`) is this one."""
+        etag = str(version.get("etag") or "").strip('"') or None
+        if version.get("size") != self.size or (self.etag is None and self.last_modified is None):
+            return False
+        return (etag, version.get("last_modified")) == (self.etag, self.last_modified)
+
+
+def served_file(
+    url: str, *, timeout: float = 60, allowed_schemes: tuple[str, ...] = ("https",)
+) -> ServedFile:
+    """The size and version of the file at `url`, from a HEAD request."""
+    _check_scheme(url, allowed_schemes)
+    request = urllib.request.Request(url, headers={"Accept-Encoding": "identity"}, method="HEAD")
+    try:
+        with _opener(allowed_schemes).open(request, timeout=timeout) as response:
+            headers = response.headers
+    except urllib.error.HTTPError as error:
+        raise DownloadError(f"{url}: HTTP {error.code} {error.reason}") from None
+    except (urllib.error.URLError, OSError, http.client.HTTPException) as error:
+        raise DownloadError(f"{url}: {error}") from None
+    length = (headers.get("Content-Length") or "").strip()
+    if not CONTENT_LENGTH.fullmatch(length):
+        raise DownloadError(f"{url}: no Content-Length")
+    etag = (headers.get("ETag") or "").strip('"') or None
+    return ServedFile(int(length), etag, headers.get("Last-Modified"))
 
 
 @contextmanager

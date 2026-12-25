@@ -15,6 +15,7 @@ MAX_CHARACTERS = 20_000
 SITE_PAGE = "https://climatediary.org/country/{}/"
 RELEASE = "https://github.com/deandalianis/climate-diary/releases/tag/data-{}"
 DEFAULT_MEASUREMENT = "temperature.mean"
+PRECIPITATION = "precipitation.total"
 ERA5 = "cckp_era5"
 GPCC = "gpcc"
 CMIP6 = "cckp_cmip6"
@@ -72,6 +73,10 @@ NOT_TESTED = (
     "No test of the difference is published for these pairs. Overlapping or separate intervals do "
     "not settle which place changed faster."
 )
+GAUGED_COUNTRIES = (
+    " Precipitation is compared from GPCC's rain gauges, and a country is in that comparison only "
+    "where its own weather station series is shown and enough of its land has a gauge."
+)
 ALONE = "The country is all of the data of that region, so there is nothing to compare."
 NOT_FORECASTS = (
     "These are not forecasts: they are what CMIP6 climate models show if emissions follow a path."
@@ -83,7 +88,8 @@ UPPER_END = (
 STATUS_WORDS = {
     "not_enough_data": "Not enough data: fewer than 30 years can be shown, so there is no series.",
     "not_applicable": (
-        "Not applicable here: the threshold is never reached, or is reached nearly every day."
+        "Not applicable here: a threshold is never reached or is reached nearly every day, or, for "
+        "the frost-free season, most years have no freeze before or after summer."
     ),
 }
 
@@ -516,9 +522,15 @@ def compare_places(
         series = files.read(path)["measurements"].get(measurement) if files.has(path) else None
         if series is None:
             if measurement in files.read("countries.json").get(code, {}).get("measurements", {}):
+                gauged = (
+                    measurement == PRECIPITATION
+                    and place["kind"] == "country"
+                    and any(source["id"] == GPCC for source in files.index["sources"])
+                )
                 raise ToolFailure(
                     f"No comparison of {info['name']!r} is published for {place['name']} "
-                    f"({code}). get_yearly_series and get_trends give each place's own series."
+                    f"({code}).{GAUGED_COUNTRIES if gauged else ''} "
+                    "get_yearly_series and get_trends give each place's own series."
                 )
             raise _no_series(files, place, info)
         series_of[code] = series

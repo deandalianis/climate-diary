@@ -1,6 +1,7 @@
 // Find a country on the home page (docs/design/world-map.md, "A searched country"): the globe
 // takes the choice over, turns to the country and shows its card, on a desktop and a phone.
 import type { Page } from "@playwright/test";
+import { SPIN_REST_MS } from "../../src/lib/map/spin";
 import {
   expect,
   ICELAND,
@@ -310,8 +311,21 @@ test.describe("the first turn and keeping on", () => {
     await openMap(page);
     await expect(spin).toHaveAttribute("aria-pressed", "true");
     await expect(turning).toHaveCount(1);
+    // A drag rests it, and it turns again a while later.
+    const frame = (await mapCanvas(page).boundingBox())!;
+    const [x, y] = [frame.x + frame.width / 2, frame.y + frame.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 40, y, { steps: 5 });
+    await expect(turning).toHaveCount(0);
+    await page.mouse.up();
+    // Off the map, so no country under the mouse holds it.
+    await page.mouse.move(1, 1);
+    await expect(turning).toHaveCount(1);
     // Zooming in past the first view rests it.
     for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Zoom in" }).click();
+    // Still resting once the rest after the press is over: it is the zoom that holds it.
+    await page.waitForTimeout(SPIN_REST_MS + 1000);
     await expect(turning).toHaveCount(0);
   });
 });

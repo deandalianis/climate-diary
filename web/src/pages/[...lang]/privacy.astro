@@ -10,6 +10,7 @@ import { hasLifetime, townSettings } from "../../lib/lifetime/page";
 import { CONTACT_PATH, LIFETIME_PATH, PRIVACY_PATH, REPOSITORY } from "../../lib/paths";
 import { CONSENT_KEY } from "../../lib/consent";
 import { GA_MEASUREMENT_ID, WEB3FORMS_ACCESS_KEY } from "../../lib/settings";
+import { SPIN_KEY } from "../../lib/map/spin";
 import { THEME_KEY } from "../../lib/theme";
 import PageBand from "../../components/PageBand.astro";
 
@@ -69,6 +70,7 @@ const ACTIONS = [
     <h2>{l.t("privacy.storedTitle")}</h2>
     <ul>
       <li set:html={l.html("privacy.storedTheme", { key: THEME_KEY })} />
+      <li set:html={l.html("privacy.storedSpin", { key: SPIN_KEY })} />
       {measurementId && (
         <>
           <li set:html={l.html("privacy.storedConsent", { key: CONSENT_KEY })} />

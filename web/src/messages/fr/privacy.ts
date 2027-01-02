@@ -26,6 +26,8 @@ export default {
     "Cloudflare</a>.",
 
   storedTitle: "Enregistré sur votre appareil",
+  storedSpin:
+    "<code>{key}</code> (stockage local) : que vous faites tourner le globe de la carte en continu, écrit quand vous l’activez et supprimé quand vous l’arrêtez.",
   storedTheme:
     "<code>{key}</code> (stockage local)\u00a0: clair ou sombre, écrit quand vous utilisez le " +
     "bouton de thème. Il reste jusqu’à ce que vous l’effaciez.",

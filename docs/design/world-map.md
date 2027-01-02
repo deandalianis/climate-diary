@@ -182,6 +182,15 @@ the precipitation map is restricted and the temperature map is not.
   - **Slow turn**: east at one turn every two minutes, until the first pointer, wheel or
     key on the map or any use of a control; paused while the tab is hidden; never under
     `prefers-reduced-motion`. A slow frame moves it no more than 0.1 s would.
+  - **Keep turning** (CLIMATEDIARY-158): a toggle under the Globe/Flat switch, off until
+    the visitor presses it, hidden on the flat map. On, the globe turns once a minute and
+    rests while it is pressed or dragged, while the camera eases, while a country is named,
+    while the map has keyboard focus, when zoomed in past the first view by more than half
+    a level, and for 5 s after the last action on the map. Other controls, playing among
+    them, do not stop it. The choice is kept in local storage (`globe-spin`, listed on the
+    privacy page), not in the URL. Under `prefers-reduced-motion` a stored choice does not
+    start the globe, and a press still does. It is apart from the slow first turn above,
+    which stays as it is.
   - **Flat** (the Globe/Flat switch, `proj=flat` in the URL only when flat): Web Mercator
     with the world across the window's width, centred at 0°, 30° N; without world copies
     it is never narrower than the window.

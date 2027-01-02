@@ -272,3 +272,46 @@ test.describe("with motion", () => {
     expect(await offCentre(page)).toBeLessThan(2);
   });
 });
+
+test("the globe keeps turning when asked to, and remembers it", async ({ page }) => {
+  await openMap(page);
+  const spin = page.getByRole("button", { name: "Keep the globe turning" });
+  const turning = page.locator("[data-turning=true]");
+  await expect(spin).toHaveAttribute("aria-pressed", "false");
+  await spin.click();
+  await expect(spin).toHaveAttribute("aria-pressed", "true");
+  await expect(turning).toHaveCount(1);
+  await page.getByRole("button", { name: "Flat", exact: true }).click();
+  await expect(spin).toBeHidden();
+  await expect(turning).toHaveCount(0);
+  await page.getByRole("button", { name: "Globe", exact: true }).click();
+  await expect(turning).toHaveCount(1);
+  await spin.click();
+  await expect(turning).toHaveCount(0);
+});
+
+test.describe("the first turn and keeping on", () => {
+  test.use({ reducedMotion: "no-preference" });
+
+  test("the globe turns on arrival, and a kept choice survives a reload", async ({
+    page,
+    hasTouch,
+  }) => {
+    test.skip(hasTouch, "one screen size is enough");
+    test.slow();
+    const spin = page.getByRole("button", { name: "Keep the globe turning" });
+    const turning = page.locator("[data-turning=true]");
+    await openMap(page);
+    await expect(spin).toHaveAttribute("aria-pressed", "false");
+    await expect(turning).toHaveCount(1);
+    // By keyboard, as any button; focus outside the map does not rest the globe.
+    await spin.press("Enter");
+    await expect(spin).toHaveAttribute("aria-pressed", "true");
+    await openMap(page);
+    await expect(spin).toHaveAttribute("aria-pressed", "true");
+    await expect(turning).toHaveCount(1);
+    // Zooming in past the first view rests it.
+    for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "Zoom in" }).click();
+    await expect(turning).toHaveCount(0);
+  });
+});

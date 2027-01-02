@@ -17,6 +17,7 @@ import stylesUrl from "maplibre-gl/dist/maplibre-gl.css?url";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { Feature, FeatureCollection, Position } from "geojson";
 import type { MapState, Projection } from "../lib/map-state";
+import { SPIN_SPEED, spinRests } from "../lib/map/spin";
 import { HATCH_TILE, MAP_COLOURS, scaleFor, type ColourScale } from "../lib/map/colour";
 import { formatAmount, unitOf } from "../lib/format";
 import { describeValue, formatAnomaly, type MeasurementInfo } from "../lib/map/describe";
@@ -118,6 +119,8 @@ export interface WorldMap {
   zoomOut(): void;
   /** Stops the globe's first slow turn for good. */
   stopTurning(): void;
+  /** Keeps the globe turning, resting while the visitor uses it (spin.ts), or stops that. */
+  keepTurning(on: boolean, byPress?: boolean): void;
   /**
    * Turns to a country chosen in Find a country, outlines it and shows its card, with focus
    * on the card's link. False where the map has no shape or page for the code.
@@ -344,6 +347,8 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   // The camera. Until the visitor moves the map, a new window size (or the map's styles
   // arriving after it was created) frames the world again; MapLibre itself only redraws.
   let moved = false;
+  // The zoom of the globe's first view, past which it no longer keeps turning.
+  let restZoom = map.getZoom();
   const firstView = () => {
     map.setPadding({ top: 0, left: 0, right: 0, bottom: options.padding?.().bottom ?? 0 });
     if (projection === "flat") {
@@ -366,7 +371,8 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       Math.log2((size * Math.PI * Math.cos((map.getCenter().lat * Math.PI) / 180)) / 512);
     // Zooming out stops at a globe half the window's smaller side.
     map.setMinZoom(Math.max(0, zoomFor(Math.min(width, height) * 0.5)));
-    if (!moved) map.jumpTo({ zoom: zoomFor(diameter) });
+    restZoom = zoomFor(diameter);
+    if (!moved) map.jumpTo({ zoom: restZoom });
   };
   // The map starts flat until its style applies, and the flat map keeps the world across
   // the window, which moves the centre; the globe is turned back to it here.
@@ -378,26 +384,71 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   // minutes until the visitor touches the map or a control, paused while the tab is
   // hidden, and never under reduced motion.
   let turning = !stillness.matches && projection === "globe";
+  // "Keep turning" (world-map.md): the visitor's choice, which rests rather than stops.
+  let keeping = false;
+  let framing = false;
+  let pressed = false;
+  let actedAt = -Infinity;
   let frame = 0;
   let last = 0;
+  // A globe turning under a resting mouse sends no event: the country there is looked up
+  // a few times a second.
+  let mouse: { x: number; y: number } | null = null;
+  let underMouse = false;
+  let lookedAt = 0;
+  const lookUnderMouse = (time: number) => {
+    if (time - lookedAt < 250) return;
+    lookedAt = time;
+    underMouse = mouse !== null && countryAt(mouse) !== null;
+  };
+  const rests = (time: number): boolean =>
+    spinRests({
+      globe: projection === "globe",
+      framing,
+      pressed,
+      easing: map.isMoving(),
+      named: hovered !== null || selected !== null || station !== null || underMouse,
+      keyboard: container.querySelector(":focus-visible") !== null,
+      zoom: map.getZoom(),
+      restZoom,
+      idleMs: time - actedAt,
+    });
   const turn = (time: number) => {
+    if (keeping) lookUnderMouse(time);
+    const speed = turning ? TURN_SPEED : keeping && !rests(time) ? SPIN_SPEED : 0;
     // A long gap (the tab was hidden, or a slow frame) moves it no more than 0.1 s would.
     const step = last ? Math.min(time - last, 100) : 0;
     last = time;
-    const centre = map.getCenter();
-    map.jumpTo({ center: [centre.lng + step * TURN_SPEED, centre.lat] });
+    container.dataset["turning"] = String(speed > 0);
+    if (speed > 0) {
+      const centre = map.getCenter();
+      map.jumpTo({ center: [centre.lng + step * speed, centre.lat] });
+    }
+    frame = requestAnimationFrame(turn);
+  };
+  const halt = () => {
+    cancelAnimationFrame(frame);
+    container.dataset["turning"] = "false";
+  };
+  const resumeTurning = () => {
+    if (!(turning || keeping) || document.hidden) return;
+    last = 0;
+    cancelAnimationFrame(frame);
     frame = requestAnimationFrame(turn);
   };
   const stopTurning = () => {
     if (!turning) return;
     turning = false;
-    cancelAnimationFrame(frame);
+    if (!keeping) halt();
   };
-  const resumeTurning = () => {
-    if (!turning || document.hidden) return;
-    last = 0;
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(turn);
+  const keepTurning = (on: boolean, byPress = false) => {
+    keeping = on;
+    // The choice takes over from the first turn; off, as stored, leaves that turn be.
+    if (on || byPress) turning = false;
+    // Pressing the button is not a use of the map: it turns at once.
+    if (byPress) actedAt = -Infinity;
+    if (on) resumeTurning();
+    else if (!turning) halt();
   };
   resumeTurning();
   document.addEventListener("visibilitychange", () => {
@@ -407,8 +458,38 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
   stillness.addEventListener("change", () => {
     if (stillness.matches) stopTurning();
   });
+  container.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
+    const box = container.getBoundingClientRect();
+    mouse = { x: event.clientX - box.left, y: event.clientY - box.top };
+  });
+  container.addEventListener("pointerleave", () => {
+    mouse = null;
+  });
+  const acted = () => {
+    actedAt = performance.now();
+  };
+  container.addEventListener(
+    "pointerdown",
+    () => {
+      pressed = true;
+    },
+    { capture: true, passive: true },
+  );
+  // The press may end outside the map.
+  for (const type of ["pointerup", "pointercancel"] as const)
+    addEventListener(
+      type,
+      () => {
+        if (!pressed) return;
+        pressed = false;
+        acted();
+      },
+      { capture: true, passive: true },
+    );
   let touched = false;
   const interacted = () => {
+    acted();
     stopTurning();
     if (touched) return;
     touched = true;
@@ -839,6 +920,7 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     const centre = middleOf(features.get(code));
     if (!centre) return;
     stopTurning();
+    acted();
     // A new window size keeps the country in view.
     moved = true;
     if (stillness.matches) map.jumpTo({ center: centre });
@@ -879,14 +961,24 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
     const waiting = document.activeElement === canvas && canvas.matches(":focus-visible");
     if (waiting && !tapped && (!station || station.group)) select();
   };
+  // One wait at a time: a turning globe ends a move every frame and is never idle.
+  let settling = false;
+  const settleWhenIdle = () => {
+    if (settling) return;
+    settling = true;
+    void map.once("idle", () => {
+      settling = false;
+      stationsSettled();
+    });
+  };
   const stationsDrawn = () => {
     const next = station && stations?.again(station);
     if (next) followStation(next);
-    void map.once("idle", stationsSettled);
+    settleWhenIdle();
   };
   // The points of a new zoom are on screen only after its move has ended.
   map.on("moveend", () => {
-    if (stations && document.activeElement === canvas) void map.once("idle", stationsSettled);
+    if (stations && document.activeElement === canvas) settleWhenIdle();
   });
   let stationsWanted = false;
   const showStations = async (next: MapState) => {
@@ -985,17 +1077,25 @@ export async function mountWorldMap(options: WorldMapOptions): Promise<WorldMap>
       labelCanvas();
       moved = false;
       // Framed once the change has settled, as the camera then follows the new projection.
-      map.once("idle", firstView);
+      // The map would never be idle while it turns.
+      framing = true;
+      map.once("idle", () => {
+        framing = false;
+        firstView();
+      });
     },
     zoomIn: () => {
       moved = true;
+      acted();
       map.zoomIn();
     },
     zoomOut: () => {
       moved = true;
+      acted();
       map.zoomOut();
     },
     stopTurning,
+    keepTurning,
     find(code) {
       const middle = middleOf(features.get(code));
       if (!middle || !hasPage(code)) return false;

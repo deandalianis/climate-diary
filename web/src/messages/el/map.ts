@@ -18,6 +18,7 @@ export default {
   projection: "Χαρτογραφική προβολή",
   globe: "Υδρόγειος",
   flat: "Επίπεδος",
+  spin: "Συνεχής περιστροφή της υδρογείου",
 
   legendShare: "Ποσοστό της κανονικής τιμής {period} ({unit})",
   legendDifference: "Διαφορά από την κανονική τιμή {period} ({unit})",

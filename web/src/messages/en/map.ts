@@ -18,6 +18,7 @@ export default {
   projection: "Projection",
   globe: "Globe",
   flat: "Flat",
+  spin: "Keep the globe turning",
 
   legendShare: "Share of the {period} normal ({unit})",
   legendDifference: "Difference from the {period} normal ({unit})",

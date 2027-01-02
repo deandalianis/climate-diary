@@ -186,6 +186,18 @@ const credits = mapCredits(l, data.manifest.sources, sample);
         {l.t("map.flat")}
       </button>
     </span>
+    <button
+      type="button"
+      class="spin"
+      aria-pressed="false"
+      aria-label={l.t("map.spin")}
+      title={l.t("map.spin")}
+      data-spin
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M8 2a6 6 0 1 0 6 6h-2a4 4 0 1 1-4-4v3l5-4-5-3z"></path>
+      </svg>
+    </button>
   </div>
 
   <div class="legend glass" data-legend>
@@ -509,6 +521,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
 </script>
 
 <script>
+  import { readSpin, writeSpin } from "../../lib/map/spin";
   import {
     rangeChoices,
     readMapState,
@@ -607,6 +620,11 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     const handle = one<HTMLButtonElement>("[data-sheet-handle]");
     const projectionButtons = document.querySelectorAll<HTMLButtonElement>("[data-projection]");
     const restrictedNotes = document.querySelectorAll<HTMLElement>("[data-restricted]");
+    // "Keep turning": a choice kept on this device, not in the URL. Under reduced motion a
+    // stored one does not start the globe; a press still does.
+    const spinButton = one<HTMLButtonElement>("[data-spin]");
+    const stillness = matchMedia("(prefers-reduced-motion: reduce)");
+    let spinning = !stillness.matches && readSpin(() => localStorage);
     const aboutNotes = document.querySelectorAll<HTMLElement>("[data-about]");
     const nameOf = (id: string): string => mapData.measurements[id]?.name ?? id;
     // The reference period (reference-period.md): the published 1991–2020, or another.
@@ -920,6 +938,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
           name: nameOf(state.measurement),
           year: state.year,
         });
+      if (spinButton) spinButton.hidden = projectionOf(state) === "flat";
       map?.setProjection(projectionOf(state));
       draw();
     };
@@ -1072,6 +1091,21 @@ const credits = mapCredits(l, data.manifest.sources, sample);
         if (button.dataset["zoom"] === "in") map?.zoomIn();
         else map?.zoomOut();
       });
+    const showSpin = (byPress = false): void => {
+      spinButton?.setAttribute("aria-pressed", String(spinning));
+      map?.keepTurning(spinning, byPress);
+    };
+    showSpin();
+    spinButton?.addEventListener("click", () => {
+      spinning = !spinning;
+      writeSpin(() => localStorage, spinning);
+      showSpin(true);
+    });
+    stillness.addEventListener("change", () => {
+      if (!stillness.matches) return;
+      spinning = false;
+      showSpin();
+    });
     for (const button of projectionButtons)
       button.addEventListener("click", () => {
         const next: MapState = { ...state, projection: "flat" };
@@ -1197,6 +1231,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
         },
       });
       await mounted.show(state);
+      mounted.keepTurning(spinning);
       return mounted;
     };
     const hasWebGl = (): boolean => {
@@ -1723,11 +1758,17 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     gap: 1px;
   }
 
-  .projection [aria-pressed="false"] {
+  .zoom [hidden] {
+    display: none;
+  }
+
+  .projection [aria-pressed="false"],
+  .zoom .spin[aria-pressed="false"] {
     color: var(--muted);
   }
 
-  .projection [aria-pressed="true"] {
+  .projection [aria-pressed="true"],
+  .zoom .spin[aria-pressed="true"] {
     background: var(--surface-2);
   }
 
@@ -2479,6 +2520,14 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     .legend,
     :global(body:has([data-analytics-consent]:not([hidden]))) .legend {
       right: calc(var(--edge) + 4.5rem);
+    }
+  }
+
+  /* A short phone window has no height for a third full button: the three are lower, and
+     together no taller than the switch's two were, still above the 24px a target needs. */
+  @media (max-width: 63.999rem) and (max-height: 32rem) {
+    .zoom button {
+      min-height: 1.625rem;
     }
   }
 

@@ -84,10 +84,13 @@ test("the map fills the window, and the Globe/Flat switch is kept in the address
   expect(box).toMatchObject({ x: 0, y: 0, width: size.width, height: size.height });
   await expect(page.locator("footer")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Flat" }).click();
-  await expect(page.getByRole("button", { name: "Flat" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Flat", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Flat", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect.poll(() => params(page.url())).toEqual({ proj: "flat" });
-  await page.getByRole("button", { name: "Globe" }).click();
+  await page.getByRole("button", { name: "Globe", exact: true }).click();
   await expect.poll(() => params(page.url())).toEqual({});
 });
 

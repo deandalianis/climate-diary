@@ -17,6 +17,7 @@ export default {
   projection: "Projection",
   globe: "Globe",
   flat: "Plane",
+  spin: "Faire tourner le globe en continu",
 
   legendShare: "Part de la normale {period} ({unit})",
   legendDifference: "Écart à la normale {period} ({unit})",

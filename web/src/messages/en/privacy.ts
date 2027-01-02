@@ -26,6 +26,8 @@ export default {
     "serve and protect the site. See <a>Cloudflare's privacy policy</a>.",
 
   storedTitle: "Stored on your device",
+  storedSpin:
+    "<code>{key}</code> (local storage): that you keep the globe on the map turning, written when you turn that on and removed when you turn it off.",
   storedTheme:
     "<code>{key}</code> (local storage): light or dark, written when you use the theme button. " +
     "It stays until you clear it.",

@@ -24,8 +24,8 @@ export default {
     "This site itself uses no AI. Its numbers are worked out from published climate records, as " +
     "<a>the methodology</a> explains.",
   where:
-    "It works in apps that run MCP servers on your own computer, such as Claude Desktop, Claude " +
-    "Code and Codex. It does not work yet on claude.ai or ChatGPT in a browser, or in phone apps.",
+    "It works in apps that run MCP servers on your own computer, such as Claude Desktop and " +
+    "Claude Code. It does not work yet on claude.ai or ChatGPT in a browser, or in phone apps.",
 
   setupTitle: "Set it up",
   desktopDownload: "<a>Download the install file</a> (version {version}).",
@@ -38,6 +38,7 @@ export default {
     "If it does not start, install <a>uv</a>, the free tool that runs it, and restart Claude " +
     "Desktop. We have tried this on Windows, but not yet on a Mac.",
   terminal: "Install <a>uv</a>, the free tool that runs it. Then run this in a terminal:",
+  codexUntried: "We have tried this command, but not yet a question in Codex.",
   otherTitle: "Other apps",
   other:
     "Any app that runs local MCP servers can use it. Install <a>uv</a>, then give the app this " +
@@ -81,8 +82,8 @@ export default {
     "<strong>Some of the data is not for commercial use.</strong> The program tells your assistant " +
     "when that is so. The terms are on the <a>Data page</a>.",
   knowPrivacy:
-    "<strong>It runs on your computer and sends us no usage data.</strong> It only downloads data " +
-    "files from this site. As with any visit, our host, Cloudflare, sees your network address and " +
+    "<strong>It runs on your computer and sends us no usage data.</strong> Once it is set up, " +
+    "it only downloads data files from this site. As with any visit, our host, Cloudflare, sees your network address and " +
     "the files you fetch, and so which country they are about.",
   knowProvider:
     "<strong>Your questions go to your assistant's provider,</strong> under its own terms, as in " +

@@ -23,7 +23,7 @@ export default {
     "climatiques publiés, comme l’explique <a>la méthodologie</a>.",
   where:
     "Il fonctionne dans les applications qui lancent des serveurs MCP sur votre ordinateur, comme " +
-    "Claude Desktop, Claude Code et Codex. Il ne fonctionne pas encore sur claude.ai ni ChatGPT " +
+    "Claude Desktop et Claude Code. Il ne fonctionne pas encore sur claude.ai ni ChatGPT " +
     "dans un navigateur, ni dans les applications pour téléphone.",
 
   setupTitle: "Installation",
@@ -38,6 +38,7 @@ export default {
   terminal:
     "Installez <a>uv</a>, l’outil gratuit qui le fait fonctionner. Lancez ensuite cette commande " +
     "dans un terminal\u00a0:",
+  codexUntried: "Nous avons essayé cette commande, mais pas encore une question dans Codex.",
   otherTitle: "Autres applications",
   other:
     "Toute application qui lance des serveurs MCP locaux peut l’utiliser. Installez <a>uv</a>, " +
@@ -80,7 +81,7 @@ export default {
     "Données</a>.",
   knowPrivacy:
     "<strong>Il fonctionne sur votre ordinateur et ne nous envoie aucune donnée " +
-    "d’utilisation.</strong> Il ne fait que télécharger des fichiers de données de ce site. Comme " +
+    "d’utilisation.</strong> Une fois installé, il ne fait que télécharger des fichiers de données de ce site. Comme " +
     "pour toute visite, notre hébergeur, Cloudflare, voit votre adresse réseau et les fichiers " +
     "demandés, et donc le pays dont il s’agit.",
   knowProvider:

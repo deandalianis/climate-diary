@@ -69,6 +69,7 @@ const terminals = [
         <h3 lang={l.english}>{app}</h3>
         <p set:html={l.html("ai.terminal", {}, uv)} />
         <Command app={app} text={command} />
+        {app === "Codex" && <p>{l.t("ai.codexUntried")}</p>}
       </>
     ))}
     <h3>{l.t("ai.otherTitle")}</h3>

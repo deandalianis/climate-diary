@@ -60,6 +60,8 @@ const NAMES = new RegExp(
     "Astro|Google|GeoNames|GitHub|Web3Forms|showyourstripes\\.info",
     "Global Wildfire Information System",
     "CC BY 4\\.0|\\(MIT\\)|ERA5|GPCC|\\(UTC\\)|ID|JSON|Parquet|mm|km|ppm",
+    // The server's tool and version, and a button of Claude Desktop, which has no Greek.
+    "uv|Install|\\(version [\\d.]+\\)\\.",
     // Codes, file names (broken where a line may end), data versions and the sample's names.
     "[A-Z]{3}|sample|gsoy|[a-z-]+\\.(?:schema\\.)?(?:json|csv)?|(?:country|site|data)-|csv|json|parquet|zip",
     "data-[\\d.]+|Sample .*|made up for development and tests:?|.*\\(sample\\)",

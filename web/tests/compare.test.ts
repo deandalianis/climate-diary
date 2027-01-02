@@ -488,6 +488,7 @@ describe("a set without comparisons", () => {
       "Lifetime",
       "Methodology",
       "Data",
+      "Use with AI",
       "About",
     ]);
   });

@@ -1,5 +1,6 @@
 // Every message of the site in French (docs/design/translations.md, "Messages").
 import about from "./about";
+import ai from "./ai";
 import charts from "./charts";
 import common from "./common";
 import compare from "./compare";
@@ -29,6 +30,7 @@ import stripes from "./stripes";
 
 export default {
   about,
+  ai,
   charts,
   common,
   compare,

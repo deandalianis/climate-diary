@@ -1,0 +1,148 @@
+---
+// How a reader's own AI assistant can answer from the published data
+// (docs/design/use-with-ai.md). Text, links and commands: no AI runs on the site.
+import "../../styles/content.css";
+import Command from "../../components/Command.astro";
+import PageBand from "../../components/PageBand.astro";
+import Base from "../../layouts/Base.astro";
+import { restrictedLicences } from "../../lib/data/licences";
+import { dataSet } from "../../lib/data/load";
+import { inEveryLanguage, pageLang } from "../../lib/i18n/server";
+import {
+  CLAUDE_CODE_COMMAND,
+  CODEX_COMMAND,
+  MCP_BUNDLE_URL,
+  MCP_COMMAND,
+  MCP_VERSION,
+  UV_INSTALL_URL,
+} from "../../lib/mcp";
+import { COUNTRIES_PATH, countryPath, DATA_PATH, REPOSITORY } from "../../lib/paths";
+import { EXAMPLE_COUNTRY, examples } from "../../lib/use-with-ai";
+
+export const getStaticPaths = () => inEveryLanguage([{ params: {} }]);
+
+const l = pageLang(Astro);
+const data = dataSet();
+const asked = examples(l, data);
+const place = l.place(EXAMPLE_COUNTRY, data.countries()[EXAMPLE_COUNTRY]?.name);
+const restricted = restrictedLicences(data.manifest, `series/${EXAMPLE_COUNTRY}.json`).length > 0;
+const uv = { a: { href: UV_INSTALL_URL } };
+const terminals = [
+  { app: "Claude Code", command: CLAUDE_CODE_COMMAND },
+  { app: "Codex", command: CODEX_COMMAND },
+];
+---
+
+<Base title={l.t("ai.title")} description={l.t("ai.description")}>
+  <PageBand slot="top" title={l.t("ai.heading")}>
+    <p class="lead">{l.t("ai.lead")}</p>
+  </PageBand>
+  <div class="prose">
+    <h2>{l.t("ai.whatTitle")}</h2>
+    <p>{l.t("ai.what")}</p>
+    <p
+      set:html={l.html(
+        "ai.whatName",
+        {},
+        { a: { href: `${REPOSITORY}/blob/main/mcp-server/README.md` } },
+      )}
+    />
+    <p>{l.t("ai.where")}</p>
+    <p set:html={l.html("ai.noAi", {}, { a: { href: l.path("/methodology/") } })} />
+
+    <h2 id="setup">{l.t("ai.setupTitle")}</h2>
+    <h3 lang={l.english}>Claude Desktop</h3>
+    <ol>
+      <li
+        set:html={l.html(
+          "ai.desktopDownload",
+          { version: MCP_VERSION },
+          { a: { href: MCP_BUNDLE_URL } },
+        )}
+      />
+      <li set:html={l.html("ai.desktopOpen")} />
+      <li>{l.t("ai.desktopAsk")}</li>
+    </ol>
+    <p set:html={l.html("ai.desktopHelp", {}, uv)} />
+    {terminals.map(({ app, command }) => (
+      <>
+        <h3 lang={l.english}>{app}</h3>
+        <p set:html={l.html("ai.terminal", {}, uv)} />
+        <Command app={app} text={command} />
+      </>
+    ))}
+    <h3>{l.t("ai.otherTitle")}</h3>
+    <p set:html={l.html("ai.other", {}, uv)} />
+    <Command app={l.t("ai.otherTitle")} text={MCP_COMMAND} />
+
+    <h2 id="ask">{l.t("ai.askTitle")}</h2>
+    {asked && (
+      <>
+        <p>{l.t("ai.askIntro")}</p>
+        <dl class="card" data-examples>
+          {asked.items.map(({ question, answer }) => (
+            <div>
+              <dt>{question}</dt>
+              <dd>{answer}</dd>
+            </div>
+          ))}
+        </dl>
+        <p class="muted small">
+          {l.t("ai.askSource", { version: data.manifest.data_version, source: asked.source })}{" "}
+          {asked.sourceWorld && l.t("ai.askSourceWorld", { source: asked.sourceWorld })}{" "}
+          {restricted && (
+            <a href={l.path(`${DATA_PATH}#licences`)}>{l.t("common.notCommercial")}</a>
+          )}
+        </p>
+        <p
+          set:html={l.html(
+            "ai.askPage",
+            { place },
+            { a: { href: l.path(countryPath(EXAMPLE_COUNTRY)) } },
+          )}
+        />
+      </>
+    )}
+    <p>
+      {l.t("ai.askMore")} {asked?.projections && l.t("ai.askProjections")}
+    </p>
+    <p>{l.t("ai.askNot")}</p>
+
+    <h2>{l.t("ai.knowTitle")}</h2>
+    <ul>
+      <li set:html={l.html("ai.knowMistakes", {}, { a: { href: l.path(COUNTRIES_PATH) } })} />
+      <li set:html={l.html("ai.knowTerms", {}, { a: { href: l.path(`${DATA_PATH}#licences`) } })} />
+      <li set:html={l.html("ai.knowPrivacy")} />
+      <li set:html={l.html("ai.knowProvider")} />
+      <li set:html={l.html("ai.knowHelp", {}, { a: { href: `${REPOSITORY}/issues` } })} />
+    </ul>
+  </div>
+</Base>
+
+<style>
+  li + li {
+    margin-top: var(--step-2);
+  }
+
+  dl {
+    margin: var(--step-4) 0;
+  }
+
+  dl > div + div {
+    margin-top: var(--step-4);
+    padding-top: var(--step-4);
+    border-top: 1px solid var(--line);
+  }
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: var(--step-1) 0 0;
+  }
+
+  .small {
+    font-size: var(--type-small);
+  }
+</style>

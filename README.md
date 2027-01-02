@@ -91,7 +91,8 @@ gives an assistant app that speaks the
 [Model Context Protocol](https://modelcontextprotocol.io/), such as Claude Desktop or
 Claude Code, tools for the past climate, trends, comparisons and projections of countries,
 read from the data the site serves. The site itself runs no AI. [Install it](mcp-server/README.md#install)
-from PyPI, or in Claude Desktop with one file.
+from PyPI, or in Claude Desktop with one file. The site's
+["Use with AI" page](docs/design/use-with-ai.md) explains it to readers.
 
 ## Data and licences
 

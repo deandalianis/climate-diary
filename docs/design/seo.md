@@ -26,7 +26,7 @@ its own title and description; those that depend on the data are put together in
 | Country without it | "…: climate records 1959–2025" | The measurements it shows |
 | Country without any series | "…: no climate series yet" | The same in a sentence |
 | `/data/` | "Climate data by country: CSV downloads" | The version and the number of sources |
-| `/about/`, `/methodology/`, `/privacy/` | Fixed | Fixed |
+| `/about/`, `/methodology/`, `/privacy/`, `/use-with-ai/` | Fixed | Fixed |
 
 Numbers are the pipeline's. A country's title has the words people search for and no
 climate number, so the source and the trend are the description's to give

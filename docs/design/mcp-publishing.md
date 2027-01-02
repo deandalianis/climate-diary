@@ -19,6 +19,7 @@ flowchart LR
 |---|---|---|
 | Claude Desktop | Open the `.mcpb` file of a release | Nothing named by the format's documents; [not tried](#not-tried-yet) without uv |
 | Claude Code | `claude mcp add --scope user climate-diary -- uvx climate-diary-mcp` | [uv](https://docs.astral.sh/uv/) |
+| Codex | `codex mcp add climate-diary -- uvx climate-diary-mcp` | uv |
 | Other apps | The command `uvx climate-diary-mcp` | uv |
 
 ## Decisions
@@ -58,6 +59,8 @@ them equal. PyPI never takes the same version twice, so a fix is a new version.
    ```
 
 4. Install what came out: the `.mcpb` in Claude Desktop, and the Claude Code command.
+5. Raise `MCP_VERSION` in `web/src/lib/mcp.ts`, so that the [page](use-with-ai.md) links the
+   new install file, and start a deploy.
 
 The run refuses a tag that is not `mcp-v` and the version, or a commit that is not on `main`.
 It tests the server first, then publishes to PyPI, the GitHub release and the registry, in
@@ -85,5 +88,6 @@ Version 0.1.0, published on 2027-01-02, on Windows:
 
 ## Not tried yet
 
+- An answer in Codex: its install command works as written, and nothing more was tried.
 - The bundle on macOS.
 - The bundle on a computer without uv.

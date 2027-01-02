@@ -79,6 +79,7 @@ All lower case, every page ending in a slash (`trailingSlash: "always"`, one
 | `/about/` | What the site is |
 | `/methodology/` | How the numbers are made (from `docs/design/methodology.md` later) |
 | `/data/` | Data version, sources with licence and citation, the set's Parquet tables |
+| `/use-with-ai/` | How a reader's own AI assistant can answer from the data ([Use with AI](use-with-ai.md)) |
 | `/files/<version>/map/<id>.json` | Map data, fetched by the map |
 | `/files/<version>/stations/…`, `/files/<version>/station-counts/<id>.json` | The set's [station files](stations.md), fetched by the station layer and the country pages' lists |
 | `/files/<version>/words/<language>.<hash>.json` | The [words](translations.md) of a country page's scripts, fetched when they need them |
@@ -121,12 +122,12 @@ in its tokens, font, header and footer.
   map is the page").
 - **Header.** A solid night bar, in both themes ([visual design](visual-design.md), "One
   site"), that sticks to the top, 64 px high from 1024 px and 56 px
-  below. From 1024 px it holds the logo's mark and the site name, the navigation (Map,
+  below. From 1152 px it holds the logo's mark and the site name, the navigation (Map,
   Countries, [Compare](compare.md) and [Lifetime](lifetime.md) each where the set has it, Methodology, Data,
-  About; the current page in the text colour, the others muted), [Find a country](#find-a-country), the [language switch](translations.md#the-switch) and the theme button; below 1152 px the links stand closer and
-  the find box is narrower, without its key, and below 1072 px without its glass, so that all of it fits; in French and Greek,
-  whose names are longer, the links stand closer still. Below 1024 px it holds
-  the mark and name, a search button and a menu button; the menu is a solid sheet under
+  [Use with AI](use-with-ai.md), About; the current page in the text colour, the others muted), [Find a country](#find-a-country), the [language switch](translations.md#the-switch) and the theme button; in French and Greek,
+  whose names are longer, the links are smaller and stand closer. Below 1152 px, where eight
+  links do not fit (CLIMATEDIARY-138), it holds the mark and name, the find box (a search
+  button below 1024 px) and a menu button; the menu is a solid sheet under
   the bar (so its links read clearly over any page) with the same pages, the languages and the
   theme button. The sheet is an HTML popover, so it needs no script: it opens from its button,
   closes with Escape, a click outside or the button, and its links follow the button in
@@ -219,7 +220,8 @@ Code: `web/src/components/FindCountry.astro` (markup and style),
 - 2026-12-03, CLIMATEDIARY-27: `web/data-version.txt` is gone; CI builds from the newest
   data release (Dean), so the data refresh deploys a new release without a commit.
 - 2026-12-03, CLIMATEDIARY-85 (own defaults, not Dean's words): Inter in 400, 600 and 800
-  with the Latin, Latin Extended and Greek subsets; the phone layout below 1024 px; the
+  with the Latin, Latin Extended and Greek subsets; the phone layout below 1024 px (the
+  menu below 1152 px since CLIMATEDIARY-138); the
   menu as an HTML popover; the Find a country link until CLIMATEDIARY-88.
 - 2026-12-04, CLIMATEDIARY-88 (own defaults, not Dean's words): the `/` shortcut; every
   match listed, best first; the names written into each page rather than fetched.

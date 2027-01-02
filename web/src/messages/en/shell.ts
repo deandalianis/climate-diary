@@ -13,6 +13,7 @@ export default {
   lifetime: "Lifetime",
   methodology: "Methodology",
   data: "Data",
+  ai: "Use with AI",
   about: "About",
   sampleBanner: "This build shows made-up sample data, not climate records.",
 

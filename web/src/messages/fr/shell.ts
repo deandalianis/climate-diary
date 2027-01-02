@@ -12,6 +12,7 @@ export default {
   lifetime: "Votre vie",
   methodology: "Méthodologie",
   data: "Données",
+  ai: "Avec l’IA",
   about: "À propos",
   sampleBanner:
     "Cette version du site montre des données d’exemple inventées, et non des relevés " +

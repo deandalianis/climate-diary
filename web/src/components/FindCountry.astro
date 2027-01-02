@@ -374,12 +374,11 @@ const handle = {
     }
   }
 
-  /* Beside all the pages in the header there is no room for the key (Base.astro). */
-  @media (min-width: 64rem) and (max-width: 71.999rem) {
-    /* The pages and the language take the room first; the box grows with what is left. */
+  /* Beside all the pages in the header (Base.astro) the box is narrower. */
+  @media (min-width: 72rem) {
     .find,
     .finder[data-ready] .box {
-      width: clamp(9rem, 100vw - 55rem, 11.5rem);
+      width: 11.5rem;
       min-width: 0;
     }
 
@@ -388,25 +387,9 @@ const handle = {
       font-size: 0.875rem;
     }
 
-    .finder .field {
-      padding-inline: var(--step-3);
-    }
-
-    kbd {
-      display: none;
-    }
-  }
-
-  /* Narrower still the words would be cut off, so they get the glass's place. */
-  @media (min-width: 64rem) and (max-width: 66.999rem) {
-    .find svg,
-    .field svg {
-      display: none;
-    }
-
     .find,
     .finder .field {
-      padding-inline: var(--step-3) var(--step-1);
+      padding-inline: var(--step-3);
     }
   }
 </style>

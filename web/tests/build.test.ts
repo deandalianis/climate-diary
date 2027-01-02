@@ -543,7 +543,7 @@ describe("the built site", () => {
   });
 
   it("opens every content page on the night band, under a header at night", () => {
-    for (const path of ["about", "methodology", "countries", "data", "privacy"]) {
+    for (const path of ["about", "methodology", "countries", "data", "use-with-ai", "privacy"]) {
       const markup = html(path);
       const band =
         /<main id="main" class="has-top"[^>]*>\s*(<div class="band night[\s\S]*?<\/div>\s*<\/div>)/.exec(
@@ -770,7 +770,14 @@ describe("the site shell", () => {
         new RegExp(`<button[^>]*popovertarget="site-menu"[^>]*aria-label="${l.t("shell.menu")}"`),
       );
       const menu = /<div id="site-menu"[^>]*popover[^>]*>([\s\S]*?)<\/header>/.exec(page)?.[1];
-      for (const href of ["/", "/countries/", "/methodology/", "/data/", "/about/"]) {
+      for (const href of [
+        "/",
+        "/countries/",
+        "/methodology/",
+        "/data/",
+        "/use-with-ai/",
+        "/about/",
+      ]) {
         expect(menu).toContain(`href="${l.path(href)}"`);
       }
       expect(menu).toContain("data-theme-toggle");

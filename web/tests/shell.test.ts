@@ -39,6 +39,7 @@ describe("URLs", () => {
     expect(currentOf("/countries/", "/countries/")).toBe("page");
     expect(currentOf("/countries/", "/country/grc/")).toBe("true");
     expect(currentOf("/data/", "/data")).toBe("page");
+    expect(currentOf("/use-with-ai/", "/use-with-ai/")).toBe("page");
   });
 });
 

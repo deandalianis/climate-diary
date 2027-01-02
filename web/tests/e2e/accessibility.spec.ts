@@ -20,6 +20,7 @@ const SCANNED = [
   "/glacier/9001/",
   "/about/",
   "/data/",
+  "/use-with-ai/",
   "/contact/",
   // The same parts in longer words.
   "/el/country/grc/",
@@ -37,9 +38,15 @@ const EVERY = [
   "/contact/sent/",
   "/404.html",
   ...["/fr", "/el"].flatMap((language) =>
-    ["/", "/countries/", "/country/isl/", "/methodology/", "/compare/", "/lifetime/"].map(
-      (path) => language + path,
-    ),
+    [
+      "/",
+      "/countries/",
+      "/country/isl/",
+      "/methodology/",
+      "/compare/",
+      "/lifetime/",
+      "/use-with-ai/",
+    ].map((path) => language + path),
   ),
 ];
 const WIDTHS = [320, 390, 768, 1024, 1440];
@@ -113,8 +120,8 @@ test("the header holds all its parts, either side of its breakpoints", async ({
     await open(page, path);
     await page.evaluate(() => document.fonts.ready);
     // The widest header is the one with every page a set can have.
-    await expect(page.locator(".nav-wide li")).toHaveCount(7);
-    for (const width of [1023, 1024, 1025, 1088, 1151, 1152, 1280, 1440]) {
+    await expect(page.locator(".nav-wide li")).toHaveCount(8);
+    for (const width of [1023, 1024, 1025, 1151, 1152, 1153, 1280, 1440]) {
       await page.setViewportSize({ width, height: 500 });
       const parts = await page.evaluate(() =>
         [".brand", ".nav-wide", ".tools", ".theme-wide button", ".menu-button"].flatMap((part) => {
@@ -125,7 +132,7 @@ test("the header holds all its parts, either side of its breakpoints", async ({
       const at = `${path} at ${width} px`;
       const names = parts.map(({ part }) => part);
       expect(names, at).toEqual(
-        width < 1024
+        width < 1152
           ? [".brand", ".tools", ".menu-button"]
           : [".brand", ".nav-wide", ".tools", ".theme-wide button"],
       );
@@ -134,7 +141,7 @@ test("the header holds all its parts, either side of its breakpoints", async ({
       }
       // Room to spare beside the pages: fonts are not as wide everywhere, and a scrollbar,
       // which this browser does not show, takes 17 px on Windows.
-      if (width >= 1024) {
+      if (width >= 1152) {
         const [, nav, tools] = parts;
         expect(tools!.left - nav!.right, at).toBeGreaterThanOrEqual(32);
       }

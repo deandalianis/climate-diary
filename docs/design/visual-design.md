@@ -70,7 +70,8 @@ map"), and the intro sentence moves into the panel's sentence and the About page
 ### Desktop (from 1024 px)
 
 - **Header**, 64 px, transparent over the map: the logo lockup at the left, then Map,
-  Countries, Compare, Lifetime, Methodology, Data, About; at the right **Find a country** (a search box, `/`
+  Countries, Compare, Lifetime, Methodology, Data, Use with AI, About (in a menu below
+  1152 px, [site shell](site-shell.md)); at the right **Find a country** (a search box, `/`
   focuses it) and the theme button. The current page is white, the others muted.
 - **Panel**, top left under the header, 340 px wide: the measurement (a button showing
   the chosen name that opens the grouped list of [map controls](map-controls.md),

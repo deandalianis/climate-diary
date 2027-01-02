@@ -1,0 +1,77 @@
+---
+// A command to copy: a click or the Tab key selects it whole, and with scripts a button
+// copies it.
+import { pageLang } from "../lib/i18n/server";
+
+interface Props {
+  /** What the command is for, for a screen reader. */
+  app: string;
+  text: string;
+}
+
+const l = pageLang(Astro);
+const { app, text } = Astro.props;
+---
+
+<div class="command" data-command>
+  <pre tabindex="0" role="group" aria-label={l.t("ai.command", { app })}><code>{text}</code></pre>
+  <button
+    type="button"
+    data-copied={l.t("ai.copied")}
+    aria-label={`${l.t("ai.copy")}${l.colon}${app}`}
+  >
+    {l.t("ai.copy")}
+  </button>
+  <span class="visually-hidden" role="status"></span>
+</div>
+
+<script>
+  import { initCommands } from "../islands/commands";
+  initCommands();
+</script>
+
+<style>
+  .command {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: var(--step-2);
+    margin: var(--step-3) 0 var(--step-5);
+  }
+
+  /* Wrapped, not scrolled: the whole command stays in sight on a phone. */
+  pre {
+    flex: 1 1 16rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius);
+    background: var(--surface-2);
+    font-size: 0.875rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    -webkit-user-select: all;
+    user-select: all;
+  }
+
+  button {
+    min-width: 6rem;
+    min-height: 2.75rem;
+    padding: 0 var(--step-4);
+    border: 1px solid var(--control);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+
+  button:hover {
+    border-color: var(--muted);
+  }
+
+  :global(html:not(.js)) button {
+    display: none;
+  }
+</style>

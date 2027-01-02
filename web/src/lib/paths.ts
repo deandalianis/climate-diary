@@ -84,6 +84,9 @@ export function townStationsPath(dataVersion: string, code: string, part: number
   return `/files/${dataVersion}/town-stations/${code}/${part}.json`;
 }
 
+/** How to ask an AI assistant about the data (docs/design/use-with-ai.md). */
+export const USE_WITH_AI_PATH = "/use-with-ai/";
+
 /** The privacy and cookies page, linked from the footer and the About page. */
 export const PRIVACY_PATH = "/privacy/";
 
@@ -179,6 +182,7 @@ export const NAVIGATION: readonly NavigationEntry[] = [
   { href: COUNTRIES_PATH, label: "shell.countries" },
   { href: "/methodology/", label: "shell.methodology" },
   { href: DATA_PATH, label: "shell.data" },
+  { href: USE_WITH_AI_PATH, label: "shell.ai" },
   { href: "/about/", label: "shell.about" },
 ];
 

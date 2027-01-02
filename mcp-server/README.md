@@ -23,6 +23,12 @@ start, install [uv](https://docs.astral.sh/uv/) and restart the app.
 claude mcp add --scope user climate-diary -- uvx climate-diary-mcp
 ```
 
+**Codex**, with uv installed:
+
+```sh
+codex mcp add climate-diary -- uvx climate-diary-mcp
+```
+
 **Other apps** that run local MCP servers: give them the command `uvx climate-diary-mcp`.
 
 Then ask, for example: "How fast is Greece warming?" or "Which countries warmed most since

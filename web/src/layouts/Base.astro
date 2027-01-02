@@ -362,7 +362,7 @@ const credits = mapCredits(l, manifest.sources, sample);
 
   .nav-wide {
     display: none;
-    margin-left: var(--step-5);
+    margin-left: var(--step-3);
   }
 
   .nav-wide ul {
@@ -375,9 +375,14 @@ const credits = mapCredits(l, manifest.sources, sample);
     gap: 0;
   }
 
+  .nav-wide:not(:lang(en)) a {
+    padding-inline: 0.35rem;
+    font-size: 0.9rem;
+  }
+
   .nav-wide a {
     display: block;
-    padding: 0.4rem 0.6rem;
+    padding: 0.4rem;
     border-radius: var(--radius);
     color: var(--muted);
     text-decoration: none;
@@ -503,7 +508,8 @@ const credits = mapCredits(l, manifest.sources, sample);
     display: none;
   }
 
-  @media (min-width: 64rem) {
+  /* All the pages need this much room beside the find box (docs/design/site-shell.md). */
+  @media (min-width: 72rem) {
     .nav-wide {
       display: block;
     }
@@ -517,21 +523,6 @@ const credits = mapCredits(l, manifest.sources, sample);
     .menu-button,
     .menu {
       display: none;
-    }
-  }
-
-  /* Room for all the pages beside the find box, which is narrower here too. */
-  @media (min-width: 64rem) and (max-width: 71.999rem) {
-    .nav-wide {
-      margin-left: var(--step-3);
-    }
-
-    .nav-wide a {
-      padding-inline: 0.45rem;
-    }
-
-    .nav-wide:not(:lang(en)) a {
-      padding-inline: 0.35rem;
     }
   }
 

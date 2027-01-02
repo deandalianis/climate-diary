@@ -17,6 +17,7 @@ import { scaleFor } from "../../lib/map/colour";
 import type { MeasurementInfo } from "../../lib/map/describe";
 import { legendFor } from "../../lib/map/legend";
 import { pickerGroups } from "../../lib/map/picker";
+import { broadStart } from "../../lib/map/playback";
 import { yearCounts, yearSentence, type YearCounts } from "../../lib/map/sentence";
 import type { TrackSeries } from "../../lib/map/timeline";
 import { CONTACT_PATH, DATA_PATH, PRIVACY_PATH, releaseUrl } from "../../lib/paths";
@@ -62,6 +63,14 @@ const mapData = {
     }),
   ),
   boundaries: BOUNDARIES_URL,
+  // Where Play starts over: the first year most countries have (world-map.md, "Slider").
+  playFrom: Object.fromEntries(
+    Object.keys(options.spans).flatMap((id): [string, number][] => {
+      const map = data.map(id);
+      const year = map ? broadStart(map) : null;
+      return year === null ? [] : [[id, year]];
+    }),
+  ),
   // Whether the set has station files for the layer (docs/design/stations.md).
   stations: data.stationFiles().length > 0,
   // The world's series of each mapped measurement, for the timeline's stripes when no
@@ -571,6 +580,7 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     dataVersion: string;
     measurements: Record<string, MeasurementInfo>;
     boundaries: string;
+    playFrom: Record<string, number>;
     world: Record<string, TrackSeries>;
   }
 
@@ -1025,7 +1035,8 @@ const credits = mapCredits(l, data.manifest.sources, sample);
     };
     const start = (): void => {
       if (state.from >= state.to) return;
-      write(playStart(state));
+      const { measurement } = state;
+      write(playStart(state, options.spans[measurement]?.first, mapData.playFrom[measurement]));
       play.dataset["playing"] = "";
       play.setAttribute("aria-label", l.t("map.pause"));
       timer = setInterval(() => {

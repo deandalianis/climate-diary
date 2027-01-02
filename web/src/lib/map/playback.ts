@@ -11,9 +11,36 @@ export function stepYear(state: MapState, delta: number): MapState {
   return { ...state, year: clampYear(state.year + delta, state.from, state.to) };
 }
 
-/** Where playing starts: from the first year of the range when the last is shown. */
-export function playStart(state: MapState): MapState {
-  return state.year >= state.to ? { ...state, year: state.from } : state;
+/** What of a measurement's map file says how many countries each year has. */
+export interface CoveredMap {
+  anomaly_unit: string | null;
+  first_year: number | null;
+  countries: Record<string, { anomaly: (number | null)[]; value: (number | null)[] }>;
+}
+
+/**
+ * The first year in which at least half as many countries have a value as in the
+ * best-covered year, or null for a map without values.
+ */
+export function broadStart(map: CoveredMap): number | null {
+  const counts: number[] = [];
+  for (const entry of Object.values(map.countries))
+    (map.anomaly_unit === null ? entry.value : entry.anomaly).forEach((value, i) => {
+      counts[i] = (counts[i] ?? 0) + (value === null ? 0 : 1);
+    });
+  const most = counts.reduce((a, b) => Math.max(a, b), 0);
+  if (map.first_year === null || most === 0) return null;
+  return map.first_year + counts.findIndex((count) => count >= most / 2);
+}
+
+/**
+ * Where playing starts when the last year of the range is shown: at the range's first year,
+ * or, where the visitor has not set that, at the first year with broad coverage.
+ */
+export function playStart(state: MapState, spanFirst?: number, broad?: number | null): MapState {
+  if (state.year < state.to) return state;
+  const skip = state.from === spanFirst && broad != null && broad > state.from && broad < state.to;
+  return { ...state, year: skip ? broad : state.from };
 }
 
 /** The next state while playing, or `null` once the last year of the range is shown. */

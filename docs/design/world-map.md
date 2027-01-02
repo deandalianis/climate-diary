@@ -152,7 +152,10 @@ the precipitation map is restricted and the temperature map is not.
 - **Slider.** The timeline along the bottom: play/pause before the slider, the step
   back and step forward buttons in the menu at its end ([map controls](map-controls.md),
   "Year range").
-  Playing starts from the first year of the range when it is at the last, advances one
+  Playing starts over when it is at the last year of the range: from the range's first year
+  if the visitor set it, else from the first year in which at least half as many countries
+  have a value as in the best-covered year (CLIMATEDIARY-160; 1950 for mean temperature),
+  worked out from each map file when the site is built. From an earlier year it goes on. It advances one
   year every 700 ms on a fixed timer whatever the drawing takes, and stops at the last
   year of the range. Changing the measurement stops it; a one-year range cannot play. The
   button's label says Play or Pause. At the ends of the range the step buttons are marked

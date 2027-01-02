@@ -453,7 +453,10 @@ def with_glaciers(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 def test_glaciers_have_a_file_per_country_and_tables_of_all(with_glaciers: Path) -> None:
-    assert [p.name for p in (with_glaciers / "glaciers").iterdir()] == ["BIG.json", "NON.json"]
+    assert sorted(p.name for p in (with_glaciers / "glaciers").iterdir()) == [
+        "BIG.json",
+        "NON.json",
+    ]
     for code in ("BIG", "NON"):
         document = read(with_glaciers, f"glaciers/{code}.json")
         Draft202012Validator(SCHEMAS["glaciers"]).validate(document)

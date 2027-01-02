@@ -155,7 +155,10 @@ the precipitation map is restricted and the temperature map is not.
   Playing starts over when it is at the last year of the range: from the range's first year
   if the visitor set it, else from the first year in which at least half as many countries
   have a value as in the best-covered year (CLIMATEDIARY-160; 1950 for mean temperature),
-  worked out from each map file when the site is built. From an earlier year it goes on. It advances one
+  worked out from each map file when the site is built. The count is of the default view
+  (anomalies against 1991–2020 where the measurement has them), also in the value view and
+  under another reference period. A range that ends by that year plays from its first year,
+  and a start set back to the first year counts as not set. From an earlier year it goes on. It advances one
   year every 700 ms on a fixed timer whatever the drawing takes, and stops at the last
   year of the range. Changing the measurement stops it; a one-year range cannot play. The
   button's label says Play or Pause. At the ends of the range the step buttons are marked

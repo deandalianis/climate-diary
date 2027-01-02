@@ -12,9 +12,10 @@ Design: [docs/design/mcp.md](https://github.com/deandalianis/climate-diary/blob/
 ## Install
 
 Releases are on PyPI and on [GitHub](https://github.com/deandalianis/climate-diary/releases)
-(tags `mcp-v*`). If there is none there yet, [run it from a clone](#run-it-from-a-clone).
+(tags `mcp-v*`).
 
-**Claude Desktop:** download the `.mcpb` file of a release and open it.
+**Claude Desktop:** download the `.mcpb` file of a release and open it. If the server does not
+start, install [uv](https://docs.astral.sh/uv/) and restart the app.
 
 **Claude Code**, with [uv](https://docs.astral.sh/uv/) installed:
 

@@ -17,7 +17,7 @@ flowchart LR
 
 | Who installs | How | What they need |
 |---|---|---|
-| Claude Desktop | Open the `.mcpb` file of a release | Nothing named by the format's documents; [not yet tried](#not-tried-yet) without uv |
+| Claude Desktop | Open the `.mcpb` file of a release | Nothing named by the format's documents; [not tried](#not-tried-yet) without uv |
 | Claude Code | `claude mcp add --scope user climate-diary -- uvx climate-diary-mcp` | [uv](https://docs.astral.sh/uv/) |
 | Other apps | The command `uvx climate-diary-mcp` | uv |
 
@@ -32,7 +32,7 @@ flowchart LR
 | Credentials | None stored: PyPI and the registry take GitHub's OIDC token | A stored token can leak |
 | Name in the registry | `io.github.deandalianis/climate-diary` | The namespace a GitHub sign-in proves. The package's README carries it, which is how the registry checks who owns the PyPI package |
 | One-file install | An [MCPB](https://github.com/modelcontextprotocol/mcpb) bundle of server type `uv`: the source and the lock file, no libraries | The app installs Python and the locked libraries, so one small file serves Windows and macOS |
-| Building the bundle | `mcp-server/bundle.py`, a zip with fixed times and order | The same commit gives the same bytes, so a second run does not change the file the registry names by hash |
+| Building the bundle | `mcp-server/bundle.py`, a zip with fixed times and order | On the same system the same commit gives the same bytes, so a second run does not change the file the registry names by hash. A bundle built on another system can differ in its compression alone |
 
 ## The version
 
@@ -43,7 +43,7 @@ them equal. PyPI never takes the same version twice, so a fix is a new version.
 
 1. Raise the version in the three files, run `uv lock` in `mcp-server/`, and merge.
    `mcp-server/README.md` becomes the package's page on PyPI and cannot be changed for that
-   version. After the first version, also drop "not on PyPI yet" from the root README.
+   version.
 2. Tag the merged commit and push the tag:
 
    ```sh
@@ -73,10 +73,17 @@ left as it is.
   would otherwise create it open). Limit its deployment tags to `mcp-v*`, so that no branch
   can publish. A required reviewer makes every publication wait for a click.
 
+## Tried
+
+Version 0.1.0, published on 2027-01-02, on Windows:
+
+- The bundle installs in Claude Desktop, and the installed copy answers with all eight tools.
+  The app used the uv that was already on the computer.
+- The bundle of the release and `uvx climate-diary-mcp` from PyPI each start with empty caches
+  and no Python on the path, in about 12 seconds, and give the same answers.
+- Claude Code 2.1.358 connects to `uvx climate-diary-mcp` and lists the eight tools.
+
 ## Not tried yet
 
-- The bundle opened in Claude Desktop. Its command was tried from an unpacked copy on Windows.
-- The Claude Code command from PyPI. With the built wheel in its place, Claude Code 2.1.358 took
-  the command, but no connection was made from it.
 - The bundle on macOS.
-- The bundle on a computer without uv or Python.
+- The bundle on a computer without uv.

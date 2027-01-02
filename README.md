@@ -90,8 +90,8 @@ too few for any country series to be shown; a full run on the real archives is i
 gives an assistant app that speaks the
 [Model Context Protocol](https://modelcontextprotocol.io/), such as Claude Desktop or
 Claude Code, tools for the past climate, trends, comparisons and projections of countries,
-read from the data the site serves. The site itself runs no AI. It is not on PyPI yet; run
-it from a clone, [as its README says](mcp-server/README.md#run-it-from-a-clone).
+read from the data the site serves. The site itself runs no AI. [Install it](mcp-server/README.md#install)
+from PyPI, or in Claude Desktop with one file.
 
 ## Data and licences
 
